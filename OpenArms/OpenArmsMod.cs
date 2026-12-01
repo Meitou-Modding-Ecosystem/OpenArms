@@ -30,12 +30,32 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         foreach (var record in file.Records) context.Apply(record);
 
         context.Log($"prisoner conversation given to {OpenArmsData.ChangedCount(file)} characters and squads");
+        int gated = OpenArmsData.GatedCount(file);
+        if (gated > 0) context.Log($"Recruit Prisoners found: {gated} of its prisoner lines follow the Prisoner lines setting");
     }
+
+    /// <summary>
+    /// The player's settings.
+    /// </summary>
+    public OpenArmsSettings Settings { get; } = new();
 
     public void Initialize(ModContext context)
     {
         if (context.Data.Find(PrisonerDialogue.Package) is null) context.LogError("The prisoner conversation is missing: the late data pass did not run (see the log).");
 
-        PrisonerChecks.Register(context);
+        context.AddSettings(Settings);
+        var classifier = new Classifier(context.Data);
+        PrisonerChecks.Register(context, Settings, classifier);
+        context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));
+    }
+
+    /// <summary>
+    /// The F10 row: every faction's people by category, in the log, and a count on the status line.
+    /// </summary>
+    static string Report(ModContext context, Classifier classifier)
+    {
+        var rows = classifier.FactionReport();
+        context.Log("prisoner categories by faction:\n" + string.Join("\n", rows));
+        return $"{rows.Count} factions sorted; the list is in the log.";
     }
 }

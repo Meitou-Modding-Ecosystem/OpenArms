@@ -23,7 +23,8 @@ public static class DialogueAttach
 
     /// <summary>
     /// Every list that should get <see cref="PrisonerDialogue.Package"/>, in record id order: lists that already hold prisoner lines (a root that
-    /// needs IS_IMPRISONED or IS_IN_LOCKED_CAGE, a unique's own or another mod's) and Open Arms' own records are left alone.
+    /// needs IS_IMPRISONED or IS_IN_LOCKED_CAGE, a unique's own or another mod's) and Open Arms' own records are left alone. Recruit Prisoners'
+    /// lines don't count: Open Arms joins them and the setting picks who speaks (<see cref="RecruitPrisoners"/>).
     /// </summary>
     public static List<Target> Targets(GameDatabase db)
     {
@@ -91,11 +92,6 @@ public static class DialogueAttach
     sealed class Coverage(GameDatabase db)
     {
         /// <summary>
-        /// The game's prisoner conditions: DC 14 IS_IMPRISONED and DC 63 IS_IN_LOCKED_CAGE.
-        /// </summary>
-        static readonly int[] PrisonerConditions = [14, 63];
-
-        /// <summary>
         /// Answers so far, by package id.
         /// </summary>
         readonly Dictionary<string, bool> _packages = new(StringComparer.Ordinal);
@@ -112,6 +108,7 @@ public static class DialogueAttach
         {
             if (_packages.TryGetValue(id, out bool known)) return known;
             if (!path.Add(id) || db.Find(id) is not { Type: FcsRecordType.DialoguePackage } package) return false;
+            if (RecruitPrisoners.Made(package)) return false;
 
             bool covered = package.GetReferences("dialogs").Any(d => AnswersTalk(d) && PrisonerRoot(d.TargetStringId))
                 || package.GetReferences("inheritsFrom").Any(p => Package(p.TargetStringId, path));
@@ -128,8 +125,6 @@ public static class DialogueAttach
         /// <summary>
         /// The root needs a prisoner condition to be true.
         /// </summary>
-        bool PrisonerRoot(string id) => db.Find(id) is { Type: FcsRecordType.Dialogue } root
-            && root.GetReferences("conditions").Any(c => c.Values.Value0 > 0
-                && db.Find(c.TargetStringId) is { } action && PrisonerConditions.Contains(action.GetInt("condition name")));
+        bool PrisonerRoot(string id) => db.Find(id) is { Type: FcsRecordType.Dialogue } root && RecruitPrisoners.IsPrisonerRoot(db, root);
     }
 }

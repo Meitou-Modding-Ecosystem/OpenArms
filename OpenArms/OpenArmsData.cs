@@ -4,8 +4,8 @@ using Meitou.Data.Fcs;
 namespace OpenArms;
 
 /// <summary>
-/// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), then one change per character
-/// or squad that gets it (<see cref="DialogueAttach"/>).
+/// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
+/// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>).
 /// </summary>
 public static class OpenArmsData
 {
@@ -19,13 +19,20 @@ public static class OpenArmsData
         file.NextId = file.Records.Count + 1;
 
         foreach (var group in DialogueAttach.Targets(db).GroupBy(t => t.RecordId)) file.Records.Add(Change(group.ToList()));
+        file.Records.AddRange(RecruitPrisoners.Changes(db));
         return file;
     }
 
     /// <summary>
     /// How many characters and squads the file changes.
     /// </summary>
-    public static int ChangedCount(FcsFile file) => file.Records.Count(r => r.IsModified);
+    public static int ChangedCount(FcsFile file) =>
+        file.Records.Count(r => r.IsModified && r.RecordType is FcsRecordType.Character or FcsRecordType.SquadTemplate);
+
+    /// <summary>
+    /// How many Recruit Prisoners roots the file gates.
+    /// </summary>
+    public static int GatedCount(FcsFile file) => file.Records.Count(r => r.IsModified && r.RecordType == FcsRecordType.Dialogue);
 
     /// <summary>
     /// A change of one record that adds the package to each of its targeted lists, keeping what is there.

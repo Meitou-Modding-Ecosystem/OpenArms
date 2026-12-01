@@ -1,0 +1,267 @@
+namespace OpenArms;
+
+/// <summary>
+/// One category's offer, step by step (docs/open-arms.md "Conversation"). Each step holds a few lines and the game picks one each time.
+/// </summary>
+/// <param name="Opening">The prisoner, when the player walks up.</param>
+/// <param name="Offer">The player's offer.</param>
+/// <param name="Accept">The prisoner takes it.</param>
+/// <param name="Welcome">The player closes the deal (the recruit line).</param>
+/// <param name="Refuse">The prisoner turns it down.</param>
+public sealed record OfferLines(string[] Opening, string[] Offer, string[] Accept, string[] Welcome, string[] Refuse);
+
+/// <summary>
+/// Every line Open Arms says, all its own writing. The player's side decides what its better world is, so the player speaks of "our way" and "our
+/// cause", never of a fixed morality. Written as people talk in a story: no dashes, no semicolons.
+/// </summary>
+public static class Lines
+{
+    #region Shared
+
+    /// <summary>
+    /// The player leaves without an offer, so the window always has a way out.
+    /// </summary>
+    public static readonly string[] Leave = ["Not now."];
+
+    /// <summary>
+    /// The player closes most deals.
+    /// </summary>
+    static readonly string[] Welcome =
+    [
+        "Then welcome. Don't make me regret it.",
+        "Good. Let's get those shackles off you.",
+        "On your feet, then. You're one of us now.",
+    ];
+
+    /// <summary>
+    /// A prisoner still holding a cutting weapon.
+    /// </summary>
+    public static readonly string[] CuttingThreat =
+    [
+        "Come closer. I'll hack you to pieces the moment these bars give.",
+        "I still have my blade, /INSULT/. You don't frighten me.",
+        "Open that door and I'll carve you up where you stand.",
+    ];
+
+    /// <summary>
+    /// A prisoner still holding a blunt weapon.
+    /// </summary>
+    public static readonly string[] BluntThreat =
+    [
+        "Come closer. I'll clobber your skull flat the moment these bars give.",
+        "Still got my club, /INSULT/. Afraid of you? Hah.",
+        "Open that door and I'll break every bone you've got.",
+    ];
+
+    /// <summary>
+    /// A prisoner neither shackled nor locked in: no offer yet.
+    /// </summary>
+    public static readonly string[] Unsecured =
+    [
+        "These bars won't hold me forever.",
+        "No chains on me yet. Think about that.",
+        "You call this a prison?",
+    ];
+
+    #endregion
+
+    #region Offers
+
+    /// <summary>
+    /// The lines of each category that gets the spoken offer (a robot gets the reboot instead).
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Category, OfferLines> Offers = new Dictionary<Category, OfferLines>
+    {
+        [Category.Neutral] = new(
+            Opening:
+            [
+                "Come to gawk at me, have you?",
+                "If you mean to kill me, I'd ask you to be quick about it.",
+                "What now? I've nothing left for you to take.",
+                "A day ago we were trying to kill each other. Why are you looking at me like that?",
+            ],
+            Offer:
+            [
+                "We were enemies. That can end today if you take up our way.",
+                "Our cause has room for one more. Swear to it and you walk out of here.",
+                "You fought for the wrong people. Fight for us instead.",
+            ],
+            Accept:
+            [
+                "Your way, then. Anything is better than rotting in this cage.",
+                "My own people left me here to die. Fine. I'm yours.",
+                "If your lot is half as strong as you say, I'd sooner be on your side of these bars.",
+            ],
+            Welcome: Welcome,
+            Refuse:
+            [
+                "Never. I'll die in this cage first.",
+                "Your cause? /INSULT/. Ask me again and I'll spit in your face.",
+                "Not today. Leave me be.",
+            ]),
+
+        [Category.Bandit] = new(
+            Opening:
+            [
+                "Go on, then. Have a good laugh at me.",
+                "I've robbed plenty in my time. Never thought I'd end up locked in a box for it.",
+                "Haven't eaten in two days. You come to watch me starve?",
+            ],
+            Offer:
+            [
+                "Your boss left you to rot. We feed our own. Join us.",
+                "You're handy in a fight and you've nobody left to follow. Follow us.",
+                "Swear yourself to our cause and you'll eat tonight.",
+            ],
+            Accept:
+            [
+                "A full belly and someone watching my back? I'd be a fool to say no.",
+                "My old crew never would have come for me. Maybe yours will. I'm in.",
+                "Fine. Better a living recruit than a dead bandit.",
+            ],
+            Welcome: Welcome,
+            Refuse:
+            [
+                "I answer to my own crew, /INSULT/. They'll come for me.",
+                "I don't take orders from the likes of you.",
+                "I'd rather starve in here than crawl to you.",
+            ]),
+
+        [Category.Cannibal] = new(
+            Opening:
+            [
+                "You smell of cooked meat. Is that for me?",
+                "The tribe will come. They always come.",
+                "Closer. Let me get a good look at you.",
+            ],
+            Offer:
+            [
+                "Your tribe left you behind. Ours eats well and never leaves its own.",
+                "Swear to us and you'll never go hungry again.",
+                "We know what hunger is. Take up our way and you'll feast with us.",
+            ],
+            Accept:
+            [
+                "You eat well, you say? Then I'll walk with you.",
+                "The tribe forgot me. I'll take a new one.",
+                "Feed me, and I'll fight for whatever you like.",
+            ],
+            Welcome: Welcome,
+            Refuse:
+            [
+                "I'd sooner eat you than kneel to you.",
+                "The tribe is all I have. Go away, meat.",
+                "No. Keep your scraps.",
+            ]),
+
+        [Category.Slaver] = new(
+            Opening:
+            [
+                "Do you know what I'm worth? More than this cell, I promise you.",
+                "If it's coin you want, my people can pay it.",
+                "A slaver in a cage. I suppose that amuses you.",
+            ],
+            Offer:
+            [
+                "Your masters will never buy you back. Serve our cause and you'll do better than you ever did with them.",
+                "We need people who know how to keep others in line. Join us.",
+                "You know a good bargain when you hear one. Here is one. Your freedom for your loyalty.",
+            ],
+            Accept:
+            [
+                "A sensible offer. I always know a good trade when I hear one.",
+                "My old masters can find another fool. I'll serve yours.",
+                "Very well. I've worked for worse.",
+            ],
+            Welcome: Welcome,
+            Refuse:
+            [
+                "I don't sell myself cheap, and you've nothing worth buying me with.",
+                "My masters will come for me, and then you'll be the one in chains.",
+                "Strike your bargain with someone else.",
+            ]),
+
+        [Category.Law] = new(
+            Opening:
+            [
+                "Do your worst. I swore an oath, and I mean to keep it.",
+                "My order will hear of this.",
+                "I have nothing to say to you.",
+            ],
+            Offer:
+            [
+                "You swore an oath to the wrong cause. Swear one to ours.",
+                "Your masters abandoned you. Our cause won't. Serve it with us.",
+                "You're a soldier, and a soldier needs something worth fighting for. We have it.",
+            ],
+            Accept:
+            [
+                "They never came for me. Perhaps your cause deserves my sword more than theirs did.",
+                "I've had a long time to think in here. Very well. I'll serve.",
+                "If you keep your word, I'll keep mine.",
+            ],
+            Welcome: Welcome,
+            Refuse:
+            [
+                "I'll not betray my oath for the likes of you.",
+                "Hang me if you must. I won't turn.",
+                "You'll have to break me first, and you won't.",
+            ]),
+
+        [Category.Civilian] = new(
+            Opening:
+            [
+                "Please, I'm no fighter. Why am I in here?",
+                "I have family waiting for me. What do you want?",
+                "If this is about money, I have a little put away.",
+            ],
+            Offer:
+            [
+                "Nobody is coming for you. Join us and you'll be safe.",
+                "We could use someone like you. Take up our cause and you'll be fed and paid.",
+                "Out there you'd be on your own. With us you'd have people at your back.",
+            ],
+            Accept:
+            [
+                "Safe and paid? I'd be mad to say no.",
+                "All right. I'll come with you. Just get me out of here.",
+                "I suppose I've nowhere better to go.",
+            ],
+            Welcome: Welcome,
+            Refuse:
+            [
+                "I want to go home, not join your war.",
+                "I'm no soldier. Leave me be.",
+                "Thank you, but no. I'll take my chances in here.",
+            ]),
+
+        [Category.Hive] = new(
+            Opening:
+            [
+                "This one is far from the hive.",
+                "The queen is silent. This one cannot hear her.",
+                "Why do you look at this one?",
+            ],
+            Offer:
+            [
+                "Your hive is gone. Make us your hive.",
+                "Come with us. We will be your new hive.",
+                "Every drone needs a hive. We have one for you.",
+            ],
+            Accept:
+            [
+                "Yes. This one will follow you.",
+                "A new hive. This one is glad.",
+                "This one will work hard. This one promises.",
+            ],
+            Welcome: Welcome,
+            Refuse:
+            [
+                "No. This one waits for the queen.",
+                "You are not hive. Go away.",
+                "This one is afraid of you.",
+            ]),
+    };
+
+    #endregion
+}

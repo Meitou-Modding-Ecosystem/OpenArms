@@ -68,5 +68,7 @@ A `needs-release` label means the merged change only reaches players after promo
 
 ## This repo
 
-This is the template. A repo created from it keeps this file and replaces this section with its own notes: the mod's folder and slug,
-the frameworks it locks, its docs.
+- Open Arms (`OpenArms/`, mod id `open.arms`, slug `open-arms`; docs `docs/open-arms.md`). No frameworks: `engine` follows the newest upstream
+  tag (`engine-update.yml`). Its late data pass (`EditLateData`, Meitou 0.24.5) adds the prisoner conversation to every character and squad
+  from every mod; `OpenArms.mod` ships empty. Its dialogue codes are listed in the README's `## Numbers`.
+- Never copy text from the Workshop mod Recruit Prisoners (726254871, no licence): ideas only, and links to its records by id.

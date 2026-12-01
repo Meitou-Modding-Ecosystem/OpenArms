@@ -1,0 +1,41 @@
+using Meitou.Modding;
+
+namespace OpenArms;
+
+/// <summary>
+/// Open Arms' entry (docs/open-arms.md): every prisoner in the game, from any faction and any mod, can be talked into joining the player. The late
+/// data phase gives every character and squad the prisoner conversation (<see cref="PrisonerDialogue"/>, <see cref="DialogueAttach"/>); the
+/// conversation's conditions are the mod's dialogue codes (<see cref="PrisonerChecks"/>).
+/// </summary>
+public sealed class OpenArmsMod : IMod, IModDataPhase
+{
+    /// <summary>
+    /// The mod's manifest id.
+    /// </summary>
+    public const string Id = "open.arms";
+
+    /// <summary>
+    /// Nothing in the first pass: the records Open Arms reads come from every mod, so it works in the late pass.
+    /// </summary>
+    public void EditData(ModDataContext context)
+    {
+    }
+
+    /// <summary>
+    /// Adds the prisoner conversation and attaches it to every character and squad that has none (docs/open-arms.md "Who gets it").
+    /// </summary>
+    public void EditLateData(ModDataContext context)
+    {
+        var file = OpenArmsData.Build(context.Data);
+        foreach (var record in file.Records) context.Apply(record);
+
+        context.Log($"prisoner conversation given to {OpenArmsData.ChangedCount(file)} characters and squads");
+    }
+
+    public void Initialize(ModContext context)
+    {
+        if (context.Data.Find(PrisonerDialogue.Package) is null) context.LogError("The prisoner conversation is missing: the late data pass did not run (see the log).");
+
+        PrisonerChecks.Register(context);
+    }
+}

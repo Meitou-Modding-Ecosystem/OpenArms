@@ -1,0 +1,40 @@
+using Meitou.Data;
+using Meitou.Data.Fcs;
+
+namespace OpenArms;
+
+/// <summary>
+/// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), then one change per character
+/// or squad that gets it (<see cref="DialogueAttach"/>).
+/// </summary>
+public static class OpenArmsData
+{
+    /// <summary>
+    /// The file built from the merged game data.
+    /// </summary>
+    public static FcsFile Build(GameDatabase db)
+    {
+        var file = new FcsFile { Author = "Open Arms", Description = "Prisoner recruitment for every character. Generated; see docs/open-arms.md." };
+        file.Records.AddRange(PrisonerDialogue.Build());
+        file.NextId = file.Records.Count + 1;
+
+        foreach (var group in DialogueAttach.Targets(db).GroupBy(t => t.RecordId)) file.Records.Add(Change(group.ToList()));
+        return file;
+    }
+
+    /// <summary>
+    /// How many characters and squads the file changes.
+    /// </summary>
+    public static int ChangedCount(FcsFile file) => file.Records.Count(r => r.IsModified);
+
+    /// <summary>
+    /// A change of one record that adds the package to each of its targeted lists, keeping what is there.
+    /// </summary>
+    static FcsRecord Change(List<DialogueAttach.Target> targets)
+    {
+        var first = targets[0];
+        var record = new FcsRecord { StringId = first.RecordId, RecordType = first.Type, Name = first.Name, Flags = 1 };
+        foreach (var target in targets) record.References[target.List] = [new FcsReference(PrisonerDialogue.Package, 0, 0, 0)];
+        return record;
+    }
+}

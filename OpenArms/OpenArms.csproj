@@ -6,8 +6,8 @@
   -->
 
   <PropertyGroup>
-    <AssemblyName>ExampleMod</AssemblyName>
-    <RootNamespace>ExampleMod</RootNamespace>
+    <AssemblyName>OpenArms</AssemblyName>
+    <RootNamespace>OpenArms</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

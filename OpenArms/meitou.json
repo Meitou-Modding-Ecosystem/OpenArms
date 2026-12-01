@@ -1,0 +1,10 @@
+{
+  "id": "open.arms",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "gameVersion": ">=0.24.5",
+  "assemblies": [
+    "OpenArms.dll"
+  ],
+  "entry": "OpenArms.OpenArmsMod"
+}

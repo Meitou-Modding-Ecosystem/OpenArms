@@ -55,6 +55,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     readonly Caravan _caravan = new();
 
     /// <summary>
+    /// The travel poles on the road.
+    /// </summary>
+    readonly TravelPoles _poles = new(data);
+
+    /// <summary>
     /// The overseer job, made on first use.
     /// </summary>
     OverseerJob? _job;
@@ -88,6 +93,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// The overseers on their rounds.
     /// </summary>
     public IReadOnlyCollection<CharacterId> Overseers => _overseers;
+
+    /// <summary>
+    /// What each travel pole of the player's offers now.
+    /// </summary>
+    public IReadOnlyDictionary<string, PoleOffer> Poles => _poles.Offers;
 
     /// <summary>
     /// The overseer job.
@@ -133,7 +143,10 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         if (world.Tick % CapEveryTicks == 0) Cap(world);
         if (world.Tick % ChaseEveryTicks == 0) _chase.Step(world, Board);
         _overseers = [.. Job.Overseers];
-        if (world.Tick % ViewEveryTicks == 0) _views = DeskViews.Of(world, data, Board, ledger(), Taken(), unrest);
+        if (world.Tick % ViewEveryTicks != 0) return;
+
+        _views = DeskViews.Of(world, data, Board, ledger(), Taken(), unrest);
+        _poles.Publish(world, Board);
     }
 
     public void Write(Stream stream) => Board.Write(stream);
@@ -226,6 +239,8 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Index, w.Site); break;
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
+            case PoleCommand p: _poles.Pole(world, Board, p.Site); break;
+            case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
         }
     }

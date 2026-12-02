@@ -39,6 +39,7 @@ public sealed class DeskUi : IUiExtension
     public void Register(UiRegistration registration)
     {
         registration.AddBuildingActions(Actions);
+        registration.AddBuildingActions(PoleActions);
         registration.AddKeyInput(Key);
         _window.Register(registration);
     }
@@ -54,6 +55,28 @@ public sealed class DeskUi : IUiExtension
         string caption = _window.Shows(site) ? "Close overseer desk" : "Manage overseer desk";
         return [new UiBuildingAction(caption, "The desk's overseer, its cages and poles, each slave's workplaces and work hours.", () => _window.Toggle(site))];
     }
+
+    /// <summary>
+    /// A travel pole's panel buttons: put the caravan's nearest slave on it, or take the one it holds off.
+    /// </summary>
+    IEnumerable<UiBuildingAction> PoleActions(UiBuildingContext context)
+    {
+        if (context.Building.SiteId is not { } site || _system()?.Poles.GetValueOrDefault(site) is not { } offer) return [];
+
+        var actions = new List<UiBuildingAction>();
+        if (offer.CanPole)
+            actions.Add(new UiBuildingAction(PoleCaption, "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.",
+                () => context.Enqueue(new PoleCommand(site) { Tick = context.Tick })));
+        if (offer.Holds)
+            actions.Add(new UiBuildingAction(UnpoleCaption, "Takes the caravan's slave off this pole to follow the overseer again.",
+                () => context.Enqueue(new UnpoleCommand(site) { Tick = context.Tick })));
+        return actions;
+    }
+
+    /// <summary>
+    /// The travel pole's buttons.
+    /// </summary>
+    public const string PoleCaption = "Put a caravan slave on the pole", UnpoleCaption = "Take the slave off the pole";
 
     /// <summary>
     /// Esc closes the window.

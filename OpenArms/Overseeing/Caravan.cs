@@ -5,7 +5,8 @@ namespace OpenArms.Overseeing;
 
 /// <summary>
 /// The overseer's caravan (docs/open-arms.md "Caravan"): the slaves of the pens the player sends along are let out and follow their desk's overseer
-/// in formation, eating from its pack; called home, they keep following until it is back by the desk. Their cage and work stay their own.
+/// in formation, eating from its pack, and stay away while the player has them on a travel pole; called home, they keep following until it is
+/// back by the desk. Their cage and work stay their own.
 /// </summary>
 public sealed class Caravan
 {
@@ -40,7 +41,10 @@ public sealed class Caravan
             var overseer = OverseerOf(world, desk.Site);
             bool home = overseer.IsNone || Distance(world, overseer, DeskAt(world, desk.Site)) <= OverseerSystem.DeskReach;
             foreach (var sight in sights.Where(s => s.Desk == desk))
-                sight.Pen.Away = OverseerBoard.StaysAway(sight.Pen.Follows, sight.Pen.Away, !sight.Out.IsNone, home);
+            {
+                bool slaveOut = !sight.Out.IsNone || !TravelPoles.Poled(world, sight.Pen).IsNone;
+                sight.Pen.Away = OverseerBoard.StaysAway(sight.Pen.Follows, sight.Pen.Away, slaveOut, home);
+            }
 
             if (!overseer.IsNone && desk.Pens.Any(p => p.Away)) leaders[desk.Site] = overseer;
         }

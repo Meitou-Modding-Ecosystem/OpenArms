@@ -44,3 +44,13 @@ public sealed record SetRationCommand(string Desk, string Cage, Ration Ration) :
 /// Sends a pen's slave with the overseer's caravan, or calls it home.
 /// </summary>
 public sealed record SetFollowsCommand(string Desk, string Cage, bool Follows) : SimCommand;
+
+/// <summary>
+/// Puts the caravan's slave nearest a travel pole on it.
+/// </summary>
+public sealed record PoleCommand(string Site) : SimCommand;
+
+/// <summary>
+/// Takes the caravan's slave off a travel pole.
+/// </summary>
+public sealed record UnpoleCommand(string Site) : SimCommand;

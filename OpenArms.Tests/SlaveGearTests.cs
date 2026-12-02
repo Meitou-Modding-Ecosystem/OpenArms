@@ -162,6 +162,18 @@ public sealed class SlaveGearTests
     }
 
     [Fact]
+    public void The_caravan_knows_the_travel_pole_and_no_other_cage()
+    {
+        var db = WithGear(Game());
+        var travel = Added(db, FcsRecordType.Building).Single(b => b.Name == SlaveGear.TravelPole);
+        var poles = new Overseeing.TravelPoles(db);
+
+        Assert.True(poles.IsTravelPole(travel.StringId));
+        Assert.False(poles.IsTravelPole(Pole));
+        Assert.False(poles.IsTravelPole(Cage));
+    }
+
+    [Fact]
     public void A_cage_no_research_enables_and_a_building_that_is_no_cage_get_nothing()
     {
         var db = WithGear(Game());

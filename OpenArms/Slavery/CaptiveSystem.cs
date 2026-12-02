@@ -92,7 +92,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger) : ITickSystem, IModSaveD
     /// <summary>
     /// The player's part in a character, or null when the player has none.
     /// </summary>
-    static Bond? BondOf(World world, CharacterCold c)
+    public static Bond? BondOf(World world, CharacterCold c)
     {
         if (c.SlaveState is SlaveStateValue or EscapingState)
         {

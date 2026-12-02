@@ -41,6 +41,8 @@ Block 5200-5299
 | 5213 | Dialogue condition | the subject accepts an offer made now |
 | 5214 | Dialogue condition | the subject is the player's captive and can be talked with now |
 | 5215 | Dialogue effect | the speaker or target, a captive of the player's, is talked with |
+| 5216 | Dialogue condition | the subject is a prisoner in a cage or on a pole the player's faction owns, not a slave |
+| 5217 | Dialogue effect | the speaker or target, a prisoner the player holds, becomes the player's slave |
 
 ## Layout
 

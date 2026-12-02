@@ -84,6 +84,26 @@ public static class Lines
         "You're the first one who has asked. Strange that it would be you.",
     ];
 
+    /// <summary>
+    /// The player tells a prisoner it belongs to them now.
+    /// </summary>
+    public static readonly string[] Enslave =
+    [
+        "Nobody is coming to buy you back. You belong to us now.",
+        "From today you work for us. Do it well and you'll eat well.",
+        "You're ours now. The sooner you accept it, the easier this will be.",
+    ];
+
+    /// <summary>
+    /// The prisoner takes the news, beaten for now.
+    /// </summary>
+    public static readonly string[] EnslavedReply =
+    [
+        "Then I'll work. For now.",
+        "I'll remember this day. You should hope I forget it.",
+        "Do I have a choice? No. I didn't think so.",
+    ];
+
     #endregion
 
     #region Offers

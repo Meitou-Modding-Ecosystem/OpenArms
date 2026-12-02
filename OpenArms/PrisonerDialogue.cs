@@ -104,7 +104,7 @@ public static class PrisonerDialogue
         var offer = b.Line(Player, lines.Offer, accept, refuse);
         b.Records.First(r => r.StringId == offer).Ints["repetition limit"] = SixHours;
 
-        var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), b.Line(Player, Lines.Leave));
+        var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
         return b.Root($"Open Arms: offer, {category}", opening, c.Voice, (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), (c.Category, (int)category));
     }
 
@@ -117,6 +117,17 @@ public static class PrisonerDialogue
         var reply = b.Line(Me, Lines.TalkReply);
         b.Records.First(r => r.StringId == reply).References["effects"] = [new FcsReference(c.Talk, 0, 0, 0)];
         return b.When(b.Line(Player, Lines.Talk, reply), (c.CanTalk, 1));
+    }
+
+    /// <summary>
+    /// The player claims a prisoner they hold as their slave (docs/open-arms.md "Enslaving and gear"); the prisoner's answer carries the enslave
+    /// effect.
+    /// </summary>
+    static string EnslaveLine(Builder b, Conditions c)
+    {
+        var reply = b.Line(Me, Lines.EnslavedReply);
+        b.Records.First(r => r.StringId == reply).References["effects"] = [new FcsReference(c.Enslave, 0, 0, 0)];
+        return b.When(b.Line(Player, Lines.Enslave, reply), (c.Held, 1));
     }
 
     /// <summary>
@@ -138,6 +149,16 @@ public static class PrisonerDialogue
         /// The talk effect.
         /// </summary>
         public string Talk { get; } = b.Effect(CaptiveChecks.Talk);
+
+        /// <summary>
+        /// The speaker is a prisoner the player holds, not yet a slave.
+        /// </summary>
+        public string Held { get; } = b.Condition(Enslaving.HeldByPlayer);
+
+        /// <summary>
+        /// The enslave effect.
+        /// </summary>
+        public string Enslave { get; } = b.Effect(Enslaving.Enslave);
 
         /// <summary>
         /// The game's DC 14 IS_IMPRISONED.

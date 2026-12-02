@@ -43,6 +43,8 @@ Block 5200-5299
 | 5215 | Dialogue effect | the speaker or target, a captive of the player's, is talked with |
 | 5216 | Dialogue condition | the subject is a prisoner in a cage or on a pole the player's faction owns, not a slave |
 | 5217 | Dialogue effect | the speaker or target, a prisoner the player holds, becomes the player's slave |
+| 5220 | Task type | Goal: slave duty (a slave a desk let out works, then walks back to its cage) |
+| 5221 | Task type | Job: Overseer (offered on the Overseer Desk) |
 
 ## Layout
 

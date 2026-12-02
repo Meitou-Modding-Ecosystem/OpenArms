@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
@@ -11,9 +12,12 @@ namespace OpenArms.Slavery;
 /// Feeds the <see cref="CaptiveLedger"/> from the world (docs/open-arms.md "Volatility and resistance") and saves it. Every quarter game hour it
 /// looks for the captives the player is involved with: player characters of slave state 1 or 2, slaves the player's faction owns, and prisoners in
 /// the player's cages and poles. Each gets its lasting id the first time, so the ledger follows it across saves. It also hears the hits, knockouts
-/// and meals that move the numbers.
+/// and meals that move the numbers, and doubles what the player's slaves learn of the trades they work at (docs/open-arms.md "Overseer desk").
 /// </summary>
-public sealed class CaptiveSystem(CaptiveLedger ledger) : ITickSystem, IModSaveData, IHealthChangeObserver, IKnockoutObserver, IItemUseObserver
+/// <param name="ledger">The ledger it feeds.</param>
+/// <param name="overseers">The characters overseeing slaves now: a captive within <see cref="CaptiveRules.OverseerReach"/> of one is overseen.</param>
+public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection<CharacterId>>? overseers = null) : ITickSystem, IModSaveData,
+    IHealthChangeObserver, IKnockoutObserver, IItemUseObserver, IExperienceFilter
 {
     #region Looking
 
@@ -63,8 +67,10 @@ public sealed class CaptiveSystem(CaptiveLedger ledger) : ITickSystem, IModSaveD
         if (world.GameHours - _lastLook < LookHours) return;
 
         _lastLook = world.GameHours;
-        ledger.Step(world.GameHours, Seen(world));
+        var seen = Seen(world, OverseerSpots(world));
+        ledger.Step(world.GameHours, seen);
         Report = Rows(world);
+        PublishSlaves(world);
     }
 
     public void Write(Stream stream) => ledger.Write(stream);
@@ -74,7 +80,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger) : ITickSystem, IModSaveD
     /// <summary>
     /// The captives the player is involved with, alive in the world now, with who is near whom.
     /// </summary>
-    static List<CaptiveSeen> Seen(World world)
+    static List<CaptiveSeen> Seen(World world, IReadOnlyList<Vector3> overseen)
     {
         var table = world.Characters;
         var found = new List<(int Slot, ulong Id, Bond Bond, CharacterCold Cold)>();
@@ -86,7 +92,8 @@ public sealed class CaptiveSystem(CaptiveLedger ledger) : ITickSystem, IModSaveD
             found.Add((s, world.LastingIds.GetOrGive(table.IdOf(s)).Value, bond, c));
         }
 
-        return [.. found.Select(f => Look(f.Id, f.Bond, f.Cold, Near(world, f.Slot, f.Id, found.Select(o => (o.Slot, o.Id)))))];
+        return [.. found.Select(f => Look(f.Id, f.Bond, f.Cold, Near(world, f.Slot, f.Id, found.Select(o => (o.Slot, o.Id))))
+            with { Overseen = Overseen(world.Characters.Next[f.Slot].Position, overseen) })];
     }
 
     /// <summary>
@@ -118,6 +125,26 @@ public sealed class CaptiveSystem(CaptiveLedger ledger) : ITickSystem, IModSaveD
     /// <summary>
     /// The share of its parts' health it has, 0 to 1.
     /// </summary>
+    /// <summary>
+    /// Where the overseers stand now.
+    /// </summary>
+    List<Vector3> OverseerSpots(World world)
+    {
+        var spots = new List<Vector3>();
+        foreach (var who in overseers?.Invoke() ?? [])
+        {
+            if (world.Characters.TryResolveNext(who, out int slot) && world.Characters.Next[slot].Alive) spots.Add(world.Characters.Next[slot].Position);
+        }
+
+        return spots;
+    }
+
+    /// <summary>
+    /// Whether a captive at <paramref name="at"/> is within reach of an overseer.
+    /// </summary>
+    static bool Overseen(Vector3 at, IReadOnlyList<Vector3> overseers) =>
+        overseers.Any(o => Vector3.Distance(at, o) <= CaptiveRules.OverseerReach);
+
     static double HealthShare(MedicalState? medical)
     {
         if (medical is null || medical.Parts.Count == 0) return 1;
@@ -148,6 +175,56 @@ public sealed class CaptiveSystem(CaptiveLedger ledger) : ITickSystem, IModSaveD
         var who = world.LastingIds.Find(new LastingId(id));
         string name = world.Characters.TryResolveNext(who, out int slot) ? world.Characters.Cold(slot)?.Name ?? "?" : "?";
         return $"{name}: {r.Bond}, {r.Hours:0} h, volatility {r.Volatility:0}, resistance {r.Resistance:0}, escapes {r.Escapes}";
+    }
+
+    #endregion
+
+    #region Training
+
+    /// <summary>
+    /// The trades a slave learns twice as fast.
+    /// </summary>
+    public static readonly FrozenSet<StatsEnumerated> SlaveTrades =
+        new[] { StatsEnumerated.Labouring, StatsEnumerated.Cooking, StatsEnumerated.Farming, StatsEnumerated.Science }.ToFrozenSet();
+
+    /// <summary>
+    /// How much faster a slave learns its trades.
+    /// </summary>
+    public const float TradeExperience = 2;
+
+    /// <summary>
+    /// The player's slaves after the last look, read by the experience filter on any thread.
+    /// </summary>
+    volatile FrozenSet<CharacterId> _slaves = FrozenSet<CharacterId>.Empty;
+
+    /// <summary>
+    /// The player's slaves after the last look.
+    /// </summary>
+    public IReadOnlySet<CharacterId> Slaves => _slaves;
+
+    /// <summary>
+    /// Doubles a slave's experience of its trades.
+    /// </summary>
+    public float Gain(World world, in ExperienceGain gain) => TradeGain(gain.Skill, gain.Amount, _slaves.Contains(gain.Character));
+
+    /// <summary>
+    /// What a gain of <paramref name="amount"/> in <paramref name="skill"/> comes to: doubled for a slave in its trades.
+    /// </summary>
+    public static float TradeGain(StatsEnumerated skill, float amount, bool slave) => slave && SlaveTrades.Contains(skill) ? amount * TradeExperience : amount;
+
+    /// <summary>
+    /// Publishes the player's slaves for the experience filter.
+    /// </summary>
+    void PublishSlaves(World world)
+    {
+        var slaves = new HashSet<CharacterId>();
+        foreach (var (id, record) in ledger.Records)
+        {
+            if (record.Bond != Bond.OwnedByPlayer) continue;
+            if (world.LastingIds.Find(new LastingId(id)) is { IsNone: false } who) slaves.Add(who);
+        }
+
+        _slaves = slaves.ToFrozenSet();
     }
 
     #endregion

@@ -63,7 +63,7 @@ public sealed class SlaveRelease : ITickSystem, IHeldStateObserver, ICombatEngag
     }
 
     /// <summary>
-    /// Frees the slaves let out without locked irons, and forgets head starts that ran out.
+    /// Gives the slaves let out in locked irons a master, frees the ones let out without, and forgets head starts that ran out.
     /// </summary>
     public void SlowWorld(World world)
     {
@@ -81,7 +81,9 @@ public sealed class SlaveRelease : ITickSystem, IHeldStateObserver, ICombatEngag
         if (!table.TryResolveNext(character, out int slot) || table.Cold(slot) is not { } c) return;
 
         bool owned = world.Player.Faction >= 0 && c.SlaveOwner == world.Player.Faction;
-        if (Decide(c.IsPlayer, c.SlaveState, owned, LockSystem.WornShackles(c) is not null) != ReleaseOutcome.Freed) return;
+        var outcome = Decide(c.IsPlayer, c.SlaveState, owned, LockSystem.WornShackles(c) is not null);
+        if (outcome == ReleaseOutcome.LetOut) SlaveMasters.Hold(world, c, SlaveMasters.NearestPlayerSquad(world, table.Next[slot].Position));
+        if (outcome != ReleaseOutcome.Freed) return;
 
         FixtureRegistry.FreeSlave(world, slot, c);
         HeadStarts.Give(character, world.GameHours);

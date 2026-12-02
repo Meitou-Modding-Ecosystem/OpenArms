@@ -1,0 +1,292 @@
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Bodies;
+using OpenArms.Overseeing;
+using OpenArms.Slavery;
+using OpenArms.Ui;
+
+namespace OpenArms.Tests;
+
+/// <summary>
+/// The overseer desk (docs/open-arms.md "Overseer desk"): the pens' hours, what the overseer does at a pen, the lock it leaves, the desk's limits
+/// and saving, what the window shows and sends, the desk's records, and the slaves' faster trades.
+/// </summary>
+public sealed class OverseerTests
+{
+    #region Pens
+
+    [Theory]
+    [InlineData(7, 19, 6.9, false)]
+    [InlineData(7, 19, 7, true)]
+    [InlineData(7, 19, 18.99, true)]
+    [InlineData(7, 19, 19, false)]
+    [InlineData(7, 19, 24 * 3 + 12, true)]
+    [InlineData(22, 4, 23, true)]
+    [InlineData(22, 4, 2, true)]
+    [InlineData(22, 4, 12, false)]
+    [InlineData(9, 9, 9, false)]
+    public void A_pen_works_from_its_start_to_its_end_through_midnight(int start, int stop, double hour, bool working)
+    {
+        var pen = new Pen("cage") { Start = start, Stop = stop };
+
+        Assert.Equal(working, pen.Working(hour));
+    }
+
+    [Fact]
+    public void Hours_wrap_round_the_clock()
+    {
+        var pen = new Pen("cage");
+
+        OverseerBoard.SetHours(pen, -1, 24);
+
+        Assert.Equal((23, 0), (pen.Start, pen.Stop));
+    }
+
+    [Theory]
+    [InlineData(false, false, true, true, PenAction.None)]
+    [InlineData(true, true, true, true, PenAction.LetOut)]
+    [InlineData(true, false, true, true, PenAction.LetOut)]
+    [InlineData(true, true, false, true, PenAction.None)]
+    [InlineData(true, false, false, true, PenAction.Lock)]
+    [InlineData(true, false, true, false, PenAction.Lock)]
+    [InlineData(true, true, true, false, PenAction.None)]
+    public void The_overseer_lets_out_only_a_slave_in_locked_irons_in_its_hours_and_locks_an_open_cage(bool inside, bool locked, bool irons,
+        bool working, PenAction action)
+    {
+        Assert.Equal(action, OverseerBoard.ActionAt(inside, locked, irons, working));
+    }
+
+    [Theory]
+    [InlineData(0, 0, true)]
+    [InlineData(49, 0, true)]
+    [InlineData(50, 0, false)]
+    [InlineData(89, 80, true)]
+    [InlineData(90, 80, false)]
+    public void A_good_lock_takes_a_roll_under_50_plus_half_the_dexterity(int roll, double dexterity, bool good)
+    {
+        Assert.Equal(good, OverseerBoard.GoodLock(roll, dexterity));
+    }
+
+    [Fact]
+    public void A_sloppy_lock_is_20_weaker_and_never_below_1()
+    {
+        Assert.Equal(60, OverseerBoard.LockLevel(60, good: true));
+        Assert.Equal(40, OverseerBoard.LockLevel(60, good: false));
+        Assert.Equal(1, OverseerBoard.LockLevel(15, good: false));
+    }
+
+    #endregion
+
+    #region Desks
+
+    [Fact]
+    public void A_desk_runs_five_cages_and_a_cage_belongs_to_one_desk()
+    {
+        var board = new OverseerBoard();
+
+        for (int i = 0; i < Desk.MaxPens; i++) Assert.True(board.AddPen("desk", "cage" + i));
+
+        Assert.False(board.AddPen("desk", "extra"));
+        Assert.False(board.AddPen("other", "cage0"));
+        Assert.Equal("desk", board.PenOf("cage0")!.Value.Desk.Site);
+        Assert.True(board.RemovePen("desk", "cage0"));
+        Assert.True(board.AddPen("other", "cage0"));
+    }
+
+    [Fact]
+    public void Saving_keeps_every_desk_and_pen()
+    {
+        var board = new OverseerBoard();
+        board.AddPen("desk", "cage");
+        var pen = board.Desks["desk"].Pens[0];
+        pen.Name = "North pen";
+        pen.Work[1] = "mine";
+        OverseerBoard.SetHours(pen, 6, 20);
+        (pen.BaseLevel, pen.Sloppy, pen.Slave) = (45, true, 99);
+
+        using var stream = new MemoryStream();
+        board.Write(stream);
+        stream.Position = 0;
+        var loaded = new OverseerBoard();
+        loaded.Read(stream);
+
+        var back = loaded.Desks["desk"].Pens.Single();
+        Assert.Equal(("cage", "North pen", null, "mine"), (back.Cage, back.Name, back.Work[0], back.Work[1]));
+        Assert.Equal((6, 20, 45, true, 99UL), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave));
+    }
+
+    [Fact]
+    public void Another_layout_loads_as_no_desks()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true)) w.Write(99);
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.AddPen("desk", "cage");
+
+        board.Read(stream);
+
+        Assert.Empty(board.Desks);
+    }
+
+    #endregion
+
+    #region Window
+
+    /// <summary>
+    /// A desk view with two workplaces and one pen.
+    /// </summary>
+    static (DeskView Desk, PenView Pen) View(params Choice?[] work)
+    {
+        var pen = new PenView("cage", "Cage", "", "Cage", 40, true, false, "Ruka", "Locked in", (20, 80), null, null, work, 7, 19);
+        var desk = new DeskView("desk", "Desk", "", [pen], [], [new Choice("mine", "Mine"), new Choice("farm", "Farm")]);
+        return (desk, pen);
+    }
+
+    [Fact]
+    public void A_workplace_button_moves_through_the_workplaces_in_reach_then_to_none()
+    {
+        var (desk, none) = View(null, null);
+        var (_, mine) = View(new Choice("mine", "Mine"), null);
+        var (_, farm) = View(new Choice("farm", "Farm"), null);
+        var (_, gone) = View(new Choice("old", "Old"), null);
+
+        Assert.Equal("mine", DeskWindow.NextWork(desk, none, 0).Site);
+        Assert.Equal("farm", DeskWindow.NextWork(desk, mine, 0).Site);
+        Assert.Null(DeskWindow.NextWork(desk, farm, 0).Site);
+        Assert.Equal("mine", DeskWindow.NextWork(desk, gone, 0).Site);
+        Assert.Equal(1, DeskWindow.NextWork(desk, none, 1).Index);
+    }
+
+    [Fact]
+    public void The_window_writes_changes_with_their_sign_and_the_lock_as_it_stands()
+    {
+        Assert.Equal(("+2", "-5", "0", "+1.5"), (DeskWindow.Signed(2), DeskWindow.Signed(-5), DeskWindow.Signed(0.01), DeskWindow.Signed(1.5)));
+        Assert.Equal("volatility +2, resistance -5", DeskWindow.Change((2, -5)));
+        Assert.Equal("no full day yet", DeskWindow.Change(null));
+        Assert.Equal("07:00", DeskWindow.Hour(7));
+
+        var (_, pen) = View(null, null);
+        Assert.Equal("Lock 40, locked", DeskWindow.LockText(pen));
+        Assert.Equal("Lock 40, open (sloppy lock)", DeskWindow.LockText(pen with { Locked = false, Sloppy = true }));
+    }
+
+    [Fact]
+    public void Text_shrinks_to_fit_before_it_is_cut()
+    {
+        Assert.Equal(("Short", 1f), DeskKit.Fit("Short", 200));
+
+        var (shrunk, scale) = DeskKit.Fit(new string('a', 30), 180);
+        Assert.Equal(30, shrunk.Length);
+        Assert.InRange(scale, DeskKit.SmallestScale, 1);
+
+        var (cut, smallest) = DeskKit.Fit(new string('a', 100), 100);
+        Assert.EndsWith("…", cut);
+        Assert.Equal(DeskKit.SmallestScale, smallest);
+    }
+
+    #endregion
+
+    #region Records
+
+    /// <summary>
+    /// Ids in the stand-in game: a table, a cage and their functions, a race and <c>_Default Start</c>.
+    /// </summary>
+    const string Table = "10-base", Cage = "11-base", Race = "20-base";
+
+    /// <summary>
+    /// A new record, as a data file adds one.
+    /// </summary>
+    static FcsRecord Rec(string id, FcsRecordType type, string name) => new() { StringId = id, Flags = 0x10, Name = name, RecordType = type };
+
+    /// <summary>
+    /// A game with a table, a cage in the PRISONERS category, a race and <c>_Default Start</c>; with the imported desk model when asked; with no
+    /// table when asked.
+    /// </summary>
+    static GameDatabase Game(bool look = false, bool table = true)
+    {
+        var tableFunction = Rec("1-base", FcsRecordType.BuildingFunctionality, "table");
+        tableFunction.Ints["function"] = 16;
+        var cageFunction = Rec("2-base", FcsRecordType.BuildingFunctionality, "cage");
+        cageFunction.Ints["function"] = 8;
+        var cage = Building(Cage, "Prisoner Cage", cageFunction.StringId);
+        cage.Strings["building category"] = "PRISONERS";
+
+        var file = new FcsFile();
+        file.Records.AddRange([tableFunction, cageFunction, cage, Rec(Race, FcsRecordType.Race, "Greenlander"),
+            Rec(DeskRecords.DefaultStart, FcsRecordType.Research, "_Default Start")]);
+        if (table) file.Records.Add(Building(Table, "Table", tableFunction.StringId));
+        if (look) file.Records.Add(Rec(DeskRecords.DeskLook, FcsRecordType.Building, "Overseer Desk model"));
+
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+        return db;
+    }
+
+    /// <summary>
+    /// A BUILDING with a function and a cost.
+    /// </summary>
+    static FcsRecord Building(string id, string name, string function)
+    {
+        var record = Rec(id, FcsRecordType.Building, name);
+        record.References["functionality"] = [new FcsReference(function, 0, 0, 0)];
+        record.Ints["max operators"] = 2;
+        record.References["construction"] = [new FcsReference("40-base", 4, 0, 0)];
+        return record;
+    }
+
+    [Fact]
+    public void The_desk_copies_a_table_without_its_function_in_the_cages_category()
+    {
+        var records = DeskRecords.Build(Game()).ToList();
+
+        var desk = records.Single(r => r.StringId == DeskRecords.Desk);
+        Assert.Equal((4900, "Overseer Desk", FcsRecordType.Building), (desk.Id, desk.Name, desk.RecordType));
+        Assert.False(desk.References.ContainsKey("functionality"));
+        Assert.Equal(("PRISONERS", 0, DeskRecords.Materials), (desk.Strings["building category"], desk.Ints["max operators"], desk.Ints["build materials"]));
+        Assert.Equal(DeskRecords.Materials, desk.References["construction"][0].Value0);
+
+        var unlock = records.Single(r => r.StringId == DeskRecords.DefaultStart);
+        Assert.True(unlock.IsModified);
+        Assert.Equal(DeskRecords.Desk, unlock.References["enable buildings"].Single().TargetStringId);
+    }
+
+    [Fact]
+    public void The_desk_takes_the_imported_model_when_there_is_one()
+    {
+        Assert.Equal(DeskRecords.DeskLook, DeskRecords.Look(Game(look: true))!.StringId);
+        Assert.Equal(Table, DeskRecords.Look(Game())!.StringId);
+        Assert.Null(DeskRecords.Look(Game(table: false)));
+    }
+
+    [Fact]
+    public void Every_race_weighs_the_duty_goal_even_with_no_desk()
+    {
+        var records = DeskRecords.Build(Game(table: false)).ToList();
+
+        Assert.DoesNotContain(records, r => r.StringId == DeskRecords.Desk);
+        var goal = records.Single(r => r.StringId == DeskRecords.DutyGoal);
+        Assert.Equal((FcsRecordType.AiTask, DeskRecords.DutyType, 3, 1), (goal.RecordType, goal.Ints["enum"], goal.Ints["classification"], goal.Ints["targeting"]));
+        var race = records.Single(r => r.StringId == Race);
+        Assert.True(race.IsModified);
+        Assert.Equal(DeskRecords.DutyGoal, race.References["AI Goals"].Single().TargetStringId);
+    }
+
+    #endregion
+
+    #region Training
+
+    [Theory]
+    [InlineData(StatsEnumerated.Labouring, true, 2)]
+    [InlineData(StatsEnumerated.Cooking, true, 2)]
+    [InlineData(StatsEnumerated.Farming, true, 2)]
+    [InlineData(StatsEnumerated.Science, true, 2)]
+    [InlineData(StatsEnumerated.Dexterity, true, 1)]
+    [InlineData(StatsEnumerated.Labouring, false, 1)]
+    public void A_slave_learns_its_trades_twice_as_fast(StatsEnumerated skill, bool slave, float times)
+    {
+        Assert.Equal(0.5f * times, CaptiveSystem.TradeGain(skill, 0.5f, slave));
+    }
+
+    #endregion
+}

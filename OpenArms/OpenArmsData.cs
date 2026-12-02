@@ -7,7 +7,7 @@ namespace OpenArms;
 /// <summary>
 /// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
 /// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>), then the slave gear
-/// (<see cref="SlaveGear"/>).
+/// (<see cref="SlaveGear"/>) and the overseer desk (<see cref="Overseeing.DeskRecords"/>).
 /// </summary>
 public static class OpenArmsData
 {
@@ -23,6 +23,7 @@ public static class OpenArmsData
         foreach (var group in DialogueAttach.Targets(db).GroupBy(t => t.RecordId)) file.Records.Add(Change(group.ToList()));
         file.Records.AddRange(RecruitPrisoners.Changes(db));
         file.Records.AddRange(SlaveGear.Build(db));
+        file.Records.AddRange(Overseeing.DeskRecords.Build(db));
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }
@@ -37,7 +38,12 @@ public static class OpenArmsData
     /// How many leg irons, cages and poles the file adds.
     /// </summary>
     public static int GearCount(FcsFile file) =>
-        file.Records.Count(r => !r.IsModified && r.RecordType is FcsRecordType.Armour or FcsRecordType.Building);
+        file.Records.Count(r => !r.IsModified && r.RecordType is FcsRecordType.Armour or FcsRecordType.Building && r.StringId != Overseeing.DeskRecords.Desk);
+
+    /// <summary>
+    /// Whether the file adds the overseer desk.
+    /// </summary>
+    public static bool HasDesk(FcsFile file) => file.Records.Any(r => r.StringId == Overseeing.DeskRecords.Desk);
 
     /// <summary>
     /// How many Recruit Prisoners roots the file gates.

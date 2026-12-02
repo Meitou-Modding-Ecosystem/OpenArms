@@ -87,12 +87,18 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     {
         context.AddGoalType(SlaveDuty.Row, "Open Arms: slave duty");
         context.AddJobType(OverseerJob.Type, OverseerJob.Name);
-        if (context.Data.Find(DeskRecords.Desk) is not null) context.AddJobOffer(OverseerJob.Offer());
+        foreach (var job in Missions.Jobs) context.AddJobType(job.Type, job.Name);
+        if (context.Data.Find(DeskRecords.Desk) is not null)
+        {
+            context.AddJobOffer(OverseerJob.Offer());
+            foreach (var offer in Missions.Offers()) context.AddJobOffer(offer);
+        }
 
         FactionRelations? relations = null;
         context.AddSystem("open arms overseers", build =>
         {
-            var system = new OverseerSystem(context.Data, () => Ledger, unrest);
+            var population = build.Data;
+            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population);
             relations = build.Data.Relations;
             built(system);
             return system;

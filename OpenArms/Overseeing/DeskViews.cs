@@ -113,7 +113,7 @@ public static class DeskViews
         if (!sight.Inside.IsNone) return InsideStatus(sight);
         if (sight.Pen.OnLoan) return Loans.Status(world.GameHours, sight.Pen.LoanUntil);
         if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
-        if (sight.Pen.Away) return sight.Pen.Follows ? WithCaravan : ComingHome;
+        if (sight.Pen.Away) return sight.Desk.Goes(sight.Pen) ? WithCaravan : ComingHome;
         if (!sight.Working) return "Walking back to the cage";
 
         return world.Characters.TryResolveNext(sight.Out, out int slot) && world.Characters.Cold(slot) is { Operating: true } ? "Working" : "Going to work";

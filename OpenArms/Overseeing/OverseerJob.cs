@@ -39,7 +39,8 @@ public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Poin
 /// </summary>
 /// <param name="board">The desks.</param>
 /// <param name="pens">The pens of a desk as the world has them now.</param>
-public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens) : IJobSource
+/// <param name="leads">Whether a mission leads the desk's overseer now, so it makes no rounds (<see cref="Missions"/>).</param>
+public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens, Func<Desk, bool> leads) : IJobSource
 {
     #region State
 
@@ -109,6 +110,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     {
         if (DeskOf(world, slot, k) is not { } desk) return DecisionCheck.No("the desk is gone");
         if (CaravanOut(world, desk)) return DecisionCheck.No("out with the caravan");
+        if (leads(desk)) return DecisionCheck.No("out on a mission");
         if (_rounds.TryGetValue(world.Characters.IdOf(slot), out var round) && round.Job == k) return DecisionCheck.Runs;
 
         return DecisionCheck.Run;
@@ -162,7 +164,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || !OnRow(world, slot)) _rounds.Remove(who);
             else if (DeskOf(world, slot, round.Job) is not { } desk) _rounds.Remove(who);
-            else if (CaravanOut(world, desk)) Pause(world, slot, round.Job);
+            else if (CaravanOut(world, desk) || leads(desk)) Pause(world, slot, round.Job);
             else StepOne(world, slot, who, desk, round);
         }
     }
@@ -354,7 +356,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// <summary>
     /// Whether the desk's caravan is out, so its overseer makes no rounds and is the player's to lead.
     /// </summary>
-    bool CaravanOut(World world, Desk desk) => OverseerBoard.CaravanOut(pens(world, desk).Select(s => (s.Pen.Away, s.Pen.Follows, s.Action)));
+    bool CaravanOut(World world, Desk desk) => OverseerBoard.CaravanOut(pens(world, desk).Select(s => (s.Pen.Away, desk.Goes(s.Pen), s.Action)));
 
     /// <summary>
     /// The desk of job <paramref name="k"/> when it is the overseer job at a desk that stands.
@@ -362,7 +364,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     Desk? DeskOf(World world, int slot, int k)
     {
         if (world.Characters.Cold(slot)?.Jobs is not { } jobs || (uint)k >= (uint)jobs.Count) return null;
-        if (jobs[k] is not { Site: { } site } job || job.Type != Type) return null;
+        if (jobs[k] is not { Site: { } site } job || !Missions.IsOverseer(job.Type)) return null;
 
         return world.Buildings.Find(site) is { Destroyed: false } ? board.Of(site) : null;
     }
@@ -373,7 +375,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     static bool OnRow(World world, int slot) => world.Characters.Cold(slot)?.Running is { Source: TaskSource.Job } run && run.Row == Type;
 
     /// <summary>
-    /// The player characters holding the overseer job at a desk, in slot order.
+    /// The player characters holding the overseer job or a mission's at a desk, in slot order.
     /// </summary>
     public static List<int> HoldersAt(World world, string desk)
     {
@@ -382,7 +384,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (table.Cold(slot) is not { IsPlayer: true, Jobs: { } jobs } || !table.Next[slot].Alive) continue;
-            if (jobs.Any(j => j.Type == Type && j.Site == desk)) holders.Add(slot);
+            if (jobs.Any(j => Missions.IsOverseer(j.Type) && j.Site == desk)) holders.Add(slot);
         }
 
         return holders;

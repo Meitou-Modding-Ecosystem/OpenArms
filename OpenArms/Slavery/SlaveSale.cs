@@ -87,16 +87,25 @@ public static class SlaveSale
     static void Sold(DialogueAct act)
     {
         var world = act.World;
-        var slaver = Buyer(world, act.Speaker) is not null ? act.Speaker : act.Target;
-        if (Buyer(world, slaver) is not { } buyer) return;
+        SellTo(world, Buyer(world, act.Speaker) is not null ? act.Speaker : act.Target);
+    }
+
+    /// <summary>
+    /// Sells the player's slaves near <paramref name="slaver"/> to it, pays the player and has it say the total; answers the cats paid (0 when it
+    /// can't buy or none stands near).
+    /// </summary>
+    public static long SellTo(World world, CharacterId slaver)
+    {
+        if (Buyer(world, slaver) is not { } buyer) return 0;
 
         long paid = 0;
         foreach (int slot in Near(world, slaver)) paid += Hand(world, slot, buyer);
 
-        if (paid == 0) return;
+        if (paid == 0) return 0;
 
         world.Player.Money += paid;
         world.Bark(slaver, Lines.SlaverPaid(paid));
+        return paid;
     }
 
     /// <summary>

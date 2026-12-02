@@ -49,6 +49,11 @@ Block 5200-5299
 | 5221 | Task type | Job: Overseer (offered on the Overseer Desk) |
 | 5222 | Dialogue condition | how many slaves of the player's caravans the subject could borrow now, compared with the value |
 | 5223 | Dialogue effect | the speaker or target, of another faction, borrows the caravan's slaves near it |
+| 5224 | Task type | Job: Overseer: take slaves to market (offered on the Overseer Desk) |
+| 5225 | Task type | Job: Overseer: rent out slaves (offered on the Overseer Desk) |
+| 5226 | Task type | Job: Overseer: mine copper (offered on the Overseer Desk) |
+| 5227 | Task type | Job: Overseer: mine iron (offered on the Overseer Desk) |
+| 5228 | Task type | Job: Overseer: mine stone (offered on the Overseer Desk) |
 
 ## Layout
 

@@ -1,0 +1,565 @@
+using System.Numerics;
+using Meitou.Data;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Ai;
+using Meitou.Data.Gameplay.Construction;
+using Meitou.Data.Gameplay.Dialogue;
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Population;
+using Meitou.Simulation.Production;
+using OpenArms.Slavery;
+
+namespace OpenArms.Overseeing;
+
+/// <summary>
+/// What a desk's overseer does with the slaves on caravan duty (docs/open-arms.md "Missions").
+/// </summary>
+public enum Mission : byte
+{
+    /// <summary>
+    /// The plain overseer job: the caravan goes when the player sends it.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Takes them to the nearest slaver and sells them.
+    /// </summary>
+    Market,
+
+    /// <summary>
+    /// Lends them to police, barracks or a merchant of a town within 11 km, and fetches them back when the loan is over.
+    /// </summary>
+    Rent,
+
+    /// <summary>
+    /// Works the nearest copper node with them in their work hours.
+    /// </summary>
+    MineCopper,
+
+    /// <summary>
+    /// Works the nearest iron node with them in their work hours.
+    /// </summary>
+    MineIron,
+
+    /// <summary>
+    /// Works the nearest stone node with them in their work hours.
+    /// </summary>
+    MineStone,
+}
+
+/// <summary>
+/// Where an overseer stands on a mission's trip.
+/// </summary>
+public enum TripLeg : byte
+{
+    /// <summary>
+    /// Walking to the slaver, the borrower or the node.
+    /// </summary>
+    Going,
+
+    /// <summary>
+    /// Working the node with the caravan.
+    /// </summary>
+    Working,
+
+    /// <summary>
+    /// Walking to a slave on loan whose loan is over, to take it back.
+    /// </summary>
+    Fetching,
+
+    /// <summary>
+    /// Walking home to the desk.
+    /// </summary>
+    Returning,
+}
+
+/// <summary>
+/// One desk's trip: its leg, what it walks to and when it set out on the leg.
+/// </summary>
+/// <param name="Leg">The leg.</param>
+/// <param name="Since">The game hour the leg began.</param>
+public sealed record Trip(TripLeg Leg, double Since)
+{
+    /// <summary>
+    /// The slaver or borrower it walks to, if any.
+    /// </summary>
+    public CharacterId? Target { get; init; }
+
+    /// <summary>
+    /// The node it works, if any.
+    /// </summary>
+    public string? Node { get; init; }
+
+    /// <summary>
+    /// Where it was last sent, to send it again once its target moves.
+    /// </summary>
+    public Vector3 SentTo { get; set; }
+
+    /// <summary>
+    /// The game hour it was last sent.
+    /// </summary>
+    public double SentAt { get; set; } = double.NegativeInfinity;
+}
+
+/// <summary>
+/// Overseer missions (docs/open-arms.md "Missions"): besides the plain overseer job, the desk offers one job per mission, so the player, or Fiefdom's
+/// Work tab, which lists every mod's job offers, can give an overseer a standing errand. The overseer takes the pens on caravan duty out when there
+/// is work, walks them to a slaver, a borrower or a node, does the work and brings them home.
+/// </summary>
+/// <param name="data">The merged game data.</param>
+/// <param name="population">The running world's population data (its factions' relations and dialogue), once made.</param>
+/// <param name="caravan">The caravans, to work a node with the slaves.</param>
+public sealed class Missions(GameDatabase data, Func<PopulationData?> population, Caravan caravan)
+{
+    #region Jobs
+
+    /// <summary>
+    /// The mission jobs' types (README "Numbers"), in <see cref="Mission"/> order from <see cref="Mission.Market"/>.
+    /// </summary>
+    public const int MarketType = 5224, RentType = 5225, MineCopperType = 5226, MineIronType = 5227, MineStoneType = 5228;
+
+    /// <summary>
+    /// Each mission's job type and its name in the jobs panel.
+    /// </summary>
+    public static readonly IReadOnlyList<(Mission Mission, TaskType Type, string Name)> Jobs =
+    [
+        (Mission.Market, (TaskType)MarketType, "Overseer: take slaves to market"),
+        (Mission.Rent, (TaskType)RentType, "Overseer: rent out slaves"),
+        (Mission.MineCopper, (TaskType)MineCopperType, "Overseer: mine copper"),
+        (Mission.MineIron, (TaskType)MineIronType, "Overseer: mine iron"),
+        (Mission.MineStone, (TaskType)MineStoneType, "Overseer: mine stone"),
+    ];
+
+    /// <summary>
+    /// Whether a job type is the overseer job or a mission's.
+    /// </summary>
+    public static bool IsOverseer(TaskType type) => type == OverseerJob.Type || Jobs.Any(j => j.Type == type);
+
+    /// <summary>
+    /// The mission a job type gives; none for any other.
+    /// </summary>
+    public static Mission MissionOf(TaskType type) => Jobs.FirstOrDefault(j => j.Type == type).Mission;
+
+    /// <summary>
+    /// The offers on the desk's menu, one per mission.
+    /// </summary>
+    public static IEnumerable<ModJobOffer> Offers() => Jobs.Select(j => new ModJobOffer(j.Type, [DeskRecords.Desk], "Work as: " + j.Name, ModJobTakers.People));
+
+    #endregion
+
+    #region Rules
+
+    /// <summary>
+    /// How far from the desk a renting overseer looks for a borrower: 11 km, the reach of the game's merchant visits (FACTION_CAMPAIGN
+    /// <c>range far</c> 11000); with none there, the nearest.
+    /// </summary>
+    public const float RentRange = 110000;
+
+    /// <summary>
+    /// How near its slaver or borrower the overseer must be to deal: 20 m, so its caravan, following within a few metres, stands within the
+    /// 50 m the sale and the loan reach.
+    /// </summary>
+    public const float DealReach = 200;
+
+    /// <summary>
+    /// How near a node the overseer is sent before it is told to work it: 30 m.
+    /// </summary>
+    public const float NodeReach = 300;
+
+    /// <summary>
+    /// How far its target may move before the overseer is sent again: 10 m; and how often it is sent again regardless, in game hours.
+    /// </summary>
+    public const float ResendDistance = 100;
+
+    /// <summary>
+    /// How often an overseer on a leg is sent again regardless, in game hours (a walk that was cut short).
+    /// </summary>
+    public const double ResendHours = 1;
+
+    /// <summary>
+    /// How long a leg may take, in game hours, before the overseer gives it up and heads home: two days.
+    /// </summary>
+    public const double LegHours = 48;
+
+    /// <summary>
+    /// How long a desk whose trip found no slaver, borrower or node stays home before it looks again, in game hours.
+    /// </summary>
+    public const double RestHours = 24;
+
+    /// <summary>
+    /// Whether a desk with this mission should set out now: slaves on caravan duty to sell or lend, a loan to fetch, or work hours at the node.
+    /// </summary>
+    public static bool ShouldSetOut(Mission mission, int ready, int loansOver, bool workHours) => mission switch
+    {
+        Mission.Market => ready > 0,
+        Mission.Rent => ready > 0 || loansOver > 0,
+        Mission.MineCopper or Mission.MineIron or Mission.MineStone => ready > 0 && workHours,
+        _ => false,
+    };
+
+    /// <summary>
+    /// The word a node's output names for a mining mission, or null for another mission.
+    /// </summary>
+    public static string? Ore(Mission mission) => mission switch
+    {
+        Mission.MineCopper => "copper",
+        Mission.MineIron => "iron",
+        Mission.MineStone => "stone",
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether an output item, by its name, is the ore a mining mission digs.
+    /// </summary>
+    public static bool Digs(Mission mission, string item) => Ore(mission) is { } ore && item.Contains(ore, StringComparison.OrdinalIgnoreCase);
+
+    #endregion
+
+    #region Trips
+
+    /// <summary>
+    /// Each desk's trip under way, by site id.
+    /// </summary>
+    readonly Dictionary<string, Trip> _trips = [];
+
+    /// <summary>
+    /// The random draw of the borrower's town.
+    /// </summary>
+    readonly Random _random = new(5225);
+
+    /// <summary>
+    /// Whether each dialogue carries the sale's or the loan's effect.
+    /// </summary>
+    readonly Dictionary<(DialogueSet, int), bool> _deals = [];
+
+    /// <summary>
+    /// The game hour until which a desk whose last trip found nothing to go to stays home, by site id.
+    /// </summary>
+    readonly Dictionary<string, double> _resting = [];
+
+    /// <summary>
+    /// Whether a mission leads the desk's overseer now, so it makes no rounds: on a trip and its caravan out, or fetching a loan, or heading home.
+    /// </summary>
+    public bool Leads(Desk desk) => desk.Trip && _trips.TryGetValue(desk.Site, out var trip) && trip.Leg != TripLeg.Going;
+
+    /// <summary>
+    /// Sets each desk's mission from its overseer's job, and steps its trip.
+    /// </summary>
+    public void Step(World world, OverseerBoard board, IReadOnlyList<PenSight> sights, Func<Desk, bool> caravanOut)
+    {
+        foreach (var desk in board.Desks.Values)
+        {
+            var overseer = Caravan.OverseerOf(world, desk.Site);
+            desk.Mission = overseer.IsNone ? Mission.None : MissionAt(world, overseer, desk.Site);
+            if (desk.Mission == Mission.None) EndTrip(desk);
+            else StepDesk(world, board, desk, overseer, sights.Where(s => s.Desk == desk).ToList(), caravanOut(desk));
+        }
+    }
+
+    /// <summary>
+    /// One desk with a mission: sets out when there is work, then walks its legs.
+    /// </summary>
+    void StepDesk(World world, OverseerBoard board, Desk desk, CharacterId overseer, List<PenSight> sights, bool caravanOut)
+    {
+        bool workHours = sights.Any(s => s.Pen.Follows && s.Pen.Working(world.GameHours));
+        if (!desk.Trip)
+        {
+            bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
+            if (!resting && ShouldSetOut(desk.Mission, Ready(world, desk), LoansOver(world, desk), workHours)) SetOut(world, desk);
+            return;
+        }
+
+        var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
+        if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning) trip = Leg(desk, TripLeg.Returning, world);
+        if (trip.Leg == TripLeg.Going && !caravanOut) return;
+
+        switch (trip.Leg)
+        {
+            case TripLeg.Going: Go(world, board, desk, overseer, trip); break;
+            case TripLeg.Working: Work(world, desk, overseer, trip, workHours); break;
+            case TripLeg.Fetching: Fetch(world, desk, overseer, trip); break;
+            case TripLeg.Returning: Return(world, desk, overseer, trip); break;
+        }
+    }
+
+    /// <summary>
+    /// Starts a trip: the pens on caravan duty go with the overseer, and a desk with loans to fetch walks to them first.
+    /// </summary>
+    void SetOut(World world, Desk desk)
+    {
+        desk.Trip = true;
+        Start(world, desk);
+    }
+
+    /// <summary>
+    /// The trip's first leg.
+    /// </summary>
+    Trip Start(World world, Desk desk) => Leg(desk, LoansOver(world, desk) > 0 ? TripLeg.Fetching : TripLeg.Going, world);
+
+    /// <summary>
+    /// Begins a leg.
+    /// </summary>
+    Trip Leg(Desk desk, TripLeg leg, World world, CharacterId? target = null, string? node = null)
+    {
+        var trip = new Trip(leg, world.GameHours) { Target = target, Node = node };
+        _trips[desk.Site] = trip;
+        return trip;
+    }
+
+    /// <summary>
+    /// Ends a desk's trip: the pens on caravan duty stay home again.
+    /// </summary>
+    void EndTrip(Desk desk)
+    {
+        desk.Trip = false;
+        _trips.Remove(desk.Site);
+    }
+
+    #endregion
+
+    #region Legs
+
+    /// <summary>
+    /// Walks to the slaver, the borrower or the node, and deals or starts work there; with none to go to, heads home.
+    /// </summary>
+    void Go(World world, OverseerBoard board, Desk desk, CharacterId overseer, Trip trip)
+    {
+        if (Ore(desk.Mission) is not null)
+        {
+            GoMine(world, desk, overseer, trip);
+            return;
+        }
+
+        var target = trip.Target is { } chosen && Alive(world, chosen) ? chosen : Choose(world, desk, overseer);
+        if (target is not { } them)
+        {
+            Rest(world, desk);
+            return;
+        }
+
+        if (trip.Target != them) trip = Leg(desk, TripLeg.Going, world, them);
+        var at = PositionOf(world, them);
+        if (Distance(world, overseer, at) > DealReach)
+        {
+            Send(world, overseer, trip, at);
+            return;
+        }
+
+        if (desk.Mission == Mission.Market) SlaveSale.SellTo(world, them);
+        else Loans.LendTo(world, board, them, population()?.Relations);
+        Leg(desk, TripLeg.Returning, world);
+    }
+
+    /// <summary>
+    /// Walks to the nearest node of the mission's ore and sets the overseer, and with it the caravan, to work it.
+    /// </summary>
+    void GoMine(World world, Desk desk, CharacterId overseer, Trip trip)
+    {
+        string? site = trip.Node is { } kept && world.Machines.Find(kept) is not null ? kept : Node(world, desk);
+        if (site is null || world.Machines.Find(site) is not { } node)
+        {
+            Rest(world, desk);
+            return;
+        }
+
+        if (trip.Node != site) trip = Leg(desk, TripLeg.Going, world, node: site);
+        if (Distance(world, overseer, node.Position) > NodeReach)
+        {
+            Send(world, overseer, trip, node.Position);
+            return;
+        }
+
+        caravan.Assign(world, overseer, site);
+        Leg(desk, TripLeg.Working, world, node: site).SentAt = world.GameHours;
+    }
+
+    /// <summary>
+    /// Works the node while a pen on caravan duty is in its work hours; then heads home.
+    /// </summary>
+    void Work(World world, Desk desk, CharacterId overseer, Trip trip, bool workHours)
+    {
+        if (!workHours || trip.Node is not { } node)
+        {
+            Leg(desk, TripLeg.Returning, world);
+            return;
+        }
+
+        if (caravan.Nodes.GetValueOrDefault(desk.Site) == node || world.GameHours - trip.SentAt < ResendHours) return;
+
+        caravan.Assign(world, overseer, node);
+        trip.SentAt = world.GameHours;
+    }
+
+    /// <summary>
+    /// Walks to the first slave on loan whose loan is over; taking it back is <see cref="Loans.Collect"/>'s, within 10 m. With none left, goes on
+    /// to deal with the slaves at hand, or heads home.
+    /// </summary>
+    void Fetch(World world, Desk desk, CharacterId overseer, Trip trip)
+    {
+        var over = desk.Pens.FirstOrDefault(p => p.OnLoan && world.GameHours >= p.LoanUntil && Loans.SlaveSlot(world, p) is not null);
+        if (over is null || Loans.SlaveSlot(world, over) is not { } slot)
+        {
+            Leg(desk, Ready(world, desk) > 0 ? TripLeg.Going : TripLeg.Returning, world);
+            return;
+        }
+
+        Send(world, overseer, trip, world.Characters.Next[slot].Position);
+    }
+
+    /// <summary>
+    /// Walks home; once by the desk the trip ends and the slaves go back to their cages.
+    /// </summary>
+    void Return(World world, Desk desk, CharacterId overseer, Trip trip)
+    {
+        var home = DeskSpot.Of(world, desk.Site);
+        if (Distance(world, overseer, home) > OverseerSystem.DeskReach)
+        {
+            Send(world, overseer, trip, home);
+            return;
+        }
+
+        EndTrip(desk);
+    }
+
+    /// <summary>
+    /// Heads home with nothing to go to, and stays there <see cref="RestHours"/> before setting out again.
+    /// </summary>
+    void Rest(World world, Desk desk)
+    {
+        _resting[desk.Site] = world.GameHours + RestHours;
+        Leg(desk, TripLeg.Returning, world);
+    }
+
+    /// <summary>
+    /// Sends the overseer to a point, again once the point moved or a while passed.
+    /// </summary>
+    static void Send(World world, CharacterId overseer, Trip trip, Vector3 to)
+    {
+        bool moved = Vector3.Distance(trip.SentTo, to) > ResendDistance;
+        if (!moved && world.GameHours - trip.SentAt < ResendHours) return;
+
+        world.GiveOrder(overseer, TaskType.MoveCusOrdered, point: to);
+        trip.SentTo = to;
+        trip.SentAt = world.GameHours;
+    }
+
+    #endregion
+
+    #region Finding
+
+    /// <summary>
+    /// The mission of the overseer's job at the desk.
+    /// </summary>
+    static Mission MissionAt(World world, CharacterId overseer, string desk)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int slot) || world.Characters.Cold(slot)?.Jobs is not { } jobs) return Mission.None;
+
+        return jobs.Where(j => j.Site == desk).Select(j => MissionOf(j.Type)).FirstOrDefault(m => m != Mission.None);
+    }
+
+    /// <summary>
+    /// The slaver or borrower to walk to: the nearest slaver to the overseer, or a borrower drawn among those within <see cref="RentRange"/> of
+    /// the desk (the nearest with none there); none of a faction hostile to the player's.
+    /// </summary>
+    CharacterId? Choose(World world, Desk desk, CharacterId overseer)
+    {
+        int effect = desk.Mission == Mission.Market ? SlaveSale.Sell : Loans.Lend;
+        var from = desk.Mission == Mission.Market ? PositionOf(world, overseer) : world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        var found = Dealers(world, effect).Select(d => (d.Id, Distance: Vector3.Distance(d.At, from))).OrderBy(d => d.Distance).ToList();
+        if (found.Count == 0) return null;
+        if (desk.Mission == Mission.Market) return found[0].Id;
+
+        var near = found.Where(d => d.Distance <= RentRange).ToList();
+        return near.Count > 0 ? near[_random.Next(near.Count)].Id : found[0].Id;
+    }
+
+    /// <summary>
+    /// The living characters of other factions, not hostile to the player's, whose dialogue carries <paramref name="effect"/> (Open Arms' sale or
+    /// loan, which the late data pass put on every slaver's and every merchant's, policeman's and recruiter's choices).
+    /// </summary>
+    IEnumerable<(CharacterId Id, Vector3 At)> Dealers(World world, int effect)
+    {
+        if (population() is not { } pop) yield break;
+
+        var table = world.Characters;
+        int player = world.Player.Faction;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 0, IsImprisoned: false } c) continue;
+            if (c.Faction < 0 || c.Faction == player || pop.Relations.IsHostile(c.Faction, player)) continue;
+            if (!Deals(SetOf(world, pop, c, slot), effect)) continue;
+
+            yield return (table.IdOf(slot), table.Next[slot].Position);
+        }
+    }
+
+    /// <summary>
+    /// A character's dialogue (its record, its squad's template and its role, MeitouClient docs/game/dialogue.md "Who has which dialogue").
+    /// </summary>
+    static DialogueSet SetOf(World world, PopulationData pop, CharacterCold c, int slot)
+    {
+        var squad = c.SquadId >= 0 ? world.Squads.Find(c.SquadId) : null;
+        bool leader = squad is not null && squad.Leader == world.Characters.IdOf(slot);
+        return pop.Dialogue.SetFor(c.RecordId, squad?.TemplateId, leader, player: false, animal: false);
+    }
+
+    /// <summary>
+    /// Whether a dialogue carries the effect, remembered per dialogue.
+    /// </summary>
+    bool Deals(DialogueSet set, int effect)
+    {
+        if (_deals.TryGetValue((set, effect), out bool known)) return known;
+
+        return _deals[(set, effect)] = set.HasEffect(effect);
+    }
+
+    /// <summary>
+    /// The nearest node to the desk whose output is the mission's ore, no other faction's.
+    /// </summary>
+    string? Node(World world, Desk desk)
+    {
+        var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        return world.Machines.All
+            .Where(m => m.Data.Function == MachineData.MineFunction && m.Data.Output is { } output && Digs(desk.Mission, data.Find(output.Item)?.Name ?? ""))
+            .Where(m => world.Buildings.Find(m.Site) is { Destroyed: false } b && (b.Owner < 0 || b.Owner == world.Player.Faction))
+            .OrderBy(m => Vector3.Distance(m.Position, at))
+            .Select(m => m.Site)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// How many pens on caravan duty hold a slave of the player's, not on loan.
+    /// </summary>
+    static int Ready(World world, Desk desk) => desk.Pens.Count(p => p.Follows && !p.OnLoan && PlayersSlave(world, p));
+
+    /// <summary>
+    /// How many of the desk's slaves on loan have a loan that is over.
+    /// </summary>
+    static int LoansOver(World world, Desk desk) => desk.Pens.Count(p => p.OnLoan && world.GameHours >= p.LoanUntil && PlayersSlave(world, p));
+
+    /// <summary>
+    /// Whether a pen's slave lives and is the player's.
+    /// </summary>
+    static bool PlayersSlave(World world, Pen pen) =>
+        Loans.SlaveSlot(world, pen) is { } slot && world.Characters.Cold(slot) is { } c && PenSight.IsPlayersSlave(world, c);
+
+    /// <summary>
+    /// Whether a character is alive in the world.
+    /// </summary>
+    static bool Alive(World world, CharacterId who) => world.Characters.TryResolveNext(who, out int slot) && world.Characters.Next[slot].Alive;
+
+    /// <summary>
+    /// Where a character stands; the origin when it is not in the world.
+    /// </summary>
+    static Vector3 PositionOf(World world, CharacterId who) =>
+        world.Characters.TryResolveNext(who, out int slot) ? world.Characters.Next[slot].Position : Vector3.Zero;
+
+    /// <summary>
+    /// How far a character stands from a point; infinity when it is not in the world.
+    /// </summary>
+    static float Distance(World world, CharacterId who, Vector3 at) =>
+        world.Characters.TryResolveNext(who, out int slot) ? Vector3.Distance(world.Characters.Next[slot].Position, at) : float.PositiveInfinity;
+
+    #endregion
+}

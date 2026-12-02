@@ -73,17 +73,26 @@ public static class Loans
     static void Lent(DialogueAct act, OverseerBoard board, FactionRelations? relations)
     {
         var world = act.World;
-        var borrower = Borrower(world, act.Speaker) is not null ? act.Speaker : act.Target;
-        if (Borrower(world, borrower) is not { } them) return;
+        LendTo(world, board, Borrower(world, act.Speaker) is not null ? act.Speaker : act.Target, relations);
+    }
+
+    /// <summary>
+    /// Lends the caravan's slaves near <paramref name="borrower"/>, of another faction, to it: each keeps by it until the loan is over, the player
+    /// is paid and the borrower's faction likes the player's better. Answers how many were lent.
+    /// </summary>
+    public static int LendTo(World world, OverseerBoard board, CharacterId borrower, FactionRelations? relations)
+    {
+        if (Borrower(world, borrower) is not { } them) return 0;
 
         var lent = Loanable(world, board, borrower);
         ulong id = world.LastingIds.GetOrGive(borrower).Value;
         foreach (var (pen, slot) in lent) Hand(world, pen, slot, them, id);
 
-        if (lent.Count == 0) return;
+        if (lent.Count == 0) return 0;
 
         world.Player.Money += Pay * lent.Count;
         relations?.Add(them.Faction, world.Player.Faction, Relation * lent.Count);
+        return lent.Count;
     }
 
     /// <summary>

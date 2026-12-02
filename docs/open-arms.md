@@ -190,6 +190,25 @@ its own.
   walks home alone (the game takes a slave far from its master squad's leader for escaped). Then its duty takes it back to work or its cage, and
   the overseer's rounds start again.
 
+## Missions
+
+`Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228). Its holder is the desk's overseer
+and makes the same rounds, but the pens on caravan duty (the Caravan button) go out only when its mission has work, and it leads them itself. Fiefdom
+lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one; the desk still keeps one overseer.
+
+- **Take slaves to market:** while a pen on caravan duty holds a slave of the player's, the overseer lets those slaves out, walks them to the
+  nearest slaver (a character of a faction not hostile to the player's whose dialogue carries the sale, 5219) and sells them there as the
+  sale's dialogue does ([Selling slaves](#selling-slaves)), then walks home.
+- **Rent out slaves:** the same, to a borrower (dialogue carrying the loan, 5223) drawn at random among those within 11 km of the desk (the reach
+  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends them ([Loans](#loans)) and walks home. Once a
+  loan is over it walks to each slave and takes it back, then lends them again.
+- **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
+  function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
+  [Caravan](#caravan)); after the hours it walks them home.
+- A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
+  is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
+- A desk on a trip is saved with the game.
+
 ## Selling slaves
 
 `Slavery/SlaverLines.cs`, `Slavery/SlaveSale.cs`: wherever any mod's dialogue lets the player choose to trade slaves with a character (a player's

@@ -34,7 +34,7 @@ The package's roots answer the player's Talk To (event 1) while the speaker is i
 | Unarmed but not secured | taunts, no offer | DC 14, 5202 false, 5203 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
-  limit` 2). The prisoner accepts or refuses, picked evenly by the game; an acceptance is answered by the player's recruit line, which carries
+  limit` 2). The prisoner accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
   DA 3 JOIN_SQUAD_WITH_EDIT. So the game's own recruiting runs: the faction cap of 30, the active squad, the character editor.
 - Each category has its own lines for every step (`OpenArms/Lines.cs`). A robot gets the reboot puzzle instead (below).
 - The weapon is the one the game's DC 48 IM_UNARMED tests (the fighter's drawn or preferred weapon). It cuts when its cut multiplier is at least
@@ -75,17 +75,38 @@ diamond.
   it is restarting.
 - The attempt's end is a `RebootEnded` command, taken while paused too. The code is the interface's alone and not part of the world.
 
-## Slavery
+## Volatility and resistance
 
-The ground both slavery milestones stand on: the player's own slaves, and the player as a slave. The game keeps who is a slave
-(`SlaveState`, owner and master); Open Arms keeps a ledger beside it (`Slavery/SlaveLedger.cs`, saved with the game).
+The game keeps who is a slave (`SlaveState`, owner and master) and who is caged. Open Arms keeps a ledger of the captives the player is involved
+with (`Slavery/CaptiveLedger.cs`, saved with the game), by lasting id, both numbers 0 to 100:
 
-- Every 0.25 game hours `SlaverySystem` looks at every living character the game marks a slave or escaping. One of the player's characters is
-  `PlayerIsSlave`; a slave owned by the player's faction is `OwnedByPlayer`. Others are not in the ledger.
-- Each slave is kept by its lasting id: hours enslaved, obedience (starts at 20, rises 0.5 an hour) and hope (starts at 60, falls 0.25 an
-  hour), both 0 to 100, and how many times it has tried to escape (each change into escaping counts once).
-- A slave no longer seen (freed, dead, gone) leaves the ledger.
-- The F10 row "Open Arms: slaves" writes the ledger to the log.
+- **Volatility**, how close a slave is to escaping or fighting back. Only slaves the player owns have it. It starts at 10.
+- **Resistance**, how far a captive is from accepting recruitment. Slaves the player owns and prisoners in the player's cages and poles have it.
+  It starts at 100.
+
+Every 0.25 game hours `CaptiveSystem` looks at every living character: a player character the game marks a slave or escaping is
+`PlayerIsSlave` (tracked only), a slave the player's faction owns `OwnedByPlayer`, and a prisoner in a cage or on a pole the player's faction
+owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open Arms: captives" writes it to the log.
+
+| What happens | Volatility | Resistance |
+| --- | --- | --- |
+| Each game day held | its best combat stat (melee attack, melee defence, martial arts, dodge, strength) / 10 | -5, a little each hour |
+| Meeting another slave within 20 (looting distance), once per pair and day | +3 | |
+| Each six-hourly check (game hours 0, 6, 12, 18): at 80% health or more | +2 | |
+| The same check: malnourished (hunger below 2 of 3) / starving (below 1) | -2 / -4 | |
+| The same check: knocked out or crawling | -8 | |
+| A talk (once each 6 game hours) | -10 | -10 for the day's first |
+| Damage taken (flesh lost to hits) | -1 per 50 | -1 per 100 |
+| Knocked out | | -5 |
+| Eating | | -1 per 20 nutrition |
+| An hour of slave work (counted from 0.4a part 3) | +1 | -0.5 |
+
+- The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213). The roll is fixed per captive for each six
+  game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
+  100 and always refuses. A woken robot still always accepts.
+- The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215.
+- Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`; the rebellion comes in
+  0.4a part 4).
 
 ## Settings
 
@@ -108,9 +129,12 @@ The ground both slavery milestones stand on: the player's own slaves, and the pl
 | 5207 | is a robot whose reboot code was entered |
 | 5208 | is a robot whose panel rests after a wrong code |
 | 5209 | is a slave the player owns |
-| 5210 | has this obedience (compared, 0 to 100) |
-| 5211 | has this hope (compared, 0 to 100) |
-| 5212 | has been a slave this many game hours (compared) |
+| 5210 | has this volatility (compared, 0 to 100) |
+| 5211 | has this resistance (compared, 0 to 100; 100 for a captive the player doesn't hold) |
+| 5212 | has been held this many game hours (compared) |
+| 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for six game hours) |
+| 5214 | is a captive of the player's who can be talked with now (once each six game hours) |
+| 5215 | (effect) the captive is talked with: volatility and resistance fall |
 
 ## Recruit Prisoners
 

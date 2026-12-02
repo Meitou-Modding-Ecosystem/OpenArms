@@ -63,6 +63,27 @@ public static class Lines
         "You call this a prison?",
     ];
 
+    /// <summary>
+    /// The player sits down with a captive of theirs: its life before, and what it has now.
+    /// </summary>
+    public static readonly string[] Talk =
+    [
+        "Tell me about the life you had before all this.",
+        "Who were you, before you ended up in here?",
+        "Sit with me a while. Where did you grow up?",
+    ];
+
+    /// <summary>
+    /// The captive answers a talk, softening a little.
+    /// </summary>
+    public static readonly string[] TalkReply =
+    [
+        "There was a farm once. Dust and hard work and not much else. I don't know why I'm telling you this.",
+        "I had people. Most of them are dead now. At least in here nobody comes for me in the night.",
+        "I've not eaten this regular in years. I hate that it matters to me.",
+        "You're the first one who has asked. Strange that it would be you.",
+    ];
+
     #endregion
 
     #region Offers

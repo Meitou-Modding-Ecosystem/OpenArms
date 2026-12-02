@@ -1,3 +1,4 @@
+using OpenArms.Slavery;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Combat;
@@ -136,6 +137,25 @@ public sealed class OpenArmsTests
             .Any(e => db.Find(e.TargetStringId)!.GetInt("action name") == PrisonerDialogue.JoinSquadWithEdit)).ToList();
         var join = Assert.Single(joins);
         Assert.Equal(PrisonerDialogue.Player, join.GetInt("speaker"));
+    }
+
+    [Fact]
+    public void An_offer_is_accepted_or_refused_by_the_captives_roll_and_a_talk_rests_and_carries_the_talk_effect()
+    {
+        var db = WithOpenArms();
+
+        foreach (var offer in Roots(db).Where(r => r.Name.StartsWith("Open Arms: offer, ", StringComparison.Ordinal)))
+        {
+            var lines = Descendants(db, offer).ToList();
+            var answers = lines.Where(l => Conditions(db, l.StringId).Any(c => c.Item1 == CaptiveChecks.AcceptsOffer)).ToList();
+            Assert.Equal([(CaptiveChecks.AcceptsOffer, 1), (CaptiveChecks.AcceptsOffer, 0)], answers.Select(a => Conditions(db, a.StringId).Single()));
+            Assert.Contains(answers[0].GetReferences("lines"), l => db.Find(l.TargetStringId)!.GetReferences("effects").Any());
+
+            var talk = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((CaptiveChecks.CanTalk, 1)));
+            Assert.Equal(PrisonerDialogue.Player, talk.GetInt("speaker"));
+            var reply = db.Find(Assert.Single(talk.GetReferences("lines")).TargetStringId)!;
+            Assert.Equal(CaptiveChecks.Talk, db.Find(Assert.Single(reply.GetReferences("effects")).TargetStringId)!.GetInt("action name"));
+        }
     }
 
     [Fact]

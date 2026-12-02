@@ -211,12 +211,12 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     public void LetOut(CharacterId who) => World.Fixtures.Release(World, who, jailer: true);
 
     /// <summary>
-    /// A free cage within <paramref name="reach"/> of a point, nearest first, or null.
+    /// A free cage within <paramref name="reach"/> of a point, nearest first, or null; with <paramref name="owner"/> 0 or more, only that faction's.
     /// </summary>
-    public Fixture? FreeCage(Vector3 at, float reach, CharacterId who)
+    public Fixture? FreeCage(Vector3 at, float reach, CharacterId who, int owner = -1)
     {
         var spot = World.Fixtures.CageSpots(World.Characters)
-            .Where(c => c.Occupant.IsNone && Vector3.Distance(c.Position, at) <= reach)
+            .Where(c => c.Occupant.IsNone && Vector3.Distance(c.Position, at) <= reach && (owner < 0 || c.Owner == owner))
             .OrderBy(c => Vector3.DistanceSquared(c.Position, at))
             .FirstOrDefault();
         return spot is null ? null : World.Fixtures.Find(spot.Id) is { } cage && FixtureRegistry.IsFreeFor(World.Characters, cage, who) ? cage : null;

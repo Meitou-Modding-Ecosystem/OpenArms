@@ -333,6 +333,17 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 standing, guards, bribes, fellow slaves and revolt are saved with the game. It adds no dialogue codes: its talk is replies in the game's
 conversation window, its search a verb on containers.
 
+### The start
+
+A player character that starts the game a slave out of any cell (The Slaves, or a mod's start) has no master squad, so the game takes it for
+escaped at its first look and its owner's people beat it until it is caged, in the original too. Open Arms (`Captivity/SlaveStart.cs`), for its
+first 2 game hours while it was never caged:
+
+- makes the owner's nearest squad its master at once, and undoes an escape the game tagged before that;
+- lets nobody start a fight with it unless the player orders it, until it strikes one of its owner's people;
+- has the nearest guard walk it to the owner's nearest free cell within 300 m (`CaptivityLines.ToTheCell`) and lock it in. The story goes on
+  from that cell. With no free cell it stays out, still its owner's and safe in town.
+
 ### Capture
 
 - The slaver's leg irons (`CaptivityRecords.Irons`, athletics x0.25: a runner of 16 to 24 mph walks 4 to 6 mph) replace the game's shackles;

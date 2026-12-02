@@ -1,4 +1,5 @@
 using Meitou.Data.Fcs;
+using OpenArms.Slavery;
 
 namespace OpenArms;
 
@@ -98,11 +99,24 @@ public static class PrisonerDialogue
     {
         var welcome = b.Line(Player, lines.Welcome);
         b.Records.First(r => r.StringId == welcome).References["effects"] = [new FcsReference(join, 0, 0, 0)];
-        var offer = b.Line(Player, lines.Offer, b.Line(Me, lines.Accept, welcome), b.Line(Me, lines.Refuse));
+        var accept = b.When(b.Line(Me, lines.Accept, welcome), (c.Accepts, 1));
+        var refuse = b.When(b.Line(Me, lines.Refuse), (c.Accepts, 0));
+        var offer = b.Line(Player, lines.Offer, accept, refuse);
         b.Records.First(r => r.StringId == offer).Ints["repetition limit"] = SixHours;
 
-        var opening = b.Line(Me, lines.Opening, offer, b.Line(Player, Lines.Leave));
+        var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), b.Line(Player, Lines.Leave));
         return b.Root($"Open Arms: offer, {category}", opening, c.Voice, (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), (c.Category, (int)category));
+    }
+
+    /// <summary>
+    /// The player's talk with a captive of theirs (docs/open-arms.md "Volatility and resistance"): offered once each six game hours, and the
+    /// captive's answer carries the talk effect.
+    /// </summary>
+    static string TalkLine(Builder b, Conditions c)
+    {
+        var reply = b.Line(Me, Lines.TalkReply);
+        b.Records.First(r => r.StringId == reply).References["effects"] = [new FcsReference(c.Talk, 0, 0, 0)];
+        return b.When(b.Line(Player, Lines.Talk, reply), (c.CanTalk, 1));
     }
 
     /// <summary>
@@ -110,6 +124,21 @@ public static class PrisonerDialogue
     /// </summary>
     sealed class Conditions(Builder b)
     {
+        /// <summary>
+        /// The captive accepts an offer made now (<see cref="CaptiveChecks.AcceptsOffer"/>).
+        /// </summary>
+        public string Accepts { get; } = b.Condition(CaptiveChecks.AcceptsOffer);
+
+        /// <summary>
+        /// The captive can be talked with now.
+        /// </summary>
+        public string CanTalk { get; } = b.Condition(CaptiveChecks.CanTalk);
+
+        /// <summary>
+        /// The talk effect.
+        /// </summary>
+        public string Talk { get; } = b.Effect(CaptiveChecks.Talk);
+
         /// <summary>
         /// The game's DC 14 IS_IMPRISONED.
         /// </summary>
@@ -216,6 +245,15 @@ public static class PrisonerDialogue
             record.References["conditions"] = [.. conditions.Prepend(voice).Select(c => new FcsReference(c.Condition, c.Value, 0, 0))];
             record.References["lines"] = [new FcsReference(first, 0, 0, 0)];
             return record.StringId;
+        }
+
+        /// <summary>
+        /// Gives a line conditions (DIALOG_ACTION id, value), so it is said only while they hold; answers the line.
+        /// </summary>
+        public string When(string line, params (string Condition, int Value)[] conditions)
+        {
+            Records.First(r => r.StringId == line).References["conditions"] = [.. conditions.Select(c => new FcsReference(c.Condition, c.Value, 0, 0))];
+            return line;
         }
 
         /// <summary>

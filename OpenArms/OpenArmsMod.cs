@@ -56,27 +56,27 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddUi(panel);
         context.AddFrame(panel.Frame);
 
-        SlaveChecks.Register(context, Ledger);
-        SlaverySystem? slavery = null;
-        context.AddSystem("open arms slavery", _ => slavery = new SlaverySystem(Ledger = new SlaveLedger()), SystemAnchor.End);
-        context.AddDebugCommand("Open Arms: slaves", _ => Slaves(context, slavery));
+        CaptiveChecks.Register(context, () => Ledger);
+        CaptiveSystem? captives = null;
+        context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger()), SystemAnchor.End);
+        context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
     }
 
     /// <summary>
-    /// The slavery framework's ledger of the world running now (a new one per world).
+    /// The captive ledger of the world running now (a new one per world).
     /// </summary>
-    public SlaveLedger Ledger { get; private set; } = new();
+    public CaptiveLedger Ledger { get; private set; } = new();
 
     /// <summary>
-    /// The F10 row: the slaves the player is involved with, in the log, and a count on the status line.
+    /// The F10 row: the captives the player is involved with, in the log, and a count on the status line.
     /// </summary>
-    static string Slaves(ModContext context, SlaverySystem? slavery)
+    static string Captives(ModContext context, CaptiveSystem? captives)
     {
-        if (slavery is null) return "no world yet";
+        if (captives is null) return "no world yet";
 
-        var rows = slavery.Report;
-        context.Log("slaves the player is involved with:\n" + string.Join("\n", rows));
-        return $"{rows.Count} slaves; the list is in the log.";
+        var rows = captives.Report;
+        context.Log("captives the player is involved with:\n" + string.Join("\n", rows));
+        return $"{rows.Count} captives; the list is in the log.";
     }
 
     /// <summary>

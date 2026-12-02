@@ -1,0 +1,215 @@
+using System.Numerics;
+using Meitou.Simulation;
+using Meitou.Simulation.Locks;
+
+namespace OpenArms.Captivity;
+
+/// <summary>
+/// What the steps of playing as a slave share (docs/open-arms.md "Playing as a slave"): each captive's speech and day out, who guards it, the leash,
+/// breakfast, and putting a runaway back in its cage.
+/// </summary>
+public sealed class CaptivityCrew
+{
+    #region Speech and outings
+
+    /// <summary>
+    /// Each captive's speech.
+    /// </summary>
+    readonly Dictionary<ulong, Speech> _speech = [];
+
+    /// <summary>
+    /// Each captive's day out.
+    /// </summary>
+    readonly Dictionary<ulong, Outing> _outings = [];
+
+    /// <summary>
+    /// A captive's speech.
+    /// </summary>
+    public Speech SpeechOf(ulong id) => _speech.TryGetValue(id, out var speech) ? speech : _speech[id] = new Speech();
+
+    /// <summary>
+    /// A captive's day out.
+    /// </summary>
+    public Outing OutingOf(ulong id) => _outings.TryGetValue(id, out var outing) ? outing : _outings[id] = new Outing();
+
+    /// <summary>
+    /// Ends a captive's day out.
+    /// </summary>
+    public void EndOuting(ulong id) => _outings.Remove(id);
+
+    /// <summary>
+    /// Forgets a captive; its last lines are still said.
+    /// </summary>
+    public void Forget(ulong id)
+    {
+        _outings.Remove(id);
+        _chased.Remove(id);
+    }
+
+    /// <summary>
+    /// Says the due lines of every speech.
+    /// </summary>
+    public void Speak(CaptiveWorld cw)
+    {
+        foreach (var speech in _speech.Values) speech.Step(cw);
+    }
+
+    /// <summary>
+    /// Queues lines said by the nearest of the captive's guards, or the two nearest taking turns.
+    /// </summary>
+    public void Say(CaptiveWorld cw, Held held, IEnumerable<string> lines, int speakers = 1)
+    {
+        var who = GuardsOf(cw, held)
+            .OrderBy(g => Vector3.DistanceSquared(g.At, held.Who.At))
+            .Take(speakers)
+            .Select(g => g.Id)
+            .ToList();
+        SpeechOf(held.Id).Say(cw.Now, who, lines);
+    }
+
+    #endregion
+
+    #region Guards
+
+    /// <summary>
+    /// Everyone who keeps the captive on its leash: its guards and any of the owner's people within twice the chase distance.
+    /// </summary>
+    public static List<Found> Watchers(CaptiveWorld cw, Held held)
+    {
+        var watchers = GuardsOf(cw, held);
+        var near = cw.Guards(held.Owner, held.Who.At, CaptivityRules.LeashChase * 2);
+        watchers.AddRange(near.Where(n => watchers.All(w => w.Id != n.Id)));
+        return watchers;
+    }
+
+    /// <summary>
+    /// The captive's guards: its escort on the road, else every guard of its place.
+    /// </summary>
+    public static List<Found> GuardsOf(CaptiveWorld cw, Held held) => held.Captive.Stage == Stage.Travelling
+        ? Guards.Members(cw, Guards.EscortTag(held.Id))
+        : Guards.At(cw, held.Captive, held.Owner);
+
+    /// <summary>
+    /// Walks the guards round a point, those further than <paramref name="reach"/> from it and not on their way already.
+    /// </summary>
+    public static void Surround(CaptiveWorld cw, IEnumerable<Found> guards, Vector3 at, float reach)
+    {
+        int i = 0;
+        foreach (var guard in guards)
+        {
+            var spot = at + Ring(i++, reach * 0.5f);
+            if (Vector3.Distance(guard.At, at) > reach && !CaptiveWorld.Down(guard.Cold) && !Walking(guard)) cw.Walk(guard.Id, spot);
+        }
+    }
+
+    /// <summary>
+    /// Whether a character is on its way somewhere already (an order given again each step would restart its path).
+    /// </summary>
+    public static bool Walking(Found who) => who.Cold.Running?.Row == Meitou.Data.Gameplay.Ai.TaskType.MoveCusOrdered;
+
+    /// <summary>
+    /// The <paramref name="i"/>th spot of eight round a point.
+    /// </summary>
+    public static Vector3 Ring(int i, float radius)
+    {
+        float angle = i % 8 * MathF.PI / 4;
+        return new Vector3(MathF.Cos(angle) * radius, 0, MathF.Sin(angle) * radius);
+    }
+
+    #endregion
+
+    #region Leash
+
+    /// <summary>
+    /// The captives the guards chase now.
+    /// </summary>
+    readonly HashSet<ulong> _chased = [];
+
+    /// <summary>
+    /// Whether the guards chase a captive.
+    /// </summary>
+    public bool Chased(ulong id) => _chased.Contains(id);
+
+    /// <summary>
+    /// The leash on a captive out under guard: a warning at <see cref="CaptivityRules.LeashWarning"/> from the nearest guard, a chase at
+    /// <see cref="CaptivityRules.LeashChase"/>. False when it has no guard left.
+    /// </summary>
+    public bool Leash(CaptiveWorld cw, Held held)
+    {
+        var guards = Watchers(cw, held);
+        if (guards.Count == 0) return false;
+
+        var nearest = CaptiveWorld.Nearest(guards, held.Who.At)!.Value;
+        switch (CaptivityRules.Leash(Vector3.Distance(nearest.At, held.Who.At)))
+        {
+            case 0:
+                held.Captive.Warned = false;
+                break;
+            case 1 when !held.Captive.Warned:
+                held.Captive.Warned = true;
+                cw.Bark(nearest.Id, CaptiveWorld.Pick(CaptivityLines.LeashWarning, (ulong)cw.World.Tick));
+                break;
+            case 2:
+                Chase(cw, held, guards, nearest);
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The captive ran: it is an escaping slave and its guards go for it.
+    /// </summary>
+    void Chase(CaptiveWorld cw, Held held, List<Found> guards, Found caller)
+    {
+        FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
+        held.Captive.Escaped = true;
+        _chased.Add(held.Id);
+        cw.Bark(caller.Id, CaptiveWorld.Pick(CaptivityLines.LeashChase, (ulong)cw.World.Tick));
+        foreach (var guard in guards) cw.Attack(guard.Id, held.Who.Id);
+    }
+
+    /// <summary>
+    /// A chased captive: the guards keep after it, and once it is down they put it back in its cage, its standing gone.
+    /// </summary>
+    public void Pursue(CaptiveWorld cw, Held held, int master)
+    {
+        if (!CaptiveWorld.Down(held.Who.Cold))
+        {
+            foreach (var guard in GuardsOf(cw, held).Where(g => g.Cold.Running?.Target != held.Who.Id)) cw.Attack(guard.Id, held.Who.Id);
+            return;
+        }
+
+        FixtureRegistry.Enslave(cw.World, held.Who.Cold, held.Owner, master);
+        held.Captive.Escaped = false;
+        _chased.Remove(held.Id);
+        CaptivityBook.Disgraced(held.Captive);
+        if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) cw.Cage(held.Who.Id, cage);
+    }
+
+    #endregion
+
+    #region Breakfast
+
+    /// <summary>
+    /// Feeds the hungry among the captive and the slaves with it: under 150 nutrition each gets 30.
+    /// </summary>
+    public static void Breakfast(CaptiveWorld cw, Found player, IEnumerable<CharacterId> slaves)
+    {
+        Feed(player.Cold);
+        foreach (var slave in slaves)
+        {
+            if (cw.Resolve(slave) is { } found) Feed(found.Cold);
+        }
+    }
+
+    /// <summary>
+    /// Feeds one when hungry.
+    /// </summary>
+    static void Feed(CharacterCold c)
+    {
+        if (c.Medical is { } medical) medical.Hunger = CaptivityRules.Fed(medical.Hunger);
+    }
+
+    #endregion
+}

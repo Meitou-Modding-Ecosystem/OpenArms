@@ -1,6 +1,7 @@
 using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
+using OpenArms.Captivity;
 using OpenArms.Overseeing;
 using OpenArms.Rebellion;
 using OpenArms.Reboot;
@@ -77,6 +78,20 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         RebellionSystem? rebellion = null;
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
         Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
+        Captivity(context);
+    }
+
+    /// <summary>
+    /// Playing as a slave (docs/open-arms.md "Playing as a slave"): the system and its interface.
+    /// </summary>
+    static void Captivity(ModContext context)
+    {
+        if (context.Data.Find(CaptivityRecords.Irons) is null) context.Log("no shackles to copy: enslaved player characters keep the game's own");
+
+        var finds = Finds.Of(context.Data);
+        CaptivitySystem? captivity = null;
+        context.AddSystem("open arms captivity", build => captivity = new CaptivitySystem(context.Id, build.Data, finds), SystemAnchor.End);
+        context.AddUi(new CaptivityUi(() => captivity));
     }
 
     /// <summary>

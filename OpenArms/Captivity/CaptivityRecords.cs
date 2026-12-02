@@ -21,6 +21,16 @@ public static class CaptivityRecords
     public const string Bribe = "5021-" + PrisonerDialogue.FileName;
 
     /// <summary>
+    /// The slaver's irons for a race that wears no shoes, worn on the body as the game's hive prisoner shackles are.
+    /// </summary>
+    public const string HiveIrons = "5022-" + PrisonerDialogue.FileName;
+
+    /// <summary>
+    /// The slaver's irons a character wears: the hive irons when its race wears no shoes.
+    /// </summary>
+    public static string IronsFor(bool noShoes) => noShoes ? HiveIrons : Irons;
+
+    /// <summary>
     /// The slaver's irons' athletics multiplier.
     /// </summary>
     public const float IronsAthletics = 0.25f;
@@ -41,7 +51,8 @@ public static class CaptivityRecords
     public static List<FcsRecord> Build(GameDatabase db)
     {
         var records = new List<FcsRecord>();
-        if (SlaveGear.Shackles(db) is { } shackles) records.Add(SlaverIrons(shackles));
+        if (SlaveGear.Shackles(db) is { } shackles) records.Add(SlaverIrons(shackles, Irons, "Slaver's Leg Irons", "legs"));
+        if (SlaveGear.HiveShackles(db) is { } hive) records.Add(SlaverIrons(hive, HiveIrons, "Slaver's Hive Irons", "body"));
         if (Trinket(db) is { } trinket) records.Add(SmallBribe(trinket));
 
         foreach (var record in records) record.Id = int.Parse(record.StringId[..record.StringId.IndexOf('-')]);
@@ -49,13 +60,13 @@ public static class CaptivityRecords
     }
 
     /// <summary>
-    /// The slaver's irons: the game's shackles, slowing the wearer to a shuffle.
+    /// The slaver's irons: a copy of the game's shackles (<paramref name="shackles"/>, worn on <paramref name="worn"/>), slowing the wearer to a shuffle.
     /// </summary>
-    static FcsRecord SlaverIrons(GameRecord shackles)
+    static FcsRecord SlaverIrons(GameRecord shackles, string id, string name, string worn)
     {
-        var record = RecordCopy.Of(shackles, Irons, "Slaver's Leg Irons");
+        var record = RecordCopy.Of(shackles, id, name);
         record.Floats["athletics mult"] = IronsAthletics;
-        record.Strings["description"] = "Heavy irons slavers lock on a captive's legs. Nobody runs far in these.";
+        record.Strings["description"] = $"Heavy irons slavers lock on a captive's {worn}. Nobody runs far in these.";
         return record;
     }
 

@@ -131,6 +131,7 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 | Leg Irons | the same | 35 | 30 | athletics x0.85, value 250 |
 | Heavy Leg Irons | the same | 60 | 50 | athletics x0.75, value 600 |
 | Masterwork Leg Irons | the same | 85 | 75 | athletics x0.85, value 1500 |
+| Rusty, plain, Heavy and Masterwork Hive Irons | the locked ARMOUR `SHACKLES-BODY` "Hive Prisoner Shackles" (else the first locked "Hive" "Shackles" not faulty), worn on the body | as the leg irons | as the leg irons | as the leg irons |
 | Prisoner Pole (`4910`) | the game's Prisoner Pole `18913-small_changes_otto.mod`, else the first cage building with "Pole" in its name, else the cage | as the original | as the original | as the original |
 | Travel Prisoner Pole (`4911`) | the same | bonus -40 | x0.5 | 1 building material, nothing else |
 | Crude Prisoner Cage (`4912`) | the game's Prisoner Cage `1783-gamedata.base`, else the first other BUILDING with a cage functionality (`function` 8) | bonus -40 | x0.5 | cost x0.5 |
@@ -138,8 +139,9 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 | Reinforced Prisoner Cage (`4914`) | the same | bonus +15 | x1.5 | cost x1.5 |
 | Iron Prisoner Cage (`4915`) | the same | bonus +25 | x2.5 | cost x2.5 |
 
-- The irons are sold on every vendor list that sells the shackles, in the same list and on the same terms; their ids are `5000-OpenArms.mod`
-  to `5003-OpenArms.mod`. Costs scale `build materials` and each `construction` amount, at least 1 each.
+- The irons are sold on every vendor list that sells the shackles they copy, in the same list and on the same terms; their ids are
+  `5000-OpenArms.mod` to `5003-OpenArms.mod`, the hive irons' `5004` to `5007`. A race with `no shoes` (hivers) has no boots slot, so it wears
+  the hive irons, as the game puts its hive shackles on such a race. Costs scale `build materials` and each `construction` amount, at least 1 each.
 - The poles and cages are records of their own (`<number>-OpenArms.mod`, fixed), so another mod editing or renaming the game's cage and pole
   leaves them alone; only the look and the other fields come from the original when the game loads. They sit with the desk in the build menu
   category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the mod's research (below). The game's
@@ -191,7 +193,34 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   - **Plotting:** a slave whispering of a rebellion (Rebellion below) is beaten whenever the overseer catches it (`Lines.OverseerOverhears`),
     and its plot ends: it doesn't rise.
   - **Temper:** a slave whose volatility is above 25 (where rebellions start) is beaten at most once a game day (`Lines.OverseerPunish`).
+- **Drawer:** the desk is a resource storage (the game's `function` 2 functionality) that takes only shackles: every locked ARMOUR, the game's,
+  other mods' and Open Arms' irons, with room for 10 of the biggest (5 by 2). A "Hauling to" job on the desk keeps it stocked.
 - The desks and pens are saved with the game.
+
+## Capturing
+
+`Capturing/`: jobs 5230 Capture and 5231 Capture in Town. A character has one of them at a time: giving one takes the other's place.
+
+- **Giving them:** with characters selected, right-click a downed hostile for Capture, or a cage, pole or Overseer Desk of the player's for
+  Capture in Town. The row is greyed while none of them carries shackles. Choosing it gives the job to those carrying shackles; Shift gives it to
+  all of them. Capture takes the downed hostile it was chosen on first.
+- **Where:** Capture works on captives within 300 m of the capturer and takes them to cages, poles and desks within 1500 m of it. Capture in
+  Town works within 2000 m of its building for all of them (a town's 1500 m and its gates), whichever cage, pole or desk it was given on; it
+  ends with the building.
+- **The work**, in this order:
+  1. Carrying a captive, the capturer puts it in the nearest free cage or pole, or carries it on until one is free.
+  2. A shackled captive on the ground (one the job shackled, or a hostile) is lifted and put in the free cage or pole nearest it (the game's
+     lift and put in cage orders), or carried when none is free.
+  3. A downed hostile (out cold or crawling, free, in no shackles, of a faction hostile to the player's) the capturer carries a fitting pair for
+     is shackled: it walks over and puts them on in about 5 seconds, locked. What the captive wore in that slot goes into its inventory.
+  4. With no fitting pair, the capturer fetches up to 2 pairs from the nearest desk whose drawer holds one.
+  5. With no pair to be had at all, a downed hostile is lifted and caged as it is, or carried.
+  6. With a first aid kit, a prisoner in one of the player's cages or poles who needs first aid gets it (the game's first aid order).
+  7. Carrying no shackles at all, the capturer stocks up at the nearest desk with any.
+- Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never
+  take captives to the same cage at once.
+- A pair fits the feet, or the body for a race with no shoes (hive shackles and hive irons).
+- A lift or first aid order that cannot start leaves that character alone for a game hour; a put in cage order, that cage.
 
 ## Caravan
 
@@ -306,7 +335,8 @@ conversation window, its search a verb on containers.
 
 ### Capture
 
-- The slaver's leg irons (`CaptivityRecords.Irons`, athletics x0.25: a runner of 16 to 24 mph walks 4 to 6 mph) replace the game's shackles.
+- The slaver's leg irons (`CaptivityRecords.Irons`, athletics x0.25: a runner of 16 to 24 mph walks 4 to 6 mph) replace the game's shackles;
+  a race with no shoes gets the slaver's hive irons (`5022`), worn on the body.
 - The shoes go to the slaver. Everything else the player wore is tagged as theirs, and the guard holding it locks it in the owner's nearest container
   within 200 m. When the player moves to a new cell, a guard carries it along and locks it in by the new cell.
 

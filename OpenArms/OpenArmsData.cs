@@ -24,12 +24,14 @@ public static class OpenArmsData
 
         foreach (var group in DialogueAttach.Targets(db).GroupBy(t => t.RecordId)) file.Records.Add(Change(group.ToList()));
         file.Records.AddRange(RecruitPrisoners.Changes(db));
-        file.Records.AddRange(SlaveGear.Build(db));
-        file.Records.AddRange(Overseeing.DeskRecords.Build(db));
+        var gear = SlaveGear.Build(db);
+        var captivity = Captivity.CaptivityRecords.Build(db);
+        file.Records.AddRange(gear);
+        file.Records.AddRange(Overseeing.DeskRecords.Build(db, Overseeing.DeskRecords.Shackles(db, gear.Concat(captivity))));
         file.Records.AddRange(OpenArmsResearch.Build(db, Buildings(file)));
         file.Records.AddRange(SlaverLines.Build(db));
         file.Records.AddRange(Overseeing.LoanLines.Build(db));
-        file.Records.AddRange(Captivity.CaptivityRecords.Build(db));
+        file.Records.AddRange(captivity);
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }

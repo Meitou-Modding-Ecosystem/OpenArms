@@ -29,6 +29,9 @@ Block 5200-5299
 | 5201 | Dialogue condition | the subject holds a weapon that bludgeons more than it cuts |
 | 5202 | Dialogue condition | the subject is imprisoned in a locked cell or on a locked pole and wears locked shackles |
 | 5203 | Dialogue condition | the subject holds a weapon |
+| 5204 | Dialogue condition | the subject's category (docs/open-arms.md "Categories"), compared with the value |
+| 5205 | Dialogue condition | Open Arms speaks for the subject (the Prisoner lines setting) |
+| 5206 | Dialogue condition | the Prisoner lines setting picks Recruit Prisoners |
 
 ## Layout
 

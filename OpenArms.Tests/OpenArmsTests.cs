@@ -98,26 +98,41 @@ public sealed class OpenArmsTests
 
     #region Conversation
 
+    /// <summary>
+    /// The voice condition every root starts with.
+    /// </summary>
+    static readonly (int, int) Voice = (PrisonerChecks.OpenArmsSpeaks, 1);
+
     [Fact]
-    public void The_package_answers_talk_with_four_prisoner_roots()
+    public void Every_root_answers_talk_only_from_a_prisoner_Open_Arms_speaks_for()
     {
         var db = WithOpenArms();
         var package = db.Find(PrisonerDialogue.Package)!;
 
         Assert.Equal(FcsRecordType.DialoguePackage, package.Type);
         var roots = package.GetReferences("dialogs");
-        Assert.Equal(4, roots.Count);
+        Assert.Equal(Lines.Offers.Count + 4, roots.Count);
         Assert.All(roots, r => Assert.Equal(PrisonerDialogue.TalkToMe, r.Values.Value0));
-        Assert.All(roots, r => Assert.Contains(Conditions(db, r.TargetStringId), c => c == (PrisonerDialogue.IsImprisoned, 1)));
+        Assert.All(roots, r => Assert.Equal(Voice, Conditions(db, r.TargetStringId)[0]));
+        Assert.All(roots, r => Assert.Contains((PrisonerDialogue.IsImprisoned, 1), Conditions(db, r.TargetStringId)));
     }
 
-    [Fact]
-    public void Only_a_secured_unarmed_prisoner_hears_the_offer_and_its_recruit_line_joins_the_squad()
+    [Theory]
+    [InlineData(Category.Neutral)]
+    [InlineData(Category.Robot)]
+    [InlineData(Category.Hive)]
+    [InlineData(Category.Cannibal)]
+    [InlineData(Category.Slaver)]
+    [InlineData(Category.Bandit)]
+    [InlineData(Category.Law)]
+    [InlineData(Category.Civilian)]
+    public void Each_category_hears_its_own_offer_only_secured_and_unarmed_and_its_recruit_line_joins_the_squad(Category category)
     {
         var db = WithOpenArms();
-        var offer = db.Find(PrisonerDialogue.Package)!.GetReferences("dialogs").Select(r => db.Find(r.TargetStringId)!).Single(r => r.Name.EndsWith("offer"));
+        var offer = Roots(db).Single(r => r.Name == $"Open Arms: offer, {category}");
 
-        Assert.Equal([(PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.Secured, 1), (PrisonerChecks.Armed, 0)], Conditions(db, offer.StringId));
+        Assert.Equal([Voice, (PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.Secured, 1), (PrisonerChecks.Armed, 0),
+            (PrisonerChecks.CategoryIs, (int)category)], Conditions(db, offer.StringId));
         var joins = Descendants(db, offer).Where(l => l.GetReferences("effects")
             .Any(e => db.Find(e.TargetStringId)!.GetInt("action name") == PrisonerDialogue.JoinSquadWithEdit)).ToList();
         var join = Assert.Single(joins);
@@ -128,13 +143,28 @@ public sealed class OpenArmsTests
     public void An_armed_prisoner_threatens_by_its_weapons_kind_and_an_unsecured_one_taunts()
     {
         var db = WithOpenArms();
-        var roots = db.Find(PrisonerDialogue.Package)!.GetReferences("dialogs").ToDictionary(r => db.Find(r.TargetStringId)!.Name, r => r.TargetStringId);
+        var roots = Roots(db).ToDictionary(r => r.Name, r => r.StringId);
 
-        Assert.Contains((PrisonerChecks.HoldsCuttingWeapon, 1), Conditions(db, roots["Open Arms - armed, cutting"]));
-        Assert.Contains((PrisonerChecks.HoldsBluntWeapon, 1), Conditions(db, roots["Open Arms - armed, blunt"]));
-        Assert.Equal([(PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.Secured, 0), (PrisonerChecks.Armed, 0)],
-            Conditions(db, roots["Open Arms - not secured"]));
+        Assert.Contains((PrisonerChecks.HoldsCuttingWeapon, 1), Conditions(db, roots["Open Arms: armed, cutting"]));
+        Assert.Contains((PrisonerChecks.HoldsBluntWeapon, 1), Conditions(db, roots["Open Arms: armed, blunt"]));
+        Assert.Equal([Voice, (PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.Secured, 0), (PrisonerChecks.Armed, 0)],
+            Conditions(db, roots["Open Arms: not secured"]));
     }
+
+    [Fact]
+    public void No_line_has_a_dash_or_a_semicolon()
+    {
+        var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value)).ToList();
+
+        Assert.NotEmpty(texts);
+        Assert.All(texts, t => Assert.DoesNotMatch("[-;\u2013\u2014]", t));
+    }
+
+    /// <summary>
+    /// The package's roots.
+    /// </summary>
+    static IEnumerable<GameRecord> Roots(GameDatabase db) =>
+        db.Find(PrisonerDialogue.Package)!.GetReferences("dialogs").Select(r => db.Find(r.TargetStringId)!);
 
     /// <summary>
     /// A root's conditions as (code, value).
@@ -217,6 +247,69 @@ public sealed class OpenArmsTests
         var db = WithOpenArms();
 
         Assert.Empty(DialogueAttach.Targets(db));
+    }
+
+    #endregion
+
+    #region Recruit Prisoners
+
+    /// <summary>
+    /// The game with Recruit Prisoners' records as it ships them: a package of its own on a character, whose prisoner root is its own, and which
+    /// also lists a talk root of the game's that it must not touch.
+    /// </summary>
+    static GameDatabase WithRecruitPrisoners()
+    {
+        var db = Game();
+        var imprisoned = Rec("1-RecruitPrisoners.mod", FcsRecordType.DialogAction, "DIALOG_ACTION");
+        imprisoned.Ints["condition name"] = 14;
+        var root = Rec("2-RecruitPrisoners.mod", FcsRecordType.Dialogue, "recruit me");
+        root.References["conditions"] = [Ref(imprisoned.StringId, 1)];
+        var package = Rec("3-RecruitPrisoners.mod", FcsRecordType.DialoguePackage, "MODRP - Dust Bandit");
+        package.References["dialogs"] = [Ref(root.StringId, PrisonerDialogue.TalkToMe), Ref("11-base", PrisonerDialogue.TalkToMe)];
+        var dustBandit = new FcsRecord { StringId = "20-mod", RecordType = FcsRecordType.Character, Name = "Bandit", Flags = 1 };
+        dustBandit.References[DialogueAttach.CharacterList] = [Ref(package.StringId)];
+
+        var file = new FcsFile();
+        file.Records.AddRange([imprisoned, root, package, dustBandit]);
+        db.Apply(file, RecruitPrisoners.FileName);
+        db.Apply(OpenArmsData.Build(db), PrisonerDialogue.FileName);
+        return db;
+    }
+
+    [Fact]
+    public void A_character_Recruit_Prisoners_covers_gets_Open_Arms_beside_it()
+    {
+        var db = WithRecruitPrisoners();
+
+        Assert.Equal([Bandits, "3-RecruitPrisoners.mod", PrisonerDialogue.Package], List(db, "20-mod", DialogueAttach.CharacterList));
+    }
+
+    [Fact]
+    public void Its_own_prisoner_roots_follow_the_setting_and_the_games_are_untouched()
+    {
+        var db = WithRecruitPrisoners();
+
+        Assert.Equal([(PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.RecruitPrisonersSpeaks, 1)], Conditions(db, "2-RecruitPrisoners.mod"));
+        Assert.Equal([(PrisonerDialogue.IsImprisoned, 1)], Conditions(db, "11-base"));
+    }
+
+    [Fact]
+    public void A_second_pass_gates_nothing_again()
+    {
+        var db = WithRecruitPrisoners();
+
+        Assert.Empty(RecruitPrisoners.Changes(db));
+        Assert.Empty(DialogueAttach.Targets(db));
+    }
+
+    [Fact]
+    public void Its_records_are_known_by_id_file_or_package_name()
+    {
+        var db = WithRecruitPrisoners();
+
+        Assert.True(RecruitPrisoners.Made(db.Find("2-RecruitPrisoners.mod")!));
+        Assert.True(RecruitPrisoners.AnyMade(db, [Bandits, "3-RecruitPrisoners.mod"]));
+        Assert.False(RecruitPrisoners.AnyMade(db, [Bandits, Unique, PrisonerDialogue.Package]));
     }
 
     #endregion

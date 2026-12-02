@@ -1,7 +1,8 @@
 # Open Arms
 
 Every prisoner in the game, from any faction and any mod, can be talked into joining the player. The player's side decides what its "better
-world" is, so the lines speak of "our way" and "our cause", never of a fixed morality.
+world" is, so the lines speak of "our way" and "our cause", never of a fixed morality. Open Arms replaces Recruit Prisoners; with both installed,
+a setting picks whose lines its prisoners hear.
 
 ## Who gets it
 
@@ -16,18 +17,18 @@ it in package lists:
 - An empty `dialogue package` gets it only when the character is not a member of a squad with an empty `dialog leader` and a non-empty
   `dialog squad`: filling it there would make that squad's leader take its own list instead of the squad's.
 - A list is left alone when one of its packages (or an ancestor through `inheritsFrom`) already has a talk root that needs DC 14
-  IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE: vanilla uniques, Recruit Prisoners' characters and its compatibility patches keep their own lines.
+  IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE: vanilla uniques keep their own lines. Recruit Prisoners' packages don't count (below).
 - Animals (ANIMAL_CHARACTER records) and the players' own lists (`dialogue package player`, a faction's `dialog default`) are not touched.
 
 The log says how many characters and squads got it.
 
 ## Conversation
 
-The package's roots answer the player's Talk To (event 1) while the speaker is imprisoned (DC 14):
+The package's roots answer the player's Talk To (event 1) while the speaker is imprisoned (DC 14) and Open Arms speaks for it (5205):
 
 | Prisoner | Root | Conditions |
 | --- | --- | --- |
-| Shackled, in a locked cell or on a locked pole, unarmed | the offer | DC 14, 5202 Secured, 5203 Armed false |
+| Shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5202 Secured, 5203 Armed false, 5204 its category |
 | Holding a cutting weapon | "I'll hack you to pieces" threats | DC 14, 5200 |
 | Holding a blunt weapon | "I'll clobber you" threats | DC 14, 5201 |
 | Unarmed but not secured | taunts, no offer | DC 14, 5202 false, 5203 false |
@@ -35,9 +36,36 @@ The package's roots answer the player's Talk To (event 1) while the speaker is i
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
   limit` 2). The prisoner accepts or refuses, picked evenly by the game; an acceptance is answered by the player's recruit line, which carries
   DA 3 JOIN_SQUAD_WITH_EDIT. So the game's own recruiting runs: the faction cap of 30, the active squad, the character editor.
+- Each category has its own lines for every step (`OpenArms/Lines.cs`). A robot hears the plain offer.
 - The weapon is the one the game's DC 48 IM_UNARMED tests (the fighter's drawn or preferred weapon). It cuts when its cut multiplier is at least
   its blunt one, else it is blunt.
 - Secured: imprisoned in a holder whose lock is effectively locked, and wearing locked shackles (the tests of DC 63 and DC 64).
+- Writing: as people talk in a story, no dashes or semicolons (a test checks every line).
+
+## Categories
+
+Each prisoner is sorted from the merged data alone (`Classifier`), as the conversation opens: its CHARACTER record and its squad's template. The
+first rule that matches wins.
+
+| Category (5204 value) | Rule |
+| --- | --- |
+| Robot (1) | its race has `is robot` |
+| Hive (2) | its race, or a RACE_GROUP listing its race, has "Hive" in the name |
+| Cannibal (3) | the squad's `AI packages` or the faction's `AI fallback` hold a package of `signal func` 1, 4, 25, 27 or 32 |
+| Slaver (4) | such a package of signal 10, 11, 24 or 28, or NPC class Slaver |
+| Bandit (5) | faction `fundamental type` 8, or NPC class Bandit |
+| Law (6) | faction `fundamental type` 1 or `offers bounties`, or NPC class Law Enforcement |
+| Civilian (7) | faction type or NPC class Trader, Civilian or Diplomat, or a squad with `is trader` |
+| Neutral (0) | anyone else |
+
+The faction is the template's `faction`, else the first faction listing the template in `squads` or `squad default`, else the character's own.
+The F10 row "Open Arms: prisoner categories" writes every faction's characters by category to the log, so a misread mod is easy to spot.
+
+## Settings
+
+| Setting | Values | Effect |
+| --- | --- | --- |
+| Prisoner lines | Open Arms (default), Recruit Prisoners | whose lines a prisoner Recruit Prisoners covers hears |
 
 ## Dialogue codes
 
@@ -47,8 +75,17 @@ The package's roots answer the player's Talk To (event 1) while the speaker is i
 | 5201 | holds a weapon that bludgeons more than it cuts |
 | 5202 | is imprisoned in a locked cell or on a locked pole and wears locked shackles |
 | 5203 | holds a weapon |
+| 5204 | is of the category the value names (compared) |
+| 5205 | is spoken for by Open Arms: the setting is Open Arms, or none of the packages the game reads for it is Recruit Prisoners' |
+| 5206 | (any subject) the setting is Recruit Prisoners |
 
 ## Recruit Prisoners
 
-Recruit Prisoners (Workshop 726254871) ships no licence, so none of its text is in Open Arms. With it installed, its characters keep its
-lines: their packages already hold prisoner roots.
+Recruit Prisoners (Workshop 726254871) ships no licence, so none of its text is in Open Arms; only its records' ids and conditions are read. Its
+records are known by an id ending `-RecruitPrisoners.mod`, the file that defined them, or a package name starting `MODRP`.
+
+- Its packages don't count as prisoner lines, so the characters and squads it covers (its compatibility patches' too) get Open Arms' package
+  beside its own.
+- Its own prisoner roots (talk roots needing DC 14 or 63) get condition 5206: they speak only while the setting is Recruit Prisoners. Then
+  5205 keeps Open Arms quiet for those prisoners, and Open Arms still speaks for everyone Recruit Prisoners doesn't cover.
+- The log says how many of its roots follow the setting.

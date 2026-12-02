@@ -39,3 +39,8 @@ public sealed record AssignOverseerCommand(string Desk) : SimCommand;
 /// <param name="Cage">The pen's cage.</param>
 /// <param name="Ration">The ration.</param>
 public sealed record SetRationCommand(string Desk, string Cage, Ration Ration) : SimCommand;
+
+/// <summary>
+/// Sends a pen's slave with the overseer's caravan, or calls it home.
+/// </summary>
+public sealed record SetFollowsCommand(string Desk, string Cage, bool Follows) : SimCommand;

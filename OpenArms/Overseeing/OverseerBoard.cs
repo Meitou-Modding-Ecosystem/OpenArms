@@ -65,6 +65,17 @@ public sealed class Pen(string cage)
     public Ration Ration { get; set; } = Ration.Meals;
 
     /// <summary>
+    /// Whether the slave goes with the overseer's caravan (the player's choice); its cage and work stay its own.
+    /// </summary>
+    public bool Follows { get; set; }
+
+    /// <summary>
+    /// Whether the slave is out with the caravan now: set once it is let out to follow, cleared once the caravan is back by the desk after the
+    /// player called the slave home.
+    /// </summary>
+    public bool Away { get; set; }
+
+    /// <summary>
     /// Whether <paramref name="gameHours"/> lies in the work hours; no hours when start and stop are the same.
     /// </summary>
     public bool Working(double gameHours)
@@ -233,6 +244,28 @@ public sealed class OverseerBoard
         if (Enum.IsDefined(ration)) pen.Ration = ration;
     }
 
+    /// <summary>
+    /// Whether a pen's slave is out with the caravan after this look: it joins once it is out of its cage while it follows; it stays until it is
+    /// called home and the overseer is back by the desk (or gone), so it never walks home alone; one back in its cage or gone is home.
+    /// </summary>
+    public static bool StaysAway(bool follows, bool away, bool slaveOut, bool overseerHome)
+    {
+        if (!slaveOut) return false;
+        if (follows) return true;
+
+        return away && !overseerHome;
+    }
+
+    /// <summary>
+    /// Whether a desk's overseer is out with the caravan, so it makes no rounds: a pen's slave is away and no slave that follows still waits to be
+    /// let out.
+    /// </summary>
+    public static bool CaravanOut(IEnumerable<(bool Away, bool Follows, PenAction Action)> pens)
+    {
+        var list = pens.ToList();
+        return list.Any(p => p.Away) && !list.Any(p => p.Follows && p.Action == PenAction.LetOut);
+    }
+
     #endregion
 
     #region Rounds
@@ -287,12 +320,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 2;
+    const int SaveVersion = 3;
 
     /// <summary>
-    /// The layout before rations, still read.
+    /// The layouts before caravans and before rations, still read.
     /// </summary>
-    const int NoRationVersion = 1;
+    const int NoCaravanVersion = 2, NoRationVersion = 1;
 
     /// <summary>
     /// Writes every desk.
@@ -324,31 +357,33 @@ public sealed class OverseerBoard
         w.Write(pen.Sloppy);
         w.Write(pen.Slave);
         w.Write((byte)pen.Ration);
+        w.Write(pen.Follows);
+        w.Write(pen.Away);
     }
 
     /// <summary>
-    /// Reads the desks (a layout before rations gives every pen meals); another layout reads as none.
+    /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home); another layout reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _desks.Clear();
         int version = r.ReadInt32();
-        if (version is not (SaveVersion or NoRationVersion)) return;
+        if (version is not (SaveVersion or NoCaravanVersion or NoRationVersion)) return;
 
         int desks = r.ReadInt32();
         for (int i = 0; i < desks; i++)
         {
             var desk = Of(r.ReadString());
             int pens = r.ReadInt32();
-            for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r, version == SaveVersion));
+            for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r, version));
         }
     }
 
     /// <summary>
     /// One pen.
     /// </summary>
-    static Pen ReadPen(BinaryReader r, bool ration)
+    static Pen ReadPen(BinaryReader r, int version)
     {
         var pen = new Pen(r.ReadString()) { Name = r.ReadString() };
         for (int i = 0; i < Pen.Workplaces; i++) pen.Work[i] = r.ReadString() is { Length: > 0 } work ? work : null;
@@ -357,7 +392,12 @@ public sealed class OverseerBoard
         pen.BaseLevel = r.ReadInt32();
         pen.Sloppy = r.ReadBoolean();
         pen.Slave = r.ReadUInt64();
-        if (ration) SetRation(pen, (Ration)r.ReadByte());
+        if (version >= NoCaravanVersion) SetRation(pen, (Ration)r.ReadByte());
+        if (version >= SaveVersion)
+        {
+            pen.Follows = r.ReadBoolean();
+            pen.Away = r.ReadBoolean();
+        }
 
         return pen;
     }

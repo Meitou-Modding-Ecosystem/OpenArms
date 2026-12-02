@@ -168,6 +168,19 @@ start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000
   and when it wakes its duty walks it back to its cage. The desk shows it as "Ran away".
 - The desks and pens are saved with the game.
 
+## Caravan
+
+`Overseeing/Caravan.cs`: a pen's Caravan button on the desk sends its slave with the desk's overseer, or calls it home. Its cage, work and hours stay
+its own.
+
+- **Leaving:** the overseer lets a slave that goes out of its cage whatever the hour, if it wears locked leg irons ("Needs locked leg irons to
+  travel" without). Once every slave that goes is out, the overseer makes no rounds and is the player's to lead.
+- **On the road:** each slave out with the caravan follows the overseer in formation (the slave duty goal, `CharacterTask.Follow`), shown as "With
+  the caravan". The overseer hands a hungry one a unit of food from its own pack within 10 m, by the pen's ration.
+- **Coming home:** a slave called home keeps following ("Coming home with the caravan") until the overseer is within 100 m of the desk, so it never
+  walks home alone (the game takes a slave far from its master squad's leader for escaped). Then its duty takes it back to work or its cage, and
+  the overseer's rounds start again.
+
 ## Selling slaves
 
 `Slavery/SlaverLines.cs`, `Slavery/SlaveSale.cs`: wherever any mod's dialogue lets the player choose to trade slaves with a character (a player's

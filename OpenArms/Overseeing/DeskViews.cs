@@ -53,13 +53,18 @@ public static class DeskViews
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, slave));
+            pen.Ration, HungerOf(world, slave), pen.Follows);
     }
 
     /// <summary>
     /// The status of a pen's slave who ran.
     /// </summary>
     public const string RanAway = "Ran away";
+
+    /// <summary>
+    /// The statuses of a slave out with the caravan, and of one called home that follows the overseer back.
+    /// </summary>
+    public const string WithCaravan = "With the caravan", ComingHome = "Coming home with the caravan";
 
     /// <summary>
     /// The pen's slave who ran (the game's escaping state, still the player's), or none.
@@ -85,6 +90,7 @@ public static class DeskViews
     {
         if (sight.Slave.IsNone) return "No slave";
         if (!sight.Inside.IsNone) return InsideStatus(sight);
+        if (sight.Pen.Away) return sight.Pen.Follows ? WithCaravan : ComingHome;
         if (!sight.Working) return "Walking back to the cage";
 
         return world.Characters.TryResolveNext(sight.Out, out int slot) && world.Characters.Cold(slot) is { Operating: true } ? "Working" : "Going to work";
@@ -98,6 +104,7 @@ public static class DeskViews
         PenAction.LetOut => "Waiting to be let out",
         PenAction.Lock => "Waiting to be locked in",
         PenAction.Feed => "Waiting to be fed",
+        _ when sight.Pen.Follows && !sight.LockedIrons => "Needs locked leg irons to travel",
         _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
         _ => "Locked in",
     };

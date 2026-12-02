@@ -213,7 +213,8 @@ its own.
 
 ## Missions
 
-`Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228). Its holder is the desk's overseer
+`Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228), on its menu as Work as: market, rental, copper, iron or
+stone overseer (Meitou refuses a caption over 32 characters, and the mod then does not start). Its holder is the desk's overseer
 and makes the same rounds, but the pens on caravan duty (the Caravan button) go out only when its mission has work, and it leads them itself. Fiefdom
 lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one; the desk still keeps one overseer.
 

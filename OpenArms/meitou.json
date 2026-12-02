@@ -1,6 +1,6 @@
 {
   "id": "open.arms",
-  "version": "0.3.16",
+  "version": "0.3.17",
   "apiVersion": 2,
   "gameVersion": ">=0.24.5",
   "assemblies": [

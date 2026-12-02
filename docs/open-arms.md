@@ -379,6 +379,16 @@ agrees at 50 percent plus half its trust.
 - A rebel 600 m from every guard is free. It makes its way to the Hub (else the nearest town not hostile to it), sneaking while enemies are within
   50 m. When a player character comes within 30 m it walks over and offers to join the player's squad, with no recruitment talk.
 
+## Execution
+
+- Jame's Execution mod (Workshop 3838346946) gives characters a death item, and the game kills a downed body whose death item is taken. The game's
+  looting goal (177) has no test for a prisoner, so an NPC guard near the player's cages scavenged a comatose captive and killed it.
+- `Slavery/CaptiveLootGuard.cs` guards the player's captives that carry a death item: down, in a cage or on a pole the player's faction owns.
+  Each tick it lists them; its desire filter (`IGoalDesireFilter`) puts goal 177 at 0 for any NPC within the finder's range of one (100 units,
+  `CarrySystem.ScavengeRange`), both as a goal to pick and as the goal it holds, so a loot already under way stops. Such an NPC loots nothing
+  else nearby either while the captive lies there. The player's own looting and every captive job are untouched. Without a death item (no
+  Execution) nothing changes.
+
 ## Settings
 
 | Setting | Values | Effect |

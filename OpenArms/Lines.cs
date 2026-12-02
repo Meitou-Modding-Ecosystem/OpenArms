@@ -125,6 +125,36 @@ public static class Lines
     ];
 
     /// <summary>
+    /// An overseer feeding a slave in its cage.
+    /// </summary>
+    public static readonly string[] OverseerFeed =
+    [
+        "Eat. You'll need it.",
+        "Here. Don't say I never gave you anything.",
+        "Food. Make it last.",
+    ];
+
+    /// <summary>
+    /// An overseer going after a slave who ran.
+    /// </summary>
+    public static readonly string[] OverseerChase =
+    [
+        "Get back here!",
+        "You won't get far!",
+        "Running, are we? Wrong choice.",
+    ];
+
+    /// <summary>
+    /// An overseer standing over a slave it brought down.
+    /// </summary>
+    public static readonly string[] OverseerCaught =
+    [
+        "That's the end of that.",
+        "Back to your cage when you wake.",
+        "Try that again and see what happens.",
+    ];
+
+    /// <summary>
     /// A second character told to oversee a desk that has one.
     /// </summary>
     public const string DeskHasOverseer = "This desk already has an overseer.";

@@ -7,7 +7,8 @@ using OpenArms.Slavery;
 namespace OpenArms.Overseeing;
 
 /// <summary>
-/// A pen as the world has it now: its cage, the slave inside or let out, the lock, the irons and whether it is work time.
+/// A pen as the world has it now: its cage, the slave inside or let out, the lock, the irons, whether it is work time and whether the slave is
+/// hungry.
 /// </summary>
 /// <param name="Desk">The desk running it.</param>
 /// <param name="Pen">The pen.</param>
@@ -16,7 +17,9 @@ namespace OpenArms.Overseeing;
 /// <param name="Out">The pen's slave let out (alive, still the player's slave, not caged anywhere), or none.</param>
 /// <param name="LockedIrons">Whether the slave (inside or out) wears locked shackles.</param>
 /// <param name="Working">Whether it is the pen's work time.</param>
-public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working)
+/// <param name="Hungry">Whether the slave needs feeding by its ration (<see cref="OverseerBoard.Hungry"/>).</param>
+public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
+    bool Hungry = false)
 {
     /// <summary>
     /// Whether the cage's lock holds.
@@ -26,7 +29,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     /// <summary>
     /// What the overseer does here next.
     /// </summary>
-    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working);
+    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, Hungry);
 
     /// <summary>
     /// The slave, inside or out, or none.
@@ -54,8 +57,10 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         var inside = InsideOf(world, cage);
         var outside = inside.IsNone ? OutsideOf(world, pen) : CharacterId.None;
         var slave = inside.IsNone ? outside : inside;
-        bool irons = world.Characters.TryResolveNext(slave, out int slot) && LockSystem.WornShackles(world.Characters.Cold(slot)) is not null;
-        return new PenSight(desk, pen, cage, inside, outside, irons, pen.Working(world.GameHours));
+        var cold = world.Characters.TryResolveNext(slave, out int slot) ? world.Characters.Cold(slot) : null;
+        bool irons = cold is not null && LockSystem.WornShackles(cold) is not null;
+        bool hungry = cold is { Medical: { } medical } && OverseerBoard.Hungry(pen.Ration, medical.Hunger, Food.Carries(cold));
+        return new PenSight(desk, pen, cage, inside, outside, irons, pen.Working(world.GameHours), hungry);
     }
 
     /// <summary>

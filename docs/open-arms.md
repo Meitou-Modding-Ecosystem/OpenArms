@@ -151,7 +151,10 @@ start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000
   3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is earlier; none when both are equal). A cage belongs to
   one desk. Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and the three day average.
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
-  stands by the desk and looks again every 0.1 game hours.
+  stands by the desk and looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
+  - It feeds a hungry slave inside first (`Lines.OverseerFeed`): one unit of food (an ITEM of `item function` 3) from its own inventory into the
+    slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
+    player's within 100 m of the desk that holds food; with none there, the slave waits.
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own
@@ -159,6 +162,11 @@ start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000
 - **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
   race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands (by the desk with none); after them it
   walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work.
+- **Rations** (each pen, Food on its tile): Scraps, the overseer gives nothing and the game keeps the slave at hunger 1 (malnourished); Meals
+  (default), fed when hunger is below 2 and it carries no food; Full, below 2.5.
+- **Runaways** (`OverseerChase`): a pen's slave the game tags escaping (state 2, still owned by the player) within 150 m of the desk is attacked by
+  the desk's overseer (`Lines.OverseerChase`). Once down it is the player's slave again (`Lines.OverseerCaught`), obeying the overseer's squad,
+  and when it wakes its duty walks it back to its cage. The desk shows it as "Ran away".
 - The desks and pens are saved with the game.
 
 ## Settings

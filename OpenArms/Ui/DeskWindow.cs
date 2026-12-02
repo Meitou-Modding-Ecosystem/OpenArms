@@ -173,7 +173,7 @@ public sealed class DeskWindow
     #region Pen tile
 
     /// <summary>
-    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, remove.
+    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, ration, remove.
     /// </summary>
     void PenTile(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float width)
     {
@@ -190,6 +190,7 @@ public sealed class DeskWindow
         top = Numbers(tile, kit, pen, top + 6, width);
         top = Work(tile, kit, desk, pen, top + 6, width);
         top = Hours(tile, kit, pen, top + 6, width);
+        top = Food(tile, kit, pen, top + 6, width);
         tile.Children.Add(kit.Button("Remove from desk", DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
             tooltip: "The desk stops running this cage. The slave stays where it is."));
     }
@@ -219,7 +220,7 @@ public sealed class DeskWindow
     string StatusStyle(string status) => status switch
     {
         "Working" or "Locked in" => _styles.Good,
-        "Needs locked leg irons to work" => _styles.Bad,
+        "Needs locked leg irons to work" or DeskViews.RanAway => _styles.Bad,
         _ => _styles.Text,
     };
 
@@ -294,6 +295,33 @@ public sealed class DeskWindow
     }
 
     /// <summary>
+    /// The ration button: each press moves to the next ration.
+    /// </summary>
+    float Food(UiNode tile, DeskKit kit, PenView pen, float top, float width)
+    {
+        const string tip = "Scraps: the overseer gives nothing and the slave goes malnourished. Meals: fed before it goes malnourished. Full: fed whenever"
+            + " it is peckish. The overseer feeds from what it carries, then from your storages within 100 m of the desk.";
+        string caption = "Food: " + RationName(pen.Ration) + (pen.Hunger is { } hunger ? $" (hunger {hunger * 100:0})" : "");
+        tile.Children.Add(kit.Button(caption, DeskKit.Args("ration", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
+        return top + ButtonHeight;
+    }
+
+    /// <summary>
+    /// A ration's name in the window.
+    /// </summary>
+    public static string RationName(Ration ration) => ration switch
+    {
+        Ration.Scraps => "scraps",
+        Ration.Full => "full",
+        _ => "meals",
+    };
+
+    /// <summary>
+    /// The ration after <paramref name="ration"/>, round to the first.
+    /// </summary>
+    public static Ration NextRation(Ration ration) => (Ration)(((int)ration + 1) % (Enum.GetValues<Ration>().Length));
+
+    /// <summary>
     /// An hour of the day as a clock.
     /// </summary>
     public static string Hour(int hour) => $"{hour:00}:00";
@@ -354,7 +382,7 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A verb on the shown desk: assign, add, remove, name, work, start or stop.
+    /// A verb on the shown desk: assign, add, remove, name, work, start, stop or ration.
     /// </summary>
     void Act(string[] parts, string text, DeskView desk)
     {
@@ -368,6 +396,7 @@ public sealed class DeskWindow
             case "name" when pen is not null: Rename(desk, pen, text); break;
             case "work" when pen is not null && int.TryParse(parts[2], out int index): Send(NextWork(desk, pen, index)); break;
             case "start" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start + by, pen.Stop) { Tick = 0 }); break;
+            case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
             case "stop" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start, pen.Stop + by) { Tick = 0 }); break;
         }
     }

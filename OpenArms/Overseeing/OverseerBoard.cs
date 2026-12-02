@@ -60,6 +60,11 @@ public sealed class Pen(string cage)
     public ulong Slave { get; set; }
 
     /// <summary>
+    /// How well the overseer feeds the slave.
+    /// </summary>
+    public Ration Ration { get; set; } = Ration.Meals;
+
+    /// <summary>
     /// Whether <paramref name="gameHours"/> lies in the work hours; no hours when start and stop are the same.
     /// </summary>
     public bool Working(double gameHours)
@@ -117,6 +122,37 @@ public enum PenAction : byte
     /// Lock the cage on the slave inside.
     /// </summary>
     Lock,
+
+    /// <summary>
+    /// Give the slave inside something to eat.
+    /// </summary>
+    Feed,
+
+    /// <summary>
+    /// Fetch food from a storage (a leg of the rounds, not a pen's).
+    /// </summary>
+    Fetch,
+}
+
+/// <summary>
+/// How well a pen's slave is fed (docs/open-arms.md "Overseer desk").
+/// </summary>
+public enum Ration : byte
+{
+    /// <summary>
+    /// Nothing from the overseer: the game keeps a slave from starving and no more (hunger 1, malnourished).
+    /// </summary>
+    Scraps,
+
+    /// <summary>
+    /// Fed when hunger falls below 2, the edge of malnourished.
+    /// </summary>
+    Meals,
+
+    /// <summary>
+    /// Fed when hunger falls below 2.5, as soon as a character eats at all.
+    /// </summary>
+    Full,
 }
 
 /// <summary>
@@ -189,17 +225,26 @@ public sealed class OverseerBoard
         pen.Stop = ((stop % 24) + 24) % 24;
     }
 
+    /// <summary>
+    /// Sets a pen's ration.
+    /// </summary>
+    public static void SetRation(Pen pen, Ration ration)
+    {
+        if (Enum.IsDefined(ration)) pen.Ration = ration;
+    }
+
     #endregion
 
     #region Rounds
 
     /// <summary>
-    /// What an overseer does at a pen: let out a slave inside during its work hours when it wears locked irons (else letting it out frees it);
-    /// lock a cage left open on a slave that stays in.
+    /// What an overseer does at a pen: feed a hungry slave inside; let out a slave inside during its work hours when it wears locked irons (else
+    /// letting it out frees it); lock a cage left open on a slave that stays in.
     /// </summary>
-    public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working)
+    public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working, bool hungry = false)
     {
         if (!inside) return PenAction.None;
+        if (hungry) return PenAction.Feed;
         if (working && lockedIrons) return PenAction.LetOut;
 
         return cageLocked ? PenAction.None : PenAction.Lock;
@@ -220,6 +265,21 @@ public sealed class OverseerBoard
     /// </summary>
     public const int SloppyLock = 20;
 
+    /// <summary>
+    /// The hunger a ration feeds below; none for <see cref="Ration.Scraps"/>.
+    /// </summary>
+    public static float? FeedBelow(Ration ration) => ration switch
+    {
+        Ration.Meals => 2f,
+        Ration.Full => 2.5f,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether a slave needs feeding: its hunger is under its ration's mark and it has nothing to eat on it (it eats what it carries by itself).
+    /// </summary>
+    public static bool Hungry(Ration ration, float hunger, bool carriesFood) => FeedBelow(ration) is { } below && hunger < below && !carriesFood;
+
     #endregion
 
     #region Saving
@@ -227,7 +287,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 1;
+    const int SaveVersion = 2;
+
+    /// <summary>
+    /// The layout before rations, still read.
+    /// </summary>
+    const int NoRationVersion = 1;
 
     /// <summary>
     /// Writes every desk.
@@ -258,30 +323,32 @@ public sealed class OverseerBoard
         w.Write(pen.BaseLevel);
         w.Write(pen.Sloppy);
         w.Write(pen.Slave);
+        w.Write((byte)pen.Ration);
     }
 
     /// <summary>
-    /// Reads the desks; another layout reads as none.
+    /// Reads the desks (a layout before rations gives every pen meals); another layout reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _desks.Clear();
-        if (r.ReadInt32() != SaveVersion) return;
+        int version = r.ReadInt32();
+        if (version is not (SaveVersion or NoRationVersion)) return;
 
         int desks = r.ReadInt32();
         for (int i = 0; i < desks; i++)
         {
             var desk = Of(r.ReadString());
             int pens = r.ReadInt32();
-            for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r));
+            for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r, version == SaveVersion));
         }
     }
 
     /// <summary>
     /// One pen.
     /// </summary>
-    static Pen ReadPen(BinaryReader r)
+    static Pen ReadPen(BinaryReader r, bool ration)
     {
         var pen = new Pen(r.ReadString()) { Name = r.ReadString() };
         for (int i = 0; i < Pen.Workplaces; i++) pen.Work[i] = r.ReadString() is { Length: > 0 } work ? work : null;
@@ -290,6 +357,8 @@ public sealed class OverseerBoard
         pen.BaseLevel = r.ReadInt32();
         pen.Sloppy = r.ReadBoolean();
         pen.Slave = r.ReadUInt64();
+        if (ration) SetRation(pen, (Ration)r.ReadByte());
+
         return pen;
     }
 

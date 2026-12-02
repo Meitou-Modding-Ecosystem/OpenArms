@@ -75,6 +75,37 @@ public sealed class OverseerTests
         Assert.Equal(1, OverseerBoard.LockLevel(15, good: false));
     }
 
+    [Theory]
+    [InlineData(Ration.Scraps, 0.5f, false, false)]
+    [InlineData(Ration.Meals, 1.9f, false, true)]
+    [InlineData(Ration.Meals, 2.1f, false, false)]
+    [InlineData(Ration.Meals, 1.9f, true, false)]
+    [InlineData(Ration.Full, 2.4f, false, true)]
+    [InlineData(Ration.Full, 2.6f, false, false)]
+    public void A_slave_needs_feeding_below_its_rations_mark_when_it_carries_nothing_to_eat(Ration ration, float hunger, bool carries, bool hungry)
+    {
+        Assert.Equal(hungry, OverseerBoard.Hungry(ration, hunger, carries));
+    }
+
+    [Fact]
+    public void A_hungry_slave_inside_is_fed_before_anything_else()
+    {
+        Assert.Equal(PenAction.Feed, OverseerBoard.ActionAt(true, false, true, true, hungry: true));
+        Assert.Equal(PenAction.None, OverseerBoard.ActionAt(false, false, true, true, hungry: true));
+    }
+
+    [Fact]
+    public void A_ration_out_of_range_is_ignored()
+    {
+        var pen = new Pen("cage");
+
+        OverseerBoard.SetRation(pen, (Ration)9);
+        Assert.Equal(Ration.Meals, pen.Ration);
+
+        OverseerBoard.SetRation(pen, Ration.Full);
+        Assert.Equal(Ration.Full, pen.Ration);
+    }
+
     #endregion
 
     #region Desks
@@ -102,7 +133,7 @@ public sealed class OverseerTests
         pen.Name = "North pen";
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
-        (pen.BaseLevel, pen.Sloppy, pen.Slave) = (45, true, 99);
+        (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration) = (45, true, 99, Ration.Scraps);
 
         using var stream = new MemoryStream();
         board.Write(stream);
@@ -112,7 +143,31 @@ public sealed class OverseerTests
 
         var back = loaded.Desks["desk"].Pens.Single();
         Assert.Equal(("cage", "North pen", null, "mine"), (back.Cage, back.Name, back.Work[0], back.Work[1]));
-        Assert.Equal((6, 20, 45, true, 99UL), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave));
+        Assert.Equal((6, 20, 45, true, 99UL, Ration.Scraps), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave, back.Ration));
+    }
+
+    [Fact]
+    public void Desks_saved_before_rations_load_with_meals()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(1);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var pen = board.Desks["desk"].Pens.Single();
+        Assert.Equal(("Pen", "mine", 30, 5UL, Ration.Meals), (pen.Name, pen.Work[0], pen.BaseLevel, pen.Slave, pen.Ration));
     }
 
     [Fact]
@@ -169,6 +224,15 @@ public sealed class OverseerTests
         var (_, pen) = View(null, null);
         Assert.Equal("Lock 40, locked", DeskWindow.LockText(pen));
         Assert.Equal("Lock 40, open (sloppy lock)", DeskWindow.LockText(pen with { Locked = false, Sloppy = true }));
+    }
+
+    [Fact]
+    public void The_food_button_moves_through_the_rations()
+    {
+        Assert.Equal(Ration.Meals, DeskWindow.NextRation(Ration.Scraps));
+        Assert.Equal(Ration.Full, DeskWindow.NextRation(Ration.Meals));
+        Assert.Equal(Ration.Scraps, DeskWindow.NextRation(Ration.Full));
+        Assert.Equal(["scraps", "meals", "full"], Enum.GetValues<Ration>().Select(DeskWindow.RationName));
     }
 
     [Fact]

@@ -8,8 +8,8 @@ using OpenArms.Slavery;
 namespace OpenArms.Overseeing;
 
 /// <summary>
-/// The overseer desks (docs/open-arms.md "Overseer desk"): the desks and pens the player sets up, the overseers' rounds, the let-out slaves' duty,
-/// the hours they work for the ledger, and what each desk's window shows. Saved with the game.
+/// The overseer desks (docs/open-arms.md "Overseer desk"): the desks and pens the player sets up, the overseers' rounds and chases, the let-out
+/// slaves' duty, the hours they work for the ledger, and what each desk's window shows. Saved with the game.
 /// </summary>
 /// <param name="data">The merged game data.</param>
 /// <param name="ledger">The captive ledger of the world running now.</param>
@@ -33,9 +33,19 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public const int CapEveryTicks = 60;
 
     /// <summary>
+    /// Ticks between the looks for runaways.
+    /// </summary>
+    public const int ChaseEveryTicks = 10;
+
+    /// <summary>
     /// The slave duty goal.
     /// </summary>
     readonly SlaveDuty _duty = new(data);
+
+    /// <summary>
+    /// The overseers' chases after runaways.
+    /// </summary>
+    readonly OverseerChase _chase = new();
 
     /// <summary>
     /// The overseer job, made on first use.
@@ -113,6 +123,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         Job.Step(world);
         if (world.Tick % CapEveryTicks == 0) Cap(world);
+        if (world.Tick % ChaseEveryTicks == 0) _chase.Step(world, Board);
         _overseers = [.. Job.Overseers];
         if (world.Tick % ViewEveryTicks == 0) _views = DeskViews.Of(world, data, Board, ledger(), Taken());
     }
@@ -205,6 +216,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case RenamePenCommand n when PenOf(n.Desk, n.Cage) is { } pen: pen.Name = n.Name.Trim(); break;
             case SetHoursCommand h when PenOf(h.Desk, h.Cage) is { } pen: OverseerBoard.SetHours(pen, h.Start, h.Stop); break;
             case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Index, w.Site); break;
+            case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
         }
     }

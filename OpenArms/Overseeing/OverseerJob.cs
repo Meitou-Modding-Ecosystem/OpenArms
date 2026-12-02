@@ -11,13 +11,15 @@ using OpenArms.Slavery;
 namespace OpenArms.Overseeing;
 
 /// <summary>
-/// An overseer's current leg of its rounds: the pen it goes to and what it does there (none: it watches from the desk), and when its work there ends.
+/// An overseer's current leg of its rounds: the pen it goes to and what it does there, or the storage it fetches food from (neither: it watches
+/// from the desk), and when its work there ends.
 /// </summary>
 /// <param name="Job">The job's index in the overseer's list.</param>
 /// <param name="Cage">The pen's cage, or null to watch.</param>
 /// <param name="Action">What it does at the pen.</param>
 /// <param name="Point">Where it walks.</param>
-public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Point)
+/// <param name="Store">The storage it fetches food from on a <see cref="PenAction.Fetch"/> leg.</param>
+public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Point, string? Store = null)
 {
     /// <summary>
     /// The game hour its work at the pen ends; NaN while walking.
@@ -25,7 +27,7 @@ public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Poin
     public double WorkUntil { get; set; } = double.NaN;
 
     /// <summary>
-    /// The game hour it last looked for work while watching.
+    /// The game hour it last looked for work while watching; for another leg, the hour the leg began.
     /// </summary>
     public double Looked { get; set; }
 }
@@ -57,7 +59,17 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     public const float Reach = 50;
 
     /// <summary>
-    /// How long unlocking or locking takes, in game hours (about six real seconds).
+    /// How near a storage's middle counts as there: 15 m, since a walk ends at its wall.
+    /// </summary>
+    public const float StoreReach = 150;
+
+    /// <summary>
+    /// How long a walk may take, in game hours, before the overseer gives the leg up and picks again (a place it can't reach).
+    /// </summary>
+    public const double WalkHours = 1;
+
+    /// <summary>
+    /// How long unlocking, locking, feeding or taking food takes, in game hours (about six real seconds).
     /// </summary>
     public const double WorkHours = 0.05;
 
@@ -109,7 +121,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (DeskOf(world, slot, k) is not { } desk) return;
 
         var who = world.Characters.IdOf(slot);
-        var round = _rounds.TryGetValue(who, out var current) && current.Job == k ? current : Next(world, desk, k);
+        var round = _rounds.TryGetValue(who, out var current) && current.Job == k ? current : Next(world, slot, desk, k);
         _rounds[who] = round;
         if (double.IsNaN(round.WorkUntil)) Walk(world, slot, round);
         else Work(world, slot, round);
@@ -149,7 +161,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// </summary>
     void StepOne(World world, int slot, CharacterId who, Desk desk, Round round)
     {
-        if (round.Cage is null)
+        if (round.Cage is null && round.Store is null)
         {
             Watch(world, slot, who, desk, round);
             return;
@@ -157,7 +169,13 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         if (double.IsNaN(round.WorkUntil))
         {
-            if (!Arrived(world, slot, round.Point)) return;
+            if (world.GameHours - round.Looked > WalkHours)
+            {
+                Again(world, slot, who, desk, round.Job);
+                return;
+            }
+
+            if (!Arrived(world, slot, round.Point, round.Store is null ? Reach : StoreReach)) return;
 
             round.WorkUntil = world.GameHours + WorkHours;
             Work(world, slot, round);
@@ -177,8 +195,8 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (world.GameHours - round.Looked < LookHours) return;
 
         round.Looked = world.GameHours;
-        var next = Next(world, desk, round.Job);
-        if (next.Cage is null) return;
+        var next = Next(world, slot, desk, round.Job);
+        if (next.Cage is null && next.Store is null) return;
 
         _rounds[who] = next;
         Walk(world, slot, next);
@@ -189,35 +207,59 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// </summary>
     void Again(World world, int slot, CharacterId who, Desk desk, int job)
     {
-        var next = Next(world, desk, job);
+        var next = Next(world, slot, desk, job);
         _rounds[who] = next;
         Walk(world, slot, next);
     }
 
     /// <summary>
-    /// The next leg: the first pen with something to do, else watching from the desk.
+    /// The next leg: the first pen with something to do (feeding takes food the overseer carries, else a trip to a storage for it, else waits),
+    /// else watching from the desk.
     /// </summary>
-    Round Next(World world, Desk desk, int job)
+    Round Next(World world, int slot, Desk desk, int job)
     {
+        var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
         foreach (var pen in pens(world, desk))
         {
-            if (pen.Action != PenAction.None) return new Round(job, pen.Pen.Cage, pen.Action, pen.At);
+            if (pen.Action == PenAction.None) continue;
+            if (pen.Action != PenAction.Feed || world.Characters.Cold(slot) is { } c && Food.Carries(c))
+                return new Round(job, pen.Pen.Cage, pen.Action, pen.At) { Looked = world.GameHours };
+            if (Food.Store(world, at, OverseerSystem.DeskReach) is { } store)
+                return new Round(job, null, PenAction.Fetch, store.At, store.Site) { Looked = world.GameHours };
         }
 
-        var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
         return new Round(job, null, PenAction.None, at) { Looked = world.GameHours };
     }
 
     /// <summary>
-    /// Does the leg's work at the pen, if it is still to do.
+    /// Does the leg's work: takes food at the storage, or does the pen's work if it is still to do.
     /// </summary>
     void Act(World world, int slot, Desk desk, Round round)
     {
+        if (round.Store is { } store)
+        {
+            if (world.Characters.Cold(slot)?.Inventory is { } carried) Food.Take(world, store, carried);
+            return;
+        }
+
         if (desk.PenOf(round.Cage!) is not { } pen || PenSight.Of(world, desk, pen) is not { } sight || sight.Action != round.Action) return;
 
         var who = world.Characters.IdOf(slot);
         if (round.Action == PenAction.LetOut) LetOut(world, who, sight);
+        else if (round.Action == PenAction.Feed) Feed(world, slot, who, sight);
         else Lock(world, slot, who, sight);
+    }
+
+    /// <summary>
+    /// Gives the slave inside a unit of the overseer's food; it eats it by itself.
+    /// </summary>
+    static void Feed(World world, int slot, CharacterId overseer, PenSight sight)
+    {
+        if (world.Characters.Cold(slot)?.Inventory is not { } carried) return;
+        if (!world.Characters.TryResolveNext(sight.Inside, out int slave) || world.Characters.Cold(slave)?.Inventory is not { } into) return;
+        if (!Food.GiveOne(carried, into)) return;
+
+        world.Bark(overseer, Pick(Lines.OverseerFeed, world.Tick));
     }
 
     /// <summary>
@@ -274,12 +316,12 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Idle, Type, TaskSource.Job) { Job = round.Job });
 
     /// <summary>
-    /// Whether the overseer stands at the point, its walk over.
+    /// Whether the overseer stands within <paramref name="reach"/> of the point, its walk over.
     /// </summary>
-    static bool Arrived(World world, int slot, Vector3 point)
+    static bool Arrived(World world, int slot, Vector3 point, float reach)
     {
         ref readonly var hot = ref world.Characters.Next[slot];
-        return Vector3.Distance(hot.Position, point) <= Reach && hot.Task != (byte)CharacterTask.GoTo;
+        return Vector3.Distance(hot.Position, point) <= reach && hot.Task != (byte)CharacterTask.GoTo;
     }
 
     #endregion

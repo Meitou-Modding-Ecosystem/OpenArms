@@ -55,6 +55,12 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     double _lastLook = double.NegativeInfinity;
 
     /// <summary>
+    /// The captives of the ledger missed by the last look while in the world. One missed by two looks in a row is gone; one out of the world (an
+    /// unloaded zone, a load not finished) keeps its record.
+    /// </summary>
+    HashSet<ulong> _missing = [];
+
+    /// <summary>
     /// The ledger's rows as text after the last look, for the F10 row (which must not touch the world).
     /// </summary>
     public IReadOnlyList<string> Report { get; private set; } = [];
@@ -64,11 +70,13 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     /// </summary>
     public void SlowWorld(World world)
     {
+        PublishReadings(world);
         if (world.GameHours - _lastLook < LookHours) return;
 
         _lastLook = world.GameHours;
         var seen = Seen(world, OverseerSpots(world));
-        ledger.Step(world.GameHours, seen);
+        var gone = Gone(world, seen);
+        ledger.Step(world.GameHours, seen, gone.Contains);
         Report = Rows(world);
         PublishSlaves(world);
         PublishReadings(world);
@@ -76,7 +84,33 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
 
     public void Write(Stream stream) => ledger.Write(stream);
 
-    public void Read(Stream stream) => ledger.Read(stream);
+    /// <summary>
+    /// Loads the ledger; the next slow step looks at once, whatever game hour the world before the load had reached.
+    /// </summary>
+    public void Read(Stream stream)
+    {
+        ledger.Read(stream);
+        _lastLook = double.NegativeInfinity;
+        _missing = [];
+    }
+
+    /// <summary>
+    /// The captives of the ledger a look found gone: in the world but not seen as captives now and at the look before (freed, recruited, sold,
+    /// dead).
+    /// </summary>
+    HashSet<ulong> Gone(World world, IReadOnlyCollection<CaptiveSeen> seen)
+    {
+        var present = seen.Select(s => s.Id).ToHashSet();
+        var missing = ledger.Records.Keys.Where(id => !present.Contains(id) && InWorld(world, id)).ToHashSet();
+        var gone = missing.Where(_missing.Contains).ToHashSet();
+        _missing = missing;
+        return gone;
+    }
+
+    /// <summary>
+    /// Whether the character of a lasting id is in the world now.
+    /// </summary>
+    static bool InWorld(World world, ulong id) => !world.LastingIds.Find(new LastingId(id)).IsNone;
 
     /// <summary>
     /// The captives the player is involved with, alive in the world now, with who is near whom.

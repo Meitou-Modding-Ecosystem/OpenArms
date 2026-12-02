@@ -88,7 +88,9 @@ with (`Slavery/CaptiveLedger.cs`, saved with the game), by lasting id, both numb
 
 Every 0.25 game hours `CaptiveSystem` looks at every living character: a player character the game marks a slave or escaping is
 `PlayerIsSlave` (tracked only), a slave the player's faction owns `OwnedByPlayer`, and a prisoner in a cage or on a pole the player's faction
-owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open Arms: captives" writes it to the log.
+owns `HeldByPlayer`. Anyone in the world and missed as a captive by two looks in a row (freed, recruited, sold, dead) leaves
+the ledger; a captive out of the world (an unloaded zone, a load not finished) keeps its record. The first look after a load comes at once, and
+the character panel's numbers are published every slow step. The F10 row "Open Arms: captives" writes it to the log.
 
 | What happens | Volatility | Resistance |
 | --- | --- | --- |

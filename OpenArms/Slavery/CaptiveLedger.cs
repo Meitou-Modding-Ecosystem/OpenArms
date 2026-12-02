@@ -214,7 +214,13 @@ public sealed class CaptiveLedger
     /// Brings the ledger up to <paramref name="now"/> (game hours) with the captives seen now: new ones are added, everyone's time counts with the
     /// checks it crossed, a change into escaping is counted, and those not seen are released.
     /// </summary>
-    public void Step(double now, IReadOnlyCollection<CaptiveSeen> seen)
+    public void Step(double now, IReadOnlyCollection<CaptiveSeen> seen) => Step(now, seen, null);
+
+    /// <summary>
+    /// <see cref="Step(double, IReadOnlyCollection{CaptiveSeen})"/>, releasing of those not seen only the ones <paramref name="gone"/> names (null:
+    /// all of them); the others keep their records, as a captive out of the loaded world or not yet loaded does.
+    /// </summary>
+    public void Step(double now, IReadOnlyCollection<CaptiveSeen> seen, Func<ulong, bool>? gone)
     {
         double last = _lastHour;
         _lastHour = now;
@@ -226,7 +232,7 @@ public sealed class CaptiveLedger
             See(last, now, captive);
         }
 
-        foreach (var id in _records.Keys.Where(id => !present.Contains(id)).ToList()) Release(id);
+        foreach (var id in _records.Keys.Where(id => !present.Contains(id) && gone?.Invoke(id) != false).ToList()) Release(id);
     }
 
     /// <summary>

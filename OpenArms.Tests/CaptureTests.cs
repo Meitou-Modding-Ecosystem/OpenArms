@@ -158,7 +158,21 @@ public sealed class CaptureTests
         var town = CaptureArea.Of(CaptureRules.ModeOf(CaptureRules.TownType), Vector3.Zero, new HashSet<string>());
 
         Assert.Equal((3000f, 15000f), (field.Reach, field.CageReach));
-        Assert.Equal((20000f, 20000f), (town.Reach, town.CageReach));
+        Assert.Equal((3750f, 3750f), (town.Reach, town.CageReach));
+    }
+
+    [Fact]
+    public void Capture_in_town_reaches_half_again_its_towns_radius()
+    {
+        (Vector3, float)[] towns = [(Vector3.Zero, 2500), (new Vector3(10000, 0, 0), 1250)];
+
+        Assert.Equal(3750f, CaptureRules.TownReach(new Vector3(500, 50, 0), towns));
+        Assert.Equal(1875f, CaptureRules.TownReach(new Vector3(9500, 0, 0), towns));
+        Assert.Equal(3750f, CaptureRules.TownReach(new Vector3(0, 0, 3600), towns));
+        Assert.Equal(3750f, CaptureRules.TownReach(new Vector3(50000, 0, 0), towns));
+
+        var area = CaptureArea.InTown(Vector3.One, 1875, new HashSet<string>());
+        Assert.Equal((1875f, 1875f), (area.Reach, area.CageReach));
     }
 
     [Fact]

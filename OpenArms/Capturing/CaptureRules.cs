@@ -99,6 +99,11 @@ public sealed record CaptureArea(Vector3 Centre, float Reach, float CageReach, I
         new(centre, CaptureRules.Reach(mode), CaptureRules.CageReach(mode), holding);
 
     /// <summary>
+    /// Capture in Town's area round its building, everything within <paramref name="reach"/> (<see cref="CaptureRules.TownReach"/>).
+    /// </summary>
+    public static CaptureArea InTown(Vector3 centre, float reach, IReadOnlySet<string> holding) => new(centre, reach, reach, holding);
+
+    /// <summary>
     /// Whether a cage of record <paramref name="record"/> may take a captive.
     /// </summary>
     public bool Holds(string record) => Holding.Count == 0 || Holding.Contains(record);
@@ -204,9 +209,15 @@ public static class CaptureRules
     public const float FieldCageReach = 15000;
 
     /// <summary>
-    /// How far round its building Capture in Town looks for everything: 2000 m, a town's 1500 m and its gates.
+    /// How far round its building Capture in Town looks, as a share of its town's radius: 1.5, the band out to which the game still counts a
+    /// character as in a town (its status town), so the gates are covered.
     /// </summary>
-    public const float TownReach = 20000;
+    public const float TownReachShare = 1.5f;
+
+    /// <summary>
+    /// The radius of a town of the game with a <c>town radius mult</c> of 1, as the Hub: 250 m. Capture in Town's building in no town takes this.
+    /// </summary>
+    public const float TownRadius = 2500;
 
     /// <summary>
     /// How near the desk it takes shackles from the drawer: 8 m.
@@ -240,12 +251,28 @@ public static class CaptureRules
     /// <summary>
     /// How far round its centre a mode looks for captives and hurt prisoners.
     /// </summary>
-    public static float Reach(CaptureMode mode) => mode == CaptureMode.Town ? TownReach : FieldReach;
+    public static float Reach(CaptureMode mode) => mode == CaptureMode.Town ? TownRadius * TownReachShare : FieldReach;
 
     /// <summary>
     /// How far round its centre a mode looks for cages, poles and desks.
     /// </summary>
-    public static float CageReach(CaptureMode mode) => mode == CaptureMode.Town ? TownReach : FieldCageReach;
+    public static float CageReach(CaptureMode mode) => mode == CaptureMode.Town ? TownRadius * TownReachShare : FieldCageReach;
+
+    /// <summary>
+    /// How far round <paramref name="at"/> Capture in Town looks: <see cref="TownReachShare"/> of the radius of the nearest town whose band holds
+    /// it, else of <see cref="TownRadius"/>.
+    /// </summary>
+    public static float TownReach(Vector3 at, IEnumerable<(Vector3 Centre, float Radius)> towns)
+    {
+        float radius = TownRadius, best = float.MaxValue;
+        foreach (var (centre, r) in towns)
+        {
+            float d = Vector2.Distance(new(at.X, at.Z), new(centre.X, centre.Z));
+            if (r > 0 && d <= r * TownReachShare && d < best) (radius, best) = (r, d);
+        }
+
+        return radius * TownReachShare;
+    }
 
     /// <summary>
     /// Whether shackles worn in <paramref name="section"/> fit a race: on the body for one that wears no shoes, else on the feet.

@@ -31,7 +31,7 @@ The package's roots answer the player's Talk To (event 1) while the speaker is i
 | Shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5202 Secured, 5203 Armed false, 5204 its category |
 | Holding a cutting weapon | "I'll hack you to pieces" threats, each telling the player to take the weapon first | DC 14, 5200 |
 | Holding a blunt weapon | "I'll clobber you" threats, each telling the player to take the weapon first | DC 14, 5201 |
-| Unarmed but not secured | taunts, no offer | DC 14, 5202 false, 5203 false |
+| Unarmed but not secured | taunts telling the player to chain it, no offer | DC 14, 5202 false, 5203 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
   limit` 2). The prisoner accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries

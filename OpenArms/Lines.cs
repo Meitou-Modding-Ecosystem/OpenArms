@@ -38,9 +38,9 @@ public static class Lines
     /// </summary>
     public static readonly string[] CuttingThreat =
     [
-        "Come closer. I'll hack you to pieces the moment these bars give.",
-        "I still have my blade, /INSULT/. You don't frighten me.",
-        "Open that door and I'll carve you up where you stand.",
+        "You want to talk? Come and take this blade off me first. Until you do, I'll hack you to pieces the moment these bars give.",
+        "I still have my blade, /INSULT/. Take it off me before you try to bargain.",
+        "Take my sword if you can. Till then I've nothing to say to you but steel.",
     ];
 
     /// <summary>
@@ -48,9 +48,9 @@ public static class Lines
     /// </summary>
     public static readonly string[] BluntThreat =
     [
-        "Come closer. I'll clobber your skull flat the moment these bars give.",
-        "Still got my club, /INSULT/. Afraid of you? Hah.",
-        "Open that door and I'll break every bone you've got.",
+        "You want to talk? Come and take this weapon off me first. Until you do, I'll clobber your skull flat the moment these bars give.",
+        "Still got my weapon, /INSULT/. Take it off me before you try to bargain.",
+        "Take it off me if you can. Till then I've nothing to say to you but broken bones.",
     ];
 
     /// <summary>

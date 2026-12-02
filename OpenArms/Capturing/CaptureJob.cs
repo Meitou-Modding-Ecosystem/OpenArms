@@ -49,6 +49,21 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
     readonly Dictionary<string, double> _skipCages = [];
 
     /// <summary>
+    /// Capturers sent to lift a captive, and the game hour they were sent: each disarms its captive once it is on its shoulder. Not saved.
+    /// </summary>
+    readonly Dictionary<CharacterId, double> _lifting = [];
+
+    /// <summary>
+    /// Game hours a lift order may take to begin before a capturer not under it is let go.
+    /// </summary>
+    const double LiftGrace = 0.05;
+
+    /// <summary>
+    /// Game hours after which a capturer that has not lifted its captive is let go.
+    /// </summary>
+    const double LiftHours = 2;
+
+    /// <summary>
     /// Game hours a character or cage whose order could not start is left alone.
     /// </summary>
     public const double SkipHours = 1;
@@ -202,6 +217,8 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
             else if (work.Step.Kind == CaptureKind.Shackle) AtCaptive(world, slot, c, id, work);
         }
 
+        Lifted(world);
+
         _cuffed.RemoveWhere(captive => !world.Characters.TryResolveNext(captive, out int s) || world.Characters.Cold(s) is not { IsImprisoned: false });
     }
 
@@ -215,6 +232,8 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
             if (!_work.Remove(id, out var work)) continue;
 
             if (!Order(world, id, work.Step)) Skip(world, work.Step);
+            else if (work.Step.Kind == CaptureKind.PutAway) DisarmCarried(world, id);
+            else if (work.Step.Kind is CaptureKind.Cage or CaptureKind.Carry) _lifting[id] = world.GameHours;
         }
 
         _toOrder.Clear();
@@ -308,8 +327,42 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
         if (world.GameHours - work.Began < CaptureRules.ShackleHours) return;
 
         _work.Remove(id);
+        Disarm.From(world, population, c, captive, table.Next[slot].Position);
         if (CaptureScan.Fitting(c, captive.Race?.NoShoes == true) is { } pair && Shackle(population, c, captive, pair)) _cuffed.Add(work.Step.Target);
         TaskStart.Stand(table, slot);
+    }
+
+    /// <summary>
+    /// Each capturer sent to lift a captive disarms it once it carries it; one whose order ended without a lift is let go.
+    /// </summary>
+    void Lifted(World world)
+    {
+        var table = world.Characters;
+        foreach (var (id, sent) in _lifting.ToList())
+        {
+            if (!table.TryResolveNext(id, out int slot) || table.Cold(slot) is not { } c)
+            {
+                _lifting.Remove(id);
+                continue;
+            }
+
+            double hours = world.GameHours - sent;
+            bool idle = c.Running is not { Source: TaskSource.Order } && hours > LiftGrace;
+            if (!c.Carrying.IsNone) DisarmCarried(world, id);
+            if (!c.Carrying.IsNone || idle || hours > LiftHours) _lifting.Remove(id);
+        }
+    }
+
+    /// <summary>
+    /// The capturer takes the weapons of the captive it carries.
+    /// </summary>
+    void DisarmCarried(World world, CharacterId id)
+    {
+        var table = world.Characters;
+        if (data() is not { } population || !table.TryResolveNext(id, out int slot) || table.Cold(slot) is not { } c) return;
+        if (!table.TryResolveNext(c.Carrying, out int s) || table.Cold(s) is not { IsPlayer: false } carried) return;
+
+        Disarm.From(world, population, c, carried, table.Next[slot].Position);
     }
 
     /// <summary>

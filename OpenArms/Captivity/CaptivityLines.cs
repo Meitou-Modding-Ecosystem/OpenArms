@@ -15,6 +15,20 @@ public sealed record FreedomLines(string Guard, string Master, string Release);
 /// </summary>
 public static class CaptivityLines
 {
+    #region The start
+
+    /// <summary>
+    /// A guard walking a slave who began the game out of its cell to one.
+    /// </summary>
+    public static readonly string[] ToTheCell =
+    [
+        "You, the new one. Your cell is this way. Walk with me.",
+        "Come along. Nobody lays a hand on you if you keep walking.",
+        "This way. You sleep in a cell like the rest of them.",
+    ];
+
+    #endregion
+
     #region First day
 
     /// <summary>
@@ -449,7 +463,7 @@ public static class CaptivityLines
     /// </summary>
     public static IEnumerable<string> All() =>
     [
-        .. RollCall, .. ToTheDig, .. Rubbish, .. WalkBack, .. WalkBackHolyNation, .. EscortSetsOut, .. EscortNight, .. Bought, .. ToWork,
+        .. ToTheCell, .. RollCall, .. ToTheDig, .. Rubbish, .. WalkBack, .. WalkBackHolyNation, .. EscortSetsOut, .. EscortNight, .. Bought, .. ToWork,
         .. LeashWarning, .. LeashChase, .. Night, AskForMaster, Thanks, ThanksHolyNation,
         .. Freedom.Values.SelectMany(f => new[] { f.Guard, f.Master, f.Release }), .. CastOut, FreedNotice, .. Questions,
         .. BribableAnswers.SelectMany(a => a), .. LoyalAnswers.SelectMany(a => a), .. Vague, .. BribeOffers, .. BribeTaken, .. BribeRefused,

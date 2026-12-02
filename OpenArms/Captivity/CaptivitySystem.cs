@@ -16,7 +16,8 @@ namespace OpenArms.Captivity;
 /// from capture to the cage, the first day, the road to Eyesocket or Rebirth and the daily work, with standing, earned freedom, scrounging, bribes,
 /// fellow slaves and the revolt along the way. Saved with the game.
 /// </summary>
-public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExperienceFilter, IKnockoutObserver, ICombatHitObserver
+public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExperienceFilter, IKnockoutObserver, ICombatHitObserver,
+    ICombatEngageFilter
 {
     #region State
 
@@ -126,6 +127,16 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     readonly List<CharacterId> _strikes = [];
 
     /// <summary>
+    /// Slaves who began out of a cell, walked to one (docs/open-arms.md "The start").
+    /// </summary>
+    readonly SlaveStart _start = new();
+
+    /// <summary>
+    /// The start slaves of this step.
+    /// </summary>
+    readonly List<CharacterId> _starting = [];
+
+    /// <summary>
     /// What the interface reads, replaced whole.
     /// </summary>
     volatile CaptivityView _view = CaptivityView.Empty;
@@ -189,7 +200,9 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         double step = double.IsNaN(_last) ? 0 : Math.Min(world.GameHours - _last, MaxStep);
         _last = world.GameHours;
         if (world.GameHours - _lastFind >= FindHours || world.GameHours < _lastFind) Find(cw);
+        _starting.Clear();
         foreach (var (id, captive) in Book.Captives.ToList()) Step(cw, id, captive, step);
+        _start.Publish(_starting);
         _revolt.EndStep();
         _strikes.Clear();
         _runaways.Step(cw, Book.Runaways);
@@ -225,6 +238,12 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         }
 
         var held = new Held(id, captive, who, OwnerOf(cw, captive, who.Cold));
+        if (_start.Step(cw, held, _strikes.Contains(who.Id)))
+        {
+            _starting.Add(who.Id);
+            return;
+        }
+
         if (_strikes.Contains(who.Id)) CaptivityBook.Disgraced(captive);
         if (who.Cold.SlaveState == CaptiveWorld.Escaping)
         {
@@ -257,6 +276,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     void Forget(ulong id)
     {
         Book.Captives.Remove(id);
+        _start.Forget(id);
         _crew.Forget(id);
         _scrounging.Forget(id);
         _caught.Remove(id);
@@ -551,6 +571,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         if (!_owners.TryGetValue(hit.Attacker, out int owner) || !world.Characters.TryResolveNext(hit.Victim, out int slot)) return;
         if (world.Characters.Cold(slot) is { IsPlayer: false } victim && victim.Faction == owner) _strikes.Add(hit.Attacker);
     }
+
+    /// <summary>
+    /// Nobody starts a fight with a slave who began out of a cell while it is walked to one, unless the player ordered it.
+    /// </summary>
+    public bool Allows(World world, in EngageAsk ask) => _start.Allows(ask);
 
     #endregion
 

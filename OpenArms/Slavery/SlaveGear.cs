@@ -6,7 +6,7 @@ namespace OpenArms.Slavery;
 /// <summary>
 /// The gear of slavery (docs/open-arms.md "Enslaving and gear"), made in the late data phase from the game's own records so any mod's look and
 /// costs carry over: leg irons in four grades (copies of the game's prisoner shackles with their own lock level and hardness, sold wherever those
-/// are), and in the mod's own build menu category a prisoner pole, a travel pole for caravans that costs one building material, and four
+/// are), the same four grades for races that wear no shoes (copies of the game's hive prisoner shackles, worn on the body), and in the mod's own build menu category a prisoner pole, a travel pole for caravans that costs one building material, and four
 /// grades of cage (their own lock bonus, hardness and cost), copied from the game's cage and pole and unlocked by the mod's own research.
 /// </summary>
 public static class SlaveGear
@@ -33,6 +33,11 @@ public static class SlaveGear
         new("Heavy Leg Irons", 60, 50, 0.75f, 600),
         new("Masterwork Leg Irons", 85, 75, 0.85f, 1500),
     ];
+
+    /// <summary>
+    /// The names of the irons for races that wear no shoes, in the order of <see cref="Irons"/>.
+    /// </summary>
+    public static readonly string[] HiveIrons = ["Rusty Hive Irons", "Hive Irons", "Heavy Hive Irons", "Masterwork Hive Irons"];
 
     /// <summary>
     /// The cage grades, weakest first; the plain one is as the game's cage.
@@ -86,6 +91,16 @@ public static class SlaveGear
     /// </summary>
     const int FirstId = 5000;
 
+    /// <summary>
+    /// The first number of the hive irons' record ids, after the leg irons'.
+    /// </summary>
+    const int FirstHiveId = 5004;
+
+    /// <summary>
+    /// The game's hive prisoner shackles' string id: the pair the game puts on a race that wears no shoes.
+    /// </summary>
+    const string VanillaHiveShackles = "SHACKLES-BODY";
+
     #endregion
 
     #region Building
@@ -103,6 +118,13 @@ public static class SlaveGear
             var irons = Irons.Select(g => LegIrons(shackles, g, Id(next++))).ToList();
             records.AddRange(irons);
             records.AddRange(Sold(db, shackles, irons));
+        }
+
+        if (HiveShackles(db) is { } hive)
+        {
+            var irons = Irons.Select((g, i) => LegIrons(hive, g with { Name = HiveIrons[i] }, Id(FirstHiveId + i), "body")).ToList();
+            records.AddRange(irons);
+            records.AddRange(Sold(db, hive, irons));
         }
 
         AddCages(db, records);
@@ -124,16 +146,28 @@ public static class SlaveGear
     }
 
     /// <summary>
-    /// One grade of leg irons: a copy of the shackles with the grade's lock, hardness, weight on the legs and value.
+    /// The game's hive prisoner shackles, worn on the body by a race that wears no shoes: <c>SHACKLES-BODY</c>, else the first locked ARMOUR with
+    /// "Hive" and "Shackles" in its name that isn't faulty.
     /// </summary>
-    static FcsRecord LegIrons(GameRecord shackles, IronsGrade grade, string id)
+    public static GameRecord? HiveShackles(GameDatabase db)
+    {
+        var locked = db.OfType(FcsRecordType.Armour).Where(a => a.GetBool("is locked")).ToList();
+        return locked.FirstOrDefault(a => a.StringId == VanillaHiveShackles)
+            ?? locked.FirstOrDefault(a => a.Name.Contains("Hive", StringComparison.OrdinalIgnoreCase)
+                && a.Name.Contains("Shackles", StringComparison.OrdinalIgnoreCase) && !a.Name.Contains("Faulty", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// One grade of irons: a copy of the shackles with the grade's lock, hardness, weight and value; <paramref name="worn"/> names where they go.
+    /// </summary>
+    static FcsRecord LegIrons(GameRecord shackles, IronsGrade grade, string id, string worn = "legs")
     {
         var record = RecordCopy.Of(shackles, id, grade.Name);
         record.Ints["lock level"] = grade.LockLevel;
         record.Floats["hardness"] = grade.Hardness;
         record.Floats["athletics mult"] = grade.Athletics;
         record.Ints["value"] = grade.Value;
-        record.Strings["description"] = $"Locked irons for a prisoner's legs. Lock level {grade.LockLevel}, hardness {grade.Hardness:0}.";
+        record.Strings["description"] = $"Locked irons for a prisoner's {worn}. Lock level {grade.LockLevel}, hardness {grade.Hardness:0}.";
         return record;
     }
 
@@ -203,7 +237,7 @@ public static class SlaveGear
     /// <summary>
     /// A building whose functionality is a cage's.
     /// </summary>
-    static bool IsCage(GameDatabase db, GameRecord building) => building.ReferenceLists
+    public static bool IsCage(GameDatabase db, GameRecord building) => building.ReferenceLists
         .SelectMany(building.GetReferences)
         .Any(r => db.Find(r.TargetStringId) is { Type: FcsRecordType.BuildingFunctionality } f && f.GetInt("function") == CageFunction);
 

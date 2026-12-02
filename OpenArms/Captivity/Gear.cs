@@ -51,7 +51,8 @@ public static class Gear
     static void SwapIrons(CaptiveWorld cw, CharacterCold c, Inventory inventory)
     {
         var worn = LockSystem.ShackleSlot(c);
-        if (worn?.Record == CaptivityRecords.Irons || cw.Make(CaptivityRecords.Irons) is not { } irons) return;
+        string record = CaptivityRecords.IronsFor(c.Race?.NoShoes == true);
+        if (worn?.Record == record || cw.Make(record) is not { } irons) return;
 
         if (worn is not null) inventory.Remove(worn);
         if (!InventoryCommands.TryEquip(inventory, irons, c))

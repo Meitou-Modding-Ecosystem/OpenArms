@@ -3,6 +3,7 @@ using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Simulation;
+using Meitou.Simulation.Combat;
 using OpenArms.Captivity;
 using OpenArms.Ui;
 
@@ -504,6 +505,34 @@ public sealed class CaptivityTests
         Assert.Equal("6-base", finds.Blade);
         Assert.Equal(CaptivityRecords.Bribe, finds.Bribe);
         Assert.Null(finds.Of(Find.Food));
+    }
+
+    #endregion
+
+    #region The start
+
+    [Fact]
+    public void A_slave_never_caged_is_a_start_for_its_first_two_hours_out_of_any_cage()
+    {
+        Assert.True(SlaveStart.IsStart(Stage.Captured, "", caged: false, carried: false, hours: 0));
+        Assert.True(SlaveStart.IsStart(Stage.Captured, "", caged: false, carried: false, hours: SlaveStart.StartHours));
+        Assert.False(SlaveStart.IsStart(Stage.Captured, "", caged: false, carried: false, hours: SlaveStart.StartHours + 0.1));
+        Assert.False(SlaveStart.IsStart(Stage.Captured, "", caged: true, carried: false, hours: 0));
+        Assert.False(SlaveStart.IsStart(Stage.Captured, "", caged: false, carried: true, hours: 0));
+        Assert.False(SlaveStart.IsStart(Stage.Captured, "cell", caged: false, carried: false, hours: 0));
+        Assert.False(SlaveStart.IsStart(Stage.Working, "", caged: false, carried: false, hours: 0));
+    }
+
+    [Fact]
+    public void Nobody_starts_a_fight_with_a_start_slave_unless_the_player_orders_it()
+    {
+        CharacterId slave = new(1, 1), guard = new(2, 1);
+        var guarded = new HashSet<CharacterId> { slave };
+
+        Assert.False(SlaveStart.Allows(guarded, new EngageAsk(0, guard, slave, EngageKind.Start, Picked: false, Defensive: false)));
+        Assert.False(SlaveStart.Allows(guarded, new EngageAsk(0, guard, slave, EngageKind.Choice, Picked: false, Defensive: true)));
+        Assert.True(SlaveStart.Allows(guarded, new EngageAsk(0, guard, slave, EngageKind.Start, Picked: true, Defensive: false)));
+        Assert.True(SlaveStart.Allows(guarded, new EngageAsk(0, slave, guard, EngageKind.Start, Picked: false, Defensive: false)));
     }
 
     #endregion

@@ -34,6 +34,10 @@ Block 5200-5299
 | 5206 | Dialogue condition | the Prisoner lines setting picks Recruit Prisoners |
 | 5207 | Dialogue condition | the subject is a robot whose reboot code was entered |
 | 5208 | Dialogue condition | the subject is a robot whose panel rests after a wrong code |
+| 5209 | Dialogue condition | the subject is a slave the player owns |
+| 5210 | Dialogue condition | the subject's obedience as a slave, compared with the value |
+| 5211 | Dialogue condition | the subject's hope as a slave, compared with the value |
+| 5212 | Dialogue condition | the game hours the subject has been a slave, compared with the value |
 
 ## Layout
 

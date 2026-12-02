@@ -112,10 +112,11 @@ public sealed class OpenArmsTests
 
         Assert.Equal(FcsRecordType.DialoguePackage, package.Type);
         var roots = package.GetReferences("dialogs");
-        Assert.Equal(Lines.Offers.Count + 6, roots.Count);
+        Assert.Equal(Lines.Offers.Count + 7, roots.Count);
         Assert.All(roots, r => Assert.Equal(PrisonerDialogue.TalkToMe, r.Values.Value0));
         Assert.All(roots, r => Assert.Equal(Voice, Conditions(db, r.TargetStringId)[0]));
-        Assert.All(roots, r => Assert.Contains((PrisonerDialogue.IsImprisoned, 1), Conditions(db, r.TargetStringId)));
+        Assert.All(roots, r => Assert.Contains(Conditions(db, r.TargetStringId),
+            c => c == (PrisonerDialogue.IsImprisoned, 1) || c == (CaptiveChecks.Captive, 1)));
     }
 
     [Theory]
@@ -171,8 +172,24 @@ public sealed class OpenArmsTests
 
         Assert.Contains((PrisonerChecks.HoldsCuttingWeapon, 1), Conditions(db, roots["Open Arms: armed, cutting"]));
         Assert.Contains((PrisonerChecks.HoldsBluntWeapon, 1), Conditions(db, roots["Open Arms: armed, blunt"]));
-        Assert.Equal([Voice, (PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.Secured, 0), (PrisonerChecks.Armed, 0)],
+        Assert.Equal([Voice, (PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.Secured, 0), (PrisonerChecks.Armed, 0), (CaptiveChecks.Captive, 0)],
             Conditions(db, roots["Open Arms: not secured"]));
+    }
+
+    [Fact]
+    public void A_captive_of_the_players_caged_or_only_shackled_can_be_talked_down_without_an_offer()
+    {
+        var db = WithOpenArms();
+        var root = Roots(db).Single(r => r.Name == "Open Arms: captive, not secured");
+
+        Assert.Equal([Voice, (CaptiveChecks.Captive, 1), (PrisonerChecks.Secured, 0), (PrisonerChecks.Armed, 0)], Conditions(db, root.StringId));
+
+        var lines = Descendants(db, root).ToList();
+        var talk = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((CaptiveChecks.CanTalk, 1)));
+        var reply = db.Find(Assert.Single(talk.GetReferences("lines")).TargetStringId)!;
+        Assert.Equal(CaptiveChecks.Talk, db.Find(Assert.Single(reply.GetReferences("effects")).TargetStringId)!.GetInt("action name"));
+        Assert.Single(lines, l => Conditions(db, l.StringId).Contains((Enslaving.HeldByPlayer, 1)));
+        Assert.DoesNotContain(lines, l => Conditions(db, l.StringId).Any(c => c.Item1 == CaptiveChecks.AcceptsOffer));
     }
 
     [Fact]

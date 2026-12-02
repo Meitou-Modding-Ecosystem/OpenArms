@@ -63,7 +63,9 @@ public static class PrisonerDialogue
         roots.AddRange(RobotRoots(b, c, join));
         roots.Add(b.Root("Open Arms: armed, cutting", b.Line(Me, Lines.CuttingThreat), c.Voice, (c.Imprisoned, 1), (c.Cutting, 1)));
         roots.Add(b.Root("Open Arms: armed, blunt", b.Line(Me, Lines.BluntThreat), c.Voice, (c.Imprisoned, 1), (c.Blunt, 1)));
-        roots.Add(b.Root("Open Arms: not secured", b.Line(Me, Lines.Unsecured), c.Voice, (c.Imprisoned, 1), (c.Secured, 0), (c.Armed, 0)));
+        roots.Add(CaptiveRoot(b, c));
+        roots.Add(b.Root("Open Arms: not secured", b.Line(Me, Lines.Unsecured), c.Voice, (c.Imprisoned, 1), (c.Secured, 0), (c.Armed, 0),
+            (c.Captive, 0)));
 
         package.References["dialogs"] = [.. roots.Select(r => new FcsReference(r, TalkToMe, 0, 0))];
         return b.Records;
@@ -109,6 +111,16 @@ public static class PrisonerDialogue
     }
 
     /// <summary>
+    /// A captive of the player's that is not shackled in a locked cage or pole (docs/open-arms.md "Volatility and resistance"): no offer, but the
+    /// talk that wears its resistance down, and the enslave line for a prisoner in a cage.
+    /// </summary>
+    static string CaptiveRoot(Builder b, Conditions c)
+    {
+        var opening = b.Line(Me, Lines.CaptiveOpening, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
+        return b.Root("Open Arms: captive, not secured", opening, c.Voice, (c.Captive, 1), (c.Secured, 0), (c.Armed, 0));
+    }
+
+    /// <summary>
     /// The player's talk with a captive of theirs (docs/open-arms.md "Volatility and resistance"): offered once each six game hours, and the
     /// captive's answer carries the talk effect.
     /// </summary>
@@ -149,6 +161,11 @@ public static class PrisonerDialogue
         /// The talk effect.
         /// </summary>
         public string Talk { get; } = b.Effect(CaptiveChecks.Talk);
+
+        /// <summary>
+        /// The speaker is the player's captive, whose resistance moves.
+        /// </summary>
+        public string Captive { get; } = b.Condition(CaptiveChecks.Captive);
 
         /// <summary>
         /// The speaker is a prisoner the player holds, not yet a slave.

@@ -24,14 +24,16 @@ The log says how many characters and squads got it.
 
 ## Conversation
 
-The package's roots answer the player's Talk To (event 1) while the speaker is imprisoned (DC 14) and Open Arms speaks for it (5205):
+The package's roots answer the player's Talk To (event 1) while the speaker is imprisoned (DC 14), or is the player's captive (5232), and Open
+Arms speaks for it (5205):
 
 | Prisoner | Root | Conditions |
 | --- | --- | --- |
 | Shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5202 Secured, 5203 Armed false, 5204 its category |
 | Holding a cutting weapon | "I'll hack you to pieces" threats, each telling the player to take the weapon first | DC 14, 5200 |
 | Holding a blunt weapon | "I'll clobber you" threats, each telling the player to take the weapon first | DC 14, 5201 |
-| Unarmed but not secured | taunts telling the player to chain it, no offer | DC 14, 5202 false, 5203 false |
+| The player's captive (a prisoner held or a slave owned), unarmed, not secured, caged or not | it talks but hears no offer until it is chained and locked in: the talk line, the enslave line, "Not now" | 5232, 5202 false, 5203 false |
+| Anyone else's prisoner, unarmed, not secured | taunts telling the player to chain it, no offer | DC 14, 5202 false, 5203 false, 5232 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
   limit` 2). The prisoner accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
@@ -105,7 +107,8 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 - The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213). The roll is fixed per captive for each six
   game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
-- The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215.
+- The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215. It
+  is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
 - A captive's character panel shows its volatility (VOL) and resistance (RST) under State and Goal, each where it has it: a prisoner has
@@ -468,6 +471,7 @@ agrees at 50 percent plus half its trust.
 | 5219 | (effect) the slaver buys the player's slaves near it |
 | 5222 | is of another faction: how many slaves of the player's caravans it could borrow now (compared) |
 | 5223 | (effect) it borrows the caravan's slaves near it |
+| 5232 | is the player's captive, a prisoner held or a slave owned, whose resistance moves |
 
 ## Recruit Prisoners
 

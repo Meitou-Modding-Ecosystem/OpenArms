@@ -54,6 +54,16 @@ public static class Lines
     ];
 
     /// <summary>
+    /// A captive of the player's that is not shackled in a locked cell: it will talk, but hears no offer until it is.
+    /// </summary>
+    public static readonly string[] CaptiveOpening =
+    [
+        "Talk if you like. I'll hear no offers until you've chained me and locked me up properly.",
+        "Say your piece. Nobody bargains with me until I'm in irons behind a locked door.",
+        "You want to talk? Fine. Just don't ask me to join you before you've even locked me in.",
+    ];
+
+    /// <summary>
     /// A prisoner neither shackled nor locked in: no offer yet. Each line tells the player to chain it.
     /// </summary>
     public static readonly string[] Unsecured =

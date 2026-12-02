@@ -209,6 +209,13 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
 - A desk on a trip is saved with the game.
 
+## Caravan guards
+
+`Overseeing/GuardJob.cs`: Work as: Caravan guard on the desk's menu gives a player character job 5229 there, any number per desk. While the desk's
+caravan is out, a guard follows the desk's overseer among the slaves (`CharacterTask.Follow`); with the caravan home the job doesn't run and the
+guard does whatever else it would. With Fiefdom (an optional dependency, `>=0.5.6 <0.6.0`) loaded, the desk's menu offer is replaced by 3 guard
+places per desk in Fiefdom's Work tab (`FiefdomApi.RegisterJobKind`, by reflection), so Fiefdom's residents can fill them.
+
 ## Selling slaves
 
 `Slavery/SlaverLines.cs`, `Slavery/SlaveSale.cs`: wherever any mod's dialogue lets the player choose to trade slaves with a character (a player's

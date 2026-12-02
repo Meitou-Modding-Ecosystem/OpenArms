@@ -58,6 +58,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     readonly Caravan _caravan = new();
 
     /// <summary>
+    /// The caravan guard job, made on first use.
+    /// </summary>
+    GuardJob? _guards;
+
+    /// <summary>
+    /// The caravan guard job.
+    /// </summary>
+    GuardJob Guards => _guards ??= new GuardJob(() => _caravan.Leaders);
+
+    /// <summary>
     /// The overseers' missions.
     /// </summary>
     Missions? _missions;
@@ -134,6 +144,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         chooser.Goal(SlaveDuty.Row, _duty);
         chooser.Jobs(OverseerJob.Type, Job);
         foreach (var job in Missions.Jobs) chooser.Jobs(job.Type, Job);
+        chooser.Jobs(GuardJob.Type, Guards);
     }
 
     /// <summary>

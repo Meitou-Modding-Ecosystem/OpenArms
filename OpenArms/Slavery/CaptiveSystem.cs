@@ -1,0 +1,332 @@
+using System.Collections.Frozen;
+using System.Numerics;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Items;
+using Meitou.Simulation.Locks;
+
+namespace OpenArms.Slavery;
+
+/// <summary>
+/// Feeds the <see cref="CaptiveLedger"/> from the world (docs/open-arms.md "Volatility and resistance") and saves it. Every quarter game hour it
+/// looks for the captives the player is involved with: player characters of slave state 1 or 2, slaves the player's faction owns, and prisoners in
+/// the player's cages and poles. Each gets its lasting id the first time, so the ledger follows it across saves. It also hears the hits, knockouts
+/// and meals that move the numbers, and doubles what the player's slaves learn of the trades they work at (docs/open-arms.md "Overseer desk").
+/// </summary>
+/// <param name="ledger">The ledger it feeds.</param>
+/// <param name="overseers">The characters overseeing slaves now: a captive within <see cref="CaptiveRules.OverseerReach"/> of one is overseen.</param>
+public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection<CharacterId>>? overseers = null) : ITickSystem, IModSaveData,
+    IHealthChangeObserver, IKnockoutObserver, IItemUseObserver, IExperienceFilter
+{
+    #region Looking
+
+    /// <summary>
+    /// Game hours between looks.
+    /// </summary>
+    public const double LookHours = 0.25;
+
+    /// <summary>
+    /// How near another captive must be to count as met: looting distance.
+    /// </summary>
+    public const float MeetingReach = 20;
+
+    /// <summary>
+    /// The game's slave states: 1 slave, 2 escaping.
+    /// </summary>
+    const byte SlaveStateValue = 1, EscapingState = 2;
+
+    /// <summary>
+    /// Hunger levels (0 to 3) below which a captive counts as malnourished and as starving.
+    /// </summary>
+    const float MalnourishedBelow = 2, StarvingBelow = 1;
+
+    /// <summary>
+    /// The stats that make a fighter.
+    /// </summary>
+    static readonly StatsEnumerated[] CombatStats =
+    [
+        StatsEnumerated.MeleeAttack, StatsEnumerated.MeleeDefence, StatsEnumerated.MartialArts, StatsEnumerated.Dodge, StatsEnumerated.Strength,
+    ];
+
+    /// <summary>
+    /// The game hour of the last look; minus infinity before the first.
+    /// </summary>
+    double _lastLook = double.NegativeInfinity;
+
+    /// <summary>
+    /// The ledger's rows as text after the last look, for the F10 row (which must not touch the world).
+    /// </summary>
+    public IReadOnlyList<string> Report { get; private set; } = [];
+
+    /// <summary>
+    /// Looks every <see cref="LookHours"/>.
+    /// </summary>
+    public void SlowWorld(World world)
+    {
+        if (world.GameHours - _lastLook < LookHours) return;
+
+        _lastLook = world.GameHours;
+        var seen = Seen(world, OverseerSpots(world));
+        ledger.Step(world.GameHours, seen);
+        Report = Rows(world);
+        PublishSlaves(world);
+        PublishCages(world);
+    }
+
+    public void Write(Stream stream) => ledger.Write(stream);
+
+    public void Read(Stream stream) => ledger.Read(stream);
+
+    /// <summary>
+    /// The captives the player is involved with, alive in the world now, with who is near whom.
+    /// </summary>
+    static List<CaptiveSeen> Seen(World world, IReadOnlyList<Vector3> overseen)
+    {
+        var table = world.Characters;
+        var found = new List<(int Slot, ulong Id, Bond Bond, CharacterCold Cold)>();
+        for (int s = 0; s < table.HighWater; s++)
+        {
+            if (!table.Next[s].Alive || table.Cold(s) is not { Medical.Dead: false } c) continue;
+            if (BondOf(world, c) is not { } bond) continue;
+
+            found.Add((s, world.LastingIds.GetOrGive(table.IdOf(s)).Value, bond, c));
+        }
+
+        return [.. found.Select(f => Look(f.Id, f.Bond, f.Cold, Near(world, f.Slot, f.Id, found.Select(o => (o.Slot, o.Id))))
+            with { Overseen = Overseen(world.Characters.Next[f.Slot].Position, overseen) })];
+    }
+
+    /// <summary>
+    /// The player's part in a character, or null when the player has none.
+    /// </summary>
+    public static Bond? BondOf(World world, CharacterCold c)
+    {
+        if (c.SlaveState is SlaveStateValue or EscapingState)
+        {
+            if (c.IsPlayer) return Bond.PlayerIsSlave;
+            return c.SlaveOwner >= 0 && c.SlaveOwner == world.Player.Faction ? Bond.OwnedByPlayer : null;
+        }
+        if (c.IsPlayer || !c.IsImprisoned || c.InWhat is not { } holder) return null;
+
+        return world.Fixtures.Find(holder) is { } fixture && fixture.Owner >= 0 && fixture.Owner == world.Player.Faction ? Bond.HeldByPlayer : null;
+    }
+
+    /// <summary>
+    /// One captive's state for the checks.
+    /// </summary>
+    static CaptiveSeen Look(ulong id, Bond bond, CharacterCold c, IReadOnlyList<ulong> near) => new(id, bond,
+        Escaping: c.SlaveState == EscapingState,
+        Healthy: HealthShare(c.Medical) >= CaptiveRules.HealthyShare,
+        Fed: c.Medical is { } m ? FedOf(m.Hunger) : Fed.Fed,
+        Down: c.Medical is { Unconscious: true } or { Crawling: true },
+        CombatStat: c.Stats is { } stats ? CombatStats.Max(s => stats[s]) : 0,
+        Near: near);
+
+    /// <summary>
+    /// How fed a hunger (0 to 3) is: fed, malnourished or starving.
+    /// </summary>
+    public static Fed FedOf(float hunger) => hunger < StarvingBelow ? Fed.Starving : hunger < MalnourishedBelow ? Fed.Malnourished : Fed.Fed;
+
+    /// <summary>
+    /// Where the overseers stand now.
+    /// </summary>
+    List<Vector3> OverseerSpots(World world)
+    {
+        var spots = new List<Vector3>();
+        foreach (var who in overseers?.Invoke() ?? [])
+        {
+            if (world.Characters.TryResolveNext(who, out int slot) && world.Characters.Next[slot].Alive) spots.Add(world.Characters.Next[slot].Position);
+        }
+
+        return spots;
+    }
+
+    /// <summary>
+    /// Whether a captive at <paramref name="at"/> is within reach of an overseer.
+    /// </summary>
+    static bool Overseen(Vector3 at, IReadOnlyList<Vector3> overseers) =>
+        overseers.Any(o => Vector3.Distance(at, o) <= CaptiveRules.OverseerReach);
+
+    /// <summary>
+    /// The share of its parts' health it has, 0 to 1.
+    /// </summary>
+    static double HealthShare(MedicalState? medical)
+    {
+        if (medical is null || medical.Parts.Count == 0) return 1;
+
+        double max = medical.Parts.Sum(p => p.MaxHp);
+        return max <= 0 ? 1 : medical.Parts.Sum(p => Math.Max(0, p.Flesh)) / max;
+    }
+
+    /// <summary>
+    /// The other captives within <see cref="MeetingReach"/> of one.
+    /// </summary>
+    static List<ulong> Near(World world, int slot, ulong id, IEnumerable<(int Slot, ulong Id)> others)
+    {
+        var at = world.Characters.Next[slot].Position;
+        return [.. others.Where(o => o.Id != id && Vector3.Distance(at, world.Characters.Next[o.Slot].Position) <= MeetingReach).Select(o => o.Id)];
+    }
+
+    /// <summary>
+    /// One line per captive: its name, part and numbers.
+    /// </summary>
+    IReadOnlyList<string> Rows(World world) => [.. ledger.Records.Select(r => Row(world, r.Key, r.Value))];
+
+    /// <summary>
+    /// One captive's line.
+    /// </summary>
+    static string Row(World world, ulong id, CaptiveRecord r)
+    {
+        var who = world.LastingIds.Find(new LastingId(id));
+        string name = world.Characters.TryResolveNext(who, out int slot) ? world.Characters.Cold(slot)?.Name ?? "?" : "?";
+        return $"{name}: {r.Bond}, {r.Hours:0} h, volatility {r.Volatility:0}, resistance {r.Resistance:0}, escapes {r.Escapes}";
+    }
+
+    #endregion
+
+    #region Training
+
+    /// <summary>
+    /// The trades a slave learns twice as fast.
+    /// </summary>
+    public static readonly FrozenSet<StatsEnumerated> SlaveTrades =
+        new[] { StatsEnumerated.Labouring, StatsEnumerated.Cooking, StatsEnumerated.Farming, StatsEnumerated.Science }.ToFrozenSet();
+
+    /// <summary>
+    /// How much faster a slave learns its trades.
+    /// </summary>
+    public const float TradeExperience = 2;
+
+    /// <summary>
+    /// The player's slaves after the last look, read by the experience filter on any thread.
+    /// </summary>
+    volatile FrozenSet<CharacterId> _slaves = FrozenSet<CharacterId>.Empty;
+
+    /// <summary>
+    /// The player's slaves after the last look.
+    /// </summary>
+    public IReadOnlySet<CharacterId> Slaves => _slaves;
+
+    /// <summary>
+    /// Doubles a slave's experience of its trades.
+    /// </summary>
+    public float Gain(World world, in ExperienceGain gain) => TradeGain(gain.Skill, gain.Amount, _slaves.Contains(gain.Character));
+
+    /// <summary>
+    /// What a gain of <paramref name="amount"/> in <paramref name="skill"/> comes to: doubled for a slave in its trades.
+    /// </summary>
+    public static float TradeGain(StatsEnumerated skill, float amount, bool slave) => slave && SlaveTrades.Contains(skill) ? amount * TradeExperience : amount;
+
+    /// <summary>
+    /// Publishes the player's slaves for the experience filter.
+    /// </summary>
+    void PublishSlaves(World world)
+    {
+        var slaves = new HashSet<CharacterId>();
+        foreach (var (id, record) in ledger.Records)
+        {
+            if (record.Bond != Bond.OwnedByPlayer) continue;
+            if (world.LastingIds.Find(new LastingId(id)) is { IsNone: false } who) slaves.Add(who);
+        }
+
+        _slaves = slaves.ToFrozenSet();
+    }
+
+    #endregion
+
+    #region Cages
+
+    /// <summary>
+    /// The captives in cages and on poles after the last look, by the cage's fixture id and its building's instance id, for the cage's panel
+    /// (which must not touch the world).
+    /// </summary>
+    volatile FrozenDictionary<string, IReadOnlyList<CageReading>> _cages = FrozenDictionary<string, IReadOnlyList<CageReading>>.Empty;
+
+    /// <summary>
+    /// The captives in cages and on poles after the last look, by the cage's fixture id and its building's instance id.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<CageReading>> Cages => _cages;
+
+    /// <summary>
+    /// Publishes each caged captive of the ledger under its cage.
+    /// </summary>
+    void PublishCages(World world)
+    {
+        var cages = new Dictionary<string, List<CageReading>>();
+        foreach (var (id, record) in ledger.Records)
+        {
+            if (Caged(world, id) is not { } caged) continue;
+
+            var reading = CageReading.Of(caged.Cold.Name ?? "", record, caged.Cold.Medical?.Hunger ?? MedicalState.MaxHunger);
+            Add(cages, caged.Cage.Id, reading);
+            if (caged.Cage.Building != caged.Cage.Id) Add(cages, caged.Cage.Building, reading);
+        }
+
+        _cages = cages.ToFrozenDictionary(c => c.Key, c => (IReadOnlyList<CageReading>)c.Value);
+    }
+
+    /// <summary>
+    /// The captive with lasting id <paramref name="id"/> and the cage or pole it is in, or null when it is in none.
+    /// </summary>
+    static (CharacterCold Cold, Fixture Cage)? Caged(World world, ulong id)
+    {
+        var who = world.LastingIds.Find(new LastingId(id));
+        if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsImprisoned: true, InWhat: { } holder } c)
+            return null;
+
+        return world.Fixtures.Find(holder) is { } cage ? (c, cage) : null;
+    }
+
+    /// <summary>
+    /// Adds a reading under a key.
+    /// </summary>
+    static void Add(Dictionary<string, List<CageReading>> cages, string key, CageReading reading)
+    {
+        if (!cages.TryGetValue(key, out var list)) cages[key] = list = [];
+        list.Add(reading);
+    }
+
+    #endregion
+
+    #region Happenings
+
+    /// <summary>
+    /// A hit's flesh lost lowers the captive's numbers.
+    /// </summary>
+    public void HealthChanged(World world, in HealthChange change)
+    {
+        if (change.Kind != HealthChangeKind.Hit || change.Value != HealthValue.Flesh || change.Delta >= 0) return;
+        if (Known(world, change.Character) is { } id) ledger.Damaged(id, -change.Delta);
+    }
+
+    /// <summary>
+    /// A knockout lowers the captive's resistance.
+    /// </summary>
+    public void KnockoutChanged(World world, in KnockoutChange change)
+    {
+        if (change.Unconscious && Known(world, change.Character) is { } id) ledger.KnockedOut(id);
+    }
+
+    /// <summary>
+    /// A bite eaten (its amount is the nutrition) lowers the captive's resistance.
+    /// </summary>
+    public void ItemUsedUp(World world, in ItemUsed use)
+    {
+        if (use.Kind == ItemUseKind.Eaten && Known(world, use.User) is { } id) ledger.Ate(id, use.Amount);
+    }
+
+    /// <summary>
+    /// The lasting id of a character the ledger keeps, or null (an observer only reads: it never gives an id).
+    /// </summary>
+    ulong? Known(World world, CharacterId character)
+    {
+        if (!world.Characters.TryResolveNext(character, out int slot) || world.Characters.Cold(slot) is not { LastingId.IsNone: false } c) return null;
+
+        ulong id = c.LastingId.Value;
+        return ledger.Find(id) is null ? null : id;
+    }
+
+    #endregion
+}

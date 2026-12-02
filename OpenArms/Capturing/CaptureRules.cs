@@ -1,0 +1,349 @@
+using System.Numerics;
+using Meitou.Data.Gameplay.Ai;
+using Meitou.Simulation;
+
+namespace OpenArms.Capturing;
+
+/// <summary>
+/// What a capturer does next (<see cref="CaptureRules.Plan"/>).
+/// </summary>
+public enum CaptureKind : byte
+{
+    /// <summary>
+    /// Walks to a desk and takes shackles from its drawer.
+    /// </summary>
+    Fetch,
+
+    /// <summary>
+    /// Walks to a downed hostile and shackles it.
+    /// </summary>
+    Shackle,
+
+    /// <summary>
+    /// Lifts a captive and puts it in a free cage or pole of the player's.
+    /// </summary>
+    Cage,
+
+    /// <summary>
+    /// Lifts a captive and carries it: no cage or pole is free.
+    /// </summary>
+    Carry,
+
+    /// <summary>
+    /// Puts the captive it carries in a cage or pole that has come free.
+    /// </summary>
+    PutAway,
+
+    /// <summary>
+    /// Gives a prisoner in one of the player's cages or poles first aid.
+    /// </summary>
+    Aid,
+}
+
+/// <summary>
+/// Where a capturer works: round itself, or round the town of the cage, pole or desk it was given the job on.
+/// </summary>
+public enum CaptureMode : byte
+{
+    /// <summary>
+    /// Capture: captives within <see cref="CaptureRules.FieldReach"/> of the capturer, cages within <see cref="CaptureRules.FieldCageReach"/>.
+    /// </summary>
+    Field,
+
+    /// <summary>
+    /// Capture in Town: captives and cages within <see cref="CaptureRules.TownReach"/> of the building.
+    /// </summary>
+    Town,
+}
+
+/// <summary>
+/// One step of the Capture job: what, on whom, at which desk or cage, and where.
+/// </summary>
+/// <param name="Kind">What the capturer does.</param>
+/// <param name="Target">The character it works on; none for a fetch or a put away.</param>
+/// <param name="Site">The desk it fetches from or the cage it takes a captive to; null for the rest.</param>
+/// <param name="At">Where it walks.</param>
+public sealed record CaptureStep(CaptureKind Kind, CharacterId Target, string? Site, Vector3 At)
+{
+    /// <summary>
+    /// Whether two steps are the same work, wherever the target lies now.
+    /// </summary>
+    public bool Same(CaptureStep? other) => other is not null && other.Kind == Kind && other.Target == Target && other.Site == Site;
+}
+
+/// <summary>
+/// A character the Capture job could work on: who, where, and whether its race wears no shoes (it takes shackles on the body).
+/// </summary>
+public readonly record struct CaptureTarget(CharacterId Id, Vector3 At, bool NoShoes);
+
+/// <summary>
+/// A desk of the player's with shackles in its drawer: its site, where it stands, and whether it holds a pair for the feet and for the body.
+/// </summary>
+public readonly record struct CaptureDesk(string Site, Vector3 At, bool Feet, bool Body);
+
+/// <summary>
+/// A free cage or pole of the player's: its fixture id and where it stands.
+/// </summary>
+public readonly record struct CaptureCage(string Site, Vector3 At);
+
+/// <summary>
+/// Where a capturer looks: round <paramref name="Centre"/>, captives within <paramref name="Reach"/>, cages, poles and desks within
+/// <paramref name="CageReach"/>, in buildings of the <paramref name="Holding"/> records (empty: any cage functionality).
+/// </summary>
+public sealed record CaptureArea(Vector3 Centre, float Reach, float CageReach, IReadOnlySet<string> Holding)
+{
+    /// <summary>
+    /// A mode's area round a point.
+    /// </summary>
+    public static CaptureArea Of(CaptureMode mode, Vector3 centre, IReadOnlySet<string> holding) =>
+        new(centre, CaptureRules.Reach(mode), CaptureRules.CageReach(mode), holding);
+
+    /// <summary>
+    /// Whether a cage of record <paramref name="record"/> may take a captive.
+    /// </summary>
+    public bool Holds(string record) => Holding.Count == 0 || Holding.Contains(record);
+}
+
+/// <summary>
+/// What a capturer sees: where it stands, the shackles it carries, whether it carries a first aid kit or a captive, the target the player pointed
+/// at, and the downed hostiles, shackled captives, hurt prisoners, stocked desks and free cages in its reach.
+/// </summary>
+public sealed record CaptureScene
+{
+    /// <summary>
+    /// Where the capturer stands.
+    /// </summary>
+    public Vector3 At { get; init; }
+
+    /// <summary>
+    /// Whether it carries a pair for the feet.
+    /// </summary>
+    public bool Feet { get; init; }
+
+    /// <summary>
+    /// Whether it carries a pair for the body.
+    /// </summary>
+    public bool Body { get; init; }
+
+    /// <summary>
+    /// Whether it carries a first aid kit.
+    /// </summary>
+    public bool Kit { get; init; }
+
+    /// <summary>
+    /// Whether it carries a captive on its shoulder.
+    /// </summary>
+    public bool Carrying { get; init; }
+
+    /// <summary>
+    /// The downed character the player chose Capture on, taken first while it can be.
+    /// </summary>
+    public CharacterId First { get; init; } = CharacterId.None;
+
+    /// <summary>
+    /// Downed hostiles in no shackles.
+    /// </summary>
+    public IReadOnlyList<CaptureTarget> Downed { get; init; } = [];
+
+    /// <summary>
+    /// Shackled captives on the ground, waiting for a cage.
+    /// </summary>
+    public IReadOnlyList<CaptureTarget> Shackled { get; init; } = [];
+
+    /// <summary>
+    /// Prisoners in the player's cages and poles who need first aid.
+    /// </summary>
+    public IReadOnlyList<CaptureTarget> Hurt { get; init; } = [];
+
+    /// <summary>
+    /// The player's desks with shackles in their drawers.
+    /// </summary>
+    public IReadOnlyList<CaptureDesk> Desks { get; init; } = [];
+
+    /// <summary>
+    /// The player's free cages and poles.
+    /// </summary>
+    public IReadOnlyList<CaptureCage> Cages { get; init; } = [];
+}
+
+/// <summary>
+/// The numbers and pure rules of the Capture job (docs/open-arms.md "Capturing"), tested without a world.
+/// </summary>
+public static class CaptureRules
+{
+    #region Numbers
+
+    /// <summary>
+    /// The Capture job's type (README "Numbers"), also its act-out's row.
+    /// </summary>
+    public static readonly TaskType Type = (TaskType)5230;
+
+    /// <summary>
+    /// The Capture in Town job's type (README "Numbers"), on the cage, pole or desk it was given on.
+    /// </summary>
+    public static readonly TaskType TownType = (TaskType)5231;
+
+    /// <summary>
+    /// The Capture job's name in the jobs panel, and its menu row on a downed hostile.
+    /// </summary>
+    public const string Name = "Capture";
+
+    /// <summary>
+    /// The Capture in Town job's name in the jobs panel, and its menu row on a cage, pole or desk.
+    /// </summary>
+    public const string TownName = "Capture in Town";
+
+    /// <summary>
+    /// How far round the capturer Capture looks for downed hostiles, captives and hurt prisoners: 300 m.
+    /// </summary>
+    public const float FieldReach = 3000;
+
+    /// <summary>
+    /// How far round the capturer Capture looks for a free cage or pole and a stocked desk: 1500 m.
+    /// </summary>
+    public const float FieldCageReach = 15000;
+
+    /// <summary>
+    /// How far round its building Capture in Town looks for everything: 2000 m, a town's 1500 m and its gates.
+    /// </summary>
+    public const float TownReach = 20000;
+
+    /// <summary>
+    /// How near the desk it takes shackles from the drawer: 8 m.
+    /// </summary>
+    public const float AtDesk = 80;
+
+    /// <summary>
+    /// How many pairs it takes from the drawer at once.
+    /// </summary>
+    public const int TakeAtOnce = 2;
+
+    /// <summary>
+    /// Game hours putting shackles on takes: about 5 seconds.
+    /// </summary>
+    public const double ShackleHours = 5 / World.SecondsPerGameHour;
+
+    #endregion
+
+    #region Rules
+
+    /// <summary>
+    /// Whether a job type is one of the Capture jobs.
+    /// </summary>
+    public static bool IsJob(TaskType type) => type == Type || type == TownType;
+
+    /// <summary>
+    /// The mode of a Capture job type.
+    /// </summary>
+    public static CaptureMode ModeOf(TaskType type) => type == TownType ? CaptureMode.Town : CaptureMode.Field;
+
+    /// <summary>
+    /// How far round its centre a mode looks for captives and hurt prisoners.
+    /// </summary>
+    public static float Reach(CaptureMode mode) => mode == CaptureMode.Town ? TownReach : FieldReach;
+
+    /// <summary>
+    /// How far round its centre a mode looks for cages, poles and desks.
+    /// </summary>
+    public static float CageReach(CaptureMode mode) => mode == CaptureMode.Town ? TownReach : FieldCageReach;
+
+    /// <summary>
+    /// Whether shackles worn in <paramref name="section"/> fit a race: on the body for one that wears no shoes, else on the feet.
+    /// </summary>
+    public static bool Fits(bool noShoes, string section) => section == (noShoes ? "armour" : "boots");
+
+    /// <summary>
+    /// The next step. Carrying a captive, the capturer puts it in the nearest free cage or pole, or keeps carrying it. Else a shackled captive is
+    /// caged first (it may wake); then a downed hostile the capturer carries a fitting pair for, the one the player chose first; then shackles from
+    /// the nearest desk that holds a pair for a downed hostile; then, with no pair to be had, a downed hostile is caged as it is; then first aid for
+    /// a hurt prisoner; then, carrying no shackles at all, a stock from the nearest desk. A captive with no free cage is carried. Null: nothing to do.
+    /// </summary>
+    public static CaptureStep? Plan(CaptureScene scene)
+    {
+        if (scene.Carrying) return PutAway(scene);
+        if (Nearest(scene.Shackled, scene.At) is { } captive) return Lift(scene, captive);
+        if (ShackleNext(scene) is { } downed) return new CaptureStep(CaptureKind.Shackle, downed.Id, null, downed.At);
+        if (scene.Downed.Count > 0 && DeskFor(scene, d => scene.Downed.Any(t => t.NoShoes ? d.Body : d.Feet)) is { } desk)
+            return new CaptureStep(CaptureKind.Fetch, CharacterId.None, desk.Site, desk.At);
+        if (Chosen(scene, scene.Downed) is { } bare) return Lift(scene, bare);
+        if (scene.Kit && Nearest(scene.Hurt, scene.At) is { } hurt) return new CaptureStep(CaptureKind.Aid, hurt.Id, null, hurt.At);
+        if (!scene.Feet && !scene.Body && DeskFor(scene, _ => true) is { } stock)
+            return new CaptureStep(CaptureKind.Fetch, CharacterId.None, stock.Site, stock.At);
+
+        return null;
+    }
+
+    /// <summary>
+    /// Putting the captive carried in the nearest free cage or pole; null, carrying it on, while none is free.
+    /// </summary>
+    static CaptureStep? PutAway(CaptureScene scene) =>
+        NearestCage(scene, scene.At) is { } free ? new CaptureStep(CaptureKind.PutAway, CharacterId.None, free.Site, free.At) : null;
+
+    /// <summary>
+    /// Lifting a captive: into the free cage or pole nearest it, or onto the capturer's shoulder when none is free.
+    /// </summary>
+    static CaptureStep Lift(CaptureScene scene, CaptureTarget captive) => NearestCage(scene, captive.At) is { } cage
+        ? new CaptureStep(CaptureKind.Cage, captive.Id, cage.Site, captive.At)
+        : new CaptureStep(CaptureKind.Carry, captive.Id, null, captive.At);
+
+    /// <summary>
+    /// The free cage or pole nearest a point, or null.
+    /// </summary>
+    static CaptureCage? NearestCage(CaptureScene scene, Vector3 at)
+    {
+        var cages = scene.Cages.OrderBy(c => Vector3.DistanceSquared(c.At, at)).ThenBy(c => c.Site, StringComparer.Ordinal);
+        return cages.Any() ? cages.First() : null;
+    }
+
+    /// <summary>
+    /// The downed hostile to shackle: the player's choice while the capturer carries a pair for it, else the nearest it does.
+    /// </summary>
+    static CaptureTarget? ShackleNext(CaptureScene scene)
+    {
+        var fitting = scene.Downed.Where(t => t.NoShoes ? scene.Body : scene.Feet).ToList();
+        return Chosen(scene, fitting);
+    }
+
+    /// <summary>
+    /// The player's choice among <paramref name="targets"/>, else the nearest.
+    /// </summary>
+    static CaptureTarget? Chosen(CaptureScene scene, IReadOnlyList<CaptureTarget> targets)
+    {
+        foreach (var t in targets)
+            if (t.Id == scene.First) return t;
+
+        return Nearest(targets, scene.At);
+    }
+
+    /// <summary>
+    /// The nearest desk that <paramref name="holds"/> what is wanted.
+    /// </summary>
+    static CaptureDesk? DeskFor(CaptureScene scene, Func<CaptureDesk, bool> holds)
+    {
+        var desks = scene.Desks.Where(holds)
+            .OrderBy(d => Vector3.DistanceSquared(d.At, scene.At))
+            .ThenBy(d => d.Site, StringComparer.Ordinal);
+        return desks.Any() ? desks.First() : null;
+    }
+
+    /// <summary>
+    /// The nearest target to a point, or null.
+    /// </summary>
+    static CaptureTarget? Nearest(IEnumerable<CaptureTarget> targets, Vector3 at)
+    {
+        CaptureTarget? best = null;
+        float bestD = float.MaxValue;
+        foreach (var t in targets)
+        {
+            float d = Vector3.DistanceSquared(t.At, at);
+            if (d >= bestD) continue;
+
+            best = t;
+            bestD = d;
+        }
+
+        return best;
+    }
+
+    #endregion
+}

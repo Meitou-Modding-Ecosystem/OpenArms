@@ -1,0 +1,143 @@
+using OpenArms.Overseeing;
+
+namespace OpenArms.Tests;
+
+/// <summary>
+/// Overseer missions (docs/open-arms.md "Missions"): the jobs the desk offers, when a desk sets out, which nodes a miner digs, which pens go, and
+/// saving a trip.
+/// </summary>
+public sealed class MissionTests
+{
+    #region Jobs
+
+    [Fact]
+    public void The_desk_offers_the_overseer_job_and_one_job_per_mission()
+    {
+        var offers = Missions.Offers().ToList();
+
+        Assert.Equal(5, offers.Count);
+        Assert.All(offers, o => Assert.Equal([DeskRecords.Desk], o.Buildings));
+        Assert.Equal("Work as: market overseer", offers[0].Caption);
+        Assert.True(Missions.IsOverseer(OverseerJob.Type));
+        Assert.All(Missions.Jobs, j => Assert.True(Missions.IsOverseer(j.Type)));
+        Assert.Equal(Mission.Rent, Missions.MissionOf((Meitou.Data.Gameplay.Ai.TaskType)Missions.RentType));
+        Assert.Equal(Mission.None, Missions.MissionOf(OverseerJob.Type));
+    }
+
+    [Fact]
+    public void Every_offer_on_the_desk_is_one_the_game_accepts()
+    {
+        var offers = Missions.Offers().Append(OverseerJob.Offer()).Append(GuardJob.Offer());
+
+        Assert.All(offers, o => Assert.Null(o.Refusal()));
+    }
+
+    [Fact]
+    public void The_job_types_are_listed_in_the_readme()
+    {
+        Assert.Subset(NumbersTests.Listed(), Missions.Jobs.Select(j => (int)j.Type).ToHashSet());
+    }
+
+    #endregion
+
+    #region Rules
+
+    [Theory]
+    [InlineData(Mission.Market, 1, 0, false, true)]
+    [InlineData(Mission.Market, 0, 0, true, false)]
+    [InlineData(Mission.Rent, 2, 0, false, true)]
+    [InlineData(Mission.Rent, 0, 1, false, true)]
+    [InlineData(Mission.Rent, 0, 0, true, false)]
+    [InlineData(Mission.MineIron, 1, 0, true, true)]
+    [InlineData(Mission.MineIron, 1, 0, false, false)]
+    [InlineData(Mission.MineStone, 0, 0, true, false)]
+    [InlineData(Mission.None, 3, 3, true, false)]
+    public void A_desk_sets_out_with_slaves_to_sell_or_lend_a_loan_to_fetch_or_work_hours_at_the_node(Mission mission, int ready, int loansOver,
+        bool workHours, bool setsOut)
+    {
+        Assert.Equal(setsOut, Missions.ShouldSetOut(mission, ready, loansOver, workHours));
+    }
+
+    [Theory]
+    [InlineData(Mission.MineCopper, "Copper", true)]
+    [InlineData(Mission.MineIron, "Raw Iron", true)]
+    [InlineData(Mission.MineStone, "Raw Stone", true)]
+    [InlineData(Mission.MineStone, "Raw Iron", false)]
+    [InlineData(Mission.Market, "Raw Iron", false)]
+    public void A_miner_digs_the_node_whose_output_names_its_ore(Mission mission, string item, bool digs)
+    {
+        Assert.Equal(digs, Missions.Digs(mission, item));
+    }
+
+    [Theory]
+    [InlineData(Mission.None, false, true, true)]
+    [InlineData(Mission.None, false, false, false)]
+    [InlineData(Mission.Market, false, true, false)]
+    [InlineData(Mission.Market, true, true, true)]
+    [InlineData(Mission.Market, true, false, false)]
+    public void A_pen_on_caravan_duty_goes_when_the_player_sends_it_or_a_mission_is_on_its_trip(Mission mission, bool trip, bool follows, bool goes)
+    {
+        var desk = new Desk("desk") { Mission = mission, Trip = trip };
+
+        Assert.Equal(goes, desk.Goes(new Pen("cage") { Follows = follows }));
+    }
+
+    [Fact]
+    public void A_renting_overseer_looks_11_km_out()
+    {
+        Assert.Equal(110000, Missions.RentRange);
+    }
+
+    #endregion
+
+    #region Saving
+
+    [Fact]
+    public void Saving_keeps_a_desk_on_its_trip()
+    {
+        var board = new OverseerBoard();
+        board.AddPen("desk", "cage");
+        board.Desks["desk"].Trip = true;
+
+        using var stream = new MemoryStream();
+        board.Write(stream);
+        stream.Position = 0;
+        var loaded = new OverseerBoard();
+        loaded.Read(stream);
+
+        Assert.True(loaded.Desks["desk"].Trip);
+        Assert.Single(loaded.Desks["desk"].Pens);
+    }
+
+    [Fact]
+    public void Desks_saved_before_missions_are_on_no_trip()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(4);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+            w.Write((byte)Ration.Full);
+            w.Write(true);
+            w.Write(false);
+            w.Write(130.5);
+            w.Write(42UL);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var desk = board.Desks["desk"];
+        Assert.False(desk.Trip);
+        Assert.Equal((true, 130.5, 42UL), (desk.Pens[0].Follows, desk.Pens[0].LoanUntil, desk.Pens[0].Borrower));
+    }
+
+    #endregion
+}

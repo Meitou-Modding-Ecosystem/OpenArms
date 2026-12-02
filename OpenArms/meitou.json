@@ -1,0 +1,17 @@
+{
+  "id": "open.arms",
+  "version": "0.4.3",
+  "apiVersion": 2,
+  "gameVersion": ">=0.25.1",
+  "assemblies": [
+    "OpenArms.dll"
+  ],
+  "entry": "OpenArms.OpenArmsMod",
+  "dependencies": [
+    {
+      "id": "fiefdom",
+      "version": ">=0.5.6 <0.6.0",
+      "optional": true
+    }
+  ]
+}

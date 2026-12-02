@@ -182,6 +182,7 @@ public sealed class OpenArmsTests
             .Concat([Lines.RebootSolved, Lines.RebootFailed, Lines.PressSymbol("circle"), Lines.PanelFlashes(["circle", "square"])])
             .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
             .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught, .. Lines.RebelWhisper, .. Lines.RebelRise, .. Lines.RebelFlee])
+            .Concat([.. Lines.SellSlaves, .. Lines.SlaverBuys, .. Lines.SlaverSeesNone, Lines.SlaverPaid(1200)])
             .ToList();
 
         Assert.NotEmpty(texts);

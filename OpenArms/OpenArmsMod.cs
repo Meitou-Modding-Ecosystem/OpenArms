@@ -39,6 +39,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         int gated = OpenArmsData.GatedCount(file);
         if (gated > 0) context.Log($"Recruit Prisoners found: {gated} of its prisoner lines follow the Prisoner lines setting");
         context.Log($"slave gear: {OpenArmsData.GearCount(file)} leg irons, cages and poles");
+        context.Log($"slavers: {OpenArmsData.SlaverMenuCount(file)} slave trading choices offer the player's slaves too");
         if (!OpenArmsData.HasDesk(file)) context.Log("no look for the overseer desk: the game has no table to copy, so the desk is not offered");
     }
 
@@ -69,6 +70,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
 
         Enslaving.Register(context);
+        SlaveSale.Register(context);
         context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
         RebellionSystem? rebellion = null;
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);

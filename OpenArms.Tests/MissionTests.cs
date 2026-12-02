@@ -17,11 +17,19 @@ public sealed class MissionTests
 
         Assert.Equal(5, offers.Count);
         Assert.All(offers, o => Assert.Equal([DeskRecords.Desk], o.Buildings));
-        Assert.Equal("Work as: Overseer: take slaves to market", offers[0].Caption);
+        Assert.Equal("Work as: market overseer", offers[0].Caption);
         Assert.True(Missions.IsOverseer(OverseerJob.Type));
         Assert.All(Missions.Jobs, j => Assert.True(Missions.IsOverseer(j.Type)));
         Assert.Equal(Mission.Rent, Missions.MissionOf((Meitou.Data.Gameplay.Ai.TaskType)Missions.RentType));
         Assert.Equal(Mission.None, Missions.MissionOf(OverseerJob.Type));
+    }
+
+    [Fact]
+    public void Every_offer_on_the_desk_is_one_the_game_accepts()
+    {
+        var offers = Missions.Offers().Append(OverseerJob.Offer()).Append(GuardJob.Offer());
+
+        Assert.All(offers, o => Assert.Null(o.Refusal()));
     }
 
     [Fact]

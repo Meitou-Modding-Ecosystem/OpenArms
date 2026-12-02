@@ -120,15 +120,16 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public const int MarketType = 5224, RentType = 5225, MineCopperType = 5226, MineIronType = 5227, MineStoneType = 5228;
 
     /// <summary>
-    /// Each mission's job type and its name in the jobs panel.
+    /// Each mission's job type, its name in the jobs panel and its caption on the desk's menu (at most <see cref="ModJobOffer.MaxCaption"/>
+    /// characters, or the game refuses the offer and the mod does not start).
     /// </summary>
-    public static readonly IReadOnlyList<(Mission Mission, TaskType Type, string Name)> Jobs =
+    public static readonly IReadOnlyList<(Mission Mission, TaskType Type, string Name, string Caption)> Jobs =
     [
-        (Mission.Market, (TaskType)MarketType, "Overseer: take slaves to market"),
-        (Mission.Rent, (TaskType)RentType, "Overseer: rent out slaves"),
-        (Mission.MineCopper, (TaskType)MineCopperType, "Overseer: mine copper"),
-        (Mission.MineIron, (TaskType)MineIronType, "Overseer: mine iron"),
-        (Mission.MineStone, (TaskType)MineStoneType, "Overseer: mine stone"),
+        (Mission.Market, (TaskType)MarketType, "Overseer: take slaves to market", "Work as: market overseer"),
+        (Mission.Rent, (TaskType)RentType, "Overseer: rent out slaves", "Work as: rental overseer"),
+        (Mission.MineCopper, (TaskType)MineCopperType, "Overseer: mine copper", "Work as: copper overseer"),
+        (Mission.MineIron, (TaskType)MineIronType, "Overseer: mine iron", "Work as: iron overseer"),
+        (Mission.MineStone, (TaskType)MineStoneType, "Overseer: mine stone", "Work as: stone overseer"),
     ];
 
     /// <summary>
@@ -144,7 +145,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// <summary>
     /// The offers on the desk's menu, one per mission.
     /// </summary>
-    public static IEnumerable<ModJobOffer> Offers() => Jobs.Select(j => new ModJobOffer(j.Type, [DeskRecords.Desk], "Work as: " + j.Name, ModJobTakers.People));
+    public static IEnumerable<ModJobOffer> Offers() => Jobs.Select(j => new ModJobOffer(j.Type, [DeskRecords.Desk], j.Caption, ModJobTakers.People));
 
     #endregion
 

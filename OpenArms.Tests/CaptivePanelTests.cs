@@ -15,7 +15,7 @@ public sealed class CaptivePanelTests
 
         var line = Assert.Single(CaptivePanel.Lines(CaptiveReading.Of(record)));
 
-        Assert.Equal(("Resistance", "72 / 100"), (line.Label, line.Value));
+        Assert.Equal(("RST", "72 / 100"), (line.Label, line.Value));
         Assert.Equal(0.724f, line.Bar!.Value, 4);
     }
 
@@ -26,7 +26,7 @@ public sealed class CaptivePanelTests
 
         var lines = CaptivePanel.Lines(CaptiveReading.Of(record)).ToList();
 
-        Assert.Equal(["Volatility", "Resistance"], lines.Select(l => l.Label));
+        Assert.Equal(["VOL", "RST"], lines.Select(l => l.Label));
         Assert.Equal("35 / 100", lines[0].Value);
     }
 

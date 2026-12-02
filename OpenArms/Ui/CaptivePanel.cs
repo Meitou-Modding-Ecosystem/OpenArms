@@ -27,14 +27,19 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     #region Lines
 
     /// <summary>
+    /// The lines' labels, short so they fit the panel's label column (the tooltips name them in full): VOL volatility, RST resistance.
+    /// </summary>
+    public const string VolatilityLabel = "VOL", ResistanceLabel = "RST";
+
+    /// <summary>
     /// The volatility line's tooltip.
     /// </summary>
-    public const string VolatilityTip = "How close this slave is to running or fighting back. Above 25 it may rebel any day.";
+    public const string VolatilityTip = "Volatility: how close this slave is to running or fighting back. Above 25 it may rebel any day.";
 
     /// <summary>
     /// The resistance line's tooltip.
     /// </summary>
-    public const string ResistanceTip = "How far this captive is from joining you. Talk, food and time wear it down.";
+    public const string ResistanceTip = "Resistance: how far this captive is from joining you. Talk, food and time wear it down.";
 
     /// <summary>
     /// The lines of the character the panel shows: none unless the ledger keeps it.
@@ -47,8 +52,8 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     /// </summary>
     public static IEnumerable<UiCharacterLine> Lines(CaptiveReading reading)
     {
-        if (reading.Volatility is { } volatility) yield return Line("Volatility", volatility, VolatilityTip);
-        if (reading.Resistance is { } resistance) yield return Line("Resistance", resistance, ResistanceTip);
+        if (reading.Volatility is { } volatility) yield return Line(VolatilityLabel, volatility, VolatilityTip);
+        if (reading.Resistance is { } resistance) yield return Line(ResistanceLabel, resistance, ResistanceTip);
     }
 
     /// <summary>

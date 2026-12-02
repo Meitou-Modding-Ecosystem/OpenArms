@@ -177,6 +177,9 @@ its own.
   travel" without). Once every slave that goes is out, the overseer makes no rounds and is the player's to lead.
 - **On the road:** each slave out with the caravan follows the overseer in formation (the slave duty goal, `CharacterTask.Follow`), shown as "With
   the caravan". The overseer hands a hungry one a unit of food from its own pack within 10 m, by the pen's ration.
+- **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole of the player's offers "Put a caravan slave on the pole" on its panel while a
+  slave of a caravan is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
+  slave stays with the caravan ("On a travel pole"); its own cage stays its home and the game doesn't take it for escaped (it is held by its owner).
 - **Coming home:** a slave called home keeps following ("Coming home with the caravan") until the overseer is within 100 m of the desk, so it never
   walks home alone (the game takes a slave far from its master squad's leader for escaped). Then its duty takes it back to work or its cage, and
   the overseer's rounds start again.

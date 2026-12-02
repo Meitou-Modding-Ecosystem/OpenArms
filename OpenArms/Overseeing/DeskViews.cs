@@ -46,15 +46,31 @@ public static class DeskViews
     static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger, Func<ulong, string?>? unrest)
     {
         var pen = sight.Pen;
-        var slave = sight.Slave.IsNone ? Runaway(world, pen) : sight.Slave;
+        var poled = sight.Slave.IsNone ? TravelPoles.Poled(world, pen) : CharacterId.None;
+        var slave = !sight.Slave.IsNone ? sight.Slave : !poled.IsNone ? poled : Runaway(world, pen);
         var record = Record(world, slave, ledger);
-        string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? (slave == sight.Slave ? Status(world, sight) : RanAway);
+        string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled);
         var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
             pen.Ration, HungerOf(world, slave), pen.Follows);
     }
+
+    /// <summary>
+    /// The status of the pen's slave: in or out of its cage, on a travel pole, or run away.
+    /// </summary>
+    static string StatusOf(World world, PenSight sight, CharacterId slave, CharacterId poled)
+    {
+        if (slave == sight.Slave) return Status(world, sight);
+
+        return slave == poled ? OnPole : RanAway;
+    }
+
+    /// <summary>
+    /// The status of a caravan's slave on a travel pole.
+    /// </summary>
+    public const string OnPole = "On a travel pole";
 
     /// <summary>
     /// The status of a pen's slave who ran.

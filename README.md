@@ -54,6 +54,7 @@ Block 5200-5299
 | 5226 | Task type | Job: Overseer: mine copper (offered on the Overseer Desk) |
 | 5227 | Task type | Job: Overseer: mine iron (offered on the Overseer Desk) |
 | 5228 | Task type | Job: Overseer: mine stone (offered on the Overseer Desk) |
+| 5229 | Task type | Job: Caravan guard (offered on the Overseer Desk, or 3 places per desk in Fiefdom) |
 
 ## Layout
 

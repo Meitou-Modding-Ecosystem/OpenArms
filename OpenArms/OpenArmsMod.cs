@@ -88,10 +88,12 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddGoalType(SlaveDuty.Row, "Open Arms: slave duty");
         context.AddJobType(OverseerJob.Type, OverseerJob.Name);
         foreach (var job in Missions.Jobs) context.AddJobType(job.Type, job.Name);
+        context.AddJobType(GuardJob.Type, GuardJob.Name);
         if (context.Data.Find(DeskRecords.Desk) is not null)
         {
             context.AddJobOffer(OverseerJob.Offer());
             foreach (var offer in Missions.Offers()) context.AddJobOffer(offer);
+            Guards(context);
         }
 
         FactionRelations? relations = null;
@@ -106,6 +108,25 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         Loans.Register(context, () => current()?.Board, () => relations);
         context.AddUi(new DeskUi(current, context));
     }
+
+    /// <summary>
+    /// The caravan guard job's places: three per desk in Fiefdom's Work tab when Fiefdom is loaded, else the offer on the desk's menu.
+    /// </summary>
+    static void Guards(ModContext context)
+    {
+        if (context.HasDependency(Fiefdom) && GuardJob.RegisterWithFiefdom())
+        {
+            context.Log($"Fiefdom found: each overseer desk has {GuardJob.FiefdomPlaces} caravan guard places in its Work tab");
+            return;
+        }
+
+        context.AddJobOffer(GuardJob.Offer());
+    }
+
+    /// <summary>
+    /// Fiefdom's manifest id (an optional dependency, so it initializes first).
+    /// </summary>
+    const string Fiefdom = "fiefdom";
 
     /// <summary>
     /// The captive ledger of the world running now (a new one per world).

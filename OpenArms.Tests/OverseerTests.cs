@@ -439,14 +439,14 @@ public sealed class OverseerTests
     }
 
     [Fact]
-    public void The_desk_copies_a_table_without_its_function_in_the_cages_category()
+    public void The_desk_copies_a_table_without_its_function_in_the_mods_category()
     {
         var records = DeskRecords.Build(Game()).ToList();
 
         var desk = records.Single(r => r.StringId == DeskRecords.Desk);
         Assert.Equal((4900, "Overseer Desk", FcsRecordType.Building), (desk.Id, desk.Name, desk.RecordType));
         Assert.False(desk.References.ContainsKey("functionality"));
-        Assert.Equal(("PRISONERS", 0, DeskRecords.Materials), (desk.Strings["building category"], desk.Ints["max operators"], desk.Ints["build materials"]));
+        Assert.Equal((Slavery.SlaveGear.BuildCategory, 0, DeskRecords.Materials), (desk.Strings["building category"], desk.Ints["max operators"], desk.Ints["build materials"]));
         Assert.Equal(DeskRecords.Materials, desk.References["construction"][0].Value0);
 
         var unlock = records.Single(r => r.StringId == DeskRecords.DefaultStart);

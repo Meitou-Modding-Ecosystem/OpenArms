@@ -16,8 +16,7 @@ public readonly record struct PoleOffer(bool CanPole, bool Holds);
 /// Travel poles on the road (docs/open-arms.md "Caravan"): the player puts a slave of an overseer's caravan near one on it, to keep it safe a while,
 /// and takes it off again to follow on. The slave's own cage stays its home.
 /// </summary>
-/// <param name="data">The merged game data.</param>
-public sealed class TravelPoles(GameDatabase data)
+public sealed class TravelPoles
 {
     #region State
 
@@ -25,11 +24,6 @@ public sealed class TravelPoles(GameDatabase data)
     /// How near a travel pole a slave of the caravan must be to be put on it: 30 m.
     /// </summary>
     public const float Reach = 300;
-
-    /// <summary>
-    /// The travel pole's building records.
-    /// </summary>
-    readonly HashSet<string> _records = [.. data.OfType(FcsRecordType.Building).Where(b => b.Name == SlaveGear.TravelPole).Select(b => b.StringId)];
 
     /// <summary>
     /// What each travel pole of the player's offers now, by site id, replaced whole.
@@ -44,9 +38,9 @@ public sealed class TravelPoles(GameDatabase data)
     #endregion
 
     /// <summary>
-    /// Whether a building record is the travel pole.
+    /// Whether a building record is the travel pole: by its id, so a mod renaming it changes nothing.
     /// </summary>
-    public bool IsTravelPole(string record) => _records.Contains(record);
+    public static bool IsTravelPole(string record) => record == SlaveGear.TravelPoleRecord;
 
     #region Offers
 

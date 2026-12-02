@@ -129,18 +129,23 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 | Leg Irons | the same | 35 | 30 | athletics x0.85, value 250 |
 | Heavy Leg Irons | the same | 60 | 50 | athletics x0.75, value 600 |
 | Masterwork Leg Irons | the same | 85 | 75 | athletics x0.85, value 1500 |
-| Crude *cage* | each BUILDING with a cage functionality (`function` 8) that a RESEARCH enables | bonus -40 | x0.5 | cost x0.5 |
-| Reinforced *cage* | the same | bonus +15 | x1.5 | cost x1.5 |
-| Iron *cage* | the same | bonus +25 | x2.5 | cost x2.5 |
-| Travel Prisoner Pole | the first such building with "Pole" in its name | bonus -40 | x0.5 | 1 building material, nothing else |
+| Prisoner Pole (`4910`) | the game's Prisoner Pole `18913-small_changes_otto.mod`, else the first cage building with "Pole" in its name, else the cage | as the original | as the original | as the original |
+| Travel Prisoner Pole (`4911`) | the same | bonus -40 | x0.5 | 1 building material, nothing else |
+| Crude Prisoner Cage (`4912`) | the game's Prisoner Cage `1783-gamedata.base`, else the first other BUILDING with a cage functionality (`function` 8) | bonus -40 | x0.5 | cost x0.5 |
+| Prisoner Cage (`4913`) | the same | as the original | as the original | as the original |
+| Reinforced Prisoner Cage (`4914`) | the same | bonus +15 | x1.5 | cost x1.5 |
+| Iron Prisoner Cage (`4915`) | the same | bonus +25 | x2.5 | cost x2.5 |
 
-- The irons are sold on every vendor list that sells the shackles, in the same list and on the same terms. The cages and poles sit in their
-  original's build group and are unlocked by the research that unlocks it. Costs scale `build materials` and each `construction` amount, at least
-  1 each. The records' ids are `5000-OpenArms.mod` onwards.
+- The irons are sold on every vendor list that sells the shackles, in the same list and on the same terms; their ids are `5000-OpenArms.mod`
+  to `5003-OpenArms.mod`. Costs scale `build materials` and each `construction` amount, at least 1 each.
+- The poles and cages are records of their own (`<number>-OpenArms.mod`, fixed), so another mod editing or renaming the game's cage and pole
+  leaves them alone; only the look and the other fields come from the original when the game loads. They sit with the desk in the build menu
+  category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the research that unlocks the game's
+  cage (base game: Imprisonment), else from the start. The game's own cage and pole still work as pens.
 
 ## Overseer desk
 
-The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the cages' build menu category for 10 building materials and is known from the
+The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN ARMS** build menu category for 10 building materials and is known from the
 start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000-OpenArms.mod`, 1 m tall, the ledger at its flat back, the model's
 -Z side); without it, a copy of the game's first table.
 
@@ -179,7 +184,7 @@ its own.
   travel" without). Once every slave that goes is out, the overseer makes no rounds and is the player's to lead.
 - **On the road:** each slave out with the caravan follows the overseer in formation (the slave duty goal, `CharacterTask.Follow`), shown as "With
   the caravan". The overseer hands a hungry one a unit of food from its own pack within 10 m, by the pen's ration.
-- **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole of the player's offers "Put a caravan slave on the pole" on its panel while a
+- **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole (known by its id, `4911-OpenArms.mod`) of the player's offers "Put a caravan slave on the pole" on its panel while a
   slave of a caravan is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
   slave stays with the caravan ("On a travel pole"); its own cage stays its home and the game doesn't take it for escaped (it is held by its owner).
 - **Working** (Assign slaves): with a character leading a caravan selected, a machine's panel (a building with a mine, research, refinery,

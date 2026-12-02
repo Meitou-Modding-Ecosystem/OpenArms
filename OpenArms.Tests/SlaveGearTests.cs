@@ -133,20 +133,32 @@ public sealed class SlaveGearTests
     }
 
     [Fact]
-    public void Each_buildable_cage_gets_three_grades_in_its_build_group_unlocked_by_the_same_research()
+    public void Four_grades_of_cage_sit_in_the_mods_own_category_under_fixed_ids_unlocked_by_the_cages_research()
     {
         var db = WithGear(Game());
 
-        var cages = Added(db, FcsRecordType.Building).Where(b => b.Name.EndsWith("Prisoner Cage", StringComparison.Ordinal)).ToList();
+        var cages = SlaveGear.CageGrades.Select((_, i) => db.Find($"{SlaveGear.FirstCageId + i}-{PrisonerDialogue.FileName}")!).ToList();
 
-        Assert.Equal(["Crude Prisoner Cage", "Reinforced Prisoner Cage", "Iron Prisoner Cage"], cages.Select(c => c.Name));
-        Assert.All(cages, c => Assert.Equal("Prisoner Cage", c.GetString("building group")));
-        Assert.Equal([10, 65, 75], cages.Select(c => c.GetInt("lock level bonus")));
-        Assert.Equal([10f, 30f, 50f], cages.Select(c => c.GetFloat("hardness")));
-        Assert.Equal([(5, 2), (15, 6), (25, 10)], cages.Select(c => (c.GetInt("build materials"), c.GetReferences("construction")[0].Values.Value0)));
+        Assert.Equal(["Crude Prisoner Cage", "Prisoner Cage", "Reinforced Prisoner Cage", "Iron Prisoner Cage"], cages.Select(c => c.Name));
+        Assert.All(cages, c => Assert.Equal((SlaveGear.BuildCategory, ""), (c.GetString("building category"), c.GetString("building group"))));
+        Assert.Equal([10, 50, 65, 75], cages.Select(c => c.GetInt("lock level bonus")));
+        Assert.Equal([10f, 20f, 30f, 50f], cages.Select(c => c.GetFloat("hardness")));
+        Assert.Equal([(5, 2), (10, 4), (15, 6), (25, 10)], cages.Select(c => (c.GetInt("build materials"), c.GetReferences("construction")[0].Values.Value0)));
 
         var enabled = db.Find(Research)!.GetReferences("enable buildings").Select(r => r.TargetStringId).ToList();
         Assert.All(cages, c => Assert.Contains(c.StringId, enabled));
+    }
+
+    [Fact]
+    public void A_prisoner_pole_copies_the_games_pole_in_the_mods_category()
+    {
+        var db = WithGear(Game());
+
+        var pole = db.Find($"{SlaveGear.PoleId}-{PrisonerDialogue.FileName}")!;
+
+        Assert.Equal((SlaveGear.PrisonerPole, SlaveGear.BuildCategory, 50, 10), (pole.Name, pole.GetString("building category"),
+            pole.GetInt("lock level bonus"), pole.GetInt("build materials")));
+        Assert.Contains(pole.StringId, db.Find(Research)!.GetReferences("enable buildings").Select(r => r.TargetStringId));
     }
 
     [Fact]
@@ -154,34 +166,63 @@ public sealed class SlaveGearTests
     {
         var db = WithGear(Game());
 
-        var travel = Assert.Single(Added(db, FcsRecordType.Building), b => b.Name == SlaveGear.TravelPole);
+        var travel = db.Find(SlaveGear.TravelPoleRecord)!;
 
+        Assert.Equal((SlaveGear.TravelPole, SlaveGear.BuildCategory), (travel.Name, travel.GetString("building category")));
         Assert.Equal((1, 0, 10, 10f), (travel.GetInt("build materials"), travel.ReferenceCount("construction"), travel.GetInt("lock level bonus"),
             travel.GetFloat("hardness")));
         Assert.Contains(travel.StringId, db.Find(Research)!.GetReferences("enable buildings").Select(r => r.TargetStringId));
     }
 
     [Fact]
-    public void The_caravan_knows_the_travel_pole_and_no_other_cage()
+    public void The_caravan_knows_the_travel_pole_by_its_id_and_no_other_cage()
     {
         var db = WithGear(Game());
-        var travel = Added(db, FcsRecordType.Building).Single(b => b.Name == SlaveGear.TravelPole);
-        var poles = new Overseeing.TravelPoles(db);
+        var travel = db.Find(SlaveGear.TravelPoleRecord)!;
 
-        Assert.True(poles.IsTravelPole(travel.StringId));
-        Assert.False(poles.IsTravelPole(Pole));
-        Assert.False(poles.IsTravelPole(Cage));
+        Assert.True(Overseeing.TravelPoles.IsTravelPole(travel.StringId));
+        Assert.False(Overseeing.TravelPoles.IsTravelPole(Pole));
+        Assert.False(Overseeing.TravelPoles.IsTravelPole(Cage));
+        Assert.False(Overseeing.TravelPoles.IsTravelPole($"{SlaveGear.PoleId}-{PrisonerDialogue.FileName}"));
     }
 
     [Fact]
-    public void A_cage_no_research_enables_and_a_building_that_is_no_cage_get_nothing()
+    public void The_games_own_cage_and_pole_are_the_looks_when_present_and_a_bed_gets_nothing()
     {
-        var db = WithGear(Game());
+        var game = Game();
+        var file = new FcsFile();
+        var vanillaCage = Building("1783-gamedata.base", "Prisoner Cage", "5-base");
+        vanillaCage.Filenames["mesh"] = "vanilla-cage.mesh";
+        var vanillaPole = Building("18913-small_changes_otto.mod", "Prisoner Pole", "5-base");
+        vanillaPole.Filenames["mesh"] = "vanilla-pole.mesh";
+        file.Records.AddRange([vanillaCage, vanillaPole]);
+        game.Apply(file, "gamedata.base");
 
-        var names = Added(db, FcsRecordType.Building).Select(b => b.Name).ToList();
+        var db = WithGear(game);
 
-        Assert.Equal(7, names.Count);
-        Assert.DoesNotContain(names, n => n.Contains("Unique", StringComparison.Ordinal) || n.Contains("Bed", StringComparison.Ordinal));
+        var added = Added(db, FcsRecordType.Building);
+        Assert.Equal(6, added.Count);
+        Assert.Equal("vanilla-pole.mesh", db.Find(SlaveGear.TravelPoleRecord)!.GetPath("mesh"));
+        Assert.All(added.Where(b => b.Name.EndsWith("Cage", StringComparison.Ordinal)), c => Assert.Equal("vanilla-cage.mesh", c.GetPath("mesh")));
+        Assert.DoesNotContain(added, b => b.Name.Contains("Bed", StringComparison.Ordinal) || b.Name.Contains("Unique", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_cage_no_research_enables_is_unlocked_from_the_start()
+    {
+        var file = new FcsFile();
+        var function = Rec("5-base", FcsRecordType.BuildingFunctionality, "cage");
+        function.Ints["function"] = 8;
+        var start = Rec(Overseeing.DeskRecords.DefaultStart, FcsRecordType.Research, "_Default Start");
+        file.Records.AddRange([function, Building(Cage, "Prisoner Cage", function.StringId), start]);
+        var game = new GameDatabase();
+        game.Apply(file, "base.mod");
+
+        var db = WithGear(game);
+
+        var enabled = db.Find(Overseeing.DeskRecords.DefaultStart)!.GetReferences("enable buildings").Select(r => r.TargetStringId).ToList();
+        Assert.Equal(6, enabled.Count);
+        Assert.Contains(SlaveGear.TravelPoleRecord, enabled);
     }
 
     [Fact]

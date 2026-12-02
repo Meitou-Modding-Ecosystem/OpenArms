@@ -6,8 +6,8 @@ namespace OpenArms.Slavery;
 /// <summary>
 /// The gear of slavery (docs/open-arms.md "Enslaving and gear"), made in the late data phase from the game's own records so any mod's look and
 /// costs carry over: leg irons in four grades (copies of the game's prisoner shackles with their own lock level and hardness, sold wherever those
-/// are), cages and poles in three grades beside each one the player can build (their own lock bonus, hardness and cost, unlocked by the same
-/// research), and a travel pole for caravans that costs one building material.
+/// are), and in the mod's own build menu category a prisoner pole, a travel pole for caravans that costs one building material, and four
+/// grades of cage (their own lock bonus, hardness and cost), copied from the game's cage and pole and unlocked by the cage's research.
 /// </summary>
 public static class SlaveGear
 {
@@ -19,9 +19,9 @@ public static class SlaveGear
     public sealed record IronsGrade(string Name, int LockLevel, float Hardness, float Athletics, int Value);
 
     /// <summary>
-    /// One grade of cage: name prefix, lock level bonus, hardness and cost, each relative to the game's cage.
+    /// One grade of cage: name, lock level bonus, hardness and cost, each relative to the game's cage.
     /// </summary>
-    public sealed record CageGrade(string Prefix, int LockBonus, float HardnessFactor, float CostFactor);
+    public sealed record CageGrade(string Name, int LockBonus, float HardnessFactor, float CostFactor);
 
     /// <summary>
     /// The leg irons, weakest first. Better irons are harder to pick, cut and break.
@@ -35,19 +35,41 @@ public static class SlaveGear
     ];
 
     /// <summary>
-    /// The cage grades beside the game's own (which stays as the standard one).
+    /// The cage grades, weakest first; the plain one is as the game's cage.
     /// </summary>
-    public static readonly CageGrade[] Cages =
+    public static readonly CageGrade[] CageGrades =
     [
-        new("Crude", -40, 0.5f, 0.5f),
-        new("Reinforced", 15, 1.5f, 1.5f),
-        new("Iron", 25, 2.5f, 2.5f),
+        new("Crude Prisoner Cage", -40, 0.5f, 0.5f),
+        new("Prisoner Cage", 0, 1, 1),
+        new("Reinforced Prisoner Cage", 15, 1.5f, 1.5f),
+        new("Iron Prisoner Cage", 25, 2.5f, 2.5f),
     ];
 
     /// <summary>
-    /// The travel pole's name and cost in building materials.
+    /// The build menu category of the desk, the poles and the cages, so other mods reorganising the game's categories leave them together.
     /// </summary>
-    public const string TravelPole = "Travel Prisoner Pole";
+    public const string BuildCategory = "OPEN ARMS";
+
+    /// <summary>
+    /// The prisoner pole's and the travel pole's names.
+    /// </summary>
+    public const string PrisonerPole = "Prisoner Pole", TravelPole = "Travel Prisoner Pole";
+
+    /// <summary>
+    /// The poles' and the first cage grade's numbers: fixed, so a save finds the same building whatever other mods load.
+    /// </summary>
+    public const int PoleId = 4910, TravelPoleId = 4911, FirstCageId = 4912;
+
+    /// <summary>
+    /// The travel pole's record.
+    /// </summary>
+    public const string TravelPoleRecord = "4911-" + PrisonerDialogue.FileName;
+
+    /// <summary>
+    /// The game's Prisoner Cage and Prisoner Pole, the looks the copies take when they are there (else the first cage, and the first with "Pole"
+    /// in its name).
+    /// </summary>
+    const string VanillaCage = "1783-gamedata.base", VanillaPole = "18913-small_changes_otto.mod";
 
     /// <summary>
     /// Building materials the travel pole costs.
@@ -60,7 +82,7 @@ public static class SlaveGear
     const int CageFunction = 8;
 
     /// <summary>
-    /// The first number of the gear's record ids, clear of the conversation's.
+    /// The first number of the leg irons' record ids, clear of the conversation's.
     /// </summary>
     const int FirstId = 5000;
 
@@ -75,24 +97,16 @@ public static class SlaveGear
     {
         var records = new List<FcsRecord>();
         int next = FirstId;
-        string Id() => $"{next++}-{PrisonerDialogue.FileName}";
 
         if (Shackles(db) is { } shackles)
         {
-            var irons = Irons.Select(g => LegIrons(shackles, g, Id())).ToList();
+            var irons = Irons.Select(g => LegIrons(shackles, g, Id(next++))).ToList();
             records.AddRange(irons);
             records.AddRange(Sold(db, shackles, irons));
         }
 
         var unlocks = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var cage in BuildableCages(db, out var enabledBy))
-        {
-            var copies = Cages.Select(g => GradedCage(cage, g, Id())).ToList();
-            if (cage.Name.Contains("Pole", StringComparison.OrdinalIgnoreCase) && !records.Any(r => r.Name == TravelPole))
-                copies.Add(Travel(cage, Id()));
-            records.AddRange(copies);
-            foreach (var research in enabledBy[cage.StringId]) Unlocks(unlocks, research).AddRange(copies.Select(c => c.StringId));
-        }
+        AddCages(db, records, unlocks);
 
         records.AddRange(unlocks.Select(u => Unlock(db, u.Key, u.Value)));
         foreach (var record in records.Where(r => !r.IsModified)) record.Id = int.Parse(record.StringId[..record.StringId.IndexOf('-')]);
@@ -144,21 +158,63 @@ public static class SlaveGear
     }
 
     /// <summary>
-    /// The cages and poles the player can build (a research enables them), in id order, with the researches enabling each.
+    /// The cage and the pole the gear copies, the researches that unlock the copies, and the copies themselves under their fixed ids.
     /// </summary>
-    static List<GameRecord> BuildableCages(GameDatabase db, out Dictionary<string, List<string>> enabledBy)
+    static void AddCages(GameDatabase db, List<FcsRecord> records, Dictionary<string, List<string>> unlocks)
     {
-        enabledBy = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var research in db.OfType(FcsRecordType.Research))
-        {
-            foreach (var building in research.GetReferences("enable buildings"))
-                Unlocks(enabledBy, building.TargetStringId).Add(research.StringId);
-        }
+        var cages = Cages(db);
+        if (cages.Count == 0) return;
 
-        var known = enabledBy;
-        return [.. db.OfType(FcsRecordType.Building)
-            .Where(b => known.ContainsKey(b.StringId) && IsCage(db, b) && !b.StringId.EndsWith(PrisonerDialogue.FileName, StringComparison.Ordinal))
-            .OrderBy(b => b.StringId, StringComparer.Ordinal)];
+        var cage = cages.FirstOrDefault(c => c.StringId == VanillaCage) ?? cages[0];
+        var pole = cages.FirstOrDefault(c => c.StringId == VanillaPole)
+            ?? cages.FirstOrDefault(c => c.Name.Contains("Pole", StringComparison.OrdinalIgnoreCase))
+            ?? cage;
+
+        var copies = new List<FcsRecord>
+        {
+            Placed(RecordCopy.Of(pole, Id(PoleId), PrisonerPole)),
+            Travel(pole, Id(TravelPoleId)),
+        };
+        copies.AddRange(CageGrades.Select((g, i) => GradedCage(cage, g, Id(FirstCageId + i))));
+        records.AddRange(copies);
+
+        foreach (var research in Researches(db, cage)) Unlocks(unlocks, research).AddRange(copies.Select(c => c.StringId));
+    }
+
+    /// <summary>
+    /// The buildings of other mods with a cage functionality, in id order.
+    /// </summary>
+    static List<GameRecord> Cages(GameDatabase db) => [.. db.OfType(FcsRecordType.Building)
+        .Where(b => IsCage(db, b) && !b.StringId.EndsWith(PrisonerDialogue.FileName, StringComparison.Ordinal))
+        .OrderBy(b => b.StringId, StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The researches that enable <paramref name="cage"/>, else <c>_Default Start</c>, so the copies can always be built.
+    /// </summary>
+    static List<string> Researches(GameDatabase db, GameRecord cage)
+    {
+        var enabling = db.OfType(FcsRecordType.Research)
+            .Where(r => r.GetReferences("enable buildings").Any(b => b.TargetStringId == cage.StringId))
+            .Select(r => r.StringId)
+            .ToList();
+        if (enabling.Count == 0 && db.Find(Overseeing.DeskRecords.DefaultStart) is { Type: FcsRecordType.Research }) enabling.Add(Overseeing.DeskRecords.DefaultStart);
+        return enabling;
+    }
+
+    /// <summary>
+    /// A record id of the mod's file.
+    /// </summary>
+    static string Id(int number) => $"{number}-{PrisonerDialogue.FileName}";
+
+    /// <summary>
+    /// A building in the mod's own build menu category, a row of its own, with nothing it upgrades to.
+    /// </summary>
+    static FcsRecord Placed(FcsRecord record)
+    {
+        record.Strings["building category"] = BuildCategory;
+        record.Strings["building group"] = "";
+        record.References.Remove("upgrades to");
+        return record;
     }
 
     /// <summary>
@@ -169,12 +225,11 @@ public static class SlaveGear
         .Any(r => db.Find(r.TargetStringId) is { Type: FcsRecordType.BuildingFunctionality } f && f.GetInt("function") == CageFunction);
 
     /// <summary>
-    /// One grade of a cage: in the original's build group, with the grade's lock bonus, hardness and cost.
+    /// One grade of the cage, with the grade's lock bonus, hardness and cost.
     /// </summary>
     static FcsRecord GradedCage(GameRecord cage, CageGrade grade, string id)
     {
-        var record = RecordCopy.Of(cage, id, $"{grade.Prefix} {cage.Name}");
-        record.Strings["building group"] = cage.GetString("building group", cage.Name);
+        var record = Placed(RecordCopy.Of(cage, id, grade.Name));
         record.Ints["lock level bonus"] = cage.GetInt("lock level bonus") + grade.LockBonus;
         record.Floats["hardness"] = MathF.Max(1, cage.GetFloat("hardness", 20) * grade.HardnessFactor);
         Cost(record, cage, grade.CostFactor);
@@ -182,14 +237,13 @@ public static class SlaveGear
     }
 
     /// <summary>
-    /// The travel pole: a pole for the road, one building material, as weak as a crude one.
+    /// The travel pole: a pole for the road, one building material, as weak as a crude cage.
     /// </summary>
     static FcsRecord Travel(GameRecord pole, string id)
     {
-        var record = RecordCopy.Of(pole, id, TravelPole);
-        record.Strings["building group"] = pole.GetString("building group", pole.Name);
-        record.Ints["lock level bonus"] = pole.GetInt("lock level bonus") + Cages[0].LockBonus;
-        record.Floats["hardness"] = MathF.Max(1, pole.GetFloat("hardness", 20) * Cages[0].HardnessFactor);
+        var record = Placed(RecordCopy.Of(pole, id, TravelPole));
+        record.Ints["lock level bonus"] = pole.GetInt("lock level bonus") + CageGrades[0].LockBonus;
+        record.Floats["hardness"] = MathF.Max(1, pole.GetFloat("hardness", 20) * CageGrades[0].HardnessFactor);
         record.Ints["build materials"] = TravelPoleCost;
         record.References.Remove("construction");
         return record;

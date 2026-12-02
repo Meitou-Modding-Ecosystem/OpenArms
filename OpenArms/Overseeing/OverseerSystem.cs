@@ -80,7 +80,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// <summary>
     /// The travel poles on the road.
     /// </summary>
-    readonly TravelPoles _poles = new(data);
+    readonly TravelPoles _poles = new();
 
     /// <summary>
     /// The overseer job, made on first use.

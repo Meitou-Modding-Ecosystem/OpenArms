@@ -38,9 +38,9 @@ public static class DeskRecords
     public const string DefaultStart = "5359-gamedata.base";
 
     /// <summary>
-    /// <c>BuildingFunction</c> 16 TABLE (the stand-in look) and 8 CAGE (the build menu category).
+    /// <c>BuildingFunction</c> 16 TABLE (the stand-in look).
     /// </summary>
-    const int TableFunction = 16, CageFunction = 8;
+    const int TableFunction = 16;
 
     /// <summary>
     /// The desk's cost in building materials.
@@ -94,7 +94,7 @@ public static class DeskRecords
                 .FirstOrDefault();
 
     /// <summary>
-    /// The desk: the look's fields and parts with no function, in the cages' build menu category, costing <see cref="Materials"/>.
+    /// The desk: the look's fields and parts with no function, in the mod's build menu category, costing <see cref="Materials"/>.
     /// </summary>
     static FcsRecord DeskRecord(GameDatabase db, GameRecord look)
     {
@@ -102,7 +102,7 @@ public static class DeskRecords
         record.Id = DeskId;
         foreach (string list in (string[])["functionality", "upgrades to", "produces", "consumes"]) record.References.Remove(list);
 
-        record.Strings["building category"] = CageCategory(db) ?? look.GetString("building category", "INTERIOR");
+        record.Strings["building category"] = Slavery.SlaveGear.BuildCategory;
         record.Strings["building group"] = "";
         record.Strings["Description"] = Description;
         record.Ints["max operators"] = 0;
@@ -111,15 +111,6 @@ public static class DeskRecords
             record.References["construction"] = [cost[0] with { Value0 = Materials }];
         return record;
     }
-
-    /// <summary>
-    /// The build menu category of the game's first cage, if any.
-    /// </summary>
-    static string? CageCategory(GameDatabase db) => db.OfType(FcsRecordType.Building)
-        .Where(b => HasFunction(db, b, CageFunction))
-        .OrderBy(b => b.StringId, StringComparer.Ordinal)
-        .Select(b => b.GetString("building category"))
-        .FirstOrDefault(c => c.Length > 0);
 
     /// <summary>
     /// Whether a building's functionality has <paramref name="function"/>.

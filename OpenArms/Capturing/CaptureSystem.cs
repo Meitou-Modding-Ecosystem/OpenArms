@@ -1,4 +1,5 @@
 using Meitou.Simulation;
+using Meitou.Simulation.Locks;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
@@ -25,6 +26,16 @@ public sealed record CaptureView(IReadOnlySet<CharacterId> Armed, IReadOnlySet<C
     /// Nothing to show.
     /// </summary>
     public static CaptureView Empty { get; } = new(new HashSet<CharacterId>(), new HashSet<CharacterId>());
+
+    /// <summary>
+    /// The prisoners in the player's cages and poles, for Take Out.
+    /// </summary>
+    public IReadOnlySet<CharacterId> Caged { get; init; } = new HashSet<CharacterId>();
+
+    /// <summary>
+    /// The ids of the player's occupied cages and poles and of their buildings, for Take Out.
+    /// </summary>
+    public IReadOnlySet<string> Occupied { get; init; } = new HashSet<string>();
 }
 
 /// <summary>
@@ -46,6 +57,11 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
     /// The job.
     /// </summary>
     readonly CaptureJob _job = new(() => data, holding);
+
+    /// <summary>
+    /// Take Out.
+    /// </summary>
+    readonly TakeOut _takeOut = new();
 
     /// <summary>
     /// What the menu row reads.
@@ -76,6 +92,7 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
     public void SlowWorld(World world)
     {
         _job.Step(world);
+        _takeOut.Step(world);
         if (world.Tick % ViewEveryTicks == 0) Publish(world);
     }
 
@@ -90,6 +107,8 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
             Give(world, command);
             any = true;
         }
+
+        foreach (var command in commands.OfType<TakeOutCommand>()) _takeOut.Give(world, command);
 
         if (any) Publish(world);
     }
@@ -156,7 +175,28 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
             else if (data is not null && CaptureScan.Downed(world, data, c)) downed.Add(table.IdOf(s));
         }
 
-        _view = new CaptureView(armed, downed);
+        var (caged, occupied) = Cages(world);
+        _view = new CaptureView(armed, downed) { Caged = caged, Occupied = occupied };
+    }
+
+    /// <summary>
+    /// The prisoners in the player's cages and poles, and the ids of those cages and poles and of their buildings.
+    /// </summary>
+    static (HashSet<CharacterId> Caged, HashSet<string> Occupied) Cages(World world)
+    {
+        var caged = new HashSet<CharacterId>();
+        var occupied = new HashSet<string>();
+        int faction = world.Player.Faction;
+        foreach (var cage in world.Fixtures.All)
+        {
+            if (cage.Kind != FixtureKind.Cage || cage.Occupant.IsNone || faction < 0 || cage.Owner != faction) continue;
+
+            caged.Add(cage.Occupant);
+            occupied.Add(cage.Id);
+            occupied.Add(cage.Building);
+        }
+
+        return (caged, occupied);
     }
 
     #endregion

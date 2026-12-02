@@ -72,7 +72,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? []),
             SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
-        context.AddUi(new CagePanel(() => captives));
+        context.AddUi(new CaptivePanel(() => captives));
 
         Enslaving.Register(context);
         SlaveSale.Register(context);

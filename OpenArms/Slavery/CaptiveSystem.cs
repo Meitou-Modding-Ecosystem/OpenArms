@@ -5,7 +5,6 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Items;
-using Meitou.Simulation.Locks;
 
 namespace OpenArms.Slavery;
 
@@ -72,7 +71,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         ledger.Step(world.GameHours, seen);
         Report = Rows(world);
         PublishSlaves(world);
-        PublishCages(world);
+        PublishReadings(world);
     }
 
     public void Write(Stream stream) => ledger.Write(stream);
@@ -236,56 +235,31 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
 
     #endregion
 
-    #region Cages
+    #region Readings
 
     /// <summary>
-    /// The captives in cages and on poles after the last look, by the cage's fixture id and its building's instance id, for the cage's panel
-    /// (which must not touch the world).
+    /// The numbers of each captive of the ledger in the world after the last look, by character, for its character panel (which must not touch
+    /// the world).
     /// </summary>
-    volatile FrozenDictionary<string, IReadOnlyList<CageReading>> _cages = FrozenDictionary<string, IReadOnlyList<CageReading>>.Empty;
+    volatile FrozenDictionary<CharacterId, CaptiveReading> _readings = FrozenDictionary<CharacterId, CaptiveReading>.Empty;
 
     /// <summary>
-    /// The captives in cages and on poles after the last look, by the cage's fixture id and its building's instance id.
+    /// The numbers of each captive of the ledger in the world after the last look, by character.
     /// </summary>
-    public IReadOnlyDictionary<string, IReadOnlyList<CageReading>> Cages => _cages;
+    public IReadOnlyDictionary<CharacterId, CaptiveReading> Readings => _readings;
 
     /// <summary>
-    /// Publishes each caged captive of the ledger under its cage.
+    /// Publishes the numbers of each captive of the ledger in the world.
     /// </summary>
-    void PublishCages(World world)
+    void PublishReadings(World world)
     {
-        var cages = new Dictionary<string, List<CageReading>>();
+        var readings = new Dictionary<CharacterId, CaptiveReading>();
         foreach (var (id, record) in ledger.Records)
         {
-            if (Caged(world, id) is not { } caged) continue;
-
-            var reading = CageReading.Of(caged.Cold.Name ?? "", record, caged.Cold.Medical?.Hunger ?? MedicalState.MaxHunger);
-            Add(cages, caged.Cage.Id, reading);
-            if (caged.Cage.Building != caged.Cage.Id) Add(cages, caged.Cage.Building, reading);
+            if (world.LastingIds.Find(new LastingId(id)) is { IsNone: false } who) readings[who] = CaptiveReading.Of(record);
         }
 
-        _cages = cages.ToFrozenDictionary(c => c.Key, c => (IReadOnlyList<CageReading>)c.Value);
-    }
-
-    /// <summary>
-    /// The captive with lasting id <paramref name="id"/> and the cage or pole it is in, or null when it is in none.
-    /// </summary>
-    static (CharacterCold Cold, Fixture Cage)? Caged(World world, ulong id)
-    {
-        var who = world.LastingIds.Find(new LastingId(id));
-        if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsImprisoned: true, InWhat: { } holder } c)
-            return null;
-
-        return world.Fixtures.Find(holder) is { } cage ? (c, cage) : null;
-    }
-
-    /// <summary>
-    /// Adds a reading under a key.
-    /// </summary>
-    static void Add(Dictionary<string, List<CageReading>> cages, string key, CageReading reading)
-    {
-        if (!cages.TryGetValue(key, out var list)) cages[key] = list = [];
-        list.Add(reading);
+        _readings = readings.ToFrozenDictionary();
     }
 
     #endregion

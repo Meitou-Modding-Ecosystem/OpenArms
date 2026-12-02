@@ -8,7 +8,7 @@ namespace OpenArms;
 /// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
 /// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>), then the slave gear
 /// (<see cref="SlaveGear"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>) and the offer of slaves to slavers
-/// (<see cref="SlaverLines"/>).
+/// (<see cref="SlaverLines"/>) and the offer to lend the caravan's slaves (<see cref="Overseeing.LoanLines"/>).
 /// </summary>
 public static class OpenArmsData
 {
@@ -26,6 +26,7 @@ public static class OpenArmsData
         file.Records.AddRange(SlaveGear.Build(db));
         file.Records.AddRange(Overseeing.DeskRecords.Build(db));
         file.Records.AddRange(SlaverLines.Build(db));
+        file.Records.AddRange(Overseeing.LoanLines.Build(db));
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }
@@ -50,7 +51,19 @@ public static class OpenArmsData
     /// <summary>
     /// How many slave trading choice lists get the offer of the player's slaves.
     /// </summary>
-    public static int SlaverMenuCount(FcsFile file) => file.Records.Count(r => r.IsModified && r.RecordType == FcsRecordType.DialogueLine);
+    public static int SlaverMenuCount(FcsFile file) => MenuCount(file, SlaverLines.Offer);
+
+    /// <summary>
+    /// How many choice lists of merchants, police and barracks get the offer to lend the caravan's slaves.
+    /// </summary>
+    public static int LoanMenuCount(FcsFile file) => MenuCount(file, Overseeing.LoanLines.Offer);
+
+    /// <summary>
+    /// How many choice lists the file changes to add <paramref name="offer"/>.
+    /// </summary>
+    static int MenuCount(FcsFile file, string offer) =>
+        file.Records.Count(r => r.IsModified && r.RecordType == FcsRecordType.DialogueLine
+            && r.References.TryGetValue("lines", out var lines) && lines.Any(l => l.TargetStringId == offer));
 
     /// <summary>
     /// How many Recruit Prisoners roots the file gates.

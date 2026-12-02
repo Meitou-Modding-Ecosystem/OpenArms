@@ -201,6 +201,24 @@ player's offer of their own slaves to the same choices (`Lines.SellSlaves`, reco
   8000. It says the total (`Lines.SlaverPaid`).
 - Each sold slave becomes the slaver faction's slave, obeying the slaver's squad.
 
+## Loans
+
+`Overseeing/LoanLines.cs`, `Overseeing/Loans.cs`: wherever any mod's dialogue lets the player trade (DA 1 TRADE), clear a bounty (DA 49
+CLEAR_BOUNTY), sell prisoners (DA 50 PLAYER_SELL_PRISONERS), conscript (DA 44 CHOOSE_CONSCRIPTION) or hire (DA 46 CHOOSE_HIRING_CONTRACT) with a
+character, the late data pass adds the player's offer to lend the caravan's slaves to the same choices (`Lines.LoanSlaves`, records
+`4810-OpenArms.mod` onwards): merchants, police and barracks of any town and any mod.
+
+- The character, of a faction other than the player's, borrows every slave of a caravan (out of its cage, with the caravan, not on a pole or on
+  loan) within 50 m of it for 72 game hours (`Lines.BorrowerTakes`, 5222 above 0, effect 5223). With none there it says so
+  (`Lines.BorrowerSeesNone`).
+- Each slave pays the player 400 cats and raises the borrower's faction's relation toward the player's by 1.
+- A slave on loan stays the player's but obeys the borrower's squad, so it keeps by the borrower (the slave duty goal follows it) and the game
+  doesn't take it for escaped. The desk shows "On loan for N more hours", then "Loan over, waiting for the overseer".
+- Once the loan is over, the player walks the desk's overseer to the slave: within 10 m it obeys the overseer's squad again and rejoins the
+  caravan (`Lines.LoanCollected`). A borrower that dies or leaves the world ends the loan at once and the slave obeys the overseer again; a slave
+  that dies or stops being the player's ends it too.
+- The overseer doesn't feed a slave on loan.
+
 ## Rebellion
 
 `Rebellion/`: each slave of the player's rolls its rebellion once a day at 20:00 (`RebellionRules.Plots`, the chance above).
@@ -257,6 +275,10 @@ player's offer of their own slaves to the same choices (`Lines.SellSlaves`, reco
 | 5215 | (effect) the captive is talked with: volatility and resistance fall |
 | 5216 | is a prisoner in a cage or on a pole the player's faction owns, not a slave |
 | 5217 | (effect) the prisoner the player holds becomes the player's slave |
+| 5218 | is a slaver: how many slaves of the player's it could buy now (compared) |
+| 5219 | (effect) the slaver buys the player's slaves near it |
+| 5222 | is of another faction: how many slaves of the player's caravans it could borrow now (compared) |
+| 5223 | (effect) it borrows the caravan's slaves near it |
 
 ## Recruit Prisoners
 

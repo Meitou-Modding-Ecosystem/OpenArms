@@ -134,6 +134,7 @@ public sealed class OverseerTests
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
         (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (45, true, 99, Ration.Scraps, true, true);
+        (pen.LoanUntil, pen.Borrower) = (130.5, 42);
 
         using var stream = new MemoryStream();
         board.Write(stream);
@@ -145,6 +146,34 @@ public sealed class OverseerTests
         Assert.Equal(("cage", "North pen", null, "mine"), (back.Cage, back.Name, back.Work[0], back.Work[1]));
         Assert.Equal((6, 20, 45, true, 99UL, Ration.Scraps), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave, back.Ration));
         Assert.Equal((true, true), (back.Follows, back.Away));
+        Assert.Equal((130.5, 42UL, true), (back.LoanUntil, back.Borrower, back.OnLoan));
+    }
+
+    [Fact]
+    public void Desks_saved_before_loans_have_no_slave_on_loan()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(3);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+            w.Write((byte)Ration.Full);
+            w.Write(true);
+            w.Write(true);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var pen = board.Desks["desk"].Pens.Single();
+        Assert.Equal((true, true, false, 0UL), (pen.Follows, pen.Away, pen.OnLoan, pen.Borrower));
     }
 
     [Fact]

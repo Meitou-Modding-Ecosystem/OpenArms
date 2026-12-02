@@ -111,6 +111,7 @@ public static class DeskViews
     {
         if (sight.Slave.IsNone) return "No slave";
         if (!sight.Inside.IsNone) return InsideStatus(sight);
+        if (sight.Pen.OnLoan) return Loans.Status(world.GameHours, sight.Pen.LoanUntil);
         if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
         if (sight.Pen.Away) return sight.Pen.Follows ? WithCaravan : ComingHome;
         if (!sight.Working) return "Walking back to the cage";

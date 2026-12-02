@@ -141,6 +141,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         Prune(world);
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
         Remember(world, sights);
+        Loans.Collect(world, Board);
         _caravan.Step(world, Board, sights);
         foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);
 

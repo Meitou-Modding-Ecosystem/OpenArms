@@ -47,6 +47,8 @@ Block 5200-5299
 | 5219 | Dialogue effect | the speaker or target, a slaver, buys the player's slaves near it |
 | 5220 | Task type | Goal: slave duty (a slave a desk let out works, then walks back to its cage) |
 | 5221 | Task type | Job: Overseer (offered on the Overseer Desk) |
+| 5222 | Dialogue condition | how many slaves of the player's caravans the subject could borrow now, compared with the value |
+| 5223 | Dialogue effect | the speaker or target, of another faction, borrows the caravan's slaves near it |
 
 ## Layout
 

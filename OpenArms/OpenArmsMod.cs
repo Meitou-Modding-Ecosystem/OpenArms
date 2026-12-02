@@ -1,3 +1,4 @@
+using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
 using OpenArms.Overseeing;
@@ -40,6 +41,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         if (gated > 0) context.Log($"Recruit Prisoners found: {gated} of its prisoner lines follow the Prisoner lines setting");
         context.Log($"slave gear: {OpenArmsData.GearCount(file)} leg irons, cages and poles");
         context.Log($"slavers: {OpenArmsData.SlaverMenuCount(file)} slave trading choices offer the player's slaves too");
+        context.Log($"loans: {OpenArmsData.LoanMenuCount(file)} trading, hiring and bounty choices offer the caravan's slaves on loan");
         if (!OpenArmsData.HasDesk(file)) context.Log("no look for the overseer desk: the game has no table to copy, so the desk is not offered");
     }
 
@@ -78,8 +80,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     }
 
     /// <summary>
-    /// The overseer desk (docs/open-arms.md "Overseer desk"): the slave duty goal, the overseer job and its offer on the desk, the system and the
-    /// desk's window.
+    /// The overseer desk (docs/open-arms.md "Overseer desk"): the slave duty goal, the overseer job and its offer on the desk, the system, the
+    /// caravan's loans and the desk's window.
     /// </summary>
     void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest)
     {
@@ -87,12 +89,15 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddJobType(OverseerJob.Type, OverseerJob.Name);
         if (context.Data.Find(DeskRecords.Desk) is not null) context.AddJobOffer(OverseerJob.Offer());
 
-        context.AddSystem("open arms overseers", _ =>
+        FactionRelations? relations = null;
+        context.AddSystem("open arms overseers", build =>
         {
             var system = new OverseerSystem(context.Data, () => Ledger, unrest);
+            relations = build.Data.Relations;
             built(system);
             return system;
         }, SystemAnchor.End);
+        Loans.Register(context, () => current()?.Board, () => relations);
         context.AddUi(new DeskUi(current, context));
     }
 

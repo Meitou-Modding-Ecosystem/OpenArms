@@ -76,6 +76,21 @@ public sealed class Pen(string cage)
     public bool Away { get; set; }
 
     /// <summary>
+    /// The game hour the slave's loan to another faction ends; NaN while it is not on loan.
+    /// </summary>
+    public double LoanUntil { get; set; } = double.NaN;
+
+    /// <summary>
+    /// The lasting id of the character the slave is lent to, 0 for none.
+    /// </summary>
+    public ulong Borrower { get; set; }
+
+    /// <summary>
+    /// Whether the slave is on loan.
+    /// </summary>
+    public bool OnLoan => !double.IsNaN(LoanUntil);
+
+    /// <summary>
     /// Whether <paramref name="gameHours"/> lies in the work hours; no hours when start and stop are the same.
     /// </summary>
     public bool Working(double gameHours)
@@ -352,12 +367,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 3;
+    const int SaveVersion = 4;
 
     /// <summary>
-    /// The layouts before caravans and before rations, still read.
+    /// The layouts before loans, before caravans and before rations, still read.
     /// </summary>
-    const int NoCaravanVersion = 2, NoRationVersion = 1;
+    const int NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
 
     /// <summary>
     /// Writes every desk.
@@ -391,17 +406,20 @@ public sealed class OverseerBoard
         w.Write((byte)pen.Ration);
         w.Write(pen.Follows);
         w.Write(pen.Away);
+        w.Write(pen.LoanUntil);
+        w.Write(pen.Borrower);
     }
 
     /// <summary>
-    /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home); another layout reads as none.
+    /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
+    /// loan); another layout reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _desks.Clear();
         int version = r.ReadInt32();
-        if (version is not (SaveVersion or NoCaravanVersion or NoRationVersion)) return;
+        if (version is not (SaveVersion or NoLoanVersion or NoCaravanVersion or NoRationVersion)) return;
 
         int desks = r.ReadInt32();
         for (int i = 0; i < desks; i++)
@@ -425,10 +443,16 @@ public sealed class OverseerBoard
         pen.Sloppy = r.ReadBoolean();
         pen.Slave = r.ReadUInt64();
         if (version >= NoCaravanVersion) SetRation(pen, (Ration)r.ReadByte());
-        if (version >= SaveVersion)
+        if (version >= NoLoanVersion)
         {
             pen.Follows = r.ReadBoolean();
             pen.Away = r.ReadBoolean();
+        }
+
+        if (version >= SaveVersion)
+        {
+            pen.LoanUntil = r.ReadDouble();
+            pen.Borrower = r.ReadUInt64();
         }
 
         return pen;

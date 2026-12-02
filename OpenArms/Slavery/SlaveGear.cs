@@ -7,7 +7,7 @@ namespace OpenArms.Slavery;
 /// The gear of slavery (docs/open-arms.md "Enslaving and gear"), made in the late data phase from the game's own records so any mod's look and
 /// costs carry over: leg irons in four grades (copies of the game's prisoner shackles with their own lock level and hardness, sold wherever those
 /// are), and in the mod's own build menu category a prisoner pole, a travel pole for caravans that costs one building material, and four
-/// grades of cage (their own lock bonus, hardness and cost), copied from the game's cage and pole and unlocked by the cage's research.
+/// grades of cage (their own lock bonus, hardness and cost), copied from the game's cage and pole and unlocked by the mod's own research.
 /// </summary>
 public static class SlaveGear
 {
@@ -91,7 +91,7 @@ public static class SlaveGear
     #region Building
 
     /// <summary>
-    /// The gear's records and the changes that sell and unlock it. Nothing when the game has no shackles or cages to copy.
+    /// The gear's records and the changes that sell it. Nothing when the game has no shackles or cages to copy.
     /// </summary>
     public static List<FcsRecord> Build(GameDatabase db)
     {
@@ -105,10 +105,8 @@ public static class SlaveGear
             records.AddRange(Sold(db, shackles, irons));
         }
 
-        var unlocks = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        AddCages(db, records, unlocks);
+        AddCages(db, records);
 
-        records.AddRange(unlocks.Select(u => Unlock(db, u.Key, u.Value)));
         foreach (var record in records.Where(r => !r.IsModified)) record.Id = int.Parse(record.StringId[..record.StringId.IndexOf('-')]);
         return records;
     }
@@ -158,9 +156,9 @@ public static class SlaveGear
     }
 
     /// <summary>
-    /// The cage and the pole the gear copies, the researches that unlock the copies, and the copies themselves under their fixed ids.
+    /// The copies of the game's cage and pole under their fixed ids (<see cref="OpenArmsResearch"/> unlocks them).
     /// </summary>
-    static void AddCages(GameDatabase db, List<FcsRecord> records, Dictionary<string, List<string>> unlocks)
+    static void AddCages(GameDatabase db, List<FcsRecord> records)
     {
         var cages = Cages(db);
         if (cages.Count == 0) return;
@@ -177,8 +175,6 @@ public static class SlaveGear
         };
         copies.AddRange(CageGrades.Select((g, i) => GradedCage(cage, g, Id(FirstCageId + i))));
         records.AddRange(copies);
-
-        foreach (var research in Researches(db, cage)) Unlocks(unlocks, research).AddRange(copies.Select(c => c.StringId));
     }
 
     /// <summary>
@@ -187,19 +183,6 @@ public static class SlaveGear
     static List<GameRecord> Cages(GameDatabase db) => [.. db.OfType(FcsRecordType.Building)
         .Where(b => IsCage(db, b) && !b.StringId.EndsWith(PrisonerDialogue.FileName, StringComparison.Ordinal))
         .OrderBy(b => b.StringId, StringComparer.Ordinal)];
-
-    /// <summary>
-    /// The researches that enable <paramref name="cage"/>, else <c>_Default Start</c>, so the copies can always be built.
-    /// </summary>
-    static List<string> Researches(GameDatabase db, GameRecord cage)
-    {
-        var enabling = db.OfType(FcsRecordType.Research)
-            .Where(r => r.GetReferences("enable buildings").Any(b => b.TargetStringId == cage.StringId))
-            .Select(r => r.StringId)
-            .ToList();
-        if (enabling.Count == 0 && db.Find(Overseeing.DeskRecords.DefaultStart) is { Type: FcsRecordType.Research }) enabling.Add(Overseeing.DeskRecords.DefaultStart);
-        return enabling;
-    }
 
     /// <summary>
     /// A record id of the mod's file.
@@ -258,26 +241,6 @@ public static class SlaveGear
             record.Ints["build materials"] = Math.Max(1, (int)MathF.Round(original.GetInt("build materials") * factor));
         if (record.References.TryGetValue("construction", out var items))
             record.References["construction"] = [.. items.Select(i => i with { Value0 = Math.Max(1, (int)MathF.Round(i.Value0 * factor)) })];
-    }
-
-    /// <summary>
-    /// A change that adds the copies to a research's <c>enable buildings</c>.
-    /// </summary>
-    static FcsRecord Unlock(GameDatabase db, string research, List<string> buildings)
-    {
-        var record = db.Find(research)!;
-        var change = new FcsRecord { StringId = research, RecordType = record.Type, Name = record.Name, Flags = 1 };
-        change.References["enable buildings"] = [.. buildings.Select(b => new FcsReference(b, 0, 0, 0))];
-        return change;
-    }
-
-    /// <summary>
-    /// The list under a key, made on first use.
-    /// </summary>
-    static List<string> Unlocks(Dictionary<string, List<string>> map, string key)
-    {
-        if (!map.TryGetValue(key, out var list)) map[key] = list = [];
-        return list;
     }
 
     #endregion

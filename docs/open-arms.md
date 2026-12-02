@@ -140,13 +140,22 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
   to `5003-OpenArms.mod`. Costs scale `build materials` and each `construction` amount, at least 1 each.
 - The poles and cages are records of their own (`<number>-OpenArms.mod`, fixed), so another mod editing or renaming the game's cage and pole
   leaves them alone; only the look and the other fields come from the original when the game loads. They sit with the desk in the build menu
-  category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the research that unlocks the game's
-  cage (base game: Imprisonment), else from the start. The game's own cage and pole still work as pens.
+  category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the mod's research (below). The game's
+  own cage and pole still work as pens.
+- **Research** (`OpenArmsResearch.cs`), category **Open Arms** in the research window, each topic costing science books (`16855-nodes_otto1.mod`,
+  else the first ITEM named "Book"; free in a game without books). A topic is made only when one of its buildings is, and needs another only
+  when that one is made:
+
+| Topic | Id | Level | Time | Books | Needs | Unlocks |
+| --- | --- | --- | --- | --- | --- | --- |
+| Prisoner Cages | `4920` | 1 | 2 | 1 | | Crude Prisoner Cage, Prisoner Cage, Prisoner Pole |
+| Reinforced Prisoner Cages | `4921` | 2 | 4 | 4 | Prisoner Cages | Reinforced Prisoner Cage |
+| Iron Prisoner Cages | `4922` | 3 | 4 | 4 | Reinforced Prisoner Cages | Iron Prisoner Cage |
+| Overseer Desk | `4923` | 2 | 5 | 4 | Prisoner Cages | Overseer Desk, Travel Prisoner Pole |
 
 ## Overseer desk
 
-The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN ARMS** build menu category for 10 building materials and is known from the
-start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000-OpenArms.mod`, 1 m tall, the ledger at its flat back, the model's
+The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN ARMS** build menu category for 10 building materials once the Overseer Desk research is done. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000-OpenArms.mod`, 1 m tall, the ledger at its flat back, the model's
 -Z side); without it, a copy of the game's first table.
 
 - **Overseer:** Work as: Overseer on the desk's menu, or Assign selected in its window, gives a player character job 5221 there. A desk keeps one

@@ -417,7 +417,7 @@ public sealed class OverseerTests
 
         var file = new FcsFile();
         file.Records.AddRange([tableFunction, cageFunction, cage, Rec(Race, FcsRecordType.Race, "Greenlander"),
-            Rec(DeskRecords.DefaultStart, FcsRecordType.Research, "_Default Start")]);
+            Rec("5359-gamedata.base", FcsRecordType.Research, "_Default Start")]);
         if (table) file.Records.Add(Building(Table, "Table", tableFunction.StringId));
         if (look) file.Records.Add(Rec(DeskRecords.DeskLook, FcsRecordType.Building, "Overseer Desk model"));
 
@@ -448,10 +448,7 @@ public sealed class OverseerTests
         Assert.False(desk.References.ContainsKey("functionality"));
         Assert.Equal((Slavery.SlaveGear.BuildCategory, 0, DeskRecords.Materials), (desk.Strings["building category"], desk.Ints["max operators"], desk.Ints["build materials"]));
         Assert.Equal(DeskRecords.Materials, desk.References["construction"][0].Value0);
-
-        var unlock = records.Single(r => r.StringId == DeskRecords.DefaultStart);
-        Assert.True(unlock.IsModified);
-        Assert.Equal(DeskRecords.Desk, unlock.References["enable buildings"].Single().TargetStringId);
+        Assert.DoesNotContain(records, r => r.RecordType == FcsRecordType.Research);
     }
 
     [Fact]

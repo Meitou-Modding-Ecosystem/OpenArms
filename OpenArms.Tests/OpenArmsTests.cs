@@ -140,7 +140,7 @@ public sealed class OpenArmsTests
     }
 
     [Fact]
-    public void An_offer_is_accepted_or_refused_by_the_captives_roll_and_a_talk_rests_and_carries_the_talk_effect()
+    public void An_offer_follows_the_captives_roll_and_the_talk_and_the_claim_carry_their_effects()
     {
         var db = WithOpenArms();
 
@@ -155,6 +155,11 @@ public sealed class OpenArmsTests
             Assert.Equal(PrisonerDialogue.Player, talk.GetInt("speaker"));
             var reply = db.Find(Assert.Single(talk.GetReferences("lines")).TargetStringId)!;
             Assert.Equal(CaptiveChecks.Talk, db.Find(Assert.Single(reply.GetReferences("effects")).TargetStringId)!.GetInt("action name"));
+
+            var claim = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((Enslaving.HeldByPlayer, 1)));
+            Assert.Equal(PrisonerDialogue.Player, claim.GetInt("speaker"));
+            var yields = db.Find(Assert.Single(claim.GetReferences("lines")).TargetStringId)!;
+            Assert.Equal(Enslaving.Enslave, db.Find(Assert.Single(yields.GetReferences("effects")).TargetStringId)!.GetInt("action name"));
         }
     }
 

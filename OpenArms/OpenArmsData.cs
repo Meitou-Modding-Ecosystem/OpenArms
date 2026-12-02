@@ -1,11 +1,13 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using OpenArms.Slavery;
 
 namespace OpenArms;
 
 /// <summary>
 /// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
-/// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>).
+/// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>), then the slave gear
+/// (<see cref="SlaveGear"/>).
 /// </summary>
 public static class OpenArmsData
 {
@@ -20,6 +22,8 @@ public static class OpenArmsData
 
         foreach (var group in DialogueAttach.Targets(db).GroupBy(t => t.RecordId)) file.Records.Add(Change(group.ToList()));
         file.Records.AddRange(RecruitPrisoners.Changes(db));
+        file.Records.AddRange(SlaveGear.Build(db));
+        file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }
 
@@ -28,6 +32,12 @@ public static class OpenArmsData
     /// </summary>
     public static int ChangedCount(FcsFile file) =>
         file.Records.Count(r => r.IsModified && r.RecordType is FcsRecordType.Character or FcsRecordType.SquadTemplate);
+
+    /// <summary>
+    /// How many leg irons, cages and poles the file adds.
+    /// </summary>
+    public static int GearCount(FcsFile file) =>
+        file.Records.Count(r => !r.IsModified && r.RecordType is FcsRecordType.Armour or FcsRecordType.Building);
 
     /// <summary>
     /// How many Recruit Prisoners roots the file gates.

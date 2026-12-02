@@ -108,6 +108,31 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`; the rebellion comes in
   0.4a part 4).
 
+## Enslaving and gear
+
+- **Enslaving:** a secured prisoner in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave` in its offer
+  window. Its answer carries effect 5217, which makes it a slave of the player's faction (`FixtureRegistry.Enslave`, the game's own state 1). A
+  player who never says it recruits by resistance alone.
+- **Letting out** (`Slavery/SlaveRelease.cs`): a slave of the player's that leaves its cage or pole while it wears locked shackles stays a slave,
+  let out to work. One that leaves without them, or with their lock broken or picked, goes free (`FixtureRegistry.FreeSlave`) with a head start of
+  10 game seconds in which no fight starts with it on either side (`ICombatEngageFilter`). A slave running away is left to the game.
+- **Gear** (`Slavery/SlaveGear.cs`), made in the late data pass from the game's own records, so any mod's look and costs carry over:
+
+| Gear | Made from | Lock | Hardness | Other |
+| --- | --- | --- | --- | --- |
+| Rusty Leg Irons | the locked ARMOUR "Prisoner Shackles" (else the first locked "Shackles" not faulty or hive) | 10 | 10 | athletics x0.9, value 60 |
+| Leg Irons | the same | 35 | 30 | athletics x0.85, value 250 |
+| Heavy Leg Irons | the same | 60 | 50 | athletics x0.75, value 600 |
+| Masterwork Leg Irons | the same | 85 | 75 | athletics x0.85, value 1500 |
+| Crude *cage* | each BUILDING with a cage functionality (`function` 8) that a RESEARCH enables | bonus -40 | x0.5 | cost x0.5 |
+| Reinforced *cage* | the same | bonus +15 | x1.5 | cost x1.5 |
+| Iron *cage* | the same | bonus +25 | x2.5 | cost x2.5 |
+| Travel Prisoner Pole | the first such building with "Pole" in its name | bonus -40 | x0.5 | 1 building material, nothing else |
+
+- The irons are sold on every vendor list that sells the shackles, in the same list and on the same terms. The cages and poles sit in their
+  original's build group and are unlocked by the research that unlocks it. Costs scale `build materials` and each `construction` amount, at least
+  1 each. The records' ids are `5000-OpenArms.mod` onwards.
+
 ## Settings
 
 | Setting | Values | Effect |
@@ -135,6 +160,8 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 | 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for six game hours) |
 | 5214 | is a captive of the player's who can be talked with now (once each six game hours) |
 | 5215 | (effect) the captive is talked with: volatility and resistance fall |
+| 5216 | is a prisoner in a cage or on a pole the player's faction owns, not a slave |
+| 5217 | (effect) the prisoner the player holds becomes the player's slave |
 
 ## Recruit Prisoners
 

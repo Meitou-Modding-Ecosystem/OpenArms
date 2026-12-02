@@ -35,6 +35,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.Log($"prisoner conversation given to {OpenArmsData.ChangedCount(file)} characters and squads");
         int gated = OpenArmsData.GatedCount(file);
         if (gated > 0) context.Log($"Recruit Prisoners found: {gated} of its prisoner lines follow the Prisoner lines setting");
+        context.Log($"slave gear: {OpenArmsData.GearCount(file)} leg irons, cages and poles");
     }
 
     /// <summary>
@@ -60,6 +61,9 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         CaptiveSystem? captives = null;
         context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger()), SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
+
+        Enslaving.Register(context);
+        context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
     }
 
     /// <summary>

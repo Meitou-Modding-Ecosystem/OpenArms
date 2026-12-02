@@ -304,6 +304,27 @@ public sealed class CaptureTests
         Assert.Null(CaptureUi.Target(new UiMenuTarget(UiMenuTargetKind.WorldPoint, "", default), view, holding));
     }
 
+    [Fact]
+    public void Take_out_shows_on_an_occupied_cage_or_its_building_only()
+    {
+        var view = CaptureView.Empty with { Occupied = new HashSet<string> { "cage1", "pen1" } };
+
+        Assert.Equal((CharacterId.None, "cage1"), CaptureUi.TakeOutTarget(new UiMenuTarget(UiMenuTargetKind.Furniture, "", default) { Id = "cage1" }, view));
+        Assert.Equal((CharacterId.None, "pen1"), CaptureUi.TakeOutTarget(Building("pen1", "pole"), view));
+        Assert.Null(CaptureUi.TakeOutTarget(Building("empty", "pole"), view));
+        Assert.Null(CaptureUi.TakeOutTarget(new UiMenuTarget(UiMenuTargetKind.WorldPoint, "", default), view));
+    }
+
+    [Fact]
+    public void A_take_out_lifts_at_the_cage_and_gives_up_when_the_walk_stops_or_takes_too_long()
+    {
+        Assert.Equal(TakeOut.Going.There, TakeOut.Of(there: true, walking: false, hours: 3));
+        Assert.Equal(TakeOut.Going.Walking, TakeOut.Of(there: false, walking: false, hours: 0));
+        Assert.Equal(TakeOut.Going.Walking, TakeOut.Of(there: false, walking: true, hours: 0.5));
+        Assert.Equal(TakeOut.Going.Dropped, TakeOut.Of(there: false, walking: false, hours: 0.2));
+        Assert.Equal(TakeOut.Going.Dropped, TakeOut.Of(there: false, walking: true, hours: TakeOut.GiveUpHours + 0.1));
+    }
+
     /// <summary>
     /// A right-clicked building.
     /// </summary>

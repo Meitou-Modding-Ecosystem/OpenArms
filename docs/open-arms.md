@@ -226,6 +226,10 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never
   take captives to the same cage at once.
 - A pair fits the feet, or the body for a race with no shoes (hive shackles and hive irons).
+- **Take Out** (`TakeOut`): with characters selected, right-click a prisoner in one of the player's cages or poles, or that cage or pole, for
+  Take Out. The nearest selected character that can carry walks there, unlocks it once within 4 m and lifts the prisoner out with the game's
+  lift order, awake or not, to put it in another cage. It gives up when the walk stops short or takes over a game hour; the cage is locked again
+  when the lift cannot start. Caging locks a cage, and the game lifts no one out of a locked one.
 - **Disarming** (`Disarm`): the capturer takes what the captive wears in its hip and back slots when it shackles it, when it lifts it, and when
   it puts away one it carries. The weapons go into the capturer's inventory, else onto the ground at its feet.
 - A lift or first aid order that cannot start leaves that character alone for a game hour; a put in cage order, that cage.

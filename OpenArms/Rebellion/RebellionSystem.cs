@@ -111,6 +111,11 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
     /// </summary>
     public string? Unrest(ulong slave) => _unrest.GetValueOrDefault(slave);
 
+    /// <summary>
+    /// Ends a slave's plot before it rises, as when an overseer overhears it (docs/open-arms.md "Overseer desk"); false when it had none.
+    /// </summary>
+    public bool Quell(ulong slave) => _plots.Remove(slave);
+
     #endregion
 
     #region Ticking

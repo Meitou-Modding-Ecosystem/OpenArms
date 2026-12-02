@@ -155,6 +155,24 @@ public sealed class RebellionTests
     }
 
     [Fact]
+    public void A_quelled_plot_never_rises_and_quelling_twice_finds_nothing()
+    {
+        var system = Load(Saved(w =>
+        {
+            w.Write(1);
+            w.Write(150.5);
+            w.Write(1);
+            w.Write(7UL);
+            w.Write(171.0);
+            w.Write(0);
+        }));
+
+        Assert.True(system.Quell(7));
+        Assert.Empty(system.Plots);
+        Assert.False(system.Quell(7));
+    }
+
+    [Fact]
     public void Another_layout_loads_as_no_unrest()
     {
         var system = Load(Saved(w =>

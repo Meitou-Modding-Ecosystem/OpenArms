@@ -175,7 +175,27 @@ public static class Lines
     ];
 
     /// <summary>
-    /// An overseer standing over a slave it brought down.
+    /// An overseer about to beat a slave whose temper runs high.
+    /// </summary>
+    public static readonly string[] OverseerPunish =
+    [
+        "I've seen that look in your eye all week. Come here.",
+        "You'll learn your place one way or another.",
+        "That temper of yours ends today.",
+    ];
+
+    /// <summary>
+    /// An overseer who overheard a slave whispering of a rebellion, before beating it.
+    /// </summary>
+    public static readonly string[] OverseerOverhears =
+    [
+        "I heard every word of that whispering.",
+        "Plotting, were you? Not while I keep the rolls.",
+        "So you want to rise up. Let's see you rise from this.",
+    ];
+
+    /// <summary>
+    /// An overseer done with a runaway or a beating, once the slave is down.
     /// </summary>
     public static readonly string[] OverseerCaught =
     [

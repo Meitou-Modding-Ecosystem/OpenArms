@@ -1,0 +1,298 @@
+using System.Numerics;
+using Meitou.Simulation.Locks;
+
+namespace OpenArms.Captivity;
+
+/// <summary>
+/// Sold on (docs/open-arms.md "Sold on"): the morning after the first day a slaver escort walks the player in irons town by town to Eyesocket, or to
+/// Rebirth for the Holy Nation, which buys no slaves; each evening it cages the player in the town it reached. At Eyesocket the Eyesocket slavers buy
+/// the player; at Rebirth the Holy Nation keeps it. Where the place holding the player is the last slave trading place, the player is bought there.
+/// Then the new owner welcomes its slaves and the daily work begins.
+/// </summary>
+/// <param name="crew">What the steps share.</param>
+public sealed class Escort(CaptivityCrew crew)
+{
+    #region Fields
+
+    /// <summary>
+    /// How near a town's centre a cage for the night or the end of the road must be: 300 m.
+    /// </summary>
+    public const float TownCageReach = 3000;
+
+    /// <summary>
+    /// The hour from which the escort stops for the night at the town it reaches.
+    /// </summary>
+    public const double EveningHour = 14;
+
+    /// <summary>
+    /// Game hours the escort has to arrive before the player counts as loose.
+    /// </summary>
+    public const double ArriveHours = 0.5;
+
+    /// <summary>
+    /// How near the player the escort keeps on the road: 10 m.
+    /// </summary>
+    public const float Close = 100;
+
+    /// <summary>
+    /// Game hours between orders on the road.
+    /// </summary>
+    public const double OrderHours = 0.25;
+
+    #endregion
+
+    #region Setting out
+
+    /// <summary>
+    /// Sale day: the escort comes for the player and they set out; with nowhere else to go the player is bought where it is.
+    /// </summary>
+    public void Start(CaptiveWorld cw, Held held)
+    {
+        var captive = held.Captive;
+        var from = new Vector2(captive.Place.X, captive.Place.Z);
+        int destination = CaptivityRules.Destination(cw.IsHolyNation(held.Owner), from, cw.Towns(), captive.Town);
+        if (destination < 0 || Guards.Spawn(cw, Guards.EscortTag(held.Id), captive, held.Owner) is not { } escort)
+        {
+            Arrive(cw, held, captive.Town);
+            return;
+        }
+
+        captive.Destination = destination;
+        captive.NextStop = Next(cw, held.Who.At, destination);
+        FixtureRegistry.Enslave(cw.World, held.Who.Cold, held.Owner, escort.SquadId);
+        CaptivityBook.Enter(captive, Stage.Travelling, cw.Now);
+        crew.EndOuting(held.Id);
+    }
+
+    /// <summary>
+    /// The next town on the road from a point.
+    /// </summary>
+    static int Next(CaptiveWorld cw, Vector3 at, int destination) =>
+        CaptivityRules.NextStop(new Vector2(at.X, at.Z), destination, [.. cw.Towns().Select(t => (t.Site, t.At))]);
+
+    #endregion
+
+    #region The road
+
+    /// <summary>
+    /// One step on the road: the morning start, the walk, the night stop and the end of the road. False when the escort is gone and the player
+    /// is loose.
+    /// </summary>
+    public bool Step(CaptiveWorld cw, Held held)
+    {
+        var escort = Guards.Members(cw, Guards.EscortTag(held.Id));
+        if (escort.Count == 0) return cw.Now - held.Captive.Since < ArriveHours;
+
+        var outing = crew.OutingOf(held.Id);
+        if (double.IsNaN(outing.Began))
+        {
+            SetOut(cw, held, escort, outing);
+            return true;
+        }
+
+        if (held.Who.Cold.IsImprisoned || outing.Site == CampSite)
+        {
+            Morning(cw, held, escort, outing);
+            return true;
+        }
+
+        if (outing.Opened is false)
+        {
+            SetOut(cw, held, escort, outing);
+            return true;
+        }
+
+        Walk(cw, held, escort, outing);
+        return true;
+    }
+
+    /// <summary>
+    /// The outing site that marks a night camped on the road.
+    /// </summary>
+    const string CampSite = "camp";
+
+    /// <summary>
+    /// Nightfall between towns: the escort camps round the player where it stands.
+    /// </summary>
+    void Camp(CaptiveWorld cw, Held held, Outing outing)
+    {
+        crew.Say(cw, held, CaptivityLines.EscortNight);
+        outing.Begin(cw.Now);
+        outing.Site = CampSite;
+        cw.Walk(held.Who.Id, held.Who.At);
+    }
+
+    /// <summary>
+    /// The escort comes to the player's cell, takes the gear and the player out of it and they set off.
+    /// </summary>
+    void SetOut(CaptiveWorld cw, Held held, List<Found> escort, Outing outing)
+    {
+        var carrier = CaptiveWorld.Nearest(escort, held.Who.At)!.Value;
+        if (Vector3.Distance(carrier.At, held.Who.At) > Close * 2)
+        {
+            CaptivityCrew.Surround(cw, escort, held.Who.At, Close);
+            return;
+        }
+
+        if (held.Who.Cold.IsImprisoned) cw.LetOut(held.Who.Id);
+        Gear.Pack(cw, held.Id, held.Captive, carrier);
+        crew.Say(cw, held, CaptivityLines.EscortSetsOut);
+        outing.Begin(cw.Now);
+        outing.Opened = true;
+    }
+
+    /// <summary>
+    /// Caged or camped for the night: at roll call the escort sets out again.
+    /// </summary>
+    void Morning(CaptiveWorld cw, Held held, List<Found> escort, Outing outing)
+    {
+        CaptivityCrew.Surround(cw, escort, held.Who.At, Close);
+        if (!CaptivityRules.Reached(outing.Began, cw.Now, CaptivityRules.RollCallHour)) return;
+
+        outing.Site = null;
+        outing.Opened = false;
+        SetOut(cw, held, escort, outing);
+    }
+
+    /// <summary>
+    /// The walk to the next town, the escort round the player; at the town it goes on, stops for the night or ends the road.
+    /// </summary>
+    void Walk(CaptiveWorld cw, Held held, List<Found> escort, Outing outing)
+    {
+        var captive = held.Captive;
+        if (cw.TownAt(captive.NextStop) is not { } town)
+        {
+            Arrive(cw, held, captive.Town);
+            return;
+        }
+
+        if (Vector3.Distance(held.Who.At, town) <= CaptivityRules.TownArrival)
+        {
+            Reached(cw, held, escort, outing, town);
+            return;
+        }
+
+        if (!CaptivityRules.WorkHours(cw.HourOfDay))
+        {
+            Camp(cw, held, outing);
+            return;
+        }
+
+        if (cw.Now < outing.Next) return;
+
+        outing.Next = cw.Now + OrderHours;
+        cw.Walk(held.Who.Id, town);
+        CaptivityCrew.Surround(cw, escort, held.Who.At, Close);
+    }
+
+    /// <summary>
+    /// At a town on the road: the end of it, a cell for the night in the evening, else on to the next.
+    /// </summary>
+    void Reached(CaptiveWorld cw, Held held, List<Found> escort, Outing outing, Vector3 town)
+    {
+        var captive = held.Captive;
+        captive.Town = captive.NextStop;
+        if (captive.NextStop == captive.Destination)
+        {
+            Arrive(cw, held, captive.Destination);
+            return;
+        }
+
+        captive.NextStop = Next(cw, held.Who.At, captive.Destination);
+        if (cw.HourOfDay >= EveningHour) Night(cw, held, escort, outing, town);
+    }
+
+    /// <summary>
+    /// The night stop: a cell in the town's prison or pen, the gear locked by it; with no free cell the escort camps round the player.
+    /// </summary>
+    void Night(CaptiveWorld cw, Held held, List<Found> escort, Outing outing, Vector3 town)
+    {
+        crew.Say(cw, held, CaptivityLines.EscortNight);
+        outing.Begin(cw.Now);
+        if (cw.FreeCage(town, TownCageReach, held.Who.Id) is not { } cage || !cw.Cage(held.Who.Id, cage))
+        {
+            outing.Site = CampSite;
+            cw.Walk(held.Who.Id, held.Who.At);
+            return;
+        }
+
+        held.Captive.Place = cage.Position;
+        held.Captive.Cage = cage.Id;
+        if (CaptiveWorld.Nearest(escort, held.Who.At) is { } carrier) Gear.Unpack(cw, held.Id, held.Captive, held.Owner, carrier);
+    }
+
+    #endregion
+
+    #region The end of the road
+
+    /// <summary>
+    /// The end of the road at <paramref name="site"/>: caged there, sold to the town's slavers unless the Holy Nation keeps the player, the gear
+    /// locked by the cell, the place's guards come, and the new owner's welcome.
+    /// </summary>
+    public void Arrive(CaptiveWorld cw, Held held, int site)
+    {
+        var captive = held.Captive;
+        int owner = NewOwner(cw, held.Owner, site);
+        Settle(cw, held, site);
+        if (owner != held.Owner) CaptivityBook.Sold(captive, cw.FactionId(owner));
+        else CaptivityBook.Moved(captive);
+
+        var settled = held with { Owner = owner };
+        var escort = Guards.Members(cw, Guards.EscortTag(held.Id));
+        if (CaptiveWorld.Nearest(escort, held.Who.At) is { } carrier) Gear.Unpack(cw, held.Id, captive, owner, carrier);
+
+        int master = Guards.Reinforce(cw, captive, owner)?.SquadId ?? -1;
+        FixtureRegistry.Enslave(cw.World, held.Who.Cold, owner, master);
+        Welcome(cw, settled);
+        CaptivityBook.Enter(captive, Stage.Working, cw.Now);
+        crew.EndOuting(held.Id);
+    }
+
+    /// <summary>
+    /// Who owns the player at the end of the road: the Holy Nation keeps its own; anyone else's goes to the town's slavers, or stays theirs
+    /// where the town's faction trades no slaves.
+    /// </summary>
+    static int NewOwner(CaptiveWorld cw, int owner, int site)
+    {
+        if (cw.IsHolyNation(owner)) return owner;
+
+        int town = cw.TownFaction(site);
+        return town >= 0 && cw.TradesSlaves(town) ? town : owner;
+    }
+
+    /// <summary>
+    /// The player's cell at the end of the road: a free cage by the town, else the town's centre.
+    /// </summary>
+    static void Settle(CaptiveWorld cw, Held held, int site)
+    {
+        var captive = held.Captive;
+        var town = cw.TownAt(site) ?? held.Who.At;
+        captive.Town = site;
+        captive.Place = town;
+        captive.Cage = "";
+        if (held.Who.Cold.IsImprisoned && cw.CageOf(held.Who.Cold) is { } current)
+        {
+            captive.Place = current.Position;
+            captive.Cage = current.Id;
+            return;
+        }
+
+        if (cw.FreeCage(town, TownCageReach, held.Who.Id) is not { } cage) return;
+
+        captive.Place = cage.Position;
+        captive.Cage = cage.Id;
+    }
+
+    /// <summary>
+    /// The new owner gathers its new slaves and addresses them: said by its nearest person there.
+    /// </summary>
+    void Welcome(CaptiveWorld cw, Held held)
+    {
+        var speaker = CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Captive.Place, CaptivityRules.WorkReach), held.Who.At);
+        if (speaker is not { } who) return;
+
+        crew.SpeechOf(held.Id).Say(cw.Now, [who.Id], CaptivityLines.Bought);
+    }
+
+    #endregion
+}

@@ -29,6 +29,7 @@ public static class OpenArmsData
         file.Records.AddRange(OpenArmsResearch.Build(db, Buildings(file)));
         file.Records.AddRange(SlaverLines.Build(db));
         file.Records.AddRange(Overseeing.LoanLines.Build(db));
+        file.Records.AddRange(Captivity.CaptivityRecords.Build(db));
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }

@@ -1,0 +1,587 @@
+using System.Numerics;
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
+using Meitou.Simulation;
+using OpenArms.Captivity;
+using OpenArms.Ui;
+
+namespace OpenArms.Tests;
+
+/// <summary>
+/// Playing as a slave (docs/open-arms.md "Playing as a slave"): standing, the leash, the guards' puzzle, bribes, scrounging, fellow slaves, the road to
+/// Eyesocket or Rebirth, the records, the replies and saving.
+/// </summary>
+public sealed class CaptivityTests
+{
+    #region Standing
+
+    [Fact]
+    public void Standing_stays_between_0_and_100_and_100_lets_the_slave_ask()
+    {
+        Assert.Equal(100, CaptivityRules.Add(95, 10));
+        Assert.Equal(0, CaptivityRules.Add(5, -20));
+        Assert.False(CaptivityRules.MayAsk(99.9));
+        Assert.True(CaptivityRules.MayAsk(100));
+    }
+
+    [Fact]
+    public void Each_whole_hour_of_work_gives_2_and_each_quiet_day_4()
+    {
+        var captive = new PlayerCaptive();
+        CaptivityBook.Worked(captive, 1.5);
+        Assert.Equal(2, captive.Standing);
+        CaptivityBook.Worked(captive, 0.5);
+        Assert.Equal(4, captive.Standing);
+
+        CaptivityBook.CountDay(captive, 10);
+        CaptivityBook.CountDay(captive, 12);
+        Assert.Equal(12, captive.Standing);
+    }
+
+    [Fact]
+    public void A_day_with_trouble_gives_nothing_and_being_caught_costs_20()
+    {
+        var captive = new PlayerCaptive { Standing = 50 };
+        CaptivityBook.CountDay(captive, 3);
+        CaptivityBook.Caught(captive);
+        CaptivityBook.CountDay(captive, 4);
+
+        Assert.Equal(30, captive.Standing);
+        Assert.False(captive.Trouble);
+    }
+
+    [Fact]
+    public void Recapture_or_a_blow_sets_standing_to_0_and_a_sale_starts_it_again()
+    {
+        var captive = new PlayerCaptive { Standing = 70, Summoned = true };
+        CaptivityBook.Disgraced(captive);
+        Assert.Equal(0, captive.Standing);
+        Assert.False(captive.Summoned);
+
+        captive.Standing = 40;
+        captive.Bribable.Add(9);
+        CaptivityBook.Sold(captive, "eyesocket slavers");
+        Assert.Equal(0, captive.Standing);
+        Assert.Equal("eyesocket slavers", captive.Owner);
+        Assert.Empty(captive.Bribable);
+    }
+
+    [Theory]
+    [InlineData(-40, 0)]
+    [InlineData(0, 20)]
+    [InlineData(30, 50)]
+    public void A_release_lifts_a_hostile_relation_to_0_else_by_20(float before, float after) =>
+        Assert.Equal(after, CaptivityRules.RelationAfterRelease(before));
+
+    #endregion
+
+    #region Days
+
+    [Theory]
+    [InlineData(1999, 0)]
+    [InlineData(2000, 1)]
+    [InlineData(3499, 1)]
+    [InlineData(3500, 2)]
+    public void The_leash_warns_at_200_m_and_chases_at_350_m(float distance, int result) => Assert.Equal(result, CaptivityRules.Leash(distance));
+
+    [Fact]
+    public void The_chase_starts_inside_the_games_own_escape_distance() => Assert.True(CaptivityRules.LeashChase < 3540);
+
+    [Theory]
+    [InlineData(2.5, 6, 5.9, false)]
+    [InlineData(2.5, 6, 6, true)]
+    [InlineData(7, 6, 29.9, false)]
+    [InlineData(7, 6, 30, true)]
+    public void A_stage_waits_for_the_first_hour_of_day_after_it_began(double since, double hour, double now, bool reached) =>
+        Assert.Equal(reached, CaptivityRules.Reached(since, now, hour));
+
+    [Fact]
+    public void Breakfast_feeds_30_below_150_nutrition_only()
+    {
+        Assert.Equal(1.6f, CaptivityRules.Fed(1.3f), 3);
+        Assert.Equal(2f, CaptivityRules.Fed(2f));
+        Assert.Equal(3f, CaptivityRules.Fed(3f));
+    }
+
+    [Fact]
+    public void Slaves_work_from_roll_call_to_nightfall()
+    {
+        Assert.False(CaptivityRules.WorkHours(5.9));
+        Assert.True(CaptivityRules.WorkHours(6));
+        Assert.True(CaptivityRules.WorkHours(19.9));
+        Assert.False(CaptivityRules.WorkHours(20));
+    }
+
+    [Fact]
+    public void Revolt_hours_are_the_next_midnight_small_hours_or_first_light()
+    {
+        Assert.Equal(48, Fellows.NextHour(30, 0));
+        Assert.Equal(27, Fellows.NextHour(26, 3));
+        Assert.Equal(53, Fellows.NextHour(29, 5));
+    }
+
+    #endregion
+
+    #region Guards
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(5, 2)]
+    [InlineData(7, 3)]
+    [InlineData(12, 4)]
+    public void A_third_of_the_guards_take_bribes_and_never_fewer_than_two(int guards, int bribable) =>
+        Assert.Equal(bribable, CaptivityRules.Bribable(guards));
+
+    [Fact]
+    public void A_bribable_guard_never_defends_the_boss_or_mocks_the_slaves()
+    {
+        for (ulong guard = 1; guard <= 60; guard++)
+        {
+            for (int q = 0; q < 3; q++)
+            {
+                var (text, loyal) = CaptivityRules.Answer(true, q, guard);
+                Assert.False(loyal);
+                Assert.Contains(text, CaptivityLines.BribableAnswers[q]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Asking_a_loyal_guard_all_three_questions_always_gives_it_away()
+    {
+        for (ulong guard = 1; guard <= 60; guard++)
+        {
+            var answers = Enumerable.Range(0, 3).Select(q => CaptivityRules.Answer(false, q, guard)).ToList();
+            Assert.False(answers[0].Loyal);
+            Assert.Contains(answers, a => a.Loyal);
+            Assert.True(answers.Count(a => CaptivityLines.Vague.Contains(a.Text)) <= 1);
+        }
+    }
+
+    [Fact]
+    public void Pay_alone_proves_nothing_every_guard_grumbles()
+    {
+        for (ulong guard = 1; guard <= 30; guard++)
+        {
+            Assert.False(CaptivityRules.Answer(true, 0, guard).Loyal);
+            Assert.False(CaptivityRules.Answer(false, 0, guard).Loyal);
+        }
+    }
+
+    [Fact]
+    public void Each_question_is_answered_once_per_guard_per_day()
+    {
+        var captive = new PlayerCaptive();
+        Assert.True(CaptivityBook.Ask(captive, 7, 1, 5));
+        Assert.False(CaptivityBook.Ask(captive, 7, 1, 5));
+        Assert.Equal([0, 2], CaptivityBook.Unasked(captive, 7, 5));
+        Assert.True(CaptivityBook.Ask(captive, 8, 1, 5));
+        Assert.True(CaptivityBook.Ask(captive, 7, 1, 6));
+        Assert.Equal([0, 2], CaptivityBook.Unasked(captive, 7, 6));
+    }
+
+    [Fact]
+    public void Two_bribes_on_two_bribable_guards_open_the_irons_and_the_cage()
+    {
+        var captive = new PlayerCaptive();
+        captive.Bribable.UnionWith([1, 2]);
+
+        Assert.Equal(BribeResult.Taken, CaptivityBook.Bribe(captive, 1, Unlock.Irons, 4));
+        Assert.Equal(BribeResult.Already, CaptivityBook.Bribe(captive, 2, Unlock.Irons, 4));
+        Assert.Equal(BribeResult.Both, CaptivityBook.Bribe(captive, 1, Unlock.Cage, 4));
+        Assert.Equal(BribeResult.Taken, CaptivityBook.Bribe(captive, 2, Unlock.Cage, 4));
+        Assert.Equal(2, captive.Unlocks.Count);
+        Assert.Equal(0, captive.Standing);
+    }
+
+    [Fact]
+    public void A_bribe_to_a_loyal_guard_is_refused_and_costs_10()
+    {
+        var captive = new PlayerCaptive { Standing = 50 };
+        captive.Bribable.Add(1);
+
+        Assert.Equal(BribeResult.Refused, CaptivityBook.Bribe(captive, 3, Unlock.Cage, 4));
+        Assert.Equal(40, captive.Standing);
+        Assert.Empty(captive.Unlocks);
+    }
+
+    [Fact]
+    public void Yesterdays_unlocks_are_gone_by_the_next_day()
+    {
+        var captive = new PlayerCaptive();
+        captive.Bribable.Add(1);
+        CaptivityBook.Bribe(captive, 1, Unlock.Irons, 4);
+
+        Assert.Equal(BribeResult.Taken, CaptivityBook.Bribe(captive, 1, Unlock.Irons, 5));
+        Assert.Single(captive.Unlocks);
+    }
+
+    [Theory]
+    [InlineData(4 * 24 + 21.9, false)]
+    [InlineData(4 * 24 + 22, true)]
+    [InlineData(5 * 24 + 5.9, true)]
+    [InlineData(5 * 24 + 6, false)]
+    public void Bought_unlocks_come_after_the_second_watch_and_last_until_roll_call(double now, bool due) =>
+        Assert.Equal(due, CaptivityRules.UnlockDue(4, now));
+
+    #endregion
+
+    #region Scrounge
+
+    [Fact]
+    public void A_container_is_scrounged_once_per_day()
+    {
+        var captive = new PlayerCaptive();
+        Assert.True(CaptivityBook.Scrounge(captive, "barrel", 2));
+        Assert.False(CaptivityBook.Scrounge(captive, "barrel", 2));
+        Assert.True(CaptivityBook.Scrounge(captive, "crate", 2));
+        Assert.True(CaptivityBook.Scrounge(captive, "barrel", 3));
+    }
+
+    [Theory]
+    [InlineData(0.0, Find.Bandage)]
+    [InlineData(0.06, Find.Food)]
+    [InlineData(0.09, Find.Knife)]
+    [InlineData(0.096, Find.Hacksaw)]
+    [InlineData(0.099, Find.Bribe)]
+    [InlineData(0.1, Find.Nothing)]
+    [InlineData(0.9, Find.Nothing)]
+    public void One_search_in_ten_finds_something_from_common_bandages_to_rare_hacksaws_and_bribes(double draw, Find find) => Assert.Equal(find, CaptivityRules.Roll(draw));
+
+    [Fact]
+    public void A_search_takes_about_ten_seconds() => Assert.InRange(CaptivityRules.ScroungeHours * World.SecondsPerGameHour, 9.9, 10.1);
+
+    #endregion
+
+    #region Fellow slaves
+
+    [Fact]
+    public void A_talk_a_day_builds_trust_by_20_and_crosses_the_gifts_once()
+    {
+        var captive = new PlayerCaptive();
+        var crossed = new List<double>();
+        for (long day = 0; day < 6; day++)
+        {
+            if (CaptivityBook.Talk(captive, 4, day) is { } talk) crossed.AddRange(CaptivityRules.Crossed(talk.Before, talk.After));
+            Assert.Null(CaptivityBook.Talk(captive, 4, day));
+        }
+
+        Assert.Equal(100, captive.Trust[4]);
+        Assert.Equal([CaptivityRules.TipAt, CaptivityRules.LessonAt, CaptivityRules.BladeAt], crossed);
+    }
+
+    [Fact]
+    public void A_slave_agrees_to_rise_at_its_trust_and_is_asked_once_a_day()
+    {
+        var captive = new PlayerCaptive();
+        Assert.False(CaptivityBook.Whisper(captive, 1, 3, 0.6));
+        Assert.Null(CaptivityBook.Whisper(captive, 1, 3, 0.1));
+
+        captive.Trust[1] = 100;
+        Assert.True(CaptivityBook.Whisper(captive, 1, 4, 0.99));
+        Assert.True(CaptivityBook.Whisper(captive, 1, 4, 0.99));
+        Assert.Contains(1ul, captive.Agreed);
+    }
+
+    [Theory]
+    [InlineData(0, 0.5)]
+    [InlineData(50, 0.75)]
+    [InlineData(100, 1)]
+    public void The_chance_to_rise_runs_from_half_to_certain(double trust, double chance) => Assert.Equal(chance, CaptivityRules.JoinChance(trust));
+
+    #endregion
+
+    #region Sold on
+
+    /// <summary>
+    /// Towns in a line: a slaver camp, two towns between, Eyesocket and Rebirth beyond, and a slave market off to one side.
+    /// </summary>
+    static readonly List<(int Site, string Name, Vector2 At, bool Trades)> Towns =
+    [
+        (0, "Camp", new(0, 0), true),
+        (1, "Midway", new(120000, 0), false),
+        (2, "Further", new(240000, 0), false),
+        (3, CaptivityRules.Eyesocket, new(360000, 0), true),
+        (4, CaptivityRules.Rebirth, new(360000, 100000), false),
+        (5, "Market", new(0, 100000), true),
+    ];
+
+    [Fact]
+    public void The_holy_nation_walks_its_captives_to_rebirth_and_everyone_else_sells_at_eyesocket()
+    {
+        Assert.Equal(4, CaptivityRules.Destination(true, Vector2.Zero, Towns, 0));
+        Assert.Equal(3, CaptivityRules.Destination(false, Vector2.Zero, Towns, 0));
+    }
+
+    [Fact]
+    public void Without_eyesocket_the_nearest_slave_market_stands_in_and_at_the_last_there_is_no_road()
+    {
+        var noEyesocket = Towns.Where(t => t.Name != CaptivityRules.Eyesocket).ToList();
+        Assert.Equal(5, CaptivityRules.Destination(false, Vector2.Zero, noEyesocket, 0));
+        Assert.Equal(-1, CaptivityRules.Destination(false, new Vector2(360000, 0), Towns, 3));
+
+        var lastMarket = noEyesocket.Where(t => t.Site is not 5).ToList();
+        Assert.Equal(-1, CaptivityRules.Destination(false, Vector2.Zero, lastMarket, 0));
+    }
+
+    [Fact]
+    public void The_road_goes_town_by_town_never_further_than_a_days_walk()
+    {
+        var towns = Towns.Select(t => (t.Site, t.At)).ToList();
+        var at = Vector2.Zero;
+        var stops = new List<int>();
+        while (stops.LastOrDefault(-1) != 3)
+        {
+            int next = CaptivityRules.NextStop(at, 3, towns);
+            Assert.True(Vector2.Distance(at, towns[next].At) <= CaptivityRules.LegReach);
+            stops.Add(next);
+            at = towns[next].At;
+        }
+
+        Assert.Equal([1, 2, 3], stops);
+    }
+
+    #endregion
+
+    #region Freedom
+
+    [Theory]
+    [InlineData("Greenlander", true)]
+    [InlineData("Scorchlander Female", true)]
+    [InlineData("Shek", false)]
+    [InlineData("Hive Prince", false)]
+    [InlineData(null, false)]
+    public void Only_greenlanders_and_scorchlanders_are_human_to_the_holy_nation(string? race, bool human) =>
+        Assert.Equal(human, CaptivityRules.IsHuman(race));
+
+    [Theory]
+    [InlineData("The Holy Nation", FundamentalType.None, OwnerGroup.HolyNation)]
+    [InlineData("Slave Traders", FundamentalType.Slaver, OwnerGroup.Slavers)]
+    [InlineData("Traders Guild", FundamentalType.None, OwnerGroup.Other)]
+    [InlineData("United Cities", FundamentalType.None, OwnerGroup.Nobles)]
+    [InlineData("Dust Bandits", FundamentalType.Bandit, OwnerGroup.Bandits)]
+    public void Each_owner_speaks_in_its_groups_voice(string name, FundamentalType type, OwnerGroup group) =>
+        Assert.Equal(group, CaptivityRules.GroupOf(name, type, false, false));
+
+    #endregion
+
+    #region Replies
+
+    /// <summary>
+    /// Characters for the replies: the player, a guard, two slaves and the master.
+    /// </summary>
+    static readonly CharacterId Player = new(1, 1), Guard = new(2, 1), Slave = new(3, 1), Agreed = new(4, 1), Master = new(5, 1);
+
+    /// <summary>
+    /// A captive as the interface reads it.
+    /// </summary>
+    static CaptiveView View(double standing = 0, int bribes = 0, bool hourSet = false) => new()
+    {
+        Player = Player,
+        Owner = 3,
+        Standing = standing,
+        Stage = Stage.Working,
+        MayAsk = CaptivityRules.MayAsk(standing),
+        Bribes = bribes,
+        Guards = new HashSet<CharacterId> { Guard },
+        Unasked = new Dictionary<CharacterId, int[]> { [Guard] = [0, 2] },
+        Slaves = new HashSet<CharacterId> { Slave, Agreed },
+        Talked = new HashSet<CharacterId> { Agreed },
+        Whispered = new HashSet<CharacterId> { Agreed },
+        Agreed = new HashSet<CharacterId> { Agreed },
+        HourSet = hourSet,
+    };
+
+    [Fact]
+    public void A_guard_hears_the_questions_not_asked_today()
+    {
+        var texts = CaptivityUi.For(View(), Guard, 1).Select(r => r.Text).ToList();
+        Assert.Equal([CaptivityLines.Questions[0], CaptivityLines.Questions[2]], texts);
+    }
+
+    [Fact]
+    public void At_full_standing_with_a_bribe_the_master_and_the_bribes_come_first()
+    {
+        var replies = CaptivityUi.For(View(100, 1), Guard, 1).ToList();
+        Assert.Equal(CaptivityLines.AskForMaster, replies[0].Text);
+        Assert.IsType<BribeCommand>(replies[1].Command);
+        Assert.IsType<BribeCommand>(replies[2].Command);
+        Assert.All(replies, r => Assert.Equal(1, r.Command.Tick));
+    }
+
+    [Fact]
+    public void A_slave_not_talked_to_today_hears_the_talk_and_the_whisper()
+    {
+        var replies = CaptivityUi.For(View(), Slave, 1).ToList();
+        Assert.IsType<TalkSlaveCommand>(replies[0].Command);
+        Assert.IsType<WhisperCommand>(replies[1].Command);
+    }
+
+    [Fact]
+    public void A_slave_who_agreed_hears_the_hours_until_one_is_set()
+    {
+        Assert.Equal(CaptivityLines.SetHour, CaptivityUi.For(View(), Agreed, 1).Select(r => r.Text));
+        Assert.Empty(CaptivityUi.For(View(hourSet: true), Agreed, 1));
+    }
+
+    [Fact]
+    public void The_master_is_thanked_in_the_owners_way()
+    {
+        var view = View(100) with { Master = Master, HolyNation = true };
+        var reply = Assert.Single(CaptivityUi.For(view, Master, 1));
+        Assert.Equal(CaptivityLines.ThanksHolyNation, reply.Text);
+        Assert.IsType<ThankMasterCommand>(reply.Command);
+    }
+
+    [Fact]
+    public void A_stranger_hears_nothing() => Assert.Empty(CaptivityUi.For(View(100, 2), new CharacterId(9, 1), 1));
+
+    #endregion
+
+    #region Records
+
+    /// <summary>
+    /// A game with prisoner shackles, a tool, a ring, a knife and a bandage.
+    /// </summary>
+    static GameDatabase Game()
+    {
+        var shackles = Rec("1-base", FcsRecordType.Armour, "Prisoner Shackles");
+        shackles.Bools["is locked"] = true;
+        var saw = Rec("2-base", FcsRecordType.Item, "Hacksaw");
+        saw.Ints["item function"] = Finds.ToolFunction;
+        saw.Ints["value"] = 40;
+        var ring = Rec("3-base", FcsRecordType.Item, "Silver Ring");
+        ring.Ints["value"] = 300;
+        var bandage = Rec("4-base", FcsRecordType.Item, "Basic Bandage");
+        bandage.Ints["value"] = 10;
+        var knife = Rec("5-base", FcsRecordType.Weapon, "Kitchen Knife");
+        var cleaver = Rec("6-base", FcsRecordType.Weapon, "Meat Cleaver");
+
+        var file = new FcsFile();
+        file.Records.AddRange([shackles, saw, ring, bandage, knife, cleaver]);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+        return db;
+    }
+
+    /// <summary>
+    /// A record.
+    /// </summary>
+    static FcsRecord Rec(string id, FcsRecordType type, string name) => new() { StringId = id, Flags = 0x10, Name = name, RecordType = type };
+
+    [Fact]
+    public void The_slavers_irons_slow_a_runner_to_a_quarter_and_the_bribe_copies_a_trinket()
+    {
+        var records = CaptivityRecords.Build(Game());
+
+        var irons = Assert.Single(records, r => r.StringId == CaptivityRecords.Irons);
+        Assert.Equal(CaptivityRecords.IronsAthletics, irons.Floats["athletics mult"]);
+        Assert.True(irons.Bools["is locked"]);
+        Assert.Equal(5020, irons.Id);
+
+        var bribe = Assert.Single(records, r => r.StringId == CaptivityRecords.Bribe);
+        Assert.Equal(CaptivityRecords.BribeValue, bribe.Ints["value"]);
+        Assert.Equal("Small Bribe", bribe.Name);
+    }
+
+    [Fact]
+    public void Without_anything_to_copy_no_records_are_added() => Assert.Empty(CaptivityRecords.Build(new GameDatabase()));
+
+    [Fact]
+    public void Finds_are_found_by_what_they_are()
+    {
+        var db = Game();
+        var file = new FcsFile();
+        file.Records.AddRange(CaptivityRecords.Build(db));
+        db.Apply(file, PrisonerDialogue.FileName);
+
+        var finds = Finds.Of(db);
+        Assert.Equal("2-base", finds.Hacksaw);
+        Assert.Equal("4-base", finds.Bandage);
+        Assert.Equal("5-base", finds.Knife);
+        Assert.Equal("6-base", finds.Blade);
+        Assert.Equal(CaptivityRecords.Bribe, finds.Bribe);
+        Assert.Null(finds.Of(Find.Food));
+    }
+
+    #endregion
+
+    #region Lines and saving
+
+    [Fact]
+    public void No_slave_line_has_a_dash_or_a_semicolon()
+    {
+        var texts = CaptivityLines.All().ToList();
+        Assert.NotEmpty(texts);
+        Assert.All(texts, t => Assert.DoesNotMatch("[-;–—]", t));
+    }
+
+    [Fact]
+    public void The_guards_have_an_answer_of_each_kind_for_every_question()
+    {
+        Assert.Equal(CaptivityLines.Questions.Length, CaptivityLines.BribableAnswers.Length);
+        Assert.Equal(CaptivityLines.Questions.Length, CaptivityLines.LoyalAnswers.Length);
+        Assert.Equal(CaptivityLines.SetHour.Length, CaptivityLines.Hours.Length);
+        Assert.All(Enum.GetValues<OwnerGroup>(), g => Assert.True(CaptivityLines.Freedom.ContainsKey(g)));
+    }
+
+    [Fact]
+    public void The_book_reads_back_what_it_wrote()
+    {
+        var book = new CaptivityBook();
+        var captive = book.Take(11, "slavers", 30);
+        captive.Standing = 42;
+        CaptivityBook.Enter(captive, Stage.Travelling, 31);
+        captive.Place = new Vector3(1, 2, 3);
+        captive.Cage = "cage";
+        captive.Destination = 3;
+        captive.NextStop = 2;
+        captive.Chest = "chest";
+        captive.Scrounged["barrel"] = 1;
+        captive.Bribable.Add(5);
+        CaptivityBook.Ask(captive, 5, 2, 1);
+        CaptivityBook.Bribe(captive, 5, Unlock.Cage, 1);
+        CaptivityBook.Talk(captive, 6, 1);
+        CaptivityBook.Whisper(captive, 6, 1, 0);
+        captive.RevoltAt = 48;
+        captive.Rising.Add(7);
+        captive.Master = 8;
+        captive.Escaped = true;
+        book.Runaways[7] = 11;
+
+        var stream = new MemoryStream();
+        book.Write(stream);
+        stream.Position = 0;
+        var read = new CaptivityBook();
+        read.Read(stream);
+
+        var back = read.Captives[11];
+        Assert.Equal(("slavers", 42.0, Stage.Travelling, 31.0), (back.Owner, back.Standing, back.Stage, back.Since));
+        Assert.Equal((new Vector3(1, 2, 3), "cage", 3, 2, "chest"), (back.Place, back.Cage, back.Destination, back.NextStop, back.Chest));
+        Assert.Equal(1, back.Scrounged["barrel"]);
+        Assert.Equal([5ul], back.Bribable);
+        Assert.Equal((1L, 4), back.Asked[5]);
+        Assert.Equal(5ul, back.Unlocks[Unlock.Cage]);
+        Assert.Equal(20, back.Trust[6]);
+        Assert.Equal([6ul], back.Agreed);
+        Assert.Equal(1, back.Whispered[6]);
+        Assert.Equal(48, back.RevoltAt);
+        Assert.Equal([7ul], back.Rising);
+        Assert.Equal((8ul, true), (back.Master, back.Escaped));
+        Assert.Equal(11ul, read.Runaways[7]);
+    }
+
+    [Fact]
+    public void A_book_of_another_version_reads_as_empty()
+    {
+        var stream = new MemoryStream(BitConverter.GetBytes(99));
+        var book = new CaptivityBook();
+        book.Take(1, "x", 0);
+        book.Read(stream);
+        Assert.Empty(book.Captives);
+    }
+
+    #endregion
+}

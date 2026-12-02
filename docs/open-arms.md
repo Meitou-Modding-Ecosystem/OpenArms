@@ -296,6 +296,89 @@ character, the late data pass adds the player's offer to lend the caravan's slav
   of its cage within 150 m of a desk is chased by its overseer (Runaways above).
 - The plots and rebels are saved with the game.
 
+## Playing as a slave
+
+`Captivity/`: a player character a faction enslaves (the game's own capture) is walked through a story from the cage to freedom. Its stage,
+standing, guards, bribes, fellow slaves and revolt are saved with the game. It adds no dialogue codes: its talk is replies in the game's
+conversation window, its search a verb on containers.
+
+### Capture
+
+- The slaver's leg irons (`CaptivityRecords.Irons`, athletics x0.25: a runner of 16 to 24 mph walks 4 to 6 mph) replace the game's shackles.
+- The shoes go to the slaver. Everything else the player wore is tagged as theirs, and the guard holding it locks it in the owner's nearest container
+  within 200 m. When the player moves to a new cell, a guard carries it along and locks it in by the new cell.
+
+### Reinforcements
+
+The first time a player character is caged at a place, 4 of the owner's own guards walk in from 360 to 440 m away. The place's guards are the owner's
+people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there.
+
+### The first day
+
+1. **Roll call, 6 am:** the guards let out the player and 2 caged slaves, line them up in front of the cells, search them and speak.
+2. **Breakfast:** a slave less than half full is fed a little.
+3. **The dig:** at the nearest iron, copper or stone deposit within 2 km, until 2 ore or 3 game hours, the ore handed to a guard. With no deposit,
+   the guards walk them 25 m round the place picking up rubbish for 2 game hours.
+4. **The walk back:** two guards talk of the buyers coming, and the slaves are caged.
+
+### Sold on
+
+- The morning after, a slaver escort of 4 comes to the cell, takes the gear and walks the player in irons town by town (legs up to 15 km) to
+  Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves. Where the player is already held at the last slave trading place, it is
+  bought there.
+- From 14:00 the escort cages the player in the town it reaches (a free cell within 300 m of its centre, the gear locked by it); between towns at
+  night, or with no free cell, it camps round the player. It sets out again at roll call.
+- At Eyesocket the town's slavers buy the player and standing starts again at 0. The Holy Nation keeps its own at Rebirth. The new owner's guards
+  come and its nearest person welcomes the slaves.
+
+### Daily work
+
+- Each roll call the guards let out the player and up to 6 of the owner's slaves, search and feed them, pick one of the 4 nearest jobs within 300 m
+  (a farm, a well, a mine or a refinery, by day), march them there and set them to it. With no job, they walk the rubbish round. At 20:00 they are
+  caged again.
+- **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guards attack, and the downed player
+  is caged again with standing at 0.
+
+### Standing
+
+0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
+within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people.
+
+### Earned freedom
+
+At 100 standing the slave may ask a guard for its master. The guard sends for it (the master squad's leader, else the owner's nearest squad leader),
+it walks over and speaks in its group's voice (slavers, nobles, bandits, the Holy Nation, others), and once the slave thanks it (or after half a game
+hour) frees it: the irons come off, the gear stays locked away, and the owner's relation with the player's faction rises by 20 (from 0 if below).
+The Holy Nation casts out a slave who isn't a Greenlander or Scorchlander.
+
+### Scrounge
+
+A container verb: the slave searches it for about 10 seconds, once per container per game day. Each search is the game's steal roll against the
+owner with the nearest guard within 40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in
+10 finds something (of those, percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`,
+value 50). Finds are tagged, so a search takes them back.
+
+### Bribable guards
+
+- A third of a place's guards take bribes, never fewer than 2. Each guard answers three small talk questions a day (pay, the boss, the slaves); a
+  bribable one complains, a loyal one defends the boss or mocks the slaves, and a loyal one answers at most one vaguely.
+- A small bribe given to a bribable guard buys one unlock that night after 22:00, the irons or the cage. Given to a loyal guard, it is refused and
+  standing drops by 10. Asking one guard for both gets a mocking refusal. The lock closes again at roll call.
+
+### Fellow slaves
+
+A talk a day with each of the owner's slaves raises its trust by 20. At 40 it names a guard who takes bribes, at 60 it teaches (lockpicking and stealth
+train twice as fast for a game day), at 80 it gives a blade kept back from the work, at 100 it will rise for certain. Asked to rise, once a day, a slave
+agrees at 50 percent plus half its trust.
+
+### Revolt
+
+- A slave who agreed offers three hours for the revolt. At that hour every slave who agreed calls out, becomes an escaping slave
+  and rises its own way (Rebellion above, aimed at the owner): ironed or caged rebels work their locks, the rest sneak out, arm themselves or attack
+  the nearest guard within 100 m. A guard knocked out within 100 m of a rebel wins it: the fighters flee.
+- A rebel 600 m from every guard is free. It makes its way to the Hub (else the nearest town not hostile to it), sneaking while enemies are within
+  50 m. When a player character comes within 30 m it walks over and offers to join the player's squad, with no recruitment talk.
+
 ## Settings
 
 | Setting | Values | Effect |

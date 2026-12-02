@@ -108,6 +108,8 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 - The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
+- A cage's or pole's panel shows, under Condition, the volatility and resistance of each captive of the ledger in it where it has them, and its
+  hunger as fed, malnourished or starving (`Ui/CagePanel.cs`, from the last look; two captives at most, each named).
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
 
 ## Enslaving and gear

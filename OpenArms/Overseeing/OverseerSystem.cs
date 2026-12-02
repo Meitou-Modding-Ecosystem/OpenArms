@@ -2,6 +2,7 @@ using System.Numerics;
 using Meitou.Data;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Population;
 using Meitou.Simulation.Ai;
 using OpenArms.Slavery;
 
@@ -14,7 +15,9 @@ namespace OpenArms.Overseeing;
 /// <param name="data">The merged game data.</param>
 /// <param name="ledger">The captive ledger of the world running now.</param>
 /// <param name="unrest">What a slave in unrest is doing, by lasting id (<see cref="Rebellion.RebellionSystem.Unrest"/>), or null.</param>
-public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null) : ITickSystem, IModSaveData,
+/// <param name="population">The running world's population data, for the missions (<see cref="Missions"/>); null runs none.</param>
+public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null,
+    Func<PopulationData?>? population = null) : ITickSystem, IModSaveData,
     IChooserOwner
 {
     #region State
@@ -53,6 +56,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// The overseers' caravans.
     /// </summary>
     readonly Caravan _caravan = new();
+
+    /// <summary>
+    /// The overseers' missions.
+    /// </summary>
+    Missions? _missions;
+
+    /// <summary>
+    /// The overseers' missions, made on first use.
+    /// </summary>
+    Missions Missions => _missions ??= new Missions(data, population ?? (() => null), _caravan);
 
     /// <summary>
     /// The travel poles on the road.
@@ -107,7 +120,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// <summary>
     /// The overseer job.
     /// </summary>
-    OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk));
+    OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk));
 
     #endregion
 
@@ -120,6 +133,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     {
         chooser.Goal(SlaveDuty.Row, _duty);
         chooser.Jobs(OverseerJob.Type, Job);
+        foreach (var job in Missions.Jobs) chooser.Jobs(job.Type, Job);
     }
 
     /// <summary>
@@ -142,6 +156,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
         Remember(world, sights);
         Loans.Collect(world, Board);
+        Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
         _caravan.Step(world, Board, sights);
         foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);
 
@@ -210,7 +225,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         for (int k = cold.Jobs.Count - 1; k >= 0; k--)
         {
-            if (cold.Jobs[k].Type != OverseerJob.Type || cold.Jobs[k].Site != desk) continue;
+            if (!Missions.IsOverseer(cold.Jobs[k].Type) || cold.Jobs[k].Site != desk) continue;
 
             if (cold.Running is { Source: TaskSource.Job } run && run.Job == k) TaskStart.Stand(world.Characters, slot);
             cold.Jobs.RemoveAt(k);
@@ -221,6 +236,12 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         world.Bark(world.Characters.IdOf(slot), Lines.DeskHasOverseer);
         DecisionSystem.Request(cold);
     }
+
+    /// <summary>
+    /// Whether a desk's caravan is out: a slave is away and none that goes still waits to be let out.
+    /// </summary>
+    static bool CaravanOut(IReadOnlyList<PenSight> sights, Desk desk) =>
+        OverseerBoard.CaravanOut(sights.Where(s => s.Desk == desk).Select(s => (s.Pen.Away, desk.Goes(s.Pen), s.Action)));
 
     /// <summary>
     /// The cages any desk runs.

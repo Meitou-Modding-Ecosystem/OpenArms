@@ -127,6 +127,21 @@ public sealed class Desk(string site)
     /// The pen of a cage, or null.
     /// </summary>
     public Pen? PenOf(string cage) => Pens.Find(p => p.Cage == cage);
+
+    /// <summary>
+    /// The mission its overseer's job gives it now (<see cref="Missions"/>); none for the plain overseer job or no overseer.
+    /// </summary>
+    public Mission Mission { get; set; }
+
+    /// <summary>
+    /// Whether its overseer is out on a mission's trip, so the pens on caravan duty go with it.
+    /// </summary>
+    public bool Trip { get; set; }
+
+    /// <summary>
+    /// Whether a pen's slave goes with the caravan now: the pen is on caravan duty and the desk has no mission or is on a trip.
+    /// </summary>
+    public bool Goes(Pen pen) => pen.Follows && (Mission == Mission.None || Trip);
 }
 
 /// <summary>
@@ -367,12 +382,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 4;
+    const int SaveVersion = 5;
 
     /// <summary>
-    /// The layouts before loans, before caravans and before rations, still read.
+    /// The layouts before missions, before loans, before caravans and before rations, still read.
     /// </summary>
-    const int NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
+    const int NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
 
     /// <summary>
     /// Writes every desk.
@@ -387,6 +402,7 @@ public sealed class OverseerBoard
             w.Write(desk.Site);
             w.Write(desk.Pens.Count);
             foreach (var pen in desk.Pens) WritePen(w, pen);
+            w.Write(desk.Trip);
         }
     }
 
@@ -412,14 +428,14 @@ public sealed class OverseerBoard
 
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
-    /// loan); another layout reads as none.
+    /// loan, one before missions has no desk on a trip); another layout reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _desks.Clear();
         int version = r.ReadInt32();
-        if (version is not (SaveVersion or NoLoanVersion or NoCaravanVersion or NoRationVersion)) return;
+        if (version is not (SaveVersion or NoMissionVersion or NoLoanVersion or NoCaravanVersion or NoRationVersion)) return;
 
         int desks = r.ReadInt32();
         for (int i = 0; i < desks; i++)
@@ -427,6 +443,7 @@ public sealed class OverseerBoard
             var desk = Of(r.ReadString());
             int pens = r.ReadInt32();
             for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r, version));
+            if (version >= SaveVersion) desk.Trip = r.ReadBoolean();
         }
     }
 
@@ -449,7 +466,7 @@ public sealed class OverseerBoard
             pen.Away = r.ReadBoolean();
         }
 
-        if (version >= SaveVersion)
+        if (version >= NoMissionVersion)
         {
             pen.LoanUntil = r.ReadDouble();
             pen.Borrower = r.ReadUInt64();

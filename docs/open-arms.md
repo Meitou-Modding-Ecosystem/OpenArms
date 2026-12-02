@@ -205,8 +205,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   Capture in Town. The row is greyed while none of them carries shackles. Choosing it gives the job to those carrying shackles; Shift gives it to
   all of them. Capture takes the downed hostile it was chosen on first.
 - **Where:** Capture works on captives within 300 m of the capturer and takes them to cages, poles and desks within 1500 m of it. Capture in
-  Town works within 2000 m of its building for all of them (a town's 1500 m and its gates), whichever cage, pole or desk it was given on; it
-  ends with the building.
+  Town works within 1.5 times the radius of its building's town for all of them, whichever cage, pole or desk it was given on: the band out to
+  which the game still counts a character as in that town, so its gates are covered. A town's radius is its `town radius mult` times 250 m
+  (the Hub's is 250 m, so 375 m there); an outpost's is its own. A building in no town takes 375 m. It ends with the building.
 - **The work**, in this order:
   1. Carrying a captive, the capturer puts it in the nearest free cage or pole, or carries it on until one is free.
   2. A shackled captive on the ground (one the job shackled, or a hostile) is lifted and put in the free cage or pole nearest it (the game's

@@ -157,8 +157,14 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
         var mode = CaptureRules.ModeOf(job.Type);
         if (mode == CaptureMode.Field) return CaptureArea.Of(mode, world.Characters.Next[slot].Position, holding);
 
-        return Anchor(world, job.Site) is { } centre ? CaptureArea.Of(mode, centre, holding) : null;
+        return Anchor(world, job.Site) is { } centre ? CaptureArea.InTown(centre, CaptureRules.TownReach(centre, Towns(world)), holding) : null;
     }
+
+    /// <summary>
+    /// Every town's centre and radius: the placed towns of the level data and the player's outposts.
+    /// </summary>
+    IEnumerable<(Vector3 Centre, float Radius)> Towns(World world) =>
+        (data()?.Sites ?? []).Select(s => (s.Position, s.Town.Radius)).Concat(world.Buildings.Towns.Select(t => (t.Position, t.Radius)));
 
     /// <summary>
     /// Where the building a Capture in Town job was given on stands: a player building, or a cage's or pole's fixture; null when gone.

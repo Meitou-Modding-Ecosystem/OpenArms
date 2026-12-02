@@ -36,7 +36,7 @@ The package's roots answer the player's Talk To (event 1) while the speaker is i
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
   limit` 2). The prisoner accepts or refuses, picked evenly by the game; an acceptance is answered by the player's recruit line, which carries
   DA 3 JOIN_SQUAD_WITH_EDIT. So the game's own recruiting runs: the faction cap of 30, the active squad, the character editor.
-- Each category has its own lines for every step (`OpenArms/Lines.cs`). A robot hears the plain offer.
+- Each category has its own lines for every step (`OpenArms/Lines.cs`). A robot gets the reboot puzzle instead (below).
 - The weapon is the one the game's DC 48 IM_UNARMED tests (the fighter's drawn or preferred weapon). It cuts when its cut multiplier is at least
   its blunt one, else it is blunt.
 - Secured: imprisoned in a holder whose lock is effectively locked, and wearing locked shackles (the tests of DC 63 and DC 64).
@@ -61,11 +61,26 @@ first rule that matches wins.
 The faction is the template's `faction`, else the first faction listing the template in `squads` or `squad default`, else the character's own.
 The F10 row "Open Arms: prisoner categories" writes every faction's characters by category to the log, so a misread mod is easy to spot.
 
+## Robot reboot
+
+A secured, unarmed robot (category Robot) has no offer. Its root says a panel line ("ACCESS PANEL OPEN. AWAITING INPUT.") with "Leave it be."
+as the only reply, so the window opens, and `RebootPanel` adds four replies to it (`AddDialogueReplies`): press the triangle, circle, square or
+diamond.
+
+- Each showing of the panel line is a new attempt with a new random code (`RebootPuzzle`). The notice line shows the first three symbols; the
+  player presses them in order. Each round done shows the code again with one symbol more, until the whole code (Reboot code length, 6) is in.
+- The whole code in: the robot wakes. The world tags it `awake` (its character tag, kept with its lasting id in the save) and the conversation
+  closes. Talked to again, it says its waking lines and always accepts; the player's answer carries DA 3.
+- A wrong press: the panel rests for 4 game hours (tag `resting until <hour>`) and the conversation closes; until then the robot only says that
+  it is restarting.
+- The attempt's end is a `RebootEnded` command, taken while paused too. The code is the interface's alone and not part of the world.
+
 ## Settings
 
 | Setting | Values | Effect |
 | --- | --- | --- |
 | Prisoner lines | Open Arms (default), Recruit Prisoners | whose lines a prisoner Recruit Prisoners covers hears |
+| Reboot code length | 3 to 8, default 6 | symbols in a robot's whole reboot code |
 
 ## Dialogue codes
 
@@ -78,6 +93,8 @@ The F10 row "Open Arms: prisoner categories" writes every faction's characters b
 | 5204 | is of the category the value names (compared) |
 | 5205 | is spoken for by Open Arms: the setting is Open Arms, or none of the packages the game reads for it is Recruit Prisoners' |
 | 5206 | (any subject) the setting is Recruit Prisoners |
+| 5207 | is a robot whose reboot code was entered |
+| 5208 | is a robot whose panel rests after a wrong code |
 
 ## Recruit Prisoners
 

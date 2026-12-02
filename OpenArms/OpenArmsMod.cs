@@ -1,4 +1,6 @@
 using Meitou.Modding;
+using Meitou.Simulation;
+using OpenArms.Reboot;
 
 namespace OpenArms;
 
@@ -47,6 +49,11 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         var classifier = new Classifier(context.Data);
         PrisonerChecks.Register(context, Settings, classifier);
         context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));
+
+        context.AddSystem("open arms reboot", _ => new RebootSystem(context.Id), SystemAnchor.End);
+        var panel = new RebootPanel(context.Id, Settings);
+        context.AddUi(panel);
+        context.AddFrame(panel.Frame);
     }
 
     /// <summary>

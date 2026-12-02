@@ -111,7 +111,7 @@ public sealed class OpenArmsTests
 
         Assert.Equal(FcsRecordType.DialoguePackage, package.Type);
         var roots = package.GetReferences("dialogs");
-        Assert.Equal(Lines.Offers.Count + 4, roots.Count);
+        Assert.Equal(Lines.Offers.Count + 6, roots.Count);
         Assert.All(roots, r => Assert.Equal(PrisonerDialogue.TalkToMe, r.Values.Value0));
         Assert.All(roots, r => Assert.Equal(Voice, Conditions(db, r.TargetStringId)[0]));
         Assert.All(roots, r => Assert.Contains((PrisonerDialogue.IsImprisoned, 1), Conditions(db, r.TargetStringId)));
@@ -119,7 +119,6 @@ public sealed class OpenArmsTests
 
     [Theory]
     [InlineData(Category.Neutral)]
-    [InlineData(Category.Robot)]
     [InlineData(Category.Hive)]
     [InlineData(Category.Cannibal)]
     [InlineData(Category.Slaver)]
@@ -154,7 +153,9 @@ public sealed class OpenArmsTests
     [Fact]
     public void No_line_has_a_dash_or_a_semicolon()
     {
-        var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value)).ToList();
+        var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value))
+            .Concat([Lines.RebootSolved, Lines.RebootFailed, Lines.PressSymbol("circle"), Lines.PanelFlashes(["circle", "square"])])
+            .ToList();
 
         Assert.NotEmpty(texts);
         Assert.All(texts, t => Assert.DoesNotMatch("[-;\u2013\u2014]", t));

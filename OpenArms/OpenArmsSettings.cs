@@ -39,4 +39,11 @@ public sealed class OpenArmsSettings
     /// <see cref="Lines"/> as the conditions read it (<see cref="PrisonerChecks"/>), as the conversation opens.
     /// </summary>
     public PrisonerLines Voice => Lines == RecruitPrisonersChoice ? PrisonerLines.RecruitPrisoners : PrisonerLines.OpenArms;
+
+    /// <summary>
+    /// How many symbols a robot's whole reboot code has; the first round shows three and each round one more.
+    /// </summary>
+    [Setting("Reboot code length", Hint = "Symbols in a robot's whole reboot code. The first round shows three, and each round adds one.",
+        Min = 3, Max = 8, Step = 1)]
+    public int CodeLength { get; set; } = 6;
 }

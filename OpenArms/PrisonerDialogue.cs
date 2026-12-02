@@ -59,13 +59,35 @@ public static class PrisonerDialogue
 
         var roots = new List<string>();
         foreach (var (category, lines) in Lines.Offers) roots.Add(OfferRoot(b, c, category, lines, join));
-        roots.Add(OfferRoot(b, c, Category.Robot, Lines.Offers[Category.Neutral], join));
+        roots.AddRange(RobotRoots(b, c, join));
         roots.Add(b.Root("Open Arms: armed, cutting", b.Line(Me, Lines.CuttingThreat), c.Voice, (c.Imprisoned, 1), (c.Cutting, 1)));
         roots.Add(b.Root("Open Arms: armed, blunt", b.Line(Me, Lines.BluntThreat), c.Voice, (c.Imprisoned, 1), (c.Blunt, 1)));
         roots.Add(b.Root("Open Arms: not secured", b.Line(Me, Lines.Unsecured), c.Voice, (c.Imprisoned, 1), (c.Secured, 0), (c.Armed, 0)));
 
         package.References["dialogs"] = [.. roots.Select(r => new FcsReference(r, TalkToMe, 0, 0))];
         return b.Records;
+    }
+
+    /// <summary>
+    /// A secured robot's three states (docs/open-arms.md "Robot reboot"): its panel waiting for the code, which gets the symbol replies; its panel
+    /// resting after a wrong code; awake, when it always accepts.
+    /// </summary>
+    static string[] RobotRoots(Builder b, Conditions c, string join)
+    {
+        var robot = (c.Category, (int)Category.Robot);
+        var welcome = b.Line(Player, Lines.Awakened.Welcome);
+        b.Records.First(r => r.StringId == welcome).References["effects"] = [new FcsReference(join, 0, 0, 0)];
+        var offer = b.Line(Player, Lines.Awakened.Offer, b.Line(Me, Lines.Awakened.Accept, welcome));
+        var awake = b.Line(Me, Lines.Awakened.Opening, offer, b.Line(Player, Lines.Leave));
+
+        return
+        [
+            b.Root("Open Arms: robot panel", b.Line(Me, Lines.RebootPanel, b.Line(Player, Lines.RebootLeave)), c.Voice,
+                (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 0)),
+            b.Root("Open Arms: robot panel resting", b.Line(Me, Lines.RebootResting), c.Voice,
+                (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 1)),
+            b.Root("Open Arms: robot awake", awake, c.Voice, (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 1)),
+        ];
     }
 
     /// <summary>
@@ -117,6 +139,16 @@ public static class PrisonerDialogue
         /// The speaker's category, compared with the entry's value.
         /// </summary>
         public string Category { get; } = b.Condition(PrisonerChecks.CategoryIs);
+
+        /// <summary>
+        /// A robot's code was entered.
+        /// </summary>
+        public string Rebooted { get; } = b.Condition(PrisonerChecks.Rebooted);
+
+        /// <summary>
+        /// A robot's panel rests after a wrong code.
+        /// </summary>
+        public string Resting { get; } = b.Condition(PrisonerChecks.PanelResting);
 
         /// <summary>
         /// The condition every root needs: Open Arms speaks for this prisoner (the Recruit Prisoners setting).

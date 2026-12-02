@@ -75,6 +75,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         Enslaving.Register(context);
         SlaveSale.Register(context);
         context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
+        context.AddSystem("open arms captive loot guard", _ => new CaptiveLootGuard(), SystemAnchor.End);
         RebellionSystem? rebellion = null;
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
         Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);

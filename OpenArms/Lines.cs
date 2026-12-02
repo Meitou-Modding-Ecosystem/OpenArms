@@ -229,6 +229,48 @@ public static class Lines
 
     #endregion
 
+    #region Loans
+
+    /// <summary>
+    /// The player offering to lend the caravan's slaves.
+    /// </summary>
+    public static readonly string[] LoanSlaves =
+    [
+        "I have workers to spare. Would you take them on for three days?",
+        "My slaves could work for you a while. Three days, four hundred a head.",
+        "Need hands? I can lend you these for three days.",
+    ];
+
+    /// <summary>
+    /// The borrower taking them.
+    /// </summary>
+    public static readonly string[] BorrowerTakes =
+    [
+        "Three days, then. Here's your money.",
+        "We could use the help. They're ours until then.",
+        "Fair enough. Send them over.",
+    ];
+
+    /// <summary>
+    /// The borrower seeing none of the caravan's slaves nearby.
+    /// </summary>
+    public static readonly string[] BorrowerSeesNone =
+    [
+        "Lend me what? I don't see any workers of yours.",
+        "Bring them here first and we'll talk.",
+    ];
+
+    /// <summary>
+    /// The overseer taking a slave back once its loan is over.
+    /// </summary>
+    public static readonly string[] LoanCollected =
+    [
+        "Time's up. You're with me again.",
+        "That's three days. Come on, back to the others.",
+    ];
+
+    #endregion
+
     #region Offers
 
     /// <summary>

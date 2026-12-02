@@ -70,7 +70,7 @@ public sealed class Caravan
             foreach (var sight in sights.Where(s => s.Desk == desk))
             {
                 bool slaveOut = !sight.Out.IsNone || !TravelPoles.Poled(world, sight.Pen).IsNone;
-                sight.Pen.Away = OverseerBoard.StaysAway(sight.Pen.Follows, sight.Pen.Away, slaveOut, home);
+                sight.Pen.Away = !sight.Pen.OnLoan && OverseerBoard.StaysAway(sight.Pen.Follows, sight.Pen.Away, slaveOut, home);
             }
 
             if (!overseer.IsNone && desk.Pens.Any(p => p.Away)) leaders[desk.Site] = overseer;

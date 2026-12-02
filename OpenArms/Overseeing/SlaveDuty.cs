@@ -130,7 +130,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     }
 
     /// <summary>
-    /// The duty of each pen's let-out slave: one away with the caravan follows its desk's overseer.
+    /// The duty of each pen's let-out slave: one away with the caravan follows its desk's overseer, one on loan its borrower.
     /// </summary>
     Dictionary<CharacterId, Duty> DutiesOf(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders,
         IReadOnlyDictionary<string, string> nodes)
@@ -141,8 +141,10 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
             if (pen.Out.IsNone || world.Buildings.Find(pen.Desk.Site) is not { } desk) continue;
 
             string? work = pen.Pen.Work.FirstOrDefault(w => w is not null && Workplaces.Is(world, data, w));
-            CharacterId? leader = pen.Pen.Away && leaders.TryGetValue(pen.Desk.Site, out var overseer) ? overseer : null;
-            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader, nodes.GetValueOrDefault(pen.Desk.Site));
+            CharacterId? leader = pen.Pen.OnLoan ? Loans.BorrowerOf(world, pen.Pen)
+                : pen.Pen.Away && leaders.TryGetValue(pen.Desk.Site, out var overseer) ? overseer : null;
+            string? node = pen.Pen.OnLoan ? null : nodes.GetValueOrDefault(pen.Desk.Site);
+            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader, node);
         }
 
         return duties;

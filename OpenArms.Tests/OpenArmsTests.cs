@@ -183,6 +183,7 @@ public sealed class OpenArmsTests
             .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
             .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught, .. Lines.RebelWhisper, .. Lines.RebelRise, .. Lines.RebelFlee])
             .Concat([.. Lines.SellSlaves, .. Lines.SlaverBuys, .. Lines.SlaverSeesNone, Lines.SlaverPaid(1200)])
+            .Concat([.. Lines.LoanSlaves, .. Lines.BorrowerTakes, .. Lines.BorrowerSeesNone, .. Lines.LoanCollected])
             .ToList();
 
         Assert.NotEmpty(texts);

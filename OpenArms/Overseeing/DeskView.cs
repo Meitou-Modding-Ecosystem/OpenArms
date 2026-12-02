@@ -25,10 +25,11 @@ public sealed record Choice(string Id, string Name);
 /// <param name="Stop">The work hours' end.</param>
 /// <param name="Ration">How well the slave is fed.</param>
 /// <param name="Hunger">The slave's hunger (0 to 3), if it has a slave.</param>
+/// <param name="Follows">Whether the slave goes with the overseer's caravan.</param>
 public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, bool Sloppy, string Slave,
     string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
     (double Volatility, double Resistance)? Average, IReadOnlyList<Choice?> Work, int Start, int Stop, Ration Ration = Ration.Meals,
-    float? Hunger = null);
+    float? Hunger = null, bool Follows = false);
 
 /// <summary>
 /// A desk as its window shows it.

@@ -15,11 +15,19 @@ namespace OpenArms.Overseeing;
 /// <param name="DeskAt">Where its desk stands (it waits there with no workplace).</param>
 /// <param name="Workplace">The workplace to work at, or null for none.</param>
 /// <param name="Working">Whether it is work time.</param>
-public sealed record Duty(Pen Pen, Vector3 CageAt, Vector3 DeskAt, string? Workplace, bool Working);
+/// <param name="Leader">The overseer it follows with the caravan, or none.</param>
+public sealed record Duty(Pen Pen, Vector3 CageAt, Vector3 DeskAt, string? Workplace, bool Working, CharacterId Leader = default)
+{
+    /// <summary>
+    /// What its act-out does: follows its leader, works, or goes back; a change restarts it.
+    /// </summary>
+    public (bool Working, CharacterId Leader) Mode => (Working, Leader);
+}
 
 /// <summary>
 /// The slave duty goal (docs/open-arms.md "Overseer desk"): a slave a desk let out works its workplace through the work hours, then walks back into
-/// its cage, where the overseer locks it in. Its desire is the duty's alone: 0 for everyone else.
+/// its cage, where the overseer locks it in; one out with the caravan follows the overseer in formation. Its desire is the duty's alone: 0 for
+/// everyone else.
 /// </summary>
 /// <param name="data">The merged game data.</param>
 public sealed class SlaveDuty(GameDatabase data) : IModGoal
@@ -47,9 +55,9 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     volatile Dictionary<CharacterId, Duty> _duties = [];
 
     /// <summary>
-    /// Each slave's work time when its act-out started, to restart it when the hours turn.
+    /// Each slave's mode when its act-out started, to restart it when the hours turn or it joins or leaves the caravan.
     /// </summary>
-    readonly Dictionary<CharacterId, bool> _started = [];
+    readonly Dictionary<CharacterId, (bool Working, CharacterId Leader)> _started = [];
 
     /// <summary>
     /// The slaves on duty now.
@@ -66,17 +74,19 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     {
         if (!_duties.TryGetValue(ask.Id, out var duty)) return false;
 
-        _started[ask.Id] = duty.Working;
+        _started[ask.Id] = duty.Mode;
         return Act(world, ask.Slot, duty) == StartResult.Started;
     }
 
     void IModGoal.End(World world, int slot, CharacterId id, TaskType type, ModGoalEnd why) => _started.Remove(id);
 
     /// <summary>
-    /// Starts the duty's act-out: operate the workplace, wait by the desk without one, or walk to the cage.
+    /// Starts the duty's act-out: follow the overseer in formation, operate the workplace, wait by the desk without one, or walk to the cage.
     /// </summary>
     static StartResult Act(World world, int slot, Duty duty)
     {
+        if (!duty.Leader.IsNone)
+            return TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Follow, Row, TaskSource.Goal) { Target = duty.Leader });
         if (!duty.Working) return TaskStart.Walk(world, slot, duty.CageAt, SpeedMode.Walk, Row, TaskSource.Goal);
         if (duty.Workplace is null) return TaskStart.Walk(world, slot, duty.DeskAt, SpeedMode.Walk, Row, TaskSource.Goal);
 
@@ -88,12 +98,12 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     #region Stepping
 
     /// <summary>
-    /// Takes the duties of the let-out slaves from the pens, steps each slave in when it reaches its cage, restarts a duty whose hours turned, and
-    /// answers the slaves working a workplace now.
+    /// Takes the duties of the let-out slaves from the pens (<paramref name="leaders"/>: each desk's overseer while its caravan is out), steps each
+    /// slave in when it reaches its cage, restarts a duty whose mode changed, and answers the slaves working a workplace now.
     /// </summary>
-    public List<CharacterId> Step(World world, IReadOnlyList<PenSight> pens)
+    public List<CharacterId> Step(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders)
     {
-        _duties = DutiesOf(world, pens);
+        _duties = DutiesOf(world, pens, leaders);
         foreach (var who in _started.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _started.Remove(who);
 
         var working = new List<CharacterId>();
@@ -101,7 +111,8 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || !ModGoals.Holds(world, slot, Row)) continue;
 
-            if (_started.TryGetValue(who, out bool started) && started != duty.Working) ModGoals.Done(world, slot, Row);
+            if (_started.TryGetValue(who, out var started) && started != duty.Mode) ModGoals.Done(world, slot, Row);
+            else if (!duty.Leader.IsNone) continue;
             else if (!duty.Working) StepIn(world, slot, who, duty);
             else if (Operating(world, slot, duty)) working.Add(who);
         }
@@ -110,9 +121,9 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     }
 
     /// <summary>
-    /// The duty of each pen's let-out slave.
+    /// The duty of each pen's let-out slave: one away with the caravan follows its desk's overseer.
     /// </summary>
-    Dictionary<CharacterId, Duty> DutiesOf(World world, IReadOnlyList<PenSight> pens)
+    Dictionary<CharacterId, Duty> DutiesOf(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders)
     {
         var duties = new Dictionary<CharacterId, Duty>();
         foreach (var pen in pens)
@@ -120,7 +131,8 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
             if (pen.Out.IsNone || world.Buildings.Find(pen.Desk.Site) is not { } desk) continue;
 
             string? work = pen.Pen.Work.FirstOrDefault(w => w is not null && Workplaces.Is(world, data, w));
-            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working);
+            var leader = pen.Pen.Away ? leaders.GetValueOrDefault(pen.Desk.Site) : CharacterId.None;
+            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader);
         }
 
         return duties;

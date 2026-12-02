@@ -50,6 +50,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     readonly OverseerChase _chase = new();
 
     /// <summary>
+    /// The overseers' caravans.
+    /// </summary>
+    readonly Caravan _caravan = new();
+
+    /// <summary>
     /// The overseer job, made on first use.
     /// </summary>
     OverseerJob? _job;
@@ -121,7 +126,8 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         Prune(world);
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
         Remember(world, sights);
-        foreach (var who in _duty.Step(world, sights)) Worked(world, who, hours);
+        _caravan.Step(world, Board, sights);
+        foreach (var who in _duty.Step(world, sights, _caravan.Leaders)) Worked(world, who, hours);
 
         Job.Step(world);
         if (world.Tick % CapEveryTicks == 0) Cap(world);
@@ -219,6 +225,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case SetHoursCommand h when PenOf(h.Desk, h.Cage) is { } pen: OverseerBoard.SetHours(pen, h.Start, h.Stop); break;
             case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Index, w.Site); break;
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
+            case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
         }
     }

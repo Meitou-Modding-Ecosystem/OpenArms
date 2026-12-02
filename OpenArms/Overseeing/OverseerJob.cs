@@ -103,11 +103,12 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     #region Chooser
 
     /// <summary>
-    /// Runs while the job's desk stands.
+    /// Runs while the job's desk stands and its caravan is not out.
     /// </summary>
     public DecisionCheck CanRun(World world, int slot, int k)
     {
-        if (DeskOf(world, slot, k) is null) return DecisionCheck.No("the desk is gone");
+        if (DeskOf(world, slot, k) is not { } desk) return DecisionCheck.No("the desk is gone");
+        if (CaravanOut(world, desk)) return DecisionCheck.No("out with the caravan");
         if (_rounds.TryGetValue(world.Characters.IdOf(slot), out var round) && round.Job == k) return DecisionCheck.Runs;
 
         return DecisionCheck.Run;
@@ -139,6 +140,15 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         TaskStart.Stand(world.Characters, slot);
     }
 
+    /// <summary>
+    /// Ends the rounds while the caravan is out and lets the chooser pick again, so the overseer is free to lead.
+    /// </summary>
+    void Pause(World world, int slot, int k)
+    {
+        Stop(world, slot, k);
+        if (world.Characters.Cold(slot) is { } cold) DecisionSystem.Request(cold);
+    }
+
     #endregion
 
     #region Rounds
@@ -152,6 +162,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || !OnRow(world, slot)) _rounds.Remove(who);
             else if (DeskOf(world, slot, round.Job) is not { } desk) _rounds.Remove(who);
+            else if (CaravanOut(world, desk)) Pause(world, slot, round.Job);
             else StepOne(world, slot, who, desk, round);
         }
     }
@@ -327,6 +338,11 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     #endregion
 
     #region Reading
+
+    /// <summary>
+    /// Whether the desk's caravan is out, so its overseer makes no rounds and is the player's to lead.
+    /// </summary>
+    bool CaravanOut(World world, Desk desk) => OverseerBoard.CaravanOut(pens(world, desk).Select(s => (s.Pen.Away, s.Pen.Follows, s.Action)));
 
     /// <summary>
     /// The desk of job <paramref name="k"/> when it is the overseer job at a desk that stands.

@@ -173,7 +173,7 @@ public sealed class DeskWindow
     #region Pen tile
 
     /// <summary>
-    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, ration, remove.
+    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, ration, caravan, remove.
     /// </summary>
     void PenTile(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float width)
     {
@@ -191,6 +191,7 @@ public sealed class DeskWindow
         top = Work(tile, kit, desk, pen, top + 6, width);
         top = Hours(tile, kit, pen, top + 6, width);
         top = Food(tile, kit, pen, top + 6, width);
+        top = CaravanButton(tile, kit, pen, top + 6, width);
         tile.Children.Add(kit.Button("Remove from desk", DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
             tooltip: "The desk stops running this cage. The slave stays where it is."));
     }
@@ -219,8 +220,8 @@ public sealed class DeskWindow
     /// </summary>
     string StatusStyle(string status) => status switch
     {
-        "Working" or "Locked in" => _styles.Good,
-        "Needs locked leg irons to work" or DeskViews.RanAway or Rebellion.RebellionSystem.Rebelling
+        "Working" or "Locked in" or DeskViews.WithCaravan => _styles.Good,
+        "Needs locked leg irons to work" or "Needs locked leg irons to travel" or DeskViews.RanAway or Rebellion.RebellionSystem.Rebelling
             or Rebellion.RebellionSystem.Whispering => _styles.Bad,
         _ => _styles.Text,
     };
@@ -308,6 +309,22 @@ public sealed class DeskWindow
     }
 
     /// <summary>
+    /// The caravan button: each press sends the slave with the overseer or calls it home.
+    /// </summary>
+    float CaravanButton(UiNode tile, DeskKit kit, PenView pen, float top, float width)
+    {
+        const string tip = "Goes with the overseer: the overseer lets it out in locked leg irons and it follows in formation, eating from the overseer's"
+            + " pack. Called home, it follows the overseer back to the desk. Its cage and work stay its own.";
+        tile.Children.Add(kit.Button(CaravanCaption(pen.Follows), DeskKit.Args("caravan", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
+        return top + ButtonHeight;
+    }
+
+    /// <summary>
+    /// The caravan button's caption.
+    /// </summary>
+    public static string CaravanCaption(bool follows) => "Caravan: " + (follows ? "goes with the overseer" : "stays home");
+
+    /// <summary>
     /// A ration's name in the window.
     /// </summary>
     public static string RationName(Ration ration) => ration switch
@@ -383,7 +400,7 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A verb on the shown desk: assign, add, remove, name, work, start, stop or ration.
+    /// A verb on the shown desk: assign, add, remove, name, work, start, stop, ration or caravan.
     /// </summary>
     void Act(string[] parts, string text, DeskView desk)
     {
@@ -398,6 +415,7 @@ public sealed class DeskWindow
             case "work" when pen is not null && int.TryParse(parts[2], out int index): Send(NextWork(desk, pen, index)); break;
             case "start" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start + by, pen.Stop) { Tick = 0 }); break;
             case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
+            case "caravan" when pen is not null: Send(new SetFollowsCommand(desk.Site, cage, !pen.Follows) { Tick = 0 }); break;
             case "stop" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start, pen.Stop + by) { Tick = 0 }); break;
         }
     }

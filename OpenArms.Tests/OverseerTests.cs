@@ -133,7 +133,7 @@ public sealed class OverseerTests
         pen.Name = "North pen";
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
-        (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration) = (45, true, 99, Ration.Scraps);
+        (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (45, true, 99, Ration.Scraps, true, true);
 
         using var stream = new MemoryStream();
         board.Write(stream);
@@ -144,6 +144,32 @@ public sealed class OverseerTests
         var back = loaded.Desks["desk"].Pens.Single();
         Assert.Equal(("cage", "North pen", null, "mine"), (back.Cage, back.Name, back.Work[0], back.Work[1]));
         Assert.Equal((6, 20, 45, true, 99UL, Ration.Scraps), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave, back.Ration));
+        Assert.Equal((true, true), (back.Follows, back.Away));
+    }
+
+    [Fact]
+    public void Desks_saved_before_caravans_keep_every_slave_home()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(2);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+            w.Write((byte)Ration.Full);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var pen = board.Desks["desk"].Pens.Single();
+        Assert.Equal((Ration.Full, false, false), (pen.Ration, pen.Follows, pen.Away));
     }
 
     [Fact]
@@ -182,6 +208,41 @@ public sealed class OverseerTests
         board.Read(stream);
 
         Assert.Empty(board.Desks);
+    }
+
+    #endregion
+
+    #region Caravan
+
+    [Theory]
+    [InlineData(true, false, true, false, true)]
+    [InlineData(true, true, true, true, true)]
+    [InlineData(true, false, false, true, false)]
+    [InlineData(false, true, true, false, true)]
+    [InlineData(false, true, true, true, false)]
+    [InlineData(false, false, true, false, false)]
+    [InlineData(false, true, false, false, false)]
+    public void A_slave_called_home_keeps_following_until_the_overseer_is_back_by_the_desk(bool follows, bool away, bool slaveOut, bool home,
+        bool staysAway)
+    {
+        Assert.Equal(staysAway, OverseerBoard.StaysAway(follows, away, slaveOut, home));
+    }
+
+    [Fact]
+    public void The_overseer_makes_no_rounds_while_its_caravan_is_out_once_every_follower_is_let_out()
+    {
+        Assert.False(OverseerBoard.CaravanOut([(false, false, PenAction.Lock), (false, true, PenAction.LetOut)]));
+        Assert.False(OverseerBoard.CaravanOut([(true, true, PenAction.None), (false, true, PenAction.LetOut)]));
+        Assert.True(OverseerBoard.CaravanOut([(true, true, PenAction.None), (false, false, PenAction.Feed)]));
+        Assert.True(OverseerBoard.CaravanOut([(true, false, PenAction.None)]));
+        Assert.False(OverseerBoard.CaravanOut([]));
+    }
+
+    [Fact]
+    public void The_caravan_button_says_where_the_slave_goes()
+    {
+        Assert.Equal("Caravan: goes with the overseer", DeskWindow.CaravanCaption(true));
+        Assert.Equal("Caravan: stays home", DeskWindow.CaravanCaption(false));
     }
 
     #endregion

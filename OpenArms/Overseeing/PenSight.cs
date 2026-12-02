@@ -60,7 +60,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         var cold = world.Characters.TryResolveNext(slave, out int slot) ? world.Characters.Cold(slot) : null;
         bool irons = cold is not null && LockSystem.WornShackles(cold) is not null;
         bool hungry = cold is { Medical: { } medical } && OverseerBoard.Hungry(pen.Ration, medical.Hunger, Food.Carries(cold));
-        return new PenSight(desk, pen, cage, inside, outside, irons, pen.Working(world.GameHours), hungry);
+        return new PenSight(desk, pen, cage, inside, outside, irons, pen.Working(world.GameHours) || pen.Follows, hungry);
     }
 
     /// <summary>

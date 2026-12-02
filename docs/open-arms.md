@@ -141,7 +141,8 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 ## Overseer desk
 
 The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the cages' build menu category for 10 building materials and is known from the
-start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000-OpenArms.mod`); without it, a copy of the game's first table.
+start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000-OpenArms.mod`, 1 m tall, the ledger at its flat back, the model's
+-Z side); without it, a copy of the game's first table.
 
 - **Overseer:** Work as: Overseer on the desk's menu, or Assign selected in its window, gives a player character job 5221 there. A desk keeps one
   overseer: another who takes the job loses it with the line `Lines.DeskHasOverseer`.
@@ -150,7 +151,8 @@ start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000
   3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is earlier; none when both are equal). A cage belongs to
   one desk. Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and the three day average.
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
-  stands by the desk and looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
+  stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
+  looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
   - It feeds a hungry slave inside first (`Lines.OverseerFeed`): one unit of food (an ITEM of `item function` 3) from its own inventory into the
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
     player's within 100 m of the desk that holds food; with none there, the slave waits.

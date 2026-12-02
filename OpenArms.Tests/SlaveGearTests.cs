@@ -221,5 +221,15 @@ public sealed class SlaveGearTests
         Assert.Equal(0, starts.Count);
     }
 
+    [Theory]
+    [InlineData(4, true, 7, 4)]
+    [InlineData(4, false, 7, 7)]
+    [InlineData(-1, false, 7, 7)]
+    [InlineData(-1, false, -1, -1)]
+    public void A_let_out_slave_keeps_a_led_master_or_takes_the_one_who_let_it_out(int current, bool led, int fallback, int master)
+    {
+        Assert.Equal(master, SlaveMasters.Pick(current, led, fallback));
+    }
+
     #endregion
 }

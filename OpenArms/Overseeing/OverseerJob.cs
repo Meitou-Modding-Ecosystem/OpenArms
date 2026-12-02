@@ -221,11 +221,15 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// Unlocks the cage and lets the slave out.
+    /// Unlocks the cage and lets the slave out, obeying the overseer's squad so the game doesn't take it for escaped.
     /// </summary>
     static void LetOut(World world, CharacterId overseer, PenSight sight)
     {
         if (!world.Fixtures.Release(world, sight.Inside, world.Player.Faction)) return;
+
+        if (world.Characters.TryResolveNext(sight.Inside, out int slave) && world.Characters.TryResolveNext(overseer, out int slot)
+            && world.Characters.Cold(slave) is { } c)
+            SlaveMasters.Hold(world, c, world.Characters.Cold(slot)?.SquadId ?? -1);
 
         world.Bark(overseer, Pick(Lines.OverseerLetOut, world.Tick));
     }

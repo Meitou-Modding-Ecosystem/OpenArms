@@ -45,12 +45,37 @@ public static class DeskViews
     static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger)
     {
         var pen = sight.Pen;
-        var record = Record(world, sight.Slave, ledger);
+        var slave = sight.Slave.IsNone ? Runaway(world, pen) : sight.Slave;
+        var record = Record(world, slave, ledger);
+        string status = slave == sight.Slave ? Status(world, sight) : RanAway;
         var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
-            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(sight.Slave), Status(world, sight),
-            record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop);
+            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
+            record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
+            pen.Ration, HungerOf(world, slave));
     }
+
+    /// <summary>
+    /// The status of a pen's slave who ran.
+    /// </summary>
+    public const string RanAway = "Ran away";
+
+    /// <summary>
+    /// The pen's slave who ran (the game's escaping state, still the player's), or none.
+    /// </summary>
+    static CharacterId Runaway(World world, Pen pen)
+    {
+        var who = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
+        if (who.IsNone || !world.Characters.TryResolveNext(who, out int slot) || !world.Characters.Next[slot].Alive) return CharacterId.None;
+
+        return world.Characters.Cold(slot) is { SlaveState: 2 } c && c.SlaveOwner == world.Player.Faction ? who : CharacterId.None;
+    }
+
+    /// <summary>
+    /// A character's hunger, if it is in the world.
+    /// </summary>
+    static float? HungerOf(World world, CharacterId who) =>
+        world.Characters.TryResolveNext(who, out int slot) && world.Characters.Cold(slot)?.Medical is { } medical ? medical.Hunger : null;
 
     /// <summary>
     /// What the pen's slave is doing, for the window.
@@ -71,6 +96,7 @@ public static class DeskViews
     {
         PenAction.LetOut => "Waiting to be let out",
         PenAction.Lock => "Waiting to be locked in",
+        PenAction.Feed => "Waiting to be fed",
         _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
         _ => "Locked in",
     };

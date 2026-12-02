@@ -31,3 +31,11 @@ public sealed record SetWorkCommand(string Desk, string Cage, int Index, string?
 /// Gives the selected player characters the overseer job at a desk (one overseer per desk).
 /// </summary>
 public sealed record AssignOverseerCommand(string Desk) : SimCommand;
+
+/// <summary>
+/// Sets a pen's ration.
+/// </summary>
+/// <param name="Desk">The desk's site id.</param>
+/// <param name="Cage">The pen's cage.</param>
+/// <param name="Ration">The ration.</param>
+public sealed record SetRationCommand(string Desk, string Cage, Ration Ration) : SimCommand;

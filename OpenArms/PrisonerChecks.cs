@@ -2,6 +2,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Locks;
+using OpenArms.Reboot;
 
 namespace OpenArms;
 
@@ -14,7 +15,7 @@ public static class PrisonerChecks
     /// The condition codes, inside the mod's block 5200-5299.
     /// </summary>
     public const int HoldsCuttingWeapon = 5200, HoldsBluntWeapon = 5201, Secured = 5202, Armed = 5203, CategoryIs = 5204, OpenArmsSpeaks = 5205,
-        RecruitPrisonersSpeaks = 5206;
+        RecruitPrisonersSpeaks = 5206, Rebooted = 5207, PanelResting = 5208;
 
     /// <summary>
     /// Registers the conditions.
@@ -28,6 +29,8 @@ public static class PrisonerChecks
         context.AddDialogueCondition(CategoryIs, check => check.Compare((int)CategoryOf(check, classifier)));
         context.AddDialogueCondition(OpenArmsSpeaks, check => check.Matches(Speaks(check, settings.Voice, context)));
         context.AddDialogueCondition(RecruitPrisonersSpeaks, check => check.Matches(settings.Voice == PrisonerLines.RecruitPrisoners));
+        context.AddDialogueCondition(Rebooted, check => check.Matches(RebootSystem.IsAwake(check.World, context.Id, check.Subject)));
+        context.AddDialogueCondition(PanelResting, check => check.Matches(RebootSystem.IsResting(check.World, context.Id, check.Subject)));
     }
 
     /// <summary>

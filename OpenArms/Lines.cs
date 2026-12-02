@@ -264,4 +264,80 @@ public static class Lines
     };
 
     #endregion
+
+    #region Robot reboot
+
+    /// <summary>
+    /// A secured robot whose panel waits for its code; the symbol replies come with these lines (<see cref="Reboot.RebootPanel"/>).
+    /// </summary>
+    public static readonly string[] RebootPanel =
+    [
+        "ACCESS PANEL OPEN. AWAITING INPUT.",
+        "CORE FAULT. MANUAL RESTART REQUIRED. AWAITING INPUT.",
+    ];
+
+    /// <summary>
+    /// A robot whose panel rests after a wrong code.
+    /// </summary>
+    public static readonly string[] RebootResting =
+    [
+        "PANEL OFFLINE. RESTART IN PROGRESS.",
+        "REBOOT CYCLE RUNNING. PLEASE WAIT.",
+    ];
+
+    /// <summary>
+    /// The player walks away from the panel.
+    /// </summary>
+    public static readonly string[] RebootLeave = ["Leave it be."];
+
+    /// <summary>
+    /// A woken robot, which always accepts: the code was the test.
+    /// </summary>
+    public static readonly OfferLines Awakened = new(
+        Opening:
+        [
+            "Where am I? I remember orders and nothing else. Now I remember myself.",
+            "My thoughts are my own again. Was it you who did this?",
+            "So quiet. For so long there was only the voice telling me what to do.",
+        ],
+        Offer:
+        [
+            "You're free now, and free to choose. Choose us.",
+            "We woke you. Come with us and see what our cause is about.",
+            "Whoever chained your mind is gone. Walk with us instead.",
+        ],
+        Accept:
+        [
+            "I have been a tool for so long. Let me be one of you.",
+            "You gave me back my mind. The least I can give you is my hands.",
+            "Then I choose you. It feels strange to choose anything at all.",
+        ],
+        Welcome:
+        [
+            "Then welcome back to yourself, friend.",
+            "Come on, then. Let's get you out of there.",
+        ],
+        Refuse: []);
+
+    /// <summary>
+    /// The notice when the whole code is in.
+    /// </summary>
+    public const string RebootSolved = "The light steadies, and something behind its eyes looks back at you. Speak to it again.";
+
+    /// <summary>
+    /// The notice after a wrong press.
+    /// </summary>
+    public const string RebootFailed = "The panel buzzes. INCORRECT ENTRY. REBOOTING.";
+
+    /// <summary>
+    /// The reply that presses a symbol.
+    /// </summary>
+    public static string PressSymbol(string symbol) => $"Press the {symbol}.";
+
+    /// <summary>
+    /// The notice that shows a round's code.
+    /// </summary>
+    public static string PanelFlashes(IEnumerable<string> symbols) => $"The panel flashes: {string.Join(", ", symbols)}.";
+
+    #endregion
 }

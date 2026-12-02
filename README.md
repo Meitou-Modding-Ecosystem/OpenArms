@@ -32,6 +32,8 @@ Block 5200-5299
 | 5204 | Dialogue condition | the subject's category (docs/open-arms.md "Categories"), compared with the value |
 | 5205 | Dialogue condition | Open Arms speaks for the subject (the Prisoner lines setting) |
 | 5206 | Dialogue condition | the Prisoner lines setting picks Recruit Prisoners |
+| 5207 | Dialogue condition | the subject is a robot whose reboot code was entered |
+| 5208 | Dialogue condition | the subject is a robot whose panel rests after a wrong code |
 
 ## Layout
 

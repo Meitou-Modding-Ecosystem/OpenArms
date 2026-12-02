@@ -8,7 +8,7 @@ namespace OpenArms.Slavery;
 
 /// <summary>
 /// Selling the player's slaves to a slaver (docs/open-arms.md "Selling slaves"): wherever the game lets the player sell to a slaver, the player can
-/// also offer the slaves of theirs standing near it. The slaver pays the game's own price for each, and they become its slaves.
+/// also offer the slaves of theirs standing near it. The slaver pays by each one's combat skill, and they become its slaves.
 /// </summary>
 public static class SlaveSale
 {
@@ -28,9 +28,15 @@ public static class SlaveSale
     public const float Reach = 500;
 
     /// <summary>
-    /// The game's slave value bounds and the sale's (engine <c>CharacterTrading.SlaveValue</c>, <c>SalePrice</c>).
+    /// The price of a fresh recruit, the least a slave fetches, and the combat skill it stands for: each point of combat skill is worth a third of
+    /// it, so a slave with combat skills around 30 fetches 4000 cats.
     /// </summary>
-    const int MinValue = 1000, MaxValue = 20000, MinPrice = 200, MaxPrice = 2500;
+    public const int FloorPrice = 400, FloorSkill = 3;
+
+    /// <summary>
+    /// Prices are rounded to this many cats.
+    /// </summary>
+    const int Rounding = 10;
 
     /// <summary>
     /// The game's slave state.
@@ -47,15 +53,14 @@ public static class SlaveSale
     }
 
     /// <summary>
-    /// The price a slaver pays for a slave, as the game's own slave window pays (engine <c>CharacterTrading.SalePrice</c>): half its value, from 200
-    /// to 2500 cats; the value is strength and dexterity (times the stats multiplier) plus melee attack, times the race's buy value, from 1000 to
-    /// 20000.
+    /// The price a slaver pays for a slave: its combat skill (the average of its best attack, melee or martial arts, melee defence, dodge, strength
+    /// and toughness) times <see cref="FloorPrice"/> over <see cref="FloorSkill"/>, rounded to 10 cats, at least <see cref="FloorPrice"/>.
     /// </summary>
-    public static long Price(float strength, float meleeAttack, float dexterity, float scale, float buyValue)
+    public static long Price(float meleeAttack, float martialArts, float meleeDefence, float dodge, float strength, float toughness)
     {
-        float sum = strength * scale + meleeAttack + dexterity * scale;
-        int value = (int)Math.Clamp((int)sum * buyValue, MinValue, MaxValue);
-        return Math.Clamp(value / 2, MinPrice, MaxPrice);
+        float skill = (Math.Max(meleeAttack, martialArts) + meleeDefence + dodge + strength + toughness) / 5;
+        long price = (long)Math.Round(skill * FloorPrice / FloorSkill / Rounding) * Rounding;
+        return Math.Max(FloorPrice, price);
     }
 
     /// <summary>
@@ -70,9 +75,10 @@ public static class SlaveSale
     /// </summary>
     static long PriceOf(CharacterCold c)
     {
-        if (c.Stats is not { } stats) return Price(0, 0, 0, 1, c.Race?.BuyValue ?? 100);
+        if (c.Stats is not { } stats) return FloorPrice;
 
-        return Price(stats.Strength, stats[StatsEnumerated.MeleeAttack], stats.Dexterity, stats.Scale, c.Race?.BuyValue ?? 100);
+        return Price(stats[StatsEnumerated.MeleeAttack], stats[StatsEnumerated.MartialArts], stats[StatsEnumerated.MeleeDefence],
+            stats[StatsEnumerated.Dodge], stats[StatsEnumerated.Strength], stats[StatsEnumerated.Toughness]);
     }
 
     /// <summary>

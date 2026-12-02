@@ -176,8 +176,9 @@ player's offer of their own slaves to the same choices (`Lines.SellSlaves`, reco
 
 - The slaver buys every slave of the player's (state 1, not escaping) within 50 m of it (`Lines.SlaverBuys`, 5218 above 0, effect 5219), a caged
   one taken out of its cage. With none there it says so (`Lines.SlaverSeesNone`).
-- It pays the game's own slave window price for each (engine `CharacterTrading.SalePrice`): half the slave's value, from 200 to 2500 cats, and
-  says the total (`Lines.SlaverPaid`).
+- It pays for each by its combat skill, the average of its best attack (melee or martial arts), melee defence, dodge, strength and toughness:
+  skill x 400 / 3 cats, rounded to 10, at least 400. A fresh recruit fetches 400, one with combat skills around 30 fetches 4000, one around 60
+  8000. It says the total (`Lines.SlaverPaid`).
 - Each sold slave becomes the slaver faction's slave, obeying the slaver's squad.
 
 ## Rebellion

@@ -13,14 +13,17 @@ public sealed class SlaveSaleTests
     #region Rules
 
     [Theory]
-    [InlineData(0, 0, 0, 1, 100, 500)]
-    [InlineData(50, 50, 50, 1, 1, 500)]
-    [InlineData(40, 30, 30, 1, 20, 1000)]
-    [InlineData(50, 50, 50, 1, 100, 2500)]
-    [InlineData(20, 40, 20, 2, 15, 900)]
-    public void A_slaver_pays_the_games_own_price(float strength, float melee, float dexterity, float scale, float buyValue, long price)
+    [InlineData(1, 1, 1, 1, 1, 1, 400)]
+    [InlineData(3, 1, 3, 3, 3, 3, 400)]
+    [InlineData(30, 1, 30, 30, 30, 30, 4000)]
+    [InlineData(1, 30, 30, 30, 30, 30, 4000)]
+    [InlineData(60, 1, 60, 60, 60, 60, 8000)]
+    [InlineData(40, 1, 20, 35, 25, 30, 4000)]
+    [InlineData(10, 1, 8, 12, 9, 11, 1330)]
+    public void A_fresh_recruit_fetches_400_and_combat_skills_of_30_fetch_4000(float melee, float martial, float defence, float dodge,
+        float strength, float toughness, long price)
     {
-        Assert.Equal(price, SlaveSale.Price(strength, melee, dexterity, scale, buyValue));
+        Assert.Equal(price, SlaveSale.Price(melee, martial, defence, dodge, strength, toughness));
     }
 
     [Theory]

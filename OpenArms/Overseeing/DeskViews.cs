@@ -12,13 +12,14 @@ public static class DeskViews
     /// <summary>
     /// The view of every desk of the player's that stands.
     /// </summary>
-    public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger, IReadOnlySet<string> taken)
+    public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger, IReadOnlySet<string> taken,
+        Func<ulong, string?>? unrest = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
         foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && b.Owner == world.Player.Faction))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
-            views[site.Id] = Desk(world, data, desk, ledger, taken);
+            views[site.Id] = Desk(world, data, desk, ledger, taken, unrest);
         }
 
         return views;
@@ -27,10 +28,10 @@ public static class DeskViews
     /// <summary>
     /// One desk's view.
     /// </summary>
-    static DeskView Desk(World world, GameDatabase data, Desk desk, CaptiveLedger ledger, IReadOnlySet<string> taken)
+    static DeskView Desk(World world, GameDatabase data, Desk desk, CaptiveLedger ledger, IReadOnlySet<string> taken, Func<ulong, string?>? unrest)
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
-        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger)).ToList();
+        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest)).ToList();
         var cages = Cages.Near(world, at, OverseerSystem.DeskReach)
             .Where(c => !taken.Contains(c))
             .Select(c => new Choice(c, CageName(world, data, c)))
@@ -42,12 +43,12 @@ public static class DeskViews
     /// <summary>
     /// One pen's view.
     /// </summary>
-    static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger)
+    static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger, Func<ulong, string?>? unrest)
     {
         var pen = sight.Pen;
         var slave = sight.Slave.IsNone ? Runaway(world, pen) : sight.Slave;
         var record = Record(world, slave, ledger);
-        string status = slave == sight.Slave ? Status(world, sight) : RanAway;
+        string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? (slave == sight.Slave ? Status(world, sight) : RanAway);
         var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,

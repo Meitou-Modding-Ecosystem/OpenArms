@@ -1,6 +1,7 @@
 using Meitou.Modding;
 using Meitou.Simulation;
 using OpenArms.Overseeing;
+using OpenArms.Rebellion;
 using OpenArms.Reboot;
 using OpenArms.Slavery;
 using OpenArms.Ui;
@@ -69,14 +70,16 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
         Enslaving.Register(context);
         context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
-        Overseers(context, () => overseers, built => overseers = built);
+        RebellionSystem? rebellion = null;
+        context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
+        Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id));
     }
 
     /// <summary>
     /// The overseer desk (docs/open-arms.md "Overseer desk"): the slave duty goal, the overseer job and its offer on the desk, the system and the
     /// desk's window.
     /// </summary>
-    void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built)
+    void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest)
     {
         context.AddGoalType(SlaveDuty.Row, "Open Arms: slave duty");
         context.AddJobType(OverseerJob.Type, OverseerJob.Name);
@@ -84,7 +87,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
         context.AddSystem("open arms overseers", _ =>
         {
-            var system = new OverseerSystem(context.Data, () => Ledger);
+            var system = new OverseerSystem(context.Data, () => Ledger, unrest);
             built(system);
             return system;
         }, SystemAnchor.End);

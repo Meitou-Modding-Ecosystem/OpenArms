@@ -145,6 +145,36 @@ public static class Lines
     ];
 
     /// <summary>
+    /// A slave whispering the night before it rises.
+    /// </summary>
+    public static readonly string[] RebelWhisper =
+    [
+        "Tomorrow. Pass it on.",
+        "Keep your voice down. When the time comes, you'll know.",
+        "They can't watch all of us at once.",
+    ];
+
+    /// <summary>
+    /// A slave rising.
+    /// </summary>
+    public static readonly string[] RebelRise =
+    [
+        "Now! Up, all of you!",
+        "No more chains!",
+        "Today we stop being theirs!",
+    ];
+
+    /// <summary>
+    /// A rebel fleeing once one of the player's people is down.
+    /// </summary>
+    public static readonly string[] RebelFlee =
+    [
+        "One's down! Run!",
+        "That's our chance. Go!",
+        "Leave them. Get out while you can!",
+    ];
+
+    /// <summary>
     /// An overseer standing over a slave it brought down.
     /// </summary>
     public static readonly string[] OverseerCaught =

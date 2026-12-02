@@ -203,6 +203,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// </summary>
     void Watch(World world, int slot, CharacterId who, Desk desk, Round round)
     {
+        FaceDesk(world, slot, desk, round);
         if (world.GameHours - round.Looked < LookHours) return;
 
         round.Looked = world.GameHours;
@@ -211,6 +212,17 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         _rounds[who] = next;
         Walk(world, slot, next);
+    }
+
+    /// <summary>
+    /// Turns an overseer standing still behind the desk toward it, so it looks over the ledger.
+    /// </summary>
+    static void FaceDesk(World world, int slot, Desk desk, Round round)
+    {
+        if (!Arrived(world, slot, round.Point, Reach) || world.Buildings.Find(desk.Site) is not { } site) return;
+
+        ref var hot = ref world.Characters.Next[slot];
+        if (hot.Velocity.X == 0 && hot.Velocity.Z == 0) hot.Yaw = DeskSpot.Facing(hot.Position, site.Position);
     }
 
     /// <summary>
@@ -225,7 +237,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
     /// <summary>
     /// The next leg: the first pen with something to do (feeding takes food the overseer carries, else a trip to a storage for it, else waits),
-    /// else watching from the desk.
+    /// else watching from behind the desk (<see cref="DeskSpot"/>).
     /// </summary>
     Round Next(World world, int slot, Desk desk, int job)
     {
@@ -239,7 +251,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
                 return new Round(job, null, PenAction.Fetch, store.At, store.Site) { Looked = world.GameHours };
         }
 
-        return new Round(job, null, PenAction.None, at) { Looked = world.GameHours };
+        return new Round(job, null, PenAction.None, DeskSpot.Of(world, desk.Site)) { Looked = world.GameHours };
     }
 
     /// <summary>

@@ -111,6 +111,31 @@ public sealed class OverseerTests
     #region Desks
 
     [Fact]
+    public void The_overseer_stands_behind_the_desk_by_the_ledger_whichever_way_it_is_turned()
+    {
+        var desk = new System.Numerics.Vector3(100, 5, 200);
+        var quarter = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY, MathF.PI / 2);
+
+        AssertNear(new(100, 5, 200 - DeskSpot.Behind), DeskSpot.Stand(desk, System.Numerics.Quaternion.Identity));
+        AssertNear(new(100 - DeskSpot.Behind, 5, 200), DeskSpot.Stand(desk, quarter));
+    }
+
+    [Fact]
+    public void Behind_the_desk_the_overseer_faces_it()
+    {
+        var desk = new System.Numerics.Vector3(100, 5, 200);
+
+        Assert.Equal(0, DeskSpot.Facing(DeskSpot.Stand(desk, System.Numerics.Quaternion.Identity), desk), 3);
+        Assert.Equal(MathF.PI / 2, DeskSpot.Facing(new(90, 5, 200), desk), 3);
+    }
+
+    /// <summary>
+    /// Two points within a hundredth of a unit.
+    /// </summary>
+    static void AssertNear(System.Numerics.Vector3 expected, System.Numerics.Vector3 actual) =>
+        Assert.True(System.Numerics.Vector3.Distance(expected, actual) < 0.01f, $"expected {expected}, got {actual}");
+
+    [Fact]
     public void A_desk_runs_five_cages_and_a_cage_belongs_to_one_desk()
     {
         var board = new OverseerBoard();

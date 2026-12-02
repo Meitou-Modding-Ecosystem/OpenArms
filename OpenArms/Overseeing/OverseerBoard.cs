@@ -146,6 +146,27 @@ public enum PenAction : byte
 }
 
 /// <summary>
+/// Where a caravan's work at a site stands.
+/// </summary>
+public enum CaravanWork : byte
+{
+    /// <summary>
+    /// Over: the overseer no longer leads a caravan, or neither works the site nor walks to it.
+    /// </summary>
+    Dropped,
+
+    /// <summary>
+    /// The overseer walks to the site: its slaves follow it.
+    /// </summary>
+    Going,
+
+    /// <summary>
+    /// The overseer works the site: so do its slaves.
+    /// </summary>
+    Working,
+}
+
+/// <summary>
 /// How well a pen's slave is fed (docs/open-arms.md "Overseer desk").
 /// </summary>
 public enum Ration : byte
@@ -254,6 +275,17 @@ public sealed class OverseerBoard
         if (follows) return true;
 
         return away && !overseerHome;
+    }
+
+    /// <summary>
+    /// Where an overseer's work at a site with its caravan stands: its slaves work it only while it does.
+    /// </summary>
+    public static CaravanWork WorkState(bool leads, bool operatesSite, bool orderedToSite)
+    {
+        if (!leads) return CaravanWork.Dropped;
+        if (operatesSite) return CaravanWork.Working;
+
+        return orderedToSite ? CaravanWork.Going : CaravanWork.Dropped;
     }
 
     /// <summary>

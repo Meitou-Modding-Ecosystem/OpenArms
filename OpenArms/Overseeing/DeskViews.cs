@@ -80,7 +80,12 @@ public static class DeskViews
     /// <summary>
     /// The statuses of a slave out with the caravan, and of one called home that follows the overseer back.
     /// </summary>
-    public const string WithCaravan = "With the caravan", ComingHome = "Coming home with the caravan";
+    public const string WithCaravan = "With the caravan", ComingHome = "Coming home with the caravan", WorkingWithCaravan = "Working with the caravan";
+
+    /// <summary>
+    /// Whether a character operates a machine now.
+    /// </summary>
+    static bool Operates(World world, CharacterId who) => world.Characters.TryResolveNext(who, out int slot) && world.Characters.Cold(slot) is { Operating: true };
 
     /// <summary>
     /// The pen's slave who ran (the game's escaping state, still the player's), or none.
@@ -106,6 +111,7 @@ public static class DeskViews
     {
         if (sight.Slave.IsNone) return "No slave";
         if (!sight.Inside.IsNone) return InsideStatus(sight);
+        if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
         if (sight.Pen.Away) return sight.Pen.Follows ? WithCaravan : ComingHome;
         if (!sight.Working) return "Walking back to the cage";
 

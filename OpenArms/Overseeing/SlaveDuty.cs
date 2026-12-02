@@ -16,12 +16,19 @@ namespace OpenArms.Overseeing;
 /// <param name="Workplace">The workplace to work at, or null for none.</param>
 /// <param name="Working">Whether it is work time.</param>
 /// <param name="Leader">The overseer it follows with the caravan, or none.</param>
-public sealed record Duty(Pen Pen, Vector3 CageAt, Vector3 DeskAt, string? Workplace, bool Working, CharacterId Leader = default)
+/// <param name="Node">The site it works with the caravan while its overseer does, or null.</param>
+public sealed record Duty(Pen Pen, Vector3 CageAt, Vector3 DeskAt, string? Workplace, bool Working, CharacterId? Leader = null,
+    string? Node = null)
 {
     /// <summary>
-    /// What its act-out does: follows its leader, works, or goes back; a change restarts it.
+    /// What its act-out does: works with the caravan, follows its leader, works, or goes back; a change restarts it.
     /// </summary>
-    public (bool Working, CharacterId Leader) Mode => (Working, Leader);
+    public (bool Working, CharacterId? Leader, string? Node) Mode => (Working, Leader, Node);
+
+    /// <summary>
+    /// The site it works now, if any: the caravan's while it is out, else its workplace in the work hours.
+    /// </summary>
+    public string? WorkSite => Leader is not null ? Node : Working ? Workplace : null;
 }
 
 /// <summary>
@@ -57,7 +64,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     /// <summary>
     /// Each slave's mode when its act-out started, to restart it when the hours turn or it joins or leaves the caravan.
     /// </summary>
-    readonly Dictionary<CharacterId, (bool Working, CharacterId Leader)> _started = [];
+    readonly Dictionary<CharacterId, (bool Working, CharacterId? Leader, string? Node)> _started = [];
 
     /// <summary>
     /// The slaves on duty now.
@@ -85,8 +92,10 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     /// </summary>
     static StartResult Act(World world, int slot, Duty duty)
     {
-        if (!duty.Leader.IsNone)
-            return TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Follow, Row, TaskSource.Goal) { Target = duty.Leader });
+        if (duty.Leader is not null && duty.Node is not null)
+            return TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Operate, Row, TaskSource.Goal) { Site = duty.Node });
+        if (duty.Leader is { } leader)
+            return TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Follow, Row, TaskSource.Goal) { Target = leader });
         if (!duty.Working) return TaskStart.Walk(world, slot, duty.CageAt, SpeedMode.Walk, Row, TaskSource.Goal);
         if (duty.Workplace is null) return TaskStart.Walk(world, slot, duty.DeskAt, SpeedMode.Walk, Row, TaskSource.Goal);
 
@@ -101,9 +110,10 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     /// Takes the duties of the let-out slaves from the pens (<paramref name="leaders"/>: each desk's overseer while its caravan is out), steps each
     /// slave in when it reaches its cage, restarts a duty whose mode changed, and answers the slaves working a workplace now.
     /// </summary>
-    public List<CharacterId> Step(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders)
+    public List<CharacterId> Step(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders,
+        IReadOnlyDictionary<string, string> nodes)
     {
-        _duties = DutiesOf(world, pens, leaders);
+        _duties = DutiesOf(world, pens, leaders, nodes);
         foreach (var who in _started.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _started.Remove(who);
 
         var working = new List<CharacterId>();
@@ -112,9 +122,8 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
             if (!world.Characters.TryResolveNext(who, out int slot) || !ModGoals.Holds(world, slot, Row)) continue;
 
             if (_started.TryGetValue(who, out var started) && started != duty.Mode) ModGoals.Done(world, slot, Row);
-            else if (!duty.Leader.IsNone) continue;
-            else if (!duty.Working) StepIn(world, slot, who, duty);
             else if (Operating(world, slot, duty)) working.Add(who);
+            else if (duty.Leader is null && !duty.Working) StepIn(world, slot, who, duty);
         }
 
         return working;
@@ -123,7 +132,8 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     /// <summary>
     /// The duty of each pen's let-out slave: one away with the caravan follows its desk's overseer.
     /// </summary>
-    Dictionary<CharacterId, Duty> DutiesOf(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders)
+    Dictionary<CharacterId, Duty> DutiesOf(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders,
+        IReadOnlyDictionary<string, string> nodes)
     {
         var duties = new Dictionary<CharacterId, Duty>();
         foreach (var pen in pens)
@@ -131,8 +141,8 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
             if (pen.Out.IsNone || world.Buildings.Find(pen.Desk.Site) is not { } desk) continue;
 
             string? work = pen.Pen.Work.FirstOrDefault(w => w is not null && Workplaces.Is(world, data, w));
-            var leader = pen.Pen.Away ? leaders.GetValueOrDefault(pen.Desk.Site) : CharacterId.None;
-            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader);
+            CharacterId? leader = pen.Pen.Away && leaders.TryGetValue(pen.Desk.Site, out var overseer) ? overseer : null;
+            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader, nodes.GetValueOrDefault(pen.Desk.Site));
         }
 
         return duties;
@@ -157,10 +167,10 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         Meitou.Simulation.Locks.FixtureRegistry.IsFreeFor(world.Characters, cage, who);
 
     /// <summary>
-    /// Whether the slave works its workplace now.
+    /// Whether the slave works its duty's site now.
     /// </summary>
-    static bool Operating(World world, int slot, Duty duty) =>
-        world.Characters.Cold(slot) is { Operating: true, Running.Row: var row, OperateSite: { } site } && row == Row && site == duty.Workplace;
+    static bool Operating(World world, int slot, Duty duty) => duty.WorkSite is { } work
+        && world.Characters.Cold(slot) is { Operating: true, Running.Row: var row, OperateSite: { } site } && row == Row && site == work;
 
     #endregion
 }

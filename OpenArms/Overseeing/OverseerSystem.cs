@@ -95,6 +95,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public IReadOnlyCollection<CharacterId> Overseers => _overseers;
 
     /// <summary>
+    /// The overseers leading a caravan now.
+    /// </summary>
+    public IEnumerable<CharacterId> CaravanLeaders => _caravan.Leaders.Values;
+
+    /// <summary>
     /// What each travel pole of the player's offers now.
     /// </summary>
     public IReadOnlyDictionary<string, PoleOffer> Poles => _poles.Offers;
@@ -137,7 +142,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
         Remember(world, sights);
         _caravan.Step(world, Board, sights);
-        foreach (var who in _duty.Step(world, sights, _caravan.Leaders)) Worked(world, who, hours);
+        foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);
 
         Job.Step(world);
         if (world.Tick % CapEveryTicks == 0) Cap(world);
@@ -240,6 +245,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
             case PoleCommand p: _poles.Pole(world, Board, p.Site); break;
+            case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
             case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
         }

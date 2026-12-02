@@ -238,6 +238,30 @@ public sealed class OverseerTests
         Assert.False(OverseerBoard.CaravanOut([]));
     }
 
+    [Theory]
+    [InlineData(true, true, true, CaravanWork.Working)]
+    [InlineData(true, true, false, CaravanWork.Working)]
+    [InlineData(true, false, true, CaravanWork.Going)]
+    [InlineData(true, false, false, CaravanWork.Dropped)]
+    [InlineData(false, true, true, CaravanWork.Dropped)]
+    public void A_caravan_works_a_site_only_while_its_overseer_does(bool leads, bool operates, bool ordered, CaravanWork state)
+    {
+        Assert.Equal(state, OverseerBoard.WorkState(leads, operates, ordered));
+    }
+
+    [Fact]
+    public void A_slave_with_the_caravan_works_the_overseers_site_and_else_its_own_workplace_in_its_hours()
+    {
+        var pen = new Pen("cage");
+        var leader = new Meitou.Simulation.CharacterId(3, 1);
+
+        Assert.Equal("ore", new Duty(pen, default, default, "mine", true, leader, "ore").WorkSite);
+        Assert.Null(new Duty(pen, default, default, "mine", true, leader).WorkSite);
+        Assert.Equal("mine", new Duty(pen, default, default, "mine", true).WorkSite);
+        Assert.Null(new Duty(pen, default, default, "mine", false).WorkSite);
+        Assert.NotEqual(new Duty(pen, default, default, "mine", true, leader).Mode, new Duty(pen, default, default, "mine", true, leader, "ore").Mode);
+    }
+
     [Fact]
     public void The_caravan_button_says_where_the_slave_goes()
     {

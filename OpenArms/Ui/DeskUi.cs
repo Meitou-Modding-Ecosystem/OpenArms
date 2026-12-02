@@ -26,12 +26,18 @@ public sealed class DeskUi : IUiExtension
     readonly DeskWindow _window;
 
     /// <summary>
+    /// The merged game data.
+    /// </summary>
+    readonly Meitou.Data.GameDatabase _data;
+
+    /// <summary>
     /// The interface over <paramref name="system"/>.
     /// </summary>
     public DeskUi(Func<OverseerSystem?> system, ModContext context)
     {
         _system = system;
         _window = new DeskWindow(system, context);
+        _data = context.Data;
     }
 
     public string Id => ExtensionId;
@@ -40,6 +46,7 @@ public sealed class DeskUi : IUiExtension
     {
         registration.AddBuildingActions(Actions);
         registration.AddBuildingActions(PoleActions);
+        registration.AddBuildingActions(AssignActions);
         registration.AddKeyInput(Key);
         _window.Register(registration);
     }
@@ -72,6 +79,24 @@ public sealed class DeskUi : IUiExtension
                 () => context.Enqueue(new UnpoleCommand(site) { Tick = context.Tick })));
         return actions;
     }
+
+    /// <summary>
+    /// A machine's panel button while a selected character leads a caravan: it works the machine and its slaves with it.
+    /// </summary>
+    IEnumerable<UiBuildingAction> AssignActions(UiBuildingContext context)
+    {
+        if (context.Building is not { SiteId: { } site, Record: { } record } || !Workplaces.Operable(_data, record)) return [];
+        if (_system()?.CaravanLeaders.ToHashSet() is not { Count: > 0 } leaders) return [];
+        if (context.Snapshot.Characters.FirstOrDefault(c => c.Selected && leaders.Contains(c.Id)) is not { } overseer) return [];
+
+        return [new UiBuildingAction(AssignCaption, "The overseer works this and its caravan's slaves work it too, as long as the overseer does.",
+            () => context.Enqueue(new AssignSlavesCommand(site, overseer.Id) { Tick = context.Tick }))];
+    }
+
+    /// <summary>
+    /// The machine's button.
+    /// </summary>
+    public const string AssignCaption = "Assign slaves";
 
     /// <summary>
     /// The travel pole's buttons.

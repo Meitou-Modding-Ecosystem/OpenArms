@@ -54,13 +54,13 @@ public static class Lines
     ];
 
     /// <summary>
-    /// A prisoner neither shackled nor locked in: no offer yet.
+    /// A prisoner neither shackled nor locked in: no offer yet. Each line tells the player to chain it.
     /// </summary>
     public static readonly string[] Unsecured =
     [
-        "These bars won't hold me forever.",
-        "No chains on me yet. Think about that.",
-        "You call this a prison?",
+        "No chains on me and you want to talk? Shackle me first, then maybe I'll listen.",
+        "You haven't even put me in irons. Nobody bargains with a prisoner who could walk out.",
+        "Lock these bars and chain me properly. Until then I've nothing to say to you.",
     ];
 
     /// <summary>

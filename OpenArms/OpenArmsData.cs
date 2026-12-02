@@ -7,7 +7,8 @@ namespace OpenArms;
 /// <summary>
 /// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
 /// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>), then the slave gear
-/// (<see cref="SlaveGear"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>) and the offer of slaves to slavers
+/// (<see cref="SlaveGear"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>), the research unlocking them
+/// (<see cref="OpenArmsResearch"/>) and the offer of slaves to slavers
 /// (<see cref="SlaverLines"/>) and the offer to lend the caravan's slaves (<see cref="Overseeing.LoanLines"/>).
 /// </summary>
 public static class OpenArmsData
@@ -25,11 +26,18 @@ public static class OpenArmsData
         file.Records.AddRange(RecruitPrisoners.Changes(db));
         file.Records.AddRange(SlaveGear.Build(db));
         file.Records.AddRange(Overseeing.DeskRecords.Build(db));
+        file.Records.AddRange(OpenArmsResearch.Build(db, Buildings(file)));
         file.Records.AddRange(SlaverLines.Build(db));
         file.Records.AddRange(Overseeing.LoanLines.Build(db));
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }
+
+    /// <summary>
+    /// The buildings the file adds.
+    /// </summary>
+    static HashSet<string> Buildings(FcsFile file) =>
+        [.. file.Records.Where(r => !r.IsModified && r.RecordType == FcsRecordType.Building).Select(r => r.StringId)];
 
     /// <summary>
     /// How many characters and squads the file changes.

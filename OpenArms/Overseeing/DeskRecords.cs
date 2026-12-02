@@ -5,7 +5,7 @@ namespace OpenArms.Overseeing;
 
 /// <summary>
 /// The overseer desk's records (docs/open-arms.md "Overseer desk"), made in the late data phase: the desk building, from the imported model
-/// (<c>OpenArms/Structures/overseer-desk.glb</c>) or, without it, a copy of the game's first table; its unlock with the game's first research; the
+/// (<c>OpenArms/Structures/overseer-desk.glb</c>) or, without it, a copy of the game's first table (<see cref="OpenArmsResearch"/> unlocks it); the
 /// slave duty goal, listed in every race's <c>AI Goals</c> so any slave can weigh it (its desire is 0 but for the slaves a desk runs).
 /// </summary>
 public static class DeskRecords
@@ -33,14 +33,9 @@ public static class DeskRecords
     public const int DutyType = 5220, OverseerType = 5221;
 
     /// <summary>
-    /// <c>_Default Start</c>, the research every game has finished.
+    /// <c>BuildingFunction</c> 16 TABLE (the stand-in look).
     /// </summary>
-    public const string DefaultStart = "5359-gamedata.base";
-
-    /// <summary>
-    /// <c>BuildingFunction</c> 16 TABLE (the stand-in look) and 8 CAGE (the build menu category).
-    /// </summary>
-    const int TableFunction = 16, CageFunction = 8;
+    const int TableFunction = 16;
 
     /// <summary>
     /// The desk's cost in building materials.
@@ -68,15 +63,11 @@ public static class DeskRecords
     #region Building
 
     /// <summary>
-    /// The desk, its unlock, the goal and the race lists; only the goal and lists when the game has no look for the desk.
+    /// The desk, the goal and the race lists; only the goal and lists when the game has no look for the desk.
     /// </summary>
     public static IEnumerable<FcsRecord> Build(GameDatabase db)
     {
-        if (Look(db) is { } look)
-        {
-            yield return DeskRecord(db, look);
-            if (db.Find(DefaultStart) is { Type: FcsRecordType.Research } start) yield return Unlock(start);
-        }
+        if (Look(db) is { } look) yield return DeskRecord(db, look);
 
         yield return Goal();
         foreach (var race in db.OfType(FcsRecordType.Race).OrderBy(r => r.StringId, StringComparer.Ordinal)) yield return Listing(race);
@@ -94,7 +85,7 @@ public static class DeskRecords
                 .FirstOrDefault();
 
     /// <summary>
-    /// The desk: the look's fields and parts with no function, in the cages' build menu category, costing <see cref="Materials"/>.
+    /// The desk: the look's fields and parts with no function, in the mod's build menu category, costing <see cref="Materials"/>.
     /// </summary>
     static FcsRecord DeskRecord(GameDatabase db, GameRecord look)
     {
@@ -102,7 +93,7 @@ public static class DeskRecords
         record.Id = DeskId;
         foreach (string list in (string[])["functionality", "upgrades to", "produces", "consumes"]) record.References.Remove(list);
 
-        record.Strings["building category"] = CageCategory(db) ?? look.GetString("building category", "INTERIOR");
+        record.Strings["building category"] = Slavery.SlaveGear.BuildCategory;
         record.Strings["building group"] = "";
         record.Strings["Description"] = Description;
         record.Ints["max operators"] = 0;
@@ -113,29 +104,10 @@ public static class DeskRecords
     }
 
     /// <summary>
-    /// The build menu category of the game's first cage, if any.
-    /// </summary>
-    static string? CageCategory(GameDatabase db) => db.OfType(FcsRecordType.Building)
-        .Where(b => HasFunction(db, b, CageFunction))
-        .OrderBy(b => b.StringId, StringComparer.Ordinal)
-        .Select(b => b.GetString("building category"))
-        .FirstOrDefault(c => c.Length > 0);
-
-    /// <summary>
     /// Whether a building's functionality has <paramref name="function"/>.
     /// </summary>
     static bool HasFunction(GameDatabase db, GameRecord building, int function) => building.GetReferences("functionality")
         .Any(r => db.Find(r.TargetStringId) is { Type: FcsRecordType.BuildingFunctionality } f && f.GetInt("function") == function);
-
-    /// <summary>
-    /// A change adding the desk to <c>_Default Start</c>'s <c>enable buildings</c>.
-    /// </summary>
-    static FcsRecord Unlock(GameRecord start)
-    {
-        var change = new FcsRecord { StringId = start.StringId, RecordType = start.Type, Name = start.Name, Flags = 1 };
-        change.References["enable buildings"] = [new FcsReference(Desk, 0, 0, 0)];
-        return change;
-    }
 
     #endregion
 

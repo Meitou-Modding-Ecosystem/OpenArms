@@ -182,6 +182,13 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **Runaways** (`OverseerChase`): a pen's slave the game tags escaping (state 2, still owned by the player) within 150 m of the desk is attacked by
   the desk's overseer (`Lines.OverseerChase`). Once down it is the player's slave again (`Lines.OverseerCaught`), obeying the overseer's squad,
   and when it wakes its duty walks it back to its cage. The desk shows it as "Ran away".
+- **Discipline** (`OverseerDiscipline`): an overseer on its rounds and on no chase beats a pen's slave out of its cage within 30 m of it and
+  100 m of the desk when the slave misbehaves, until it is down, then stands down (`Lines.OverseerCaught`). It gives up after a game hour, or
+  when the slave dies, is caged again or leaves the desk's reach. The knockout and the damage lower the slave's volatility and resistance by
+  the rules above.
+  - **Plotting:** a slave whispering of a rebellion (Rebellion below) is beaten whenever the overseer catches it (`Lines.OverseerOverhears`),
+    and its plot ends: it doesn't rise.
+  - **Temper:** a slave whose volatility is above 25 (where rebellions start) is beaten at most once a game day (`Lines.OverseerPunish`).
 - The desks and pens are saved with the game.
 
 ## Caravan
@@ -266,7 +273,7 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 `Rebellion/`: each slave of the player's rolls its rebellion once a day at 20:00 (`RebellionRules.Plots`, the chance above).
 
 - **The night before:** a slave that rolls a rebellion whispers it (`Lines.RebelWhisper`) and the desk shows it "Whispering with the others". It
-  rises at a random hour of the next day (`RiseAt`).
+  rises at a random hour of the next day (`RiseAt`), unless an overseer catches it first (Discipline above).
 - **Joining:** when it rises, every other slave of the player's within 500 m of it, or that it met in a volatility interaction that day, rolls
   once and joins at 50 percent (`Joins`).
 - **Rising:** each rebel calls out (`Lines.RebelRise`), the game takes it for an escaping slave (state 2) and the desk shows it "Rebelling". It

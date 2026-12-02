@@ -76,14 +76,15 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
         RebellionSystem? rebellion = null;
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
-        Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id));
+        Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
     }
 
     /// <summary>
     /// The overseer desk (docs/open-arms.md "Overseer desk"): the slave duty goal, the overseer job and its offer on the desk, the system, the
     /// caravan's loans and the desk's window.
     /// </summary>
-    void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest)
+    void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest,
+        Func<ulong, bool> quell)
     {
         context.AddGoalType(SlaveDuty.Row, "Open Arms: slave duty");
         context.AddJobType(OverseerJob.Type, OverseerJob.Name);
@@ -100,7 +101,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms overseers", build =>
         {
             var population = build.Data;
-            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population);
+            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell);
             relations = build.Data.Relations;
             built(system);
             return system;

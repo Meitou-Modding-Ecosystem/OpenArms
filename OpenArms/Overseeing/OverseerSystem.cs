@@ -16,8 +16,9 @@ namespace OpenArms.Overseeing;
 /// <param name="ledger">The captive ledger of the world running now.</param>
 /// <param name="unrest">What a slave in unrest is doing, by lasting id (<see cref="Rebellion.RebellionSystem.Unrest"/>), or null.</param>
 /// <param name="population">The running world's population data, for the missions (<see cref="Missions"/>); null runs none.</param>
+/// <param name="quell">Ends a slave's plot, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when an overseer overhears it.</param>
 public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null,
-    Func<PopulationData?>? population = null) : ITickSystem, IModSaveData,
+    Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null) : ITickSystem, IModSaveData,
     IChooserOwner
 {
     #region State
@@ -51,6 +52,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// The overseers' chases after runaways.
     /// </summary>
     readonly OverseerChase _chase = new();
+
+    /// <summary>
+    /// The overseers' beatings of slaves that misbehave.
+    /// </summary>
+    readonly OverseerDiscipline _discipline = new();
 
     /// <summary>
     /// The overseers' caravans.
@@ -173,7 +179,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         Job.Step(world);
         if (world.Tick % CapEveryTicks == 0) Cap(world);
-        if (world.Tick % ChaseEveryTicks == 0) _chase.Step(world, Board);
+        if (world.Tick % ChaseEveryTicks == 0) Watch(world);
         _overseers = [.. Job.Overseers];
         if (world.Tick % ViewEveryTicks != 0) return;
 
@@ -204,6 +210,17 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             if (!sight.Inside.IsNone) sight.Pen.Slave = world.LastingIds.GetOrGive(sight.Inside).Value;
             if (sight.Pen.BaseLevel < 0 && sight.Cage.Lock is { } l) sight.Pen.BaseLevel = l.Level;
         }
+    }
+
+    /// <summary>
+    /// Runaways first, then the overseers on their rounds and on no chase look for slaves that misbehave.
+    /// </summary>
+    void Watch(World world)
+    {
+        _chase.Step(world, Board);
+
+        var free = Job.Overseers.Where(o => !_chase.After.ContainsKey(o)).ToHashSet();
+        _discipline.Step(world, Board, ledger(), free, unrest ?? (_ => null), quell ?? (_ => false));
     }
 
     /// <summary>

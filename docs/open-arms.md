@@ -168,6 +168,19 @@ start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000
   and when it wakes its duty walks it back to its cage. The desk shows it as "Ran away".
 - The desks and pens are saved with the game.
 
+## Selling slaves
+
+`Slavery/SlaverLines.cs`, `Slavery/SlaveSale.cs`: wherever any mod's dialogue lets the player choose to trade slaves with a character (a player's
+choice carrying DA 41 CHOOSE_SLAVES_SELLING or DA 42 CHOOSE_SLAVES_BUYING, or answered by a line carrying one), the late data pass adds the
+player's offer of their own slaves to the same choices (`Lines.SellSlaves`, records `4800-OpenArms.mod` onwards).
+
+- The slaver buys every slave of the player's (state 1, not escaping) within 50 m of it (`Lines.SlaverBuys`, 5218 above 0, effect 5219), a caged
+  one taken out of its cage. With none there it says so (`Lines.SlaverSeesNone`).
+- It pays for each by its combat skill, the average of its best attack (melee or martial arts), melee defence, dodge, strength and toughness:
+  skill x 400 / 3 cats, rounded to 10, at least 400. A fresh recruit fetches 400, one with combat skills around 30 fetches 4000, one around 60
+  8000. It says the total (`Lines.SlaverPaid`).
+- Each sold slave becomes the slaver faction's slave, obeying the slaver's squad.
+
 ## Rebellion
 
 `Rebellion/`: each slave of the player's rolls its rebellion once a day at 20:00 (`RebellionRules.Plots`, the chance above).

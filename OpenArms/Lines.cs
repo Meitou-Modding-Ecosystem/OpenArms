@@ -191,6 +191,44 @@ public static class Lines
 
     #endregion
 
+    #region Selling slaves
+
+    /// <summary>
+    /// The player offering a slaver the slaves they brought.
+    /// </summary>
+    public static readonly string[] SellSlaves =
+    [
+        "I have slaves of my own. Will you buy them?",
+        "These ones are mine to sell. What will you give me?",
+        "I brought you workers. They're for sale.",
+    ];
+
+    /// <summary>
+    /// The slaver buying them.
+    /// </summary>
+    public static readonly string[] SlaverBuys =
+    [
+        "Let me look at them. All right, I'll take the lot.",
+        "Decent stock. Here's your money.",
+        "They'll do. Count your cats and go.",
+    ];
+
+    /// <summary>
+    /// The slaver seeing none of the player's slaves nearby.
+    /// </summary>
+    public static readonly string[] SlaverSeesNone =
+    [
+        "What slaves? I don't see any of yours here.",
+        "Bring them where I can see them first.",
+    ];
+
+    /// <summary>
+    /// The slaver's word on the price paid.
+    /// </summary>
+    public static string SlaverPaid(long cats) => $"There. {cats} cats, counted out.";
+
+    #endregion
+
     #region Offers
 
     /// <summary>

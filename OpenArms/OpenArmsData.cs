@@ -7,7 +7,8 @@ namespace OpenArms;
 /// <summary>
 /// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
 /// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>), then the slave gear
-/// (<see cref="SlaveGear"/>) and the overseer desk (<see cref="Overseeing.DeskRecords"/>).
+/// (<see cref="SlaveGear"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>) and the offer of slaves to slavers
+/// (<see cref="SlaverLines"/>).
 /// </summary>
 public static class OpenArmsData
 {
@@ -24,6 +25,7 @@ public static class OpenArmsData
         file.Records.AddRange(RecruitPrisoners.Changes(db));
         file.Records.AddRange(SlaveGear.Build(db));
         file.Records.AddRange(Overseeing.DeskRecords.Build(db));
+        file.Records.AddRange(SlaverLines.Build(db));
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }
@@ -44,6 +46,11 @@ public static class OpenArmsData
     /// Whether the file adds the overseer desk.
     /// </summary>
     public static bool HasDesk(FcsFile file) => file.Records.Any(r => r.StringId == Overseeing.DeskRecords.Desk);
+
+    /// <summary>
+    /// How many slave trading choice lists get the offer of the player's slaves.
+    /// </summary>
+    public static int SlaverMenuCount(FcsFile file) => file.Records.Count(r => r.IsModified && r.RecordType == FcsRecordType.DialogueLine);
 
     /// <summary>
     /// How many Recruit Prisoners roots the file gates.

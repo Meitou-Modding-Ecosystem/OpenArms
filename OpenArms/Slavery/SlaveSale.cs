@@ -1,0 +1,143 @@
+using System.Numerics;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Locks;
+
+namespace OpenArms.Slavery;
+
+/// <summary>
+/// Selling the player's slaves to a slaver (docs/open-arms.md "Selling slaves"): wherever the game lets the player sell to a slaver, the player can
+/// also offer the slaves of theirs standing near it. The slaver pays by each one's combat skill, and they become its slaves.
+/// </summary>
+public static class SlaveSale
+{
+    /// <summary>
+    /// The condition: how many slaves of the player's the subject could buy now, compared with the value.
+    /// </summary>
+    public const int SlavesNear = 5218;
+
+    /// <summary>
+    /// The effect: the speaker or target, a slaver, buys the player's slaves near it.
+    /// </summary>
+    public const int Sell = 5219;
+
+    /// <summary>
+    /// How near the slaver a slave of the player's must be to be sold: 50 m, so a cage in the yard counts.
+    /// </summary>
+    public const float Reach = 500;
+
+    /// <summary>
+    /// The price of a fresh recruit, the least a slave fetches, and the combat skill it stands for: each point of combat skill is worth a third of
+    /// it, so a slave with combat skills around 30 fetches 4000 cats.
+    /// </summary>
+    public const int FloorPrice = 400, FloorSkill = 3;
+
+    /// <summary>
+    /// Prices are rounded to this many cats.
+    /// </summary>
+    const int Rounding = 10;
+
+    /// <summary>
+    /// The game's slave state.
+    /// </summary>
+    const byte SlaveState = 1;
+
+    /// <summary>
+    /// Registers the codes.
+    /// </summary>
+    public static void Register(ModContext context)
+    {
+        context.AddDialogueCondition(SlavesNear, check => check.Compare(Near(check.World, check.Subject).Count));
+        context.AddDialogueEffect(Sell, Sold);
+    }
+
+    /// <summary>
+    /// The price a slaver pays for a slave: its combat skill (the average of its best attack, melee or martial arts, melee defence, dodge, strength
+    /// and toughness) times <see cref="FloorPrice"/> over <see cref="FloorSkill"/>, rounded to 10 cats, at least <see cref="FloorPrice"/>.
+    /// </summary>
+    public static long Price(float meleeAttack, float martialArts, float meleeDefence, float dodge, float strength, float toughness)
+    {
+        float skill = (Math.Max(meleeAttack, martialArts) + meleeDefence + dodge + strength + toughness) / 5;
+        long price = (long)Math.Round(skill * FloorPrice / FloorSkill / Rounding) * Rounding;
+        return Math.Max(FloorPrice, price);
+    }
+
+    /// <summary>
+    /// Whether a character can be sold: a slave of the player's (not escaping, not a player character) that is alive and within
+    /// <see cref="Reach"/> of the slaver.
+    /// </summary>
+    public static bool Sellable(bool isPlayer, byte slaveState, bool ownedByPlayer, bool alive, float distance) =>
+        !isPlayer && slaveState == SlaveState && ownedByPlayer && alive && distance <= Reach;
+
+    /// <summary>
+    /// The price of one character.
+    /// </summary>
+    static long PriceOf(CharacterCold c)
+    {
+        if (c.Stats is not { } stats) return FloorPrice;
+
+        return Price(stats[StatsEnumerated.MeleeAttack], stats[StatsEnumerated.MartialArts], stats[StatsEnumerated.MeleeDefence],
+            stats[StatsEnumerated.Dodge], stats[StatsEnumerated.Strength], stats[StatsEnumerated.Toughness]);
+    }
+
+    /// <summary>
+    /// The effect, with whichever side of the line is not the player's as the slaver.
+    /// </summary>
+    static void Sold(DialogueAct act)
+    {
+        var world = act.World;
+        var slaver = Buyer(world, act.Speaker) is not null ? act.Speaker : act.Target;
+        if (Buyer(world, slaver) is not { } buyer) return;
+
+        long paid = 0;
+        foreach (int slot in Near(world, slaver)) paid += Hand(world, slot, buyer);
+
+        if (paid == 0) return;
+
+        world.Player.Money += paid;
+        world.Bark(slaver, Lines.SlaverPaid(paid));
+    }
+
+    /// <summary>
+    /// Hands one slave to the slaver: its slave, obeying its squad, out of the player's cage if it was in one; answers its price.
+    /// </summary>
+    static long Hand(World world, int slot, CharacterCold buyer)
+    {
+        if (world.Characters.Cold(slot) is not { } c) return 0;
+
+        long price = PriceOf(c);
+        FixtureRegistry.Enslave(world, c, buyer.Faction, buyer.SquadId);
+        if (c.IsImprisoned) world.Fixtures.Release(world, world.Characters.IdOf(slot), world.Player.Faction);
+
+        return price;
+    }
+
+    /// <summary>
+    /// A character's cold record when it is not the player's, so it can be the buyer.
+    /// </summary>
+    static CharacterCold? Buyer(World world, CharacterId character) =>
+        world.Characters.TryResolveNext(character, out int slot) && world.Characters.Cold(slot) is { IsPlayer: false } c
+        && c.Faction != world.Player.Faction ? c : null;
+
+    /// <summary>
+    /// The slots of the player's slaves the slaver could buy now.
+    /// </summary>
+    static List<int> Near(World world, CharacterId slaver)
+    {
+        var table = world.Characters;
+        if (world.Player.Faction < 0 || !table.TryResolveNext(slaver, out int s)) return [];
+
+        var at = table.Next[s].Position;
+        var near = new List<int>();
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (table.Cold(slot) is not { } c) continue;
+
+            float distance = Vector3.Distance(table.Next[slot].Position, at);
+            if (Sellable(c.IsPlayer, c.SlaveState, c.SlaveOwner == world.Player.Faction, table.Next[slot].Alive, distance)) near.Add(slot);
+        }
+
+        return near;
+    }
+}

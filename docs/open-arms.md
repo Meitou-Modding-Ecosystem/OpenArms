@@ -75,6 +75,18 @@ diamond.
   it is restarting.
 - The attempt's end is a `RebootEnded` command, taken while paused too. The code is the interface's alone and not part of the world.
 
+## Slavery
+
+The ground both slavery milestones stand on: the player's own slaves, and the player as a slave. The game keeps who is a slave
+(`SlaveState`, owner and master); Open Arms keeps a ledger beside it (`Slavery/SlaveLedger.cs`, saved with the game).
+
+- Every 0.25 game hours `SlaverySystem` looks at every living character the game marks a slave or escaping. One of the player's characters is
+  `PlayerIsSlave`; a slave owned by the player's faction is `OwnedByPlayer`. Others are not in the ledger.
+- Each slave is kept by its lasting id: hours enslaved, obedience (starts at 20, rises 0.5 an hour) and hope (starts at 60, falls 0.25 an
+  hour), both 0 to 100, and how many times it has tried to escape (each change into escaping counts once).
+- A slave no longer seen (freed, dead, gone) leaves the ledger.
+- The F10 row "Open Arms: slaves" writes the ledger to the log.
+
 ## Settings
 
 | Setting | Values | Effect |
@@ -95,6 +107,10 @@ diamond.
 | 5206 | (any subject) the setting is Recruit Prisoners |
 | 5207 | is a robot whose reboot code was entered |
 | 5208 | is a robot whose panel rests after a wrong code |
+| 5209 | is a slave the player owns |
+| 5210 | has this obedience (compared, 0 to 100) |
+| 5211 | has this hope (compared, 0 to 100) |
+| 5212 | has been a slave this many game hours (compared) |
 
 ## Recruit Prisoners
 

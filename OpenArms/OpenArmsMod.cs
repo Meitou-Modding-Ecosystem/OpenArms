@@ -1,6 +1,7 @@
 using Meitou.Modding;
 using Meitou.Simulation;
 using OpenArms.Reboot;
+using OpenArms.Slavery;
 
 namespace OpenArms;
 
@@ -54,6 +55,28 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         var panel = new RebootPanel(context.Id, Settings);
         context.AddUi(panel);
         context.AddFrame(panel.Frame);
+
+        SlaveChecks.Register(context, Ledger);
+        SlaverySystem? slavery = null;
+        context.AddSystem("open arms slavery", _ => slavery = new SlaverySystem(Ledger = new SlaveLedger()), SystemAnchor.End);
+        context.AddDebugCommand("Open Arms: slaves", _ => Slaves(context, slavery));
+    }
+
+    /// <summary>
+    /// The slavery framework's ledger of the world running now (a new one per world).
+    /// </summary>
+    public SlaveLedger Ledger { get; private set; } = new();
+
+    /// <summary>
+    /// The F10 row: the slaves the player is involved with, in the log, and a count on the status line.
+    /// </summary>
+    static string Slaves(ModContext context, SlaverySystem? slavery)
+    {
+        if (slavery is null) return "no world yet";
+
+        var rows = slavery.Report;
+        context.Log("slaves the player is involved with:\n" + string.Join("\n", rows));
+        return $"{rows.Count} slaves; the list is in the log.";
     }
 
     /// <summary>

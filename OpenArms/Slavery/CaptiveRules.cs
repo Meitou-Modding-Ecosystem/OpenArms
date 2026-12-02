@@ -53,6 +53,21 @@ public static class CaptiveRules
     public const double HealthyShare = 0.8;
 
     /// <summary>
+    /// The six-hourly check's change while an overseer is near.
+    /// </summary>
+    public const double Overseen = -3;
+
+    /// <summary>
+    /// How near an overseer must be to count: 30 m.
+    /// </summary>
+    public const float OverseerReach = 300;
+
+    /// <summary>
+    /// The whole days of change each record keeps for the overseer desk.
+    /// </summary>
+    public const int HistoryDays = 3;
+
+    /// <summary>
     /// A talk (at most once each <see cref="CheckHours"/>).
     /// </summary>
     public const double TalkVolatility = -10;

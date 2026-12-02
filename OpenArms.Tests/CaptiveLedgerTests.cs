@@ -230,6 +230,50 @@ public sealed class CaptiveLedgerTests
         Assert.InRange(yes, 850, 1150);
     }
 
+    [Fact]
+    public void An_overseer_nearby_calms_a_slave_at_each_check()
+    {
+        var ledger = Ledger(Slave);
+
+        ledger.Step(7, [Slave with { Overseen = true }]);
+
+        Assert.Equal(CaptiveRules.StartVolatility + CaptiveRules.Overseen, ledger.Find(2)!.Volatility);
+    }
+
+    #endregion
+
+    #region History
+
+    [Fact]
+    public void Each_day_closes_into_yesterday_and_the_average_keeps_three_days()
+    {
+        var ledger = Ledger(Slave);
+        Assert.Null(ledger.Find(2)!.Yesterday);
+
+        ledger.Step(24, [Slave with { Healthy = true }]);
+        var first = (4 * CaptiveRules.Healthy, CaptiveRules.ResistancePerDay * 23 / 24);
+        AssertPair(first, ledger.Find(2)!.Yesterday!.Value);
+
+        ledger.Step(48, [Slave]);
+        var record = ledger.Find(2)!;
+        AssertPair((0, CaptiveRules.ResistancePerDay), record.Yesterday!.Value);
+        AssertPair((first.Item1 / 2, (first.Item2 + CaptiveRules.ResistancePerDay) / 2), record.DailyAverage!.Value);
+
+        ledger.Step(72, [Slave]);
+        ledger.Step(96, [Slave]);
+        Assert.Equal(CaptiveRules.HistoryDays, ledger.Find(2)!.Days.Count);
+        AssertPair((0, CaptiveRules.ResistancePerDay), ledger.Find(2)!.DailyAverage!.Value);
+    }
+
+    /// <summary>
+    /// Two changes are equal to six places.
+    /// </summary>
+    static void AssertPair((double Volatility, double Resistance) expected, (double Volatility, double Resistance) actual)
+    {
+        Assert.Equal(expected.Volatility, actual.Volatility, 6);
+        Assert.Equal(expected.Resistance, actual.Resistance, 6);
+    }
+
     #endregion
 
     #region Saving
@@ -254,6 +298,52 @@ public sealed class CaptiveLedgerTests
             b.LastTalk, b.LastSwayDay));
         Assert.Equal(a.MetToday, b.MetToday);
         Assert.Equal(TalkResult.TooSoon, loaded.Talk(2, 3));
+    }
+
+    [Fact]
+    public void Saving_keeps_the_daily_history()
+    {
+        var ledger = Ledger(Slave);
+        ledger.Step(24, [Slave with { Healthy = true }]);
+        ledger.Step(30, [Slave]);
+
+        using var stream = new MemoryStream();
+        ledger.Write(stream);
+        stream.Position = 0;
+        var loaded = new CaptiveLedger();
+        loaded.Read(stream);
+
+        Assert.Equal(ledger.Find(2)!.Days, loaded.Find(2)!.Days);
+        Assert.Equal(ledger.Find(2)!.DayStart, loaded.Find(2)!.DayStart);
+    }
+
+    [Fact]
+    public void A_ledger_saved_before_the_history_still_loads()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(2);
+            w.Write(5.0);
+            w.Write(1);
+            w.Write(2UL);
+            w.Write((byte)Bond.OwnedByPlayer);
+            foreach (double value in (double[])[1, 4, 30, 60]) w.Write(value);
+            w.Write(0);
+            w.Write(false);
+            w.Write(double.NegativeInfinity);
+            w.Write(-1L);
+            w.Write(0);
+        }
+
+        stream.Position = 0;
+        var loaded = new CaptiveLedger();
+        loaded.Read(stream);
+
+        var record = loaded.Find(2)!;
+        Assert.Equal((30.0, 60.0), (record.Volatility, record.Resistance));
+        Assert.Equal((30.0, 60.0), record.DayStart);
+        Assert.Null(record.Yesterday);
     }
 
     [Fact]

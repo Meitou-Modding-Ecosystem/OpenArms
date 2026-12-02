@@ -99,7 +99,8 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 | Damage taken (flesh lost to hits) | -1 per 50 | -1 per 100 |
 | Knocked out | | -5 |
 | Eating | | -1 per 20 nutrition |
-| An hour of slave work (counted from 0.4a part 3) | +1 | -0.5 |
+| An hour of slave work at a desk's workplace | +1 | -0.5 |
+| The same six-hourly check: within 30 m of an overseer on its rounds | -3 | |
 
 - The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213). The roll is fixed per captive for each six
   game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
@@ -107,6 +108,8 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 - The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`; the rebellion comes in
   0.4a part 4).
+- Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
+- A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
 
 ## Enslaving and gear
 
@@ -132,6 +135,28 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 - The irons are sold on every vendor list that sells the shackles, in the same list and on the same terms. The cages and poles sit in their
   original's build group and are unlocked by the research that unlocks it. Costs scale `build materials` and each `construction` amount, at least
   1 each. The records' ids are `5000-OpenArms.mod` onwards.
+
+## Overseer desk
+
+The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the cages' build menu category for 10 building materials and is known from the
+start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000-OpenArms.mod`); without it, a copy of the game's first table.
+
+- **Overseer:** Work as: Overseer on the desk's menu, or Assign selected in its window, gives a player character job 5221 there. A desk keeps one
+  overseer: another who takes the job loses it with the line `Lines.DeskHasOverseer`.
+- **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's within 100 m, each with a name, up to 2
+  workplaces (a finished building of the player's within 100 m with a mine, farm, research, refinery, crafting or furnace function, `function` 1,
+  3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is earlier; none when both are equal). A cage belongs to
+  one desk. Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and the three day average.
+- **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
+  stands by the desk and looks again every 0.1 game hours.
+  - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
+    stays in ("Needs locked leg irons to work"), since letting it out would free it.
+  - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own
+    lock level, any other leaves it 20 lower (at least 1), shown as a sloppy lock until the next.
+- **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
+  race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands (by the desk with none); after them it
+  walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work.
+- The desks and pens are saved with the game.
 
 ## Settings
 

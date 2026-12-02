@@ -104,6 +104,31 @@ public static class Lines
         "Do I have a choice? No. I didn't think so.",
     ];
 
+    /// <summary>
+    /// An overseer unlocking a cage in the morning.
+    /// </summary>
+    public static readonly string[] OverseerLetOut =
+    [
+        "Up. Work's waiting.",
+        "Out you come. Keep your head down and you'll eat tonight.",
+        "On your feet. The day won't work itself.",
+    ];
+
+    /// <summary>
+    /// An overseer locking a cage for the night.
+    /// </summary>
+    public static readonly string[] OverseerLock =
+    [
+        "In for the night.",
+        "Get some sleep. Same again tomorrow.",
+        "That's you locked in. Don't get clever.",
+    ];
+
+    /// <summary>
+    /// A second character told to oversee a desk that has one.
+    /// </summary>
+    public const string DeskHasOverseer = "This desk already has an overseer.";
+
     #endregion
 
     #region Offers

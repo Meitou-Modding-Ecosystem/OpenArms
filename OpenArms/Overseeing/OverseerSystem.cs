@@ -1,0 +1,245 @@
+using System.Numerics;
+using Meitou.Data;
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Ai;
+using OpenArms.Slavery;
+
+namespace OpenArms.Overseeing;
+
+/// <summary>
+/// The overseer desks (docs/open-arms.md "Overseer desk"): the desks and pens the player sets up, the overseers' rounds, the let-out slaves' duty,
+/// the hours they work for the ledger, and what each desk's window shows. Saved with the game.
+/// </summary>
+/// <param name="data">The merged game data.</param>
+/// <param name="ledger">The captive ledger of the world running now.</param>
+public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger) : ITickSystem, IModSaveData, IChooserOwner
+{
+    #region State
+
+    /// <summary>
+    /// How near the desk its cages and workplaces must be: 100 m.
+    /// </summary>
+    public const float DeskReach = 1000;
+
+    /// <summary>
+    /// Ticks between the windows' views.
+    /// </summary>
+    public const int ViewEveryTicks = 15;
+
+    /// <summary>
+    /// Ticks between the checks that each desk has one overseer.
+    /// </summary>
+    public const int CapEveryTicks = 60;
+
+    /// <summary>
+    /// The slave duty goal.
+    /// </summary>
+    readonly SlaveDuty _duty = new(data);
+
+    /// <summary>
+    /// The overseer job, made on first use.
+    /// </summary>
+    OverseerJob? _job;
+
+    /// <summary>
+    /// The game hour of the last step; NaN before the first.
+    /// </summary>
+    double _lastHour = double.NaN;
+
+    /// <summary>
+    /// What each desk's window shows, by site id, replaced whole.
+    /// </summary>
+    volatile IReadOnlyDictionary<string, DeskView> _views = new Dictionary<string, DeskView>();
+
+    /// <summary>
+    /// The overseers on their rounds after the last step.
+    /// </summary>
+    volatile IReadOnlyCollection<CharacterId> _overseers = [];
+
+    /// <summary>
+    /// The desks and pens.
+    /// </summary>
+    public OverseerBoard Board { get; } = new();
+
+    /// <summary>
+    /// What each desk's window shows.
+    /// </summary>
+    public IReadOnlyDictionary<string, DeskView> Views => _views;
+
+    /// <summary>
+    /// The overseers on their rounds.
+    /// </summary>
+    public IReadOnlyCollection<CharacterId> Overseers => _overseers;
+
+    /// <summary>
+    /// The overseer job.
+    /// </summary>
+    OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk));
+
+    #endregion
+
+    #region Ticking
+
+    /// <summary>
+    /// Registers the duty goal and the overseer job.
+    /// </summary>
+    public void Register(ChooserRegistry chooser)
+    {
+        chooser.Goal(SlaveDuty.Row, _duty);
+        chooser.Jobs(OverseerJob.Type, Job);
+    }
+
+    /// <summary>
+    /// Applies the window's commands.
+    /// </summary>
+    public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+    {
+        foreach (var command in commands) Apply(world, command);
+    }
+
+    /// <summary>
+    /// Steps the pens, the slaves on duty and the overseers.
+    /// </summary>
+    public void SlowWorld(World world)
+    {
+        double hours = double.IsNaN(_lastHour) ? 0 : Math.Max(0, world.GameHours - _lastHour);
+        _lastHour = world.GameHours;
+
+        Prune(world);
+        var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
+        Remember(world, sights);
+        foreach (var who in _duty.Step(world, sights)) Worked(world, who, hours);
+
+        Job.Step(world);
+        if (world.Tick % CapEveryTicks == 0) Cap(world);
+        _overseers = [.. Job.Overseers];
+        if (world.Tick % ViewEveryTicks == 0) _views = DeskViews.Of(world, data, Board, ledger(), Taken());
+    }
+
+    public void Write(Stream stream) => Board.Write(stream);
+
+    public void Read(Stream stream) => Board.Read(stream);
+
+    /// <summary>
+    /// Forgets desks that are gone and pens whose cage is gone.
+    /// </summary>
+    void Prune(World world)
+    {
+        foreach (var site in Board.Desks.Keys.Where(s => world.Buildings.Find(s) is null or { Destroyed: true }).ToList()) Board.Remove(site);
+        foreach (var desk in Board.Desks.Values) desk.Pens.RemoveAll(p => world.Fixtures.Find(p.Cage) is null);
+    }
+
+    /// <summary>
+    /// Keeps each pen's slave and its cage's own lock level.
+    /// </summary>
+    static void Remember(World world, IEnumerable<PenSight> sights)
+    {
+        foreach (var sight in sights)
+        {
+            if (!sight.Inside.IsNone) sight.Pen.Slave = world.LastingIds.GetOrGive(sight.Inside).Value;
+            if (sight.Pen.BaseLevel < 0 && sight.Cage.Lock is { } l) sight.Pen.BaseLevel = l.Level;
+        }
+    }
+
+    /// <summary>
+    /// Counts an hour of work for the ledger.
+    /// </summary>
+    void Worked(World world, CharacterId who, double hours)
+    {
+        if (hours <= 0) return;
+
+        ledger().Worked(world.LastingIds.GetOrGive(who).Value, hours);
+    }
+
+    /// <summary>
+    /// Keeps one overseer per desk: any other holder loses the job.
+    /// </summary>
+    static void Cap(World world)
+    {
+        foreach (var desk in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk))
+        {
+            foreach (int slot in OverseerJob.HoldersAt(world, desk.Id).Skip(1)) TakeAway(world, slot, desk.Id);
+        }
+    }
+
+    /// <summary>
+    /// Takes the job at a desk from a character.
+    /// </summary>
+    static void TakeAway(World world, int slot, string desk)
+    {
+        if (world.Characters.Cold(slot) is not { } cold) return;
+
+        for (int k = cold.Jobs.Count - 1; k >= 0; k--)
+        {
+            if (cold.Jobs[k].Type != OverseerJob.Type || cold.Jobs[k].Site != desk) continue;
+
+            if (cold.Running is { Source: TaskSource.Job } run && run.Job == k) TaskStart.Stand(world.Characters, slot);
+            cold.Jobs.RemoveAt(k);
+            if (cold.Running is { Source: TaskSource.Job, Job: >= 0 } held && held.Job > k)
+                cold.Running = held with { Job = held.Job - 1 };
+        }
+
+        world.Bark(world.Characters.IdOf(slot), Lines.DeskHasOverseer);
+        DecisionSystem.Request(cold);
+    }
+
+    /// <summary>
+    /// The cages any desk runs.
+    /// </summary>
+    HashSet<string> Taken() => [.. Board.Desks.Values.SelectMany(d => d.Pens).Select(p => p.Cage)];
+
+    #endregion
+
+    #region Commands
+
+    /// <summary>
+    /// One command from a desk's window.
+    /// </summary>
+    void Apply(World world, SimCommand command)
+    {
+        switch (command)
+        {
+            case AddPenCommand a when IsDesk(world, a.Desk) && Reachable(world, a.Desk, a.Cage): Board.AddPen(a.Desk, a.Cage); break;
+            case RemovePenCommand r: Board.RemovePen(r.Desk, r.Cage); break;
+            case RenamePenCommand n when PenOf(n.Desk, n.Cage) is { } pen: pen.Name = n.Name.Trim(); break;
+            case SetHoursCommand h when PenOf(h.Desk, h.Cage) is { } pen: OverseerBoard.SetHours(pen, h.Start, h.Stop); break;
+            case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Index, w.Site); break;
+            case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
+        }
+    }
+
+    /// <summary>
+    /// Sets a workplace, when it is one within the desk's reach (or none).
+    /// </summary>
+    void SetWork(World world, string desk, Pen pen, int index, string? site)
+    {
+        if ((uint)index >= Pen.Workplaces) return;
+        if (site is not null && !Workplaces.Near(world, data, DeskAt(world, desk), DeskReach).Contains(site)) return;
+
+        pen.Work[index] = site;
+    }
+
+    /// <summary>
+    /// Whether a site is a desk of the player's.
+    /// </summary>
+    static bool IsDesk(World world, string site) =>
+        world.Buildings.Find(site) is { Record: DeskRecords.Desk, Destroyed: false } b && b.Owner == world.Player.Faction;
+
+    /// <summary>
+    /// Whether a cage is the player's and within the desk's reach.
+    /// </summary>
+    static bool Reachable(World world, string desk, string cage) => Cages.Near(world, DeskAt(world, desk), DeskReach).Contains(cage);
+
+    /// <summary>
+    /// Where a desk stands.
+    /// </summary>
+    static Vector3 DeskAt(World world, string desk) => world.Buildings.Find(desk)?.Position ?? Vector3.Zero;
+
+    /// <summary>
+    /// A desk's pen of a cage, if any.
+    /// </summary>
+    Pen? PenOf(string desk, string cage) => Board.Desks.TryGetValue(desk, out var d) ? d.PenOf(cage) : null;
+
+    #endregion
+}

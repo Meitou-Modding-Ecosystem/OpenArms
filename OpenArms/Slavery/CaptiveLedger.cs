@@ -56,7 +56,7 @@ public enum Fed : byte
 /// <param name="CombatStat">Its best combat stat.</param>
 /// <param name="Near">The lasting ids of other captives within looting distance.</param>
 public readonly record struct CaptiveSeen(ulong Id, Bond Bond, bool Escaping = false, bool Healthy = false, Fed Fed = Fed.Fed, bool Down = false,
-    double CombatStat = 0, IReadOnlyList<ulong>? Near = null);
+    double CombatStat = 0, IReadOnlyList<ulong>? Near = null, bool Overseen = false);
 
 /// <summary>
 /// One captive as the ledger keeps it.
@@ -112,6 +112,27 @@ public sealed class CaptiveRecord
     /// The other slaves it has met today.
     /// </summary>
     public SortedSet<ulong> MetToday { get; } = [];
+
+    /// <summary>
+    /// Volatility and resistance as the current game day began.
+    /// </summary>
+    public (double Volatility, double Resistance) DayStart { get; set; } = (CaptiveRules.StartVolatility, CaptiveRules.StartResistance);
+
+    /// <summary>
+    /// How much each of the last <see cref="CaptiveRules.HistoryDays"/> whole days moved volatility and resistance, yesterday first.
+    /// </summary>
+    public List<(double Volatility, double Resistance)> Days { get; } = [];
+
+    /// <summary>
+    /// Yesterday's change, or none before a whole day has passed.
+    /// </summary>
+    public (double Volatility, double Resistance)? Yesterday => Days.Count > 0 ? Days[0] : null;
+
+    /// <summary>
+    /// The average daily change over the last days kept, or none before a whole day has passed.
+    /// </summary>
+    public (double Volatility, double Resistance)? DailyAverage =>
+        Days.Count > 0 ? (Days.Average(d => d.Volatility), Days.Average(d => d.Resistance)) : null;
 
     /// <summary>
     /// Volatility moves for a slave the player owns.
@@ -216,6 +237,7 @@ public sealed class CaptiveLedger
         if (!_records.TryGetValue(captive.Id, out var record))
         {
             record = new CaptiveRecord { Bond = captive.Bond, Since = now, Escaping = captive.Escaping };
+            record.DayStart = (record.Volatility, record.Resistance);
             _records[captive.Id] = record;
             Taken?.Invoke(captive.Id, record);
             return;
@@ -242,8 +264,19 @@ public sealed class CaptiveLedger
         long days = Crossed(last, now, CaptiveRules.DayHours);
         if (days == 0) return;
 
+        CloseDay(record);
         Move(record, days * captive.CombatStat / CaptiveRules.CombatStatPerPoint, 0);
         record.MetToday.Clear();
+    }
+
+    /// <summary>
+    /// Keeps the day that ended as yesterday's change and starts a new one.
+    /// </summary>
+    static void CloseDay(CaptiveRecord record)
+    {
+        record.Days.Insert(0, (record.Volatility - record.DayStart.Volatility, record.Resistance - record.DayStart.Resistance));
+        if (record.Days.Count > CaptiveRules.HistoryDays) record.Days.RemoveAt(record.Days.Count - 1);
+        record.DayStart = (record.Volatility, record.Resistance);
     }
 
     /// <summary>
@@ -257,6 +290,7 @@ public sealed class CaptiveLedger
     static double SixHourly(CaptiveSeen captive)
     {
         double change = captive.Healthy ? CaptiveRules.Healthy : 0;
+        if (captive.Overseen) change += CaptiveRules.Overseen;
         change += captive.Fed switch
         {
             Fed.Malnourished => CaptiveRules.Malnourished,
@@ -373,7 +407,12 @@ public sealed class CaptiveLedger
     /// <summary>
     /// The save layout's version.
     /// </summary>
-    const int SaveVersion = 2;
+    const int SaveVersion = 3;
+
+    /// <summary>
+    /// The layout before the daily history, still read.
+    /// </summary>
+    const int NoHistoryVersion = 2;
 
     /// <summary>
     /// Writes the ledger.
@@ -407,6 +446,15 @@ public sealed class CaptiveLedger
         w.Write(r.LastSwayDay);
         w.Write(r.MetToday.Count);
         foreach (var met in r.MetToday) w.Write(met);
+
+        w.Write(r.DayStart.Volatility);
+        w.Write(r.DayStart.Resistance);
+        w.Write(r.Days.Count);
+        foreach (var (volatility, resistance) in r.Days)
+        {
+            w.Write(volatility);
+            w.Write(resistance);
+        }
     }
 
     /// <summary>
@@ -417,17 +465,18 @@ public sealed class CaptiveLedger
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _records.Clear();
         _lastHour = double.NaN;
-        if (r.ReadInt32() != SaveVersion) return;
+        int version = r.ReadInt32();
+        if (version is not (SaveVersion or NoHistoryVersion)) return;
 
         _lastHour = r.ReadDouble();
         int count = r.ReadInt32();
-        for (int i = 0; i < count; i++) _records[r.ReadUInt64()] = ReadRecord(r);
+        for (int i = 0; i < count; i++) _records[r.ReadUInt64()] = ReadRecord(r, version == SaveVersion);
     }
 
     /// <summary>
     /// One record.
     /// </summary>
-    static CaptiveRecord ReadRecord(BinaryReader r)
+    static CaptiveRecord ReadRecord(BinaryReader r, bool history)
     {
         var record = new CaptiveRecord
         {
@@ -443,6 +492,13 @@ public sealed class CaptiveLedger
         };
         int met = r.ReadInt32();
         for (int i = 0; i < met; i++) record.MetToday.Add(r.ReadUInt64());
+
+        record.DayStart = (record.Volatility, record.Resistance);
+        if (!history) return record;
+
+        record.DayStart = (r.ReadDouble(), r.ReadDouble());
+        int days = r.ReadInt32();
+        for (int i = 0; i < days; i++) record.Days.Add((r.ReadDouble(), r.ReadDouble()));
         return record;
     }
 

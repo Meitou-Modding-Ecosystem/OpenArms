@@ -1,0 +1,336 @@
+using System.Numerics;
+using Meitou.Data.Gameplay.Ai;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Modding;
+using Meitou.Simulation;
+using Meitou.Simulation.Ai;
+using Meitou.Simulation.Movement;
+using Meitou.Simulation.Production;
+using OpenArms.Slavery;
+
+namespace OpenArms.Overseeing;
+
+/// <summary>
+/// An overseer's current leg of its rounds: the pen it goes to and what it does there (none: it watches from the desk), and when its work there ends.
+/// </summary>
+/// <param name="Job">The job's index in the overseer's list.</param>
+/// <param name="Cage">The pen's cage, or null to watch.</param>
+/// <param name="Action">What it does at the pen.</param>
+/// <param name="Point">Where it walks.</param>
+public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Point)
+{
+    /// <summary>
+    /// The game hour its work at the pen ends; NaN while walking.
+    /// </summary>
+    public double WorkUntil { get; set; } = double.NaN;
+
+    /// <summary>
+    /// The game hour it last looked for work while watching.
+    /// </summary>
+    public double Looked { get; set; }
+}
+
+/// <summary>
+/// The overseer job (docs/open-arms.md "Overseer desk"): a player character given it at a desk goes round the desk's pens. In a pen's work hours it
+/// unlocks the cage and lets out a slave in locked irons; a slave that stays in, or comes back, it locks in, well or sloppily by its dexterity.
+/// Between rounds it watches from the desk, and a captive within 30 m of it grows calmer.
+/// </summary>
+/// <param name="board">The desks.</param>
+/// <param name="pens">The pens of a desk as the world has them now.</param>
+public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens) : IJobSource
+{
+    #region State
+
+    /// <summary>
+    /// The job's type, also its act-out's row.
+    /// </summary>
+    public static readonly TaskType Type = (TaskType)DeskRecords.OverseerType;
+
+    /// <summary>
+    /// The job's name in the jobs panel.
+    /// </summary>
+    public const string Name = "Overseer";
+
+    /// <summary>
+    /// How near the pen or desk counts as there: 5 m (a walk ends short of a cage's middle).
+    /// </summary>
+    public const float Reach = 50;
+
+    /// <summary>
+    /// How long unlocking or locking takes, in game hours (about six real seconds).
+    /// </summary>
+    public const double WorkHours = 0.05;
+
+    /// <summary>
+    /// How often a watching overseer looks for work, in game hours.
+    /// </summary>
+    public const double LookHours = 0.1;
+
+    /// <summary>
+    /// Salt of the lock's roll.
+    /// </summary>
+    const ulong LockSalt = 0x4C6F636B53616665;
+
+    /// <summary>
+    /// Each overseer on its rounds.
+    /// </summary>
+    readonly Dictionary<CharacterId, Round> _rounds = [];
+
+    /// <summary>
+    /// The overseers on their rounds now.
+    /// </summary>
+    public IReadOnlyCollection<CharacterId> Overseers => _rounds.Keys;
+
+    /// <summary>
+    /// The offer on the desk's menu.
+    /// </summary>
+    public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], "Work as: " + Name, ModJobTakers.People);
+
+    #endregion
+
+    #region Chooser
+
+    /// <summary>
+    /// Runs while the job's desk stands.
+    /// </summary>
+    public DecisionCheck CanRun(World world, int slot, int k)
+    {
+        if (DeskOf(world, slot, k) is null) return DecisionCheck.No("the desk is gone");
+        if (_rounds.TryGetValue(world.Characters.IdOf(slot), out var round) && round.Job == k) return DecisionCheck.Runs;
+
+        return DecisionCheck.Run;
+    }
+
+    /// <summary>
+    /// Starts the rounds, or takes them up again.
+    /// </summary>
+    public void Start(World world, int slot, int k)
+    {
+        if (DeskOf(world, slot, k) is not { } desk) return;
+
+        var who = world.Characters.IdOf(slot);
+        var round = _rounds.TryGetValue(who, out var current) && current.Job == k ? current : Next(world, desk, k);
+        _rounds[who] = round;
+        if (double.IsNaN(round.WorkUntil)) Walk(world, slot, round);
+        else Work(world, slot, round);
+    }
+
+    /// <summary>
+    /// Ends the rounds.
+    /// </summary>
+    public void Stop(World world, int slot, int k)
+    {
+        var who = world.Characters.IdOf(slot);
+        if (!_rounds.TryGetValue(who, out var round) || round.Job != k) return;
+
+        _rounds.Remove(who);
+        TaskStart.Stand(world.Characters, slot);
+    }
+
+    #endregion
+
+    #region Rounds
+
+    /// <summary>
+    /// Steps every overseer: arrives, works, acts and picks the next leg.
+    /// </summary>
+    public void Step(World world)
+    {
+        foreach (var (who, round) in _rounds.ToList())
+        {
+            if (!world.Characters.TryResolveNext(who, out int slot) || !OnRow(world, slot)) _rounds.Remove(who);
+            else if (DeskOf(world, slot, round.Job) is not { } desk) _rounds.Remove(who);
+            else StepOne(world, slot, who, desk, round);
+        }
+    }
+
+    /// <summary>
+    /// One overseer's step.
+    /// </summary>
+    void StepOne(World world, int slot, CharacterId who, Desk desk, Round round)
+    {
+        if (round.Cage is null)
+        {
+            Watch(world, slot, who, desk, round);
+            return;
+        }
+
+        if (double.IsNaN(round.WorkUntil))
+        {
+            if (!Arrived(world, slot, round.Point)) return;
+
+            round.WorkUntil = world.GameHours + WorkHours;
+            Work(world, slot, round);
+        }
+
+        if (world.GameHours < round.WorkUntil) return;
+
+        Act(world, slot, desk, round);
+        Again(world, slot, who, desk, round.Job);
+    }
+
+    /// <summary>
+    /// A watching overseer looks for work now and then.
+    /// </summary>
+    void Watch(World world, int slot, CharacterId who, Desk desk, Round round)
+    {
+        if (world.GameHours - round.Looked < LookHours) return;
+
+        round.Looked = world.GameHours;
+        var next = Next(world, desk, round.Job);
+        if (next.Cage is null) return;
+
+        _rounds[who] = next;
+        Walk(world, slot, next);
+    }
+
+    /// <summary>
+    /// Picks and starts the next leg.
+    /// </summary>
+    void Again(World world, int slot, CharacterId who, Desk desk, int job)
+    {
+        var next = Next(world, desk, job);
+        _rounds[who] = next;
+        Walk(world, slot, next);
+    }
+
+    /// <summary>
+    /// The next leg: the first pen with something to do, else watching from the desk.
+    /// </summary>
+    Round Next(World world, Desk desk, int job)
+    {
+        foreach (var pen in pens(world, desk))
+        {
+            if (pen.Action != PenAction.None) return new Round(job, pen.Pen.Cage, pen.Action, pen.At);
+        }
+
+        var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        return new Round(job, null, PenAction.None, at) { Looked = world.GameHours };
+    }
+
+    /// <summary>
+    /// Does the leg's work at the pen, if it is still to do.
+    /// </summary>
+    void Act(World world, int slot, Desk desk, Round round)
+    {
+        if (desk.PenOf(round.Cage!) is not { } pen || PenSight.Of(world, desk, pen) is not { } sight || sight.Action != round.Action) return;
+
+        var who = world.Characters.IdOf(slot);
+        if (round.Action == PenAction.LetOut) LetOut(world, who, sight);
+        else Lock(world, slot, who, sight);
+    }
+
+    /// <summary>
+    /// Unlocks the cage and lets the slave out.
+    /// </summary>
+    static void LetOut(World world, CharacterId overseer, PenSight sight)
+    {
+        if (!world.Fixtures.Release(world, sight.Inside, world.Player.Faction)) return;
+
+        world.Bark(overseer, Pick(Lines.OverseerLetOut, world.Tick));
+    }
+
+    /// <summary>
+    /// Locks the cage: a good lock keeps the cage's own level, a sloppy one lowers it.
+    /// </summary>
+    void Lock(World world, int slot, CharacterId overseer, PenSight sight)
+    {
+        var pen = sight.Pen;
+        if (sight.Cage.Lock is not { } lockState) return;
+        if (pen.BaseLevel < 0) pen.BaseLevel = lockState.Level;
+
+        double dexterity = world.Characters.Cold(slot)?.Stats is { } stats ? stats[StatsEnumerated.Dexterity] : 0;
+        int roll = CaptiveRules.Roll(world.LastingIds.GetOrGive(overseer).Value, world.Tick, LockSalt);
+        bool good = OverseerBoard.GoodLock(roll, dexterity);
+        world.Fixtures.SetLocked(sight.Cage, true);
+        lockState.Level = OverseerBoard.LockLevel(pen.BaseLevel, good);
+        pen.Sloppy = !good;
+        world.Bark(overseer, Pick(Lines.OverseerLock, world.Tick));
+    }
+
+    /// <summary>
+    /// One of a few lines, picked by the tick.
+    /// </summary>
+    static string Pick(string[] lines, long tick) => lines[(int)((ulong)tick % (ulong)lines.Length)];
+
+    #endregion
+
+    #region Moving
+
+    /// <summary>
+    /// Walks to the leg's point.
+    /// </summary>
+    static void Walk(World world, int slot, Round round) =>
+        TaskStart.Start(world, slot, new TaskRequest(CharacterTask.GoTo, Type, TaskSource.Job) { Point = round.Point, Job = round.Job });
+
+    /// <summary>
+    /// Stands at the pen doing the leg's work.
+    /// </summary>
+    static void Work(World world, int slot, Round round) =>
+        TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Idle, Type, TaskSource.Job) { Job = round.Job });
+
+    /// <summary>
+    /// Whether the overseer stands at the point, its walk over.
+    /// </summary>
+    static bool Arrived(World world, int slot, Vector3 point)
+    {
+        ref readonly var hot = ref world.Characters.Next[slot];
+        return Vector3.Distance(hot.Position, point) <= Reach && hot.Task != (byte)CharacterTask.GoTo;
+    }
+
+    #endregion
+
+    #region Reading
+
+    /// <summary>
+    /// The desk of job <paramref name="k"/> when it is the overseer job at a desk that stands.
+    /// </summary>
+    Desk? DeskOf(World world, int slot, int k)
+    {
+        if (world.Characters.Cold(slot)?.Jobs is not { } jobs || (uint)k >= (uint)jobs.Count) return null;
+        if (jobs[k] is not { Site: { } site } job || job.Type != Type) return null;
+
+        return world.Buildings.Find(site) is { Destroyed: false } ? board.Of(site) : null;
+    }
+
+    /// <summary>
+    /// Whether the character runs the job's row.
+    /// </summary>
+    static bool OnRow(World world, int slot) => world.Characters.Cold(slot)?.Running is { Source: TaskSource.Job } run && run.Row == Type;
+
+    /// <summary>
+    /// The player characters holding the overseer job at a desk, in slot order.
+    /// </summary>
+    public static List<int> HoldersAt(World world, string desk)
+    {
+        var holders = new List<int>();
+        var table = world.Characters;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (table.Cold(slot) is not { IsPlayer: true, Jobs: { } jobs } || !table.Next[slot].Alive) continue;
+            if (jobs.Any(j => j.Type == Type && j.Site == desk)) holders.Add(slot);
+        }
+
+        return holders;
+    }
+
+    /// <summary>
+    /// Gives the first selected player character the job at the desk, unless the desk has an overseer.
+    /// </summary>
+    public static void Assign(World world, string desk)
+    {
+        if (HoldersAt(world, desk).Count > 0) return;
+
+        foreach (var who in world.Player.Selection)
+        {
+            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
+
+            cold.Jobs.Add(new PermaJob(Type, desk));
+            cold.Orders |= Meitou.Simulation.Player.CharacterOrders.Jobs;
+            DecisionSystem.Request(cold);
+            return;
+        }
+    }
+
+    #endregion
+}

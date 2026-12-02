@@ -1,7 +1,9 @@
 using Meitou.Modding;
 using Meitou.Simulation;
+using OpenArms.Overseeing;
 using OpenArms.Reboot;
 using OpenArms.Slavery;
+using OpenArms.Ui;
 
 namespace OpenArms;
 
@@ -36,6 +38,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         int gated = OpenArmsData.GatedCount(file);
         if (gated > 0) context.Log($"Recruit Prisoners found: {gated} of its prisoner lines follow the Prisoner lines setting");
         context.Log($"slave gear: {OpenArmsData.GearCount(file)} leg irons, cages and poles");
+        if (!OpenArmsData.HasDesk(file)) context.Log("no look for the overseer desk: the game has no table to copy, so the desk is not offered");
     }
 
     /// <summary>
@@ -59,11 +62,33 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
         CaptiveChecks.Register(context, () => Ledger);
         CaptiveSystem? captives = null;
-        context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger()), SystemAnchor.End);
+        OverseerSystem? overseers = null;
+        context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? []),
+            SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
 
         Enslaving.Register(context);
         context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
+        Overseers(context, () => overseers, built => overseers = built);
+    }
+
+    /// <summary>
+    /// The overseer desk (docs/open-arms.md "Overseer desk"): the slave duty goal, the overseer job and its offer on the desk, the system and the
+    /// desk's window.
+    /// </summary>
+    void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built)
+    {
+        context.AddGoalType(SlaveDuty.Row, "Open Arms: slave duty");
+        context.AddJobType(OverseerJob.Type, OverseerJob.Name);
+        if (context.Data.Find(DeskRecords.Desk) is not null) context.AddJobOffer(OverseerJob.Offer());
+
+        context.AddSystem("open arms overseers", _ =>
+        {
+            var system = new OverseerSystem(context.Data, () => Ledger);
+            built(system);
+            return system;
+        }, SystemAnchor.End);
+        context.AddUi(new DeskUi(current, context));
     }
 
     /// <summary>

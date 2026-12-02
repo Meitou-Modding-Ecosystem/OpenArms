@@ -1,0 +1,97 @@
+using Meitou.Data;
+using Meitou.Simulation;
+using OpenArms.Slavery;
+
+namespace OpenArms.Overseeing;
+
+/// <summary>
+/// Makes the desks' window views from the world, in the slow world.
+/// </summary>
+public static class DeskViews
+{
+    /// <summary>
+    /// The view of every desk of the player's that stands.
+    /// </summary>
+    public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger, IReadOnlySet<string> taken)
+    {
+        var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
+        foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && b.Owner == world.Player.Faction))
+        {
+            var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
+            views[site.Id] = Desk(world, data, desk, ledger, taken);
+        }
+
+        return views;
+    }
+
+    /// <summary>
+    /// One desk's view.
+    /// </summary>
+    static DeskView Desk(World world, GameDatabase data, Desk desk, CaptiveLedger ledger, IReadOnlySet<string> taken)
+    {
+        var at = world.Buildings.Find(desk.Site)!.Position;
+        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger)).ToList();
+        var cages = Cages.Near(world, at, OverseerSystem.DeskReach)
+            .Where(c => !taken.Contains(c))
+            .Select(c => new Choice(c, CageName(world, data, c)))
+            .ToList();
+        var work = Workplaces.Near(world, data, at, OverseerSystem.DeskReach).Select(w => new Choice(w, PenSight.SiteName(world, data, w))).ToList();
+        return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work);
+    }
+
+    /// <summary>
+    /// One pen's view.
+    /// </summary>
+    static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger)
+    {
+        var pen = sight.Pen;
+        var record = Record(world, sight.Slave, ledger);
+        var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
+        return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
+            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(sight.Slave), Status(world, sight),
+            record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop);
+    }
+
+    /// <summary>
+    /// What the pen's slave is doing, for the window.
+    /// </summary>
+    public static string Status(World world, PenSight sight)
+    {
+        if (sight.Slave.IsNone) return "No slave";
+        if (!sight.Inside.IsNone) return InsideStatus(sight);
+        if (!sight.Working) return "Walking back to the cage";
+
+        return world.Characters.TryResolveNext(sight.Out, out int slot) && world.Characters.Cold(slot) is { Operating: true } ? "Working" : "Going to work";
+    }
+
+    /// <summary>
+    /// A slave in its cage.
+    /// </summary>
+    static string InsideStatus(PenSight sight) => sight.Action switch
+    {
+        PenAction.LetOut => "Waiting to be let out",
+        PenAction.Lock => "Waiting to be locked in",
+        _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
+        _ => "Locked in",
+    };
+
+    /// <summary>
+    /// The ledger's record of a character, if any.
+    /// </summary>
+    static CaptiveRecord? Record(World world, CharacterId who, CaptiveLedger ledger) =>
+        world.Characters.TryResolveNext(who, out int slot) && world.Characters.Cold(slot) is { LastingId.IsNone: false } c
+            ? ledger.Find(c.LastingId.Value)
+            : null;
+
+    /// <summary>
+    /// A cage's building name.
+    /// </summary>
+    static string CageName(World world, GameDatabase data, string cage) =>
+        world.Fixtures.Find(cage) is { } f && PenSight.SiteName(world, data, f.Building) is { Length: > 0 } name ? name : "Cage";
+
+    /// <summary>
+    /// The desk's overseer's name, empty for none.
+    /// </summary>
+    static string Overseer(World world, string desk) =>
+        OverseerJob.HoldersAt(world, desk) is [var slot, ..] ? world.Characters.Cold(slot)?.Name ?? "" : "";
+}

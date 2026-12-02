@@ -1,0 +1,40 @@
+namespace OpenArms.Overseeing;
+
+/// <summary>
+/// Something a desk's window offers to pick: an id and its shown name.
+/// </summary>
+public sealed record Choice(string Id, string Name);
+
+/// <summary>
+/// A pen as the desk's window shows it, made in the slow world (the window must not read the world).
+/// </summary>
+/// <param name="Cage">The cage's fixture id.</param>
+/// <param name="Name">The pen's shown name.</param>
+/// <param name="Custom">The name the player gave it, empty for none.</param>
+/// <param name="CageName">The cage building's name.</param>
+/// <param name="LockLevel">The cage's lock level now.</param>
+/// <param name="Locked">Whether the cage is locked.</param>
+/// <param name="Sloppy">Whether the last lock was sloppy.</param>
+/// <param name="Slave">The slave's name, empty for none.</param>
+/// <param name="Status">What the slave is doing, for the window.</param>
+/// <param name="Numbers">The slave's volatility and resistance, if the ledger knows it.</param>
+/// <param name="Yesterday">Yesterday's change of both, if a day has passed.</param>
+/// <param name="Average">The average daily change over the last three days, if a day has passed.</param>
+/// <param name="Work">The workplaces (none: null).</param>
+/// <param name="Start">The work hours' start.</param>
+/// <param name="Stop">The work hours' end.</param>
+public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, bool Sloppy, string Slave,
+    string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
+    (double Volatility, double Resistance)? Average, IReadOnlyList<Choice?> Work, int Start, int Stop);
+
+/// <summary>
+/// A desk as its window shows it.
+/// </summary>
+/// <param name="Site">The desk's site id.</param>
+/// <param name="Name">The desk's shown name.</param>
+/// <param name="Overseer">The overseer's name, empty for none.</param>
+/// <param name="Pens">Its pens.</param>
+/// <param name="Cages">The cages and poles within reach that no desk runs.</param>
+/// <param name="Workplaces">The workplaces within reach.</param>
+public sealed record DeskView(string Site, string Name, string Overseer, IReadOnlyList<PenView> Pens, IReadOnlyList<Choice> Cages,
+    IReadOnlyList<Choice> Workplaces);

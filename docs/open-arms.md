@@ -180,6 +180,10 @@ its own.
 - **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole of the player's offers "Put a caravan slave on the pole" on its panel while a
   slave of a caravan is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
   slave stays with the caravan ("On a travel pole"); its own cage stays its home and the game doesn't take it for escaped (it is held by its owner).
+- **Working** (Assign slaves): with a character leading a caravan selected, a machine's panel (a building with a mine, research, refinery,
+  crafting or furnace function, `function` 1, 3, 4, 10 or 14, anyone's) offers "Assign slaves". The overseer is ordered to operate it, and while it
+  does, every slave of its caravan out of its cage operates it too ("Working with the caravan"), counting as slave work. When the overseer stops,
+  they follow it again.
 - **Coming home:** a slave called home keeps following ("Coming home with the caravan") until the overseer is within 100 m of the desk, so it never
   walks home alone (the game takes a slave far from its master squad's leader for escaped). Then its duty takes it back to work or its cage, and
   the overseer's rounds start again.

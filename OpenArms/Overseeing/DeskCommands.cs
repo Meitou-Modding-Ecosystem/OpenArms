@@ -54,3 +54,8 @@ public sealed record PoleCommand(string Site) : SimCommand;
 /// Takes the caravan's slave off a travel pole.
 /// </summary>
 public sealed record UnpoleCommand(string Site) : SimCommand;
+
+/// <summary>
+/// Sends an overseer leading a caravan to work a site with its slaves.
+/// </summary>
+public sealed record AssignSlavesCommand(string Site, CharacterId Overseer) : SimCommand;

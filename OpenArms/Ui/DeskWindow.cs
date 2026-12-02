@@ -220,7 +220,8 @@ public sealed class DeskWindow
     string StatusStyle(string status) => status switch
     {
         "Working" or "Locked in" => _styles.Good,
-        "Needs locked leg irons to work" or DeskViews.RanAway => _styles.Bad,
+        "Needs locked leg irons to work" or DeskViews.RanAway or Rebellion.RebellionSystem.Rebelling
+            or Rebellion.RebellionSystem.Whispering => _styles.Bad,
         _ => _styles.Text,
     };
 

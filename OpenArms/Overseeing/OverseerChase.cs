@@ -57,7 +57,7 @@ public sealed class OverseerChase
         var table = world.Characters;
         var slave = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (slave.IsNone || !table.TryResolveNext(slave, out int slot) || !table.Next[slot].Alive) return;
-        if (table.Cold(slot) is not { SlaveState: Escaping } c || world.Player.Faction < 0 || c.SlaveOwner != world.Player.Faction) return;
+        if (table.Cold(slot) is not { SlaveState: Escaping, IsImprisoned: false } c || world.Player.Faction < 0 || c.SlaveOwner != world.Player.Faction) return;
 
         var who = table.IdOf(overseer);
         if (c.Medical is { Unconscious: true } or { Crawling: true }) TakeBack(world, overseer, who, c);

@@ -13,7 +13,9 @@ namespace OpenArms.Overseeing;
 /// </summary>
 /// <param name="data">The merged game data.</param>
 /// <param name="ledger">The captive ledger of the world running now.</param>
-public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger) : ITickSystem, IModSaveData, IChooserOwner
+/// <param name="unrest">What a slave in unrest is doing, by lasting id (<see cref="Rebellion.RebellionSystem.Unrest"/>), or null.</param>
+public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null) : ITickSystem, IModSaveData,
+    IChooserOwner
 {
     #region State
 
@@ -125,7 +127,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         if (world.Tick % CapEveryTicks == 0) Cap(world);
         if (world.Tick % ChaseEveryTicks == 0) _chase.Step(world, Board);
         _overseers = [.. Job.Overseers];
-        if (world.Tick % ViewEveryTicks == 0) _views = DeskViews.Of(world, data, Board, ledger(), Taken());
+        if (world.Tick % ViewEveryTicks == 0) _views = DeskViews.Of(world, data, Board, ledger(), Taken(), unrest);
     }
 
     public void Write(Stream stream) => Board.Write(stream);

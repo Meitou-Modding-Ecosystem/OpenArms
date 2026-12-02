@@ -181,7 +181,7 @@ public sealed class OpenArmsTests
         var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value))
             .Concat([Lines.RebootSolved, Lines.RebootFailed, Lines.PressSymbol("circle"), Lines.PanelFlashes(["circle", "square"])])
             .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
-            .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught])
+            .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught, .. Lines.RebelWhisper, .. Lines.RebelRise, .. Lines.RebelFlee])
             .ToList();
 
         Assert.NotEmpty(texts);

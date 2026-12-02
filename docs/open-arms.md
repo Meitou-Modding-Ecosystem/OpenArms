@@ -106,8 +106,7 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
   game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
 - The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215.
-- Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`; the rebellion comes in
-  0.4a part 4).
+- Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
 
@@ -168,6 +167,33 @@ start. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000
   the desk's overseer (`Lines.OverseerChase`). Once down it is the player's slave again (`Lines.OverseerCaught`), obeying the overseer's squad,
   and when it wakes its duty walks it back to its cage. The desk shows it as "Ran away".
 - The desks and pens are saved with the game.
+
+## Rebellion
+
+`Rebellion/`: each slave of the player's rolls its rebellion once a day at 20:00 (`RebellionRules.Plots`, the chance above).
+
+- **The night before:** a slave that rolls a rebellion whispers it (`Lines.RebelWhisper`) and the desk shows it "Whispering with the others". It
+  rises at a random hour of the next day (`RiseAt`).
+- **Joining:** when it rises, every other slave of the player's within 500 m of it, or that it met in a volatility interaction that day, rolls
+  once and joins at 50 percent (`Joins`).
+- **Rising:** each rebel calls out (`Lines.RebelRise`), the game takes it for an escaping slave (state 2) and the desk shows it "Rebelling". It
+  rises one way (`WayOf`, percent):
+
+| Way | Chance | What it does |
+| --- | --- | --- |
+| Pick locks | 25 | Tries its locked shackles, then its cage, every 0.25 game hours; one try opens at 50 plus its lockpicking minus the lock level (5 to 95). Free of both, it sneaks out. |
+| Sneak out | 20 | Walks 800 m away from the player's nearest character. |
+| Arm | 20 | Without a weapon, goes for one (`FindWeapon`); armed, attacks the player's nearest character within 100 m. |
+| Attack | 25 | Attacks the player's nearest character within 100 m. |
+| Attack a slave | 5 | Attacks the nearest other slave of the player's within 50 m. |
+| Rescue | 5 | Its old faction's people within 300 m attack the player's nearest character while it sneaks out. |
+
+- A caged rebel works its locks (95) or waits for a rescue (5). A fighter with nobody in reach sneaks out instead.
+- **Success:** a character of the player's knocked out within 15 m of a fighting rebel makes the rebellion a success. Every fighter calls out
+  (`Lines.RebelFlee`) and sneaks out.
+- **Ending:** a rebel is no longer followed once it is dead, a slave again, or more than 600 m from every character of the player's. A rebel out
+  of its cage within 150 m of a desk is chased by its overseer (Runaways above).
+- The plots and rebels are saved with the game.
 
 ## Settings
 

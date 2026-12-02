@@ -57,6 +57,7 @@ Block 5200-5299
 | 5229 | Task type | Job: Caravan guard (offered on the Overseer Desk, or 3 places per desk in Fiefdom) |
 | 5230 | Task type | Job: Capture (the Capture row on a downed hostile) |
 | 5231 | Task type | Job: Capture in Town (the Capture in Town row on a cage, pole or Overseer Desk) |
+| 5232 | Dialogue condition | the subject is the player's captive, a prisoner held or a slave owned, whose resistance moves |
 
 ## Layout
 

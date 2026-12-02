@@ -21,6 +21,11 @@ public static class CaptiveChecks
     public const int Talk = 5215;
 
     /// <summary>
+    /// The condition: the subject is the player's captive, a prisoner held or a slave owned, whose resistance moves (talk wears it down).
+    /// </summary>
+    public const int Captive = 5232;
+
+    /// <summary>
     /// Salt of the offer's roll, so it differs from other rolls on the same captive.
     /// </summary>
     const ulong OfferSalt = 0x4F70656E41726D73;
@@ -37,6 +42,7 @@ public static class CaptiveChecks
         context.AddDialogueCondition(AcceptsOffer, check => check.Matches(Accepts(check, ledger())));
         context.AddDialogueCondition(CanTalk, check => check.Matches(Id(check.World, check.Subject) is { } id
             && ledger().CanTalk(id, check.World.GameHours)));
+        context.AddDialogueCondition(Captive, check => check.Matches(Record(check, ledger()) is { HasResistance: true }));
         context.AddDialogueEffect(Talk, act => Talked(act, ledger()));
     }
 

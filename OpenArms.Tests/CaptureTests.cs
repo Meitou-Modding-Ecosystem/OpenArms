@@ -3,6 +3,7 @@ using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Items;
 using OpenArms.Captivity;
 using OpenArms.Capturing;
 using OpenArms.Overseeing;
@@ -293,6 +294,66 @@ public sealed class CaptureTests
     /// A right-clicked building.
     /// </summary>
     static UiMenuTarget Building(string id, string record) => new(UiMenuTargetKind.Building, record, default) { Id = id, Record = record };
+
+    #endregion
+
+    #region Disarm
+
+    /// <summary>
+    /// A captive wearing a sword on the hip, a bow on the back, a shirt, and a knife in its pack.
+    /// </summary>
+    static Inventory Armed()
+    {
+        var inventory = new Inventory();
+        inventory.Items.Add(Item("sword", "hip", FcsRecordType.Weapon));
+        inventory.Items.Add(Item("bow", "back", FcsRecordType.Crossbow));
+        inventory.Items.Add(Item("shirt", "shirt", FcsRecordType.Armour));
+        inventory.Items.Add(Item("knife", "main", FcsRecordType.Weapon));
+        return inventory;
+    }
+
+    /// <summary>
+    /// An item two cells wide and three high in a section.
+    /// </summary>
+    static ItemInstance Item(string record, string section, FcsRecordType type) =>
+        new() { Record = record, Section = section, Type = type, Width = 2, Height = 3 };
+
+    [Fact]
+    public void A_captive_loses_what_it_wears_on_hip_and_back_only()
+    {
+        Assert.Equal(["sword", "bow"], Disarm.Weapons(Armed()).Select(i => i.Record));
+    }
+
+    [Fact]
+    public void The_capturer_takes_the_weapons_into_its_inventory()
+    {
+        var captive = Armed();
+        var capturer = new Inventory();
+
+        Assert.Empty(Disarm.Take(captive, capturer));
+        Assert.Equal(["shirt", "knife"], captive.Items.Select(i => i.Record));
+        Assert.All(capturer.Items, i => Assert.Equal("main", i.Section));
+        Assert.Equal(["sword", "bow"], capturer.Items.Select(i => i.Record));
+    }
+
+    [Fact]
+    public void Weapons_with_no_room_are_left_for_the_ground()
+    {
+        var captive = Armed();
+        var capturer = new Inventory(2, 3);
+
+        var left = Disarm.Take(captive, capturer);
+
+        Assert.Equal(["sword"], capturer.Items.Select(i => i.Record));
+        Assert.Equal(["bow"], left.Select(i => i.Record));
+        Assert.DoesNotContain(captive.Items, i => i.Section is "hip" or "back");
+    }
+
+    [Fact]
+    public void A_capturer_without_an_inventory_leaves_every_weapon_for_the_ground()
+    {
+        Assert.Equal(["sword", "bow"], Disarm.Take(Armed(), null).Select(i => i.Record));
+    }
 
     #endregion
 }

@@ -29,8 +29,8 @@ The package's roots answer the player's Talk To (event 1) while the speaker is i
 | Prisoner | Root | Conditions |
 | --- | --- | --- |
 | Shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5202 Secured, 5203 Armed false, 5204 its category |
-| Holding a cutting weapon | "I'll hack you to pieces" threats | DC 14, 5200 |
-| Holding a blunt weapon | "I'll clobber you" threats | DC 14, 5201 |
+| Holding a cutting weapon | "I'll hack you to pieces" threats, each telling the player to take the weapon first | DC 14, 5200 |
+| Holding a blunt weapon | "I'll clobber you" threats, each telling the player to take the weapon first | DC 14, 5201 |
 | Unarmed but not secured | taunts, no offer | DC 14, 5202 false, 5203 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
@@ -220,6 +220,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never
   take captives to the same cage at once.
 - A pair fits the feet, or the body for a race with no shoes (hive shackles and hive irons).
+- **Disarming** (`Disarm`): the capturer takes what the captive wears in its hip and back slots when it shackles it, when it lifts it, and when
+  it puts away one it carries. The weapons go into the capturer's inventory, else onto the ground at its feet.
 - A lift or first aid order that cannot start leaves that character alone for a game hour; a put in cage order, that cage.
 
 ## Caravan

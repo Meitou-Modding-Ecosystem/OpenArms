@@ -176,6 +176,12 @@ public sealed class OpenArmsTests
     }
 
     [Fact]
+    public void Every_armed_prisoners_threat_tells_the_player_to_take_its_weapon()
+    {
+        Assert.All(Lines.CuttingThreat.Concat(Lines.BluntThreat), line => Assert.Contains("take", line, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void No_line_has_a_dash_or_a_semicolon()
     {
         var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value))

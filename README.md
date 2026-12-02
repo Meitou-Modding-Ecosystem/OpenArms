@@ -1,7 +1,10 @@
-# Meitou mod template
+# Open Arms
 
-Template for a [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod repo in the Meitou-Modding-Ecosystem
-org. GPL-3.0-or-later.
+A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod: every prisoner in Kenshi, from any faction and any mod,
+can be talked into joining you. "We were enemies, but you can be spared if you accept our vision for a better world", and the player's side
+decides what better means. How it works: [docs/open-arms.md](docs/open-arms.md). GPL-3.0-or-later.
+
+Needs Meitou 0.24.5 or newer. Mod id `open.arms`, folder `OpenArms/`.
 
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
 - Setting up the repos on your machine: [docs/local-development.md](docs/local-development.md).
@@ -13,33 +16,54 @@ org. GPL-3.0-or-later.
 - Turning `.glb` models (Meshy, Hi3D, Blender) into buildable structures, no FCS needed: [docs/structures.md](docs/structures.md);
   getting a generated model's polycount, size and textures right first: [docs/model-prep.md](docs/model-prep.md).
 
-## Use this template
-
-1. Create the repo from this template on GitHub (Use this template > Create a new repository), then clone it with
-   `git clone --recurse-submodules <your repo URL>`.
-2. Rename `ExampleMod` to your mod's name: the folders `ExampleMod` and `ExampleMod.Tests`, the files inside them named `ExampleMod*`, the
-   `AssemblyName`/`RootNamespace` in both `.csproj` files, the namespaces, and the paths in `MeitouMod.slnx` (rename that file too).
-3. In `meitou.json` set `id` (`<author-or-mod>.<name>`), `assemblies` and `entry`; keep the version only there.
-   Ask for a number block if the mod will claim task types or dialogue codes, and fill in `## Numbers` below.
-   In `.github/workflows/release.yml` set the tag prefix, `mod-folder` and `slug` (`<mod-name>`, as in the tag `<mod-name>-v<version>`).
-4. Open the `.slnx` in Visual Studio and press F5 ([docs/play.md](docs/play.md)).
-
 ## Numbers
 
-Task types (`AddGoalType`, `AddJobType`) and dialogue codes (`AddDialogueCondition`, `AddDialogueEffect`) are shared by every loaded mod, and the
-game refuses a mod that claims one already taken. Each mod claims numbers only inside its own block of 100
-([mod number blocks](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md)) and lists them here; `NumbersTests` checks
-the list against the block. Replace this paragraph with the mod's block line, e.g. `Block 4400-4499`, and a table:
+Task types and dialogue codes are shared by every loaded mod; Open Arms claims these, inside its block
+([mod number blocks](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md)).
+
+Block 5200-5299
 
 | Number | Pool | Use |
 | --- | --- | --- |
+| 5200 | Dialogue condition | the subject holds a weapon that cuts at least as much as it bludgeons |
+| 5201 | Dialogue condition | the subject holds a weapon that bludgeons more than it cuts |
+| 5202 | Dialogue condition | the subject is imprisoned in a locked cell or on a locked pole and wears locked shackles |
+| 5203 | Dialogue condition | the subject holds a weapon |
+| 5204 | Dialogue condition | the subject's category (docs/open-arms.md "Categories"), compared with the value |
+| 5205 | Dialogue condition | Open Arms speaks for the subject (the Prisoner lines setting) |
+| 5206 | Dialogue condition | the Prisoner lines setting picks Recruit Prisoners |
+| 5207 | Dialogue condition | the subject is a robot whose reboot code was entered |
+| 5208 | Dialogue condition | the subject is a robot whose panel rests after a wrong code |
+| 5209 | Dialogue condition | the subject is a slave the player owns |
+| 5210 | Dialogue condition | the subject's volatility, compared with the value |
+| 5211 | Dialogue condition | the subject's resistance, compared with the value |
+| 5212 | Dialogue condition | the game hours the subject has been held, compared with the value |
+| 5213 | Dialogue condition | the subject accepts an offer made now |
+| 5214 | Dialogue condition | the subject is the player's captive and can be talked with now |
+| 5215 | Dialogue effect | the speaker or target, a captive of the player's, is talked with |
+| 5216 | Dialogue condition | the subject is a prisoner in a cage or on a pole the player's faction owns, not a slave |
+| 5217 | Dialogue effect | the speaker or target, a prisoner the player holds, becomes the player's slave |
+| 5218 | Dialogue condition | how many slaves of the player's the subject, a slaver, could buy now, compared with the value |
+| 5219 | Dialogue effect | the speaker or target, a slaver, buys the player's slaves near it |
+| 5220 | Task type | Goal: slave duty (a slave a desk let out works, then walks back to its cage) |
+| 5221 | Task type | Job: Overseer (offered on the Overseer Desk) |
+| 5222 | Dialogue condition | how many slaves of the player's caravans the subject could borrow now, compared with the value |
+| 5223 | Dialogue effect | the speaker or target, of another faction, borrows the caravan's slaves near it |
+| 5224 | Task type | Job: Overseer: take slaves to market (offered on the Overseer Desk) |
+| 5225 | Task type | Job: Overseer: rent out slaves (offered on the Overseer Desk) |
+| 5226 | Task type | Job: Overseer: mine copper (offered on the Overseer Desk) |
+| 5227 | Task type | Job: Overseer: mine iron (offered on the Overseer Desk) |
+| 5228 | Task type | Job: Overseer: mine stone (offered on the Overseer Desk) |
+| 5229 | Task type | Job: Caravan guard (offered on the Overseer Desk, or 3 places per desk in Fiefdom) |
+| 5230 | Task type | Job: Capture (the Capture row on a downed hostile) |
+| 5231 | Task type | Job: Capture in Town (the Capture in Town row on a cage, pole or Overseer Desk) |
 
 ## Layout
 
 - `engine/`: MeitouClient as a git submodule, pinned to the engine commit the mod builds against. `git pull` does not move it: after
   every pull run `powershell -ExecutionPolicy Bypass -File tools\Update-Local.ps1 -Clean -Build`
   ([keep clones current](docs/local-development.md#keep-clones-current)).
-- `<Mod>/`: the mod's project and `meitou.json`. `<Mod>.Tests/`: its tests (synthetic worlds, no game install needed).
+- `OpenArms/`: the mod's project and `meitou.json`. `OpenArms.Tests/`: its tests (synthetic data, no game install needed).
   `<Mod>.Data/` (optional): a generator that writes `<Mod>.mod` from the installed game. `<Mod>/Structures/` (optional): `.glb` models
   imported as buildable structures on deploy ([docs/structures.md](docs/structures.md)).
 - `meitou.lock.json`: the framework releases the mods build against

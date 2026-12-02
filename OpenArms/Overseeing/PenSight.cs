@@ -1,0 +1,159 @@
+using System.Numerics;
+using Meitou.Data;
+using Meitou.Simulation;
+using Meitou.Simulation.Locks;
+using OpenArms.Slavery;
+
+namespace OpenArms.Overseeing;
+
+/// <summary>
+/// A pen as the world has it now: its cage, the slave inside or let out, the lock, the irons, whether it is work time and whether the slave is
+/// hungry.
+/// </summary>
+/// <param name="Desk">The desk running it.</param>
+/// <param name="Pen">The pen.</param>
+/// <param name="Cage">The cage's or pole's fixture.</param>
+/// <param name="Inside">The player's slave inside, or none.</param>
+/// <param name="Out">The pen's slave let out (alive, still the player's slave, not caged anywhere), or none.</param>
+/// <param name="LockedIrons">Whether the slave (inside or out) wears locked shackles.</param>
+/// <param name="Working">Whether it is the pen's work time.</param>
+/// <param name="Hungry">Whether the slave needs feeding by its ration (<see cref="OverseerBoard.Hungry"/>).</param>
+public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
+    bool Hungry = false)
+{
+    /// <summary>
+    /// Whether the cage's lock holds.
+    /// </summary>
+    public bool Locked => Cage.Lock is { Locked: true, Broken: false };
+
+    /// <summary>
+    /// What the overseer does here next.
+    /// </summary>
+    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, Hungry);
+
+    /// <summary>
+    /// The slave, inside or out, or none.
+    /// </summary>
+    public CharacterId Slave => Inside.IsNone ? Out : Inside;
+
+    /// <summary>
+    /// Where the cage stands.
+    /// </summary>
+    public Vector3 At => Cage.Position;
+
+    /// <summary>
+    /// Reads every pen of a desk whose cage still stands.
+    /// </summary>
+    public static List<PenSight> Of(World world, Desk desk) =>
+        [.. desk.Pens.Select(pen => Of(world, desk, pen)).OfType<PenSight>()];
+
+    /// <summary>
+    /// Reads one pen, or null when its cage is gone.
+    /// </summary>
+    public static PenSight? Of(World world, Desk desk, Pen pen)
+    {
+        if (world.Fixtures.Find(pen.Cage) is not { Kind: FixtureKind.Cage } cage) return null;
+
+        var inside = InsideOf(world, cage);
+        var outside = inside.IsNone ? OutsideOf(world, pen) : CharacterId.None;
+        var slave = inside.IsNone ? outside : inside;
+        var cold = world.Characters.TryResolveNext(slave, out int slot) ? world.Characters.Cold(slot) : null;
+        bool irons = cold is not null && LockSystem.WornShackles(cold) is not null;
+        bool hungry = cold is { Medical: { } medical } && OverseerBoard.Hungry(pen.Ration, medical.Hunger, Food.Carries(cold));
+        return new PenSight(desk, pen, cage, inside, outside, irons, pen.Working(world.GameHours) || desk.Goes(pen), hungry);
+    }
+
+    /// <summary>
+    /// The player's slave in the cage, or none.
+    /// </summary>
+    static CharacterId InsideOf(World world, Fixture cage)
+    {
+        var table = world.Characters;
+        var who = cage.Occupant;
+        if (who.IsNone || !FixtureRegistry.Holds(table, cage, who) || !table.TryResolveNext(who, out int slot)) return CharacterId.None;
+
+        return IsPlayersSlave(world, table.Cold(slot)) ? who : CharacterId.None;
+    }
+
+    /// <summary>
+    /// The pen's slave out of any cage, or none.
+    /// </summary>
+    static CharacterId OutsideOf(World world, Pen pen)
+    {
+        if (pen.Slave == 0) return CharacterId.None;
+
+        var who = world.LastingIds.Find(new LastingId(pen.Slave));
+        var table = world.Characters;
+        if (who.IsNone || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) return CharacterId.None;
+
+        return table.Cold(slot) is { IsImprisoned: false } c && IsPlayersSlave(world, c) ? who : CharacterId.None;
+    }
+
+    /// <summary>
+    /// Whether a character is a living slave (state 1) of the player's faction.
+    /// </summary>
+    public static bool IsPlayersSlave(World world, CharacterCold? c) =>
+        c is { SlaveState: 1, IsPlayer: false, Medical.Dead: false } && world.Player.Faction >= 0 && c.SlaveOwner == world.Player.Faction;
+
+    /// <summary>
+    /// A building's shown name: the player's name for it, else its record's.
+    /// </summary>
+    public static string SiteName(World world, GameDatabase data, string site) => world.Buildings.Find(site) is { } b
+        ? b.CustomName is { Length: > 0 } custom ? custom : data.Find(b.Record)?.Name ?? b.Record
+        : "";
+
+    /// <summary>
+    /// A pen's shown name: the player's, else its cage's.
+    /// </summary>
+    public static string PenName(World world, GameDatabase data, Pen pen, Fixture cage) =>
+        pen.Name.Length > 0 ? pen.Name : SiteName(world, data, cage.Building) is { Length: > 0 } name ? name : "Cage";
+}
+
+/// <summary>
+/// Reads which buildings can be a slave's workplace: a finished building of the player's faction with a mine, farm, research bench, refinery, crafting
+/// bench or furnace (<c>BuildingFunction</c> 1, 3, 4, 10, 14), the machines a character operates.
+/// </summary>
+public static class Workplaces
+{
+    /// <summary>
+    /// The functions a slave can work at.
+    /// </summary>
+    static readonly int[] Functions = [1, 3, 4, 10, 14];
+
+    /// <summary>
+    /// Whether a site can be a workplace now.
+    /// </summary>
+    public static bool Is(World world, GameDatabase data, string site) =>
+        world.Buildings.Find(site) is { Complete: true, Destroyed: false, Ruined: false, Dismantling: false } b
+        && world.Player.Faction >= 0 && b.Owner == world.Player.Faction && Operable(data, b.Record);
+
+    /// <summary>
+    /// Whether a building record has a function a character operates.
+    /// </summary>
+    public static bool Operable(GameDatabase data, string record) => data.Find(record) is { } building && building.GetReferences("functionality")
+        .Any(r => data.Find(r.TargetStringId) is { } f && Functions.Contains(f.GetInt("function")));
+
+    /// <summary>
+    /// The workplaces within <paramref name="reach"/> of <paramref name="at"/>, nearest first.
+    /// </summary>
+    public static List<string> Near(World world, GameDatabase data, Vector3 at, float reach) => [.. world.Buildings.All
+        .Where(b => Vector3.Distance(b.Position, at) <= reach && Is(world, data, b.Id))
+        .OrderBy(b => Vector3.DistanceSquared(b.Position, at))
+        .ThenBy(b => b.Id, StringComparer.Ordinal)
+        .Select(b => b.Id)];
+}
+
+/// <summary>
+/// Reads which cages and poles a desk can take: the player's faction's within reach of the desk.
+/// </summary>
+public static class Cages
+{
+    /// <summary>
+    /// The player's cages and poles within <paramref name="reach"/> of <paramref name="at"/>, nearest first.
+    /// </summary>
+    public static List<string> Near(World world, Vector3 at, float reach) => [.. world.Fixtures.CageSpots(world.Characters)
+        .Where(c => world.Player.Faction >= 0 && c.Owner == world.Player.Faction && Vector3.Distance(c.Position, at) <= reach)
+        .OrderBy(c => Vector3.DistanceSquared(c.Position, at))
+        .ThenBy(c => c.Id, StringComparer.Ordinal)
+        .Select(c => c.Id)];
+}

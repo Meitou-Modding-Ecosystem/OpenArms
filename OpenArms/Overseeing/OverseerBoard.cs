@@ -1,0 +1,479 @@
+using System.Text;
+
+namespace OpenArms.Overseeing;
+
+/// <summary>
+/// One cage or pole an overseer desk runs (docs/open-arms.md "Overseer desk"): its name, its slave's two workplaces and work hours, the lock level
+/// its cage had when first seen, and the slave last seen in it.
+/// </summary>
+/// <param name="cage">The cage's or pole's fixture id.</param>
+public sealed class Pen(string cage)
+{
+    /// <summary>
+    /// Workplaces a pen's slave can have.
+    /// </summary>
+    public const int Workplaces = 2;
+
+    /// <summary>
+    /// The work hours a new pen gets: 7 to 19.
+    /// </summary>
+    public const int DefaultStart = 7, DefaultStop = 19;
+
+    /// <summary>
+    /// The cage's or pole's fixture id.
+    /// </summary>
+    public string Cage { get; } = cage;
+
+    /// <summary>
+    /// The name the player gave it; empty for the cage's own.
+    /// </summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>
+    /// The slave's workplaces (building site ids), the first tried first; null for none.
+    /// </summary>
+    public string?[] Work { get; } = new string?[Workplaces];
+
+    /// <summary>
+    /// The game hour work starts (0 to 23).
+    /// </summary>
+    public int Start { get; set; } = DefaultStart;
+
+    /// <summary>
+    /// The game hour work stops (0 to 23); before <see cref="Start"/> for a shift through midnight.
+    /// </summary>
+    public int Stop { get; set; } = DefaultStop;
+
+    /// <summary>
+    /// The cage's lock level when the pen was first seen, -1 before: a sloppy lock lowers it from this, a good one puts it back.
+    /// </summary>
+    public int BaseLevel { get; set; } = -1;
+
+    /// <summary>
+    /// Whether the last lock failed the overseer's dexterity check.
+    /// </summary>
+    public bool Sloppy { get; set; }
+
+    /// <summary>
+    /// The lasting id of the slave last seen in the cage, 0 for none: it is followed while let out.
+    /// </summary>
+    public ulong Slave { get; set; }
+
+    /// <summary>
+    /// How well the overseer feeds the slave.
+    /// </summary>
+    public Ration Ration { get; set; } = Ration.Meals;
+
+    /// <summary>
+    /// Whether the slave goes with the overseer's caravan (the player's choice); its cage and work stay its own.
+    /// </summary>
+    public bool Follows { get; set; }
+
+    /// <summary>
+    /// Whether the slave is out with the caravan now: set once it is let out to follow, cleared once the caravan is back by the desk after the
+    /// player called the slave home.
+    /// </summary>
+    public bool Away { get; set; }
+
+    /// <summary>
+    /// The game hour the slave's loan to another faction ends; NaN while it is not on loan.
+    /// </summary>
+    public double LoanUntil { get; set; } = double.NaN;
+
+    /// <summary>
+    /// The lasting id of the character the slave is lent to, 0 for none.
+    /// </summary>
+    public ulong Borrower { get; set; }
+
+    /// <summary>
+    /// Whether the slave is on loan.
+    /// </summary>
+    public bool OnLoan => !double.IsNaN(LoanUntil);
+
+    /// <summary>
+    /// Whether <paramref name="gameHours"/> lies in the work hours; no hours when start and stop are the same.
+    /// </summary>
+    public bool Working(double gameHours)
+    {
+        int hour = (int)Math.Floor(gameHours % 24);
+        if (Start == Stop) return false;
+
+        return Start < Stop ? hour >= Start && hour < Stop : hour >= Start || hour < Stop;
+    }
+}
+
+/// <summary>
+/// One overseer desk: the pens it runs, at most <see cref="MaxPens"/>.
+/// </summary>
+/// <param name="site">The desk's building site id.</param>
+public sealed class Desk(string site)
+{
+    /// <summary>
+    /// The cages and poles one desk runs.
+    /// </summary>
+    public const int MaxPens = 5;
+
+    /// <summary>
+    /// The desk's building site id.
+    /// </summary>
+    public string Site { get; } = site;
+
+    /// <summary>
+    /// Its pens, in the order the player added them.
+    /// </summary>
+    public List<Pen> Pens { get; } = [];
+
+    /// <summary>
+    /// The pen of a cage, or null.
+    /// </summary>
+    public Pen? PenOf(string cage) => Pens.Find(p => p.Cage == cage);
+
+    /// <summary>
+    /// The mission its overseer's job gives it now (<see cref="Missions"/>); none for the plain overseer job or no overseer.
+    /// </summary>
+    public Mission Mission { get; set; }
+
+    /// <summary>
+    /// Whether its overseer is out on a mission's trip, so the pens on caravan duty go with it.
+    /// </summary>
+    public bool Trip { get; set; }
+
+    /// <summary>
+    /// Whether a pen's slave goes with the caravan now: the pen is on caravan duty and the desk has no mission or is on a trip.
+    /// </summary>
+    public bool Goes(Pen pen) => pen.Follows && (Mission == Mission.None || Trip);
+}
+
+/// <summary>
+/// What an overseer does next at a pen.
+/// </summary>
+public enum PenAction : byte
+{
+    /// <summary>
+    /// Nothing.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Unlock the cage and let its slave out to work.
+    /// </summary>
+    LetOut,
+
+    /// <summary>
+    /// Lock the cage on the slave inside.
+    /// </summary>
+    Lock,
+
+    /// <summary>
+    /// Give the slave inside something to eat.
+    /// </summary>
+    Feed,
+
+    /// <summary>
+    /// Fetch food from a storage (a leg of the rounds, not a pen's).
+    /// </summary>
+    Fetch,
+}
+
+/// <summary>
+/// Where a caravan's work at a site stands.
+/// </summary>
+public enum CaravanWork : byte
+{
+    /// <summary>
+    /// Over: the overseer no longer leads a caravan, or neither works the site nor walks to it.
+    /// </summary>
+    Dropped,
+
+    /// <summary>
+    /// The overseer walks to the site: its slaves follow it.
+    /// </summary>
+    Going,
+
+    /// <summary>
+    /// The overseer works the site: so do its slaves.
+    /// </summary>
+    Working,
+}
+
+/// <summary>
+/// How well a pen's slave is fed (docs/open-arms.md "Overseer desk").
+/// </summary>
+public enum Ration : byte
+{
+    /// <summary>
+    /// Nothing from the overseer: the game keeps a slave from starving and no more (hunger 1, malnourished).
+    /// </summary>
+    Scraps,
+
+    /// <summary>
+    /// Fed when hunger falls below 2, the edge of malnourished.
+    /// </summary>
+    Meals,
+
+    /// <summary>
+    /// Fed when hunger falls below 2.5, as soon as a character eats at all.
+    /// </summary>
+    Full,
+}
+
+/// <summary>
+/// Every overseer desk and its pens, saved with the game; the rules of the rounds.
+/// </summary>
+public sealed class OverseerBoard
+{
+    #region Desks
+
+    /// <summary>
+    /// The desks by site id.
+    /// </summary>
+    readonly SortedDictionary<string, Desk> _desks = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The desks by site id.
+    /// </summary>
+    public IReadOnlyDictionary<string, Desk> Desks => _desks;
+
+    /// <summary>
+    /// A desk, made on first use.
+    /// </summary>
+    public Desk Of(string site)
+    {
+        if (!_desks.TryGetValue(site, out var desk)) _desks[site] = desk = new Desk(site);
+        return desk;
+    }
+
+    /// <summary>
+    /// Forgets a desk that is gone.
+    /// </summary>
+    public void Remove(string site) => _desks.Remove(site);
+
+    /// <summary>
+    /// The desk and pen running a cage, if any.
+    /// </summary>
+    public (Desk Desk, Pen Pen)? PenOf(string cage)
+    {
+        foreach (var desk in _desks.Values)
+        {
+            if (desk.PenOf(cage) is { } pen) return (desk, pen);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Adds a cage to a desk: refused when the desk is full or another desk runs the cage.
+    /// </summary>
+    public bool AddPen(string site, string cage)
+    {
+        var desk = Of(site);
+        if (desk.Pens.Count >= Desk.MaxPens || PenOf(cage) is not null) return false;
+
+        desk.Pens.Add(new Pen(cage));
+        return true;
+    }
+
+    /// <summary>
+    /// Takes a cage off a desk.
+    /// </summary>
+    public bool RemovePen(string site, string cage) => _desks.TryGetValue(site, out var desk) && desk.Pens.RemoveAll(p => p.Cage == cage) > 0;
+
+    /// <summary>
+    /// Sets a pen's work hours, each kept to 0 to 23.
+    /// </summary>
+    public static void SetHours(Pen pen, int start, int stop)
+    {
+        pen.Start = ((start % 24) + 24) % 24;
+        pen.Stop = ((stop % 24) + 24) % 24;
+    }
+
+    /// <summary>
+    /// Sets a pen's ration.
+    /// </summary>
+    public static void SetRation(Pen pen, Ration ration)
+    {
+        if (Enum.IsDefined(ration)) pen.Ration = ration;
+    }
+
+    /// <summary>
+    /// Whether a pen's slave is out with the caravan after this look: it joins once it is out of its cage while it follows; it stays until it is
+    /// called home and the overseer is back by the desk (or gone), so it never walks home alone; one back in its cage or gone is home.
+    /// </summary>
+    public static bool StaysAway(bool follows, bool away, bool slaveOut, bool overseerHome)
+    {
+        if (!slaveOut) return false;
+        if (follows) return true;
+
+        return away && !overseerHome;
+    }
+
+    /// <summary>
+    /// Where an overseer's work at a site with its caravan stands: its slaves work it only while it does.
+    /// </summary>
+    public static CaravanWork WorkState(bool leads, bool operatesSite, bool orderedToSite)
+    {
+        if (!leads) return CaravanWork.Dropped;
+        if (operatesSite) return CaravanWork.Working;
+
+        return orderedToSite ? CaravanWork.Going : CaravanWork.Dropped;
+    }
+
+    /// <summary>
+    /// Whether a desk's overseer is out with the caravan, so it makes no rounds: a pen's slave is away and no slave that follows still waits to be
+    /// let out.
+    /// </summary>
+    public static bool CaravanOut(IEnumerable<(bool Away, bool Follows, PenAction Action)> pens)
+    {
+        var list = pens.ToList();
+        return list.Any(p => p.Away) && !list.Any(p => p.Follows && p.Action == PenAction.LetOut);
+    }
+
+    #endregion
+
+    #region Rounds
+
+    /// <summary>
+    /// What an overseer does at a pen: feed a hungry slave inside; let out a slave inside during its work hours when it wears locked irons (else
+    /// letting it out frees it); lock a cage left open on a slave that stays in.
+    /// </summary>
+    public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working, bool hungry = false)
+    {
+        if (!inside) return PenAction.None;
+        if (hungry) return PenAction.Feed;
+        if (working && lockedIrons) return PenAction.LetOut;
+
+        return cageLocked ? PenAction.None : PenAction.Lock;
+    }
+
+    /// <summary>
+    /// The lock level an overseer leaves: the cage's own on a good lock, <see cref="SloppyLock"/> less (at least 1) on a sloppy one.
+    /// </summary>
+    public static int LockLevel(int baseLevel, bool good) => good ? baseLevel : Math.Max(1, baseLevel - SloppyLock);
+
+    /// <summary>
+    /// Whether a lock is good: a roll (0 to 99) under half the overseer's dexterity plus 50, so a clumsy overseer locks well half the time.
+    /// </summary>
+    public static bool GoodLock(int roll, double dexterity) => roll < 50 + dexterity / 2;
+
+    /// <summary>
+    /// How much a sloppy lock lowers the cage's lock level.
+    /// </summary>
+    public const int SloppyLock = 20;
+
+    /// <summary>
+    /// The hunger a ration feeds below; none for <see cref="Ration.Scraps"/>.
+    /// </summary>
+    public static float? FeedBelow(Ration ration) => ration switch
+    {
+        Ration.Meals => 2f,
+        Ration.Full => 2.5f,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether a slave needs feeding: its hunger is under its ration's mark and it has nothing to eat on it (it eats what it carries by itself).
+    /// </summary>
+    public static bool Hungry(Ration ration, float hunger, bool carriesFood) => FeedBelow(ration) is { } below && hunger < below && !carriesFood;
+
+    #endregion
+
+    #region Saving
+
+    /// <summary>
+    /// The layout written.
+    /// </summary>
+    const int SaveVersion = 5;
+
+    /// <summary>
+    /// The layouts before missions, before loans, before caravans and before rations, still read.
+    /// </summary>
+    const int NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
+
+    /// <summary>
+    /// Writes every desk.
+    /// </summary>
+    public void Write(Stream stream)
+    {
+        using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        w.Write(SaveVersion);
+        w.Write(_desks.Count);
+        foreach (var desk in _desks.Values)
+        {
+            w.Write(desk.Site);
+            w.Write(desk.Pens.Count);
+            foreach (var pen in desk.Pens) WritePen(w, pen);
+            w.Write(desk.Trip);
+        }
+    }
+
+    /// <summary>
+    /// One pen.
+    /// </summary>
+    static void WritePen(BinaryWriter w, Pen pen)
+    {
+        w.Write(pen.Cage);
+        w.Write(pen.Name);
+        foreach (var work in pen.Work) w.Write(work ?? "");
+        w.Write(pen.Start);
+        w.Write(pen.Stop);
+        w.Write(pen.BaseLevel);
+        w.Write(pen.Sloppy);
+        w.Write(pen.Slave);
+        w.Write((byte)pen.Ration);
+        w.Write(pen.Follows);
+        w.Write(pen.Away);
+        w.Write(pen.LoanUntil);
+        w.Write(pen.Borrower);
+    }
+
+    /// <summary>
+    /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
+    /// loan, one before missions has no desk on a trip); another layout reads as none.
+    /// </summary>
+    public void Read(Stream stream)
+    {
+        using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        _desks.Clear();
+        int version = r.ReadInt32();
+        if (version is not (SaveVersion or NoMissionVersion or NoLoanVersion or NoCaravanVersion or NoRationVersion)) return;
+
+        int desks = r.ReadInt32();
+        for (int i = 0; i < desks; i++)
+        {
+            var desk = Of(r.ReadString());
+            int pens = r.ReadInt32();
+            for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r, version));
+            if (version >= SaveVersion) desk.Trip = r.ReadBoolean();
+        }
+    }
+
+    /// <summary>
+    /// One pen.
+    /// </summary>
+    static Pen ReadPen(BinaryReader r, int version)
+    {
+        var pen = new Pen(r.ReadString()) { Name = r.ReadString() };
+        for (int i = 0; i < Pen.Workplaces; i++) pen.Work[i] = r.ReadString() is { Length: > 0 } work ? work : null;
+        pen.Start = r.ReadInt32();
+        pen.Stop = r.ReadInt32();
+        pen.BaseLevel = r.ReadInt32();
+        pen.Sloppy = r.ReadBoolean();
+        pen.Slave = r.ReadUInt64();
+        if (version >= NoCaravanVersion) SetRation(pen, (Ration)r.ReadByte());
+        if (version >= NoLoanVersion)
+        {
+            pen.Follows = r.ReadBoolean();
+            pen.Away = r.ReadBoolean();
+        }
+
+        if (version >= NoMissionVersion)
+        {
+            pen.LoanUntil = r.ReadDouble();
+            pen.Borrower = r.ReadUInt64();
+        }
+
+        return pen;
+    }
+
+    #endregion
+}

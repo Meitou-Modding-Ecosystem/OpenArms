@@ -54,6 +54,25 @@ public sealed class CaptiveLedgerTests
     }
 
     [Fact]
+    public void A_captive_out_of_the_world_keeps_its_record_and_only_one_found_gone_is_released()
+    {
+        var ledger = Ledger(Slave, Prisoner);
+        ledger.Find(3)!.Resistance = 61;
+        var released = new List<ulong>();
+        ledger.Released += (id, _) => released.Add(id);
+
+        ledger.Step(2, [], _ => false);
+
+        Assert.Empty(released);
+        Assert.Equal(61, ledger.Find(3)!.Resistance);
+
+        ledger.Step(3, [Slave], id => id == 3);
+
+        Assert.Equal([3UL], released);
+        Assert.NotNull(ledger.Find(Slave.Id));
+    }
+
+    [Fact]
     public void Each_run_is_counted_once()
     {
         var ledger = Ledger(Slave);

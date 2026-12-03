@@ -75,10 +75,12 @@
              RemoveProperties="CurrentSolutionConfigurationContents" />
   </Target>
 
-  <!-- Copies each mod's assembly, symbols and manifest; skipped (with a message) when the mods folder doesn't exist, as on CI. -->
+  <!-- Copies each mod's assembly, symbols, manifest and gui folder; skipped (with a message) when the mods folder doesn't exist, as on CI. -->
   <Target Name="PlayDeploy" AfterTargets="PlayBuildMods;PlayBuildEngineInVisualStudio" DependsOnTargets="PlayModFiles" Condition="'$(PlayDeploy)' == 'true'">
     <MakeDir Directories="@(PlayMod->'$(KenshiModsDir)%(ModName)');@(PlayFrameworkProject->'$(KenshiModsDir)%(ModName)')" />
     <Copy SourceFiles="@(PlayModFile)" DestinationFiles="@(PlayModFile->'$(KenshiModsDir)%(ModName)/%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PlayModGuiFile)" DestinationFiles="@(PlayModGuiFile->'$(KenshiModsDir)%(ModName)/gui/%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" Condition="'@(PlayModGuiFile)' != ''" />
     <Message Importance="high" Text="Deployed @(PlayMod->'%(ModName)', ', ') to $(KenshiModsDir)" />
   </Target>
 
@@ -102,6 +104,8 @@
       <_PlayModOutput Include="@(PlayMod->'%(RootDir)%(Directory)bin/$(PlayConfiguration)/$(TargetFramework)/%(ModName)')" />
       <_PlayModOutput Include="@(PlayFrameworkProject->'%(RootDir)%(Directory)bin/$(PlayConfiguration)/$(TargetFramework)/%(ModName)')" />
       <PlayModFile Include="@(_PlayModOutput->'%(Identity).dll');@(_PlayModOutput->'%(Identity).pdb');@(_PlayModOutput->'%(RootDir)%(Directory)meitou.json')" />
+      <!-- A mod's gui folder in its output (loading screen pictures and other interface files), copied as it is. -->
+      <PlayModGuiFile Include="%(_PlayModOutput.RootDir)%(_PlayModOutput.Directory)gui/**/*" ModName="%(_PlayModOutput.ModName)" />
     </ItemGroup>
   </Target>
 

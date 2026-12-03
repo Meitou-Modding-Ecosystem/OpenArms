@@ -449,6 +449,13 @@ agrees at 50 percent plus half its trust.
   else nearby either while the captive lies there. The player's own looting and every captive job are untouched. Without a death item (no
   Execution) nothing changes.
 
+## Loading screens
+
+- Seven paintings ship as `OpenArms/gui/loading_screen_openarms_1.dds` to `_7.dds`: each fitted whole into 1920 x 1080 with black bars, never
+  cropped, DXT1 like the game's own pictures. The csproj copies `gui/` into the build output, so the package and the Play deploy carry it.
+- An engine that shows mods' `loading_screen*.dds` pictures (MeitouClientSandbox `fork`, not yet upstream; the Mods page can turn a mod's off)
+  adds them to the Meitou mode loading screen. Other engines ignore the files.
+
 ## Settings
 
 | Setting | Values | Effect |

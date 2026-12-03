@@ -133,14 +133,24 @@ public static class PrisonerDialogue
     }
 
     /// <summary>
-    /// The player's talk with a captive of theirs (docs/open-arms.md "Volatility and resistance"): offered once each six game hours, and the
-    /// captive's answer carries the talk effect.
+    /// The player's talk with a captive of theirs (docs/open-arms.md "Volatility and resistance"): offered once each six game hours. The captive
+    /// answers with its category's lines (<see cref="Lines.TalkReplies"/>, one reply per category, each tested on 5204), and the answer carries the
+    /// talk effect.
     /// </summary>
     static string TalkLine(Builder b, Conditions c)
     {
-        var reply = b.Line(Me, Lines.TalkReply);
+        var replies = Lines.TalkReplies.Select(entry => TalkReply(b, c, entry.Key, entry.Value)).ToArray();
+        return b.When(b.Line(Player, Lines.Talk, replies), (c.CanTalk, 1));
+    }
+
+    /// <summary>
+    /// One category's answer to a talk: said only by a captive of <paramref name="category"/>, carrying the talk effect.
+    /// </summary>
+    static string TalkReply(Builder b, Conditions c, Category category, string[] lines)
+    {
+        var reply = b.Line(Me, lines);
         b.Records.First(r => r.StringId == reply).References["effects"] = [new FcsReference(c.Talk, 0, 0, 0)];
-        return b.When(b.Line(Player, Lines.Talk, reply), (c.CanTalk, 1));
+        return b.When(reply, (c.Category, (int)category));
     }
 
     /// <summary>

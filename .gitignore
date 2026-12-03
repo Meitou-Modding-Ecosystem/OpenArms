@@ -511,6 +511,8 @@ meitou.user.json
 *.phs
 *.layout
 *.mlod
+# Open Arms' own loading screen pictures (not game assets).
+!OpenArms/gui/loading_screen_openarms_*.dds
 
 # Claude Code agent worktrees
 .claude/worktrees/

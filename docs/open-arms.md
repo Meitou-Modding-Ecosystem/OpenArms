@@ -16,22 +16,29 @@ it in package lists:
 - So the package is added to every non-empty `dialogue package`, `dialog leader` and `dialog squad`, after what is there.
 - An empty `dialogue package` gets it only when the character is not a member of a squad with an empty `dialog leader` and a non-empty
   `dialog squad`: filling it there would make that squad's leader take its own list instead of the squad's.
-- A list is left alone when one of its packages (or an ancestor through `inheritsFrom`) already has a talk root that needs DC 14
-  IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE: vanilla uniques keep their own lines. Recruit Prisoners' packages don't count (below).
+- A list is left alone when it already has the package, or when one of its packages is a unique's own prisoner lines: a package that only one
+  CHARACTER names (in any list or `inheritsFrom`) with a talk root of its own that needs DC 14 IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE (Bo,
+  Phoenix, Esata). Shared packages with prisoner roots don't count: the game's "imprisoned" (inherited by "npc basic human"), "Caged bandit"
+  and "Imprisoned merc", and what mods add to them, would otherwise keep the package from nearly every NPC. Recruit Prisoners' packages don't
+  count either (below).
 - Animals (ANIMAL_CHARACTER records) and the players' own lists (`dialogue package player`, a faction's `dialog default`) are not touched.
 
 The log says how many characters and squads got it.
 
 ## Conversation
 
-The package's roots answer the player's Talk To (event 1) while the speaker is imprisoned (DC 14) and Open Arms speaks for it (5205):
+The package's roots answer the player's Talk To (event 1) while the speaker is imprisoned (DC 14), or is the player's captive (5232), and Open
+Arms speaks for it (5205). The roots for the player's captives need 5232 and carry `score bonus` 100, so they outscore the game's shared
+prisoner roots ("captured - meets imprisoner" and the like) and what mods add to the same packages: the game says the passing root with the
+highest score. Anyone else's prisoner keeps the game's lines, and the taunt (`score bonus` -20) plays only when nothing else answers.
 
 | Prisoner | Root | Conditions |
 | --- | --- | --- |
-| Shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5202 Secured, 5203 Armed false, 5204 its category |
-| Holding a cutting weapon | "I'll hack you to pieces" threats | DC 14, 5200 |
-| Holding a blunt weapon | "I'll clobber you" threats | DC 14, 5201 |
-| Unarmed but not secured | taunts, no offer | DC 14, 5202 false, 5203 false |
+| The player's captive, shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5232, 5202 Secured, 5203 Armed false, 5204 its category |
+| The player's captive, holding a cutting weapon | "I'll hack you to pieces" threats, each telling the player to take the weapon first | DC 14, 5232, 5200 |
+| The player's captive, holding a blunt weapon | "I'll clobber you" threats, each telling the player to take the weapon first | DC 14, 5232, 5201 |
+| The player's captive (a prisoner held or a slave owned), unarmed, not secured, caged or not | it talks but hears no offer until it is chained and locked in: the talk line, the enslave line, "Not now" | 5232, 5202 false, 5203 false |
+| Anyone else's prisoner, unarmed, not secured | taunts telling the player to chain it, no offer | DC 14, 5202 false, 5203 false, 5232 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
   limit` 2). The prisoner accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
@@ -86,7 +93,9 @@ with (`Slavery/CaptiveLedger.cs`, saved with the game), by lasting id, both numb
 
 Every 0.25 game hours `CaptiveSystem` looks at every living character: a player character the game marks a slave or escaping is
 `PlayerIsSlave` (tracked only), a slave the player's faction owns `OwnedByPlayer`, and a prisoner in a cage or on a pole the player's faction
-owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open Arms: captives" writes it to the log.
+owns `HeldByPlayer`. Anyone in the world and missed as a captive by two looks in a row (freed, recruited, sold, dead) leaves
+the ledger; a captive out of the world (an unloaded zone, a load not finished) keeps its record. The first look after a load comes at once, and
+the character panel's numbers are published every slow step. The F10 row "Open Arms: captives" writes it to the log.
 
 | What happens | Volatility | Resistance |
 | --- | --- | --- |
@@ -105,11 +114,12 @@ owns `HeldByPlayer`. Anyone no longer seen leaves the ledger. The F10 row "Open 
 - The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213). The roll is fixed per captive for each six
   game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
-- The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215.
+- The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215. It
+  is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
-- A cage's or pole's panel shows, under Condition, the volatility and resistance of each captive of the ledger in it where it has them, and its
-  hunger as fed, malnourished or starving (`Ui/CagePanel.cs`, from the last look; two captives at most, each named).
+- A captive's character panel shows its volatility (VOL) and resistance (RST) under State and Goal, each where it has it: a prisoner has
+  only resistance (`Ui/CaptivePanel.cs`, from the last look; the tooltips name them in full). Clicking a cage or pole shows its prisoner's panel, so the numbers are in sight before the overseer desk.
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
 
 ## Enslaving and gear
@@ -205,8 +215,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   Capture in Town. The row is greyed while none of them carries shackles. Choosing it gives the job to those carrying shackles; Shift gives it to
   all of them. Capture takes the downed hostile it was chosen on first.
 - **Where:** Capture works on captives within 300 m of the capturer and takes them to cages, poles and desks within 1500 m of it. Capture in
-  Town works within 2000 m of its building for all of them (a town's 1500 m and its gates), whichever cage, pole or desk it was given on; it
-  ends with the building.
+  Town works within 1.5 times the radius of its building's town for all of them, whichever cage, pole or desk it was given on: the band out to
+  which the game still counts a character as in that town, so its gates are covered. A town's radius is its `town radius mult` times 250 m
+  (the Hub's is 250 m, so 375 m there); an outpost's is its own. A building in no town takes 375 m. It ends with the building.
 - **The work**, in this order:
   1. Carrying a captive, the capturer puts it in the nearest free cage or pole, or carries it on until one is free.
   2. A shackled captive on the ground (one the job shackled, or a hostile) is lifted and put in the free cage or pole nearest it (the game's
@@ -220,6 +231,12 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never
   take captives to the same cage at once.
 - A pair fits the feet, or the body for a race with no shoes (hive shackles and hive irons).
+- **Take Out** (`TakeOut`): with characters selected, right-click a prisoner in one of the player's cages or poles, or that cage or pole, for
+  Take Out. The nearest selected character that can carry walks there, unlocks it once within 4 m and lifts the prisoner out with the game's
+  lift order, awake or not, to put it in another cage. It gives up when the walk stops short or takes over a game hour; the cage is locked again
+  when the lift cannot start. Caging locks a cage, and the game lifts no one out of a locked one.
+- **Disarming** (`Disarm`): the capturer takes what the captive wears in its hip and back slots when it shackles it, when it lifts it, and when
+  it puts away one it carries. The weapons go into the capturer's inventory, else onto the ground at its feet.
 - A lift or first aid order that cannot start leaves that character alone for a game hour; a put in cage order, that cage.
 
 ## Caravan
@@ -465,6 +482,7 @@ agrees at 50 percent plus half its trust.
 | 5219 | (effect) the slaver buys the player's slaves near it |
 | 5222 | is of another faction: how many slaves of the player's caravans it could borrow now (compared) |
 | 5223 | (effect) it borrows the caravan's slaves near it |
+| 5232 | is the player's captive: a prisoner held or a slave owned, by the ledger or by its cage now |
 
 ## Recruit Prisoners
 

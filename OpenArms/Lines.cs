@@ -38,9 +38,9 @@ public static class Lines
     /// </summary>
     public static readonly string[] CuttingThreat =
     [
-        "Come closer. I'll hack you to pieces the moment these bars give.",
-        "I still have my blade, /INSULT/. You don't frighten me.",
-        "Open that door and I'll carve you up where you stand.",
+        "You want to talk? Come and take this blade off me first. Until you do, I'll hack you to pieces the moment these bars give.",
+        "I still have my blade, /INSULT/. Take it off me before you try to bargain.",
+        "Take my sword if you can. Till then I've nothing to say to you but steel.",
     ];
 
     /// <summary>
@@ -48,19 +48,29 @@ public static class Lines
     /// </summary>
     public static readonly string[] BluntThreat =
     [
-        "Come closer. I'll clobber your skull flat the moment these bars give.",
-        "Still got my club, /INSULT/. Afraid of you? Hah.",
-        "Open that door and I'll break every bone you've got.",
+        "You want to talk? Come and take this weapon off me first. Until you do, I'll clobber your skull flat the moment these bars give.",
+        "Still got my weapon, /INSULT/. Take it off me before you try to bargain.",
+        "Take it off me if you can. Till then I've nothing to say to you but broken bones.",
     ];
 
     /// <summary>
-    /// A prisoner neither shackled nor locked in: no offer yet.
+    /// A captive of the player's that is not shackled in a locked cell: it will talk, but hears no offer until it is.
+    /// </summary>
+    public static readonly string[] CaptiveOpening =
+    [
+        "Talk if you like. I'll hear no offers until you've chained me and locked me up properly.",
+        "Say your piece. Nobody bargains with me until I'm in irons behind a locked door.",
+        "You want to talk? Fine. Just don't ask me to join you before you've even locked me in.",
+    ];
+
+    /// <summary>
+    /// A prisoner neither shackled nor locked in: no offer yet. Each line tells the player to chain it.
     /// </summary>
     public static readonly string[] Unsecured =
     [
-        "These bars won't hold me forever.",
-        "No chains on me yet. Think about that.",
-        "You call this a prison?",
+        "No chains on me and you want to talk? Shackle me first, then maybe I'll listen.",
+        "You haven't even put me in irons. Nobody bargains with a prisoner who could walk out.",
+        "Lock these bars and chain me properly. Until then I've nothing to say to you.",
     ];
 
     /// <summary>

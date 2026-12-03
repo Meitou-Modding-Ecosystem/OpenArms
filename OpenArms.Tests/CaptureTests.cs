@@ -3,6 +3,7 @@ using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Items;
 using OpenArms.Captivity;
 using OpenArms.Capturing;
 using OpenArms.Overseeing;
@@ -157,7 +158,21 @@ public sealed class CaptureTests
         var town = CaptureArea.Of(CaptureRules.ModeOf(CaptureRules.TownType), Vector3.Zero, new HashSet<string>());
 
         Assert.Equal((3000f, 15000f), (field.Reach, field.CageReach));
-        Assert.Equal((20000f, 20000f), (town.Reach, town.CageReach));
+        Assert.Equal((3750f, 3750f), (town.Reach, town.CageReach));
+    }
+
+    [Fact]
+    public void Capture_in_town_reaches_half_again_its_towns_radius()
+    {
+        (Vector3, float)[] towns = [(Vector3.Zero, 2500), (new Vector3(10000, 0, 0), 1250)];
+
+        Assert.Equal(3750f, CaptureRules.TownReach(new Vector3(500, 50, 0), towns));
+        Assert.Equal(1875f, CaptureRules.TownReach(new Vector3(9500, 0, 0), towns));
+        Assert.Equal(3750f, CaptureRules.TownReach(new Vector3(0, 0, 3600), towns));
+        Assert.Equal(3750f, CaptureRules.TownReach(new Vector3(50000, 0, 0), towns));
+
+        var area = CaptureArea.InTown(Vector3.One, 1875, new HashSet<string>());
+        Assert.Equal((1875f, 1875f), (area.Reach, area.CageReach));
     }
 
     [Fact]
@@ -289,10 +304,91 @@ public sealed class CaptureTests
         Assert.Null(CaptureUi.Target(new UiMenuTarget(UiMenuTargetKind.WorldPoint, "", default), view, holding));
     }
 
+    [Fact]
+    public void Take_out_shows_on_an_occupied_cage_or_its_building_only()
+    {
+        var view = CaptureView.Empty with { Occupied = new HashSet<string> { "cage1", "pen1" } };
+
+        Assert.Equal((CharacterId.None, "cage1"), CaptureUi.TakeOutTarget(new UiMenuTarget(UiMenuTargetKind.Furniture, "", default) { Id = "cage1" }, view));
+        Assert.Equal((CharacterId.None, "pen1"), CaptureUi.TakeOutTarget(Building("pen1", "pole"), view));
+        Assert.Null(CaptureUi.TakeOutTarget(Building("empty", "pole"), view));
+        Assert.Null(CaptureUi.TakeOutTarget(new UiMenuTarget(UiMenuTargetKind.WorldPoint, "", default), view));
+    }
+
+    [Fact]
+    public void A_take_out_lifts_at_the_cage_and_gives_up_when_the_walk_stops_or_takes_too_long()
+    {
+        Assert.Equal(TakeOut.Going.There, TakeOut.Of(there: true, walking: false, hours: 3));
+        Assert.Equal(TakeOut.Going.Walking, TakeOut.Of(there: false, walking: false, hours: 0));
+        Assert.Equal(TakeOut.Going.Walking, TakeOut.Of(there: false, walking: true, hours: 0.5));
+        Assert.Equal(TakeOut.Going.Dropped, TakeOut.Of(there: false, walking: false, hours: 0.2));
+        Assert.Equal(TakeOut.Going.Dropped, TakeOut.Of(there: false, walking: true, hours: TakeOut.GiveUpHours + 0.1));
+    }
+
     /// <summary>
     /// A right-clicked building.
     /// </summary>
     static UiMenuTarget Building(string id, string record) => new(UiMenuTargetKind.Building, record, default) { Id = id, Record = record };
+
+    #endregion
+
+    #region Disarm
+
+    /// <summary>
+    /// A captive wearing a sword on the hip, a bow on the back, a shirt, and a knife in its pack.
+    /// </summary>
+    static Inventory Armed()
+    {
+        var inventory = new Inventory();
+        inventory.Items.Add(Item("sword", "hip", FcsRecordType.Weapon));
+        inventory.Items.Add(Item("bow", "back", FcsRecordType.Crossbow));
+        inventory.Items.Add(Item("shirt", "shirt", FcsRecordType.Armour));
+        inventory.Items.Add(Item("knife", "main", FcsRecordType.Weapon));
+        return inventory;
+    }
+
+    /// <summary>
+    /// An item two cells wide and three high in a section.
+    /// </summary>
+    static ItemInstance Item(string record, string section, FcsRecordType type) =>
+        new() { Record = record, Section = section, Type = type, Width = 2, Height = 3 };
+
+    [Fact]
+    public void A_captive_loses_what_it_wears_on_hip_and_back_only()
+    {
+        Assert.Equal(["sword", "bow"], Disarm.Weapons(Armed()).Select(i => i.Record));
+    }
+
+    [Fact]
+    public void The_capturer_takes_the_weapons_into_its_inventory()
+    {
+        var captive = Armed();
+        var capturer = new Inventory();
+
+        Assert.Empty(Disarm.Take(captive, capturer));
+        Assert.Equal(["shirt", "knife"], captive.Items.Select(i => i.Record));
+        Assert.All(capturer.Items, i => Assert.Equal("main", i.Section));
+        Assert.Equal(["sword", "bow"], capturer.Items.Select(i => i.Record));
+    }
+
+    [Fact]
+    public void Weapons_with_no_room_are_left_for_the_ground()
+    {
+        var captive = Armed();
+        var capturer = new Inventory(2, 3);
+
+        var left = Disarm.Take(captive, capturer);
+
+        Assert.Equal(["sword"], capturer.Items.Select(i => i.Record));
+        Assert.Equal(["bow"], left.Select(i => i.Record));
+        Assert.DoesNotContain(captive.Items, i => i.Section is "hip" or "back");
+    }
+
+    [Fact]
+    public void A_capturer_without_an_inventory_leaves_every_weapon_for_the_ground()
+    {
+        Assert.Equal(["sword", "bow"], Disarm.Take(Armed(), null).Select(i => i.Record));
+    }
 
     #endregion
 }

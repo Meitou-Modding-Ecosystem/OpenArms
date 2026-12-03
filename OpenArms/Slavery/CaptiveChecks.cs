@@ -21,6 +21,12 @@ public static class CaptiveChecks
     public const int Talk = 5215;
 
     /// <summary>
+    /// The condition: the subject is the player's captive, a prisoner held or a slave owned, whose resistance moves (talk wears it down). Read live
+    /// from the world as well as from the ledger, so a prisoner caged a moment ago counts before the ledger's next look.
+    /// </summary>
+    public const int Captive = 5232;
+
+    /// <summary>
     /// Salt of the offer's roll, so it differs from other rolls on the same captive.
     /// </summary>
     const ulong OfferSalt = 0x4F70656E41726D73;
@@ -37,6 +43,7 @@ public static class CaptiveChecks
         context.AddDialogueCondition(AcceptsOffer, check => check.Matches(Accepts(check, ledger())));
         context.AddDialogueCondition(CanTalk, check => check.Matches(Id(check.World, check.Subject) is { } id
             && ledger().CanTalk(id, check.World.GameHours)));
+        context.AddDialogueCondition(Captive, check => check.Matches(IsCaptive(check, ledger())));
         context.AddDialogueEffect(Talk, act => Talked(act, ledger()));
     }
 
@@ -63,6 +70,20 @@ public static class CaptiveChecks
     {
         if ((Id(act.World, act.Speaker) ?? Id(act.World, act.Target)) is { } id && ledger.Find(id) is not null) ledger.Talk(id, act.World.GameHours);
     }
+
+    /// <summary>
+    /// Whether the subject is the player's captive: its record has resistance, or it is held now.
+    /// </summary>
+    static bool IsCaptive(DialogueCheck check, CaptiveLedger ledger) =>
+        Record(check, ledger) is { HasResistance: true } || HeldNow(check.World, check.Subject);
+
+    /// <summary>
+    /// Whether the character is a prisoner in one of the player's cages or poles, or a slave the player owns, now
+    /// (<see cref="CaptiveSystem.BondOf"/>).
+    /// </summary>
+    public static bool HeldNow(World world, CharacterId character) =>
+        world.Characters.TryResolveNext(character, out int slot) && world.Characters.Cold(slot) is { } c
+        && CaptiveSystem.BondOf(world, c) is Bond.HeldByPlayer or Bond.OwnedByPlayer;
 
     /// <summary>
     /// The subject's record.

@@ -43,6 +43,14 @@ public static class PrisonerDialogue
     /// </summary>
     public const int SixHours = 2;
 
+    /// <summary>
+    /// The <c>score bonus</c> of the roots for the player's own captives (5232): the game reads the highest scoring roots that pass and the shared
+    /// packages every NPC inherits hold prisoner roots of their own ("captured - meets imprisoner", "Caged bandit", other mods' lines), so these
+    /// must outscore all of them. The taunt for anyone else's prisoner scores below everything instead, so the game's own lines for a prisoner in
+    /// a town's jail (its pleas for a jailbreak) keep their place.
+    /// </summary>
+    public const int CaptiveBonus = 100, OthersBonus = -20;
+
     #endregion
 
     #region Records
@@ -61,11 +69,13 @@ public static class PrisonerDialogue
         var roots = new List<string>();
         foreach (var (category, lines) in Lines.Offers) roots.Add(OfferRoot(b, c, category, lines, join));
         roots.AddRange(RobotRoots(b, c, join));
-        roots.Add(b.Root("Open Arms: armed, cutting", b.Line(Me, Lines.CuttingThreat), c.Voice, (c.Imprisoned, 1), (c.Cutting, 1)));
-        roots.Add(b.Root("Open Arms: armed, blunt", b.Line(Me, Lines.BluntThreat), c.Voice, (c.Imprisoned, 1), (c.Blunt, 1)));
+        roots.Add(b.Root("Open Arms: armed, cutting", b.Line(Me, Lines.CuttingThreat), CaptiveBonus, c.Voice, (c.Imprisoned, 1), (c.Captive, 1),
+            (c.Cutting, 1)));
+        roots.Add(b.Root("Open Arms: armed, blunt", b.Line(Me, Lines.BluntThreat), CaptiveBonus, c.Voice, (c.Imprisoned, 1), (c.Captive, 1),
+            (c.Blunt, 1)));
         roots.Add(CaptiveRoot(b, c));
-        roots.Add(b.Root("Open Arms: not secured", b.Line(Me, Lines.Unsecured), c.Voice, (c.Imprisoned, 1), (c.Secured, 0), (c.Armed, 0),
-            (c.Captive, 0)));
+        roots.Add(b.Root("Open Arms: not secured", b.Line(Me, Lines.Unsecured), OthersBonus, c.Voice, (c.Imprisoned, 1), (c.Secured, 0),
+            (c.Armed, 0), (c.Captive, 0)));
 
         package.References["dialogs"] = [.. roots.Select(r => new FcsReference(r, TalkToMe, 0, 0))];
         return b.Records;
@@ -85,11 +95,12 @@ public static class PrisonerDialogue
 
         return
         [
-            b.Root("Open Arms: robot panel", b.Line(Me, Lines.RebootPanel, b.Line(Player, Lines.RebootLeave)), c.Voice,
-                (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 0)),
-            b.Root("Open Arms: robot panel resting", b.Line(Me, Lines.RebootResting), c.Voice,
-                (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 1)),
-            b.Root("Open Arms: robot awake", awake, c.Voice, (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 1)),
+            b.Root("Open Arms: robot panel", b.Line(Me, Lines.RebootPanel, b.Line(Player, Lines.RebootLeave)), CaptiveBonus, c.Voice,
+                (c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 0)),
+            b.Root("Open Arms: robot panel resting", b.Line(Me, Lines.RebootResting), CaptiveBonus, c.Voice,
+                (c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 1)),
+            b.Root("Open Arms: robot awake", awake, CaptiveBonus, c.Voice, (c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), robot,
+                (c.Rebooted, 1)),
         ];
     }
 
@@ -107,7 +118,8 @@ public static class PrisonerDialogue
         b.Records.First(r => r.StringId == offer).Ints["repetition limit"] = SixHours;
 
         var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
-        return b.Root($"Open Arms: offer, {category}", opening, c.Voice, (c.Imprisoned, 1), (c.Secured, 1), (c.Armed, 0), (c.Category, (int)category));
+        var conditions = new[] { (c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), (c.Category, (int)category) };
+        return b.Root($"Open Arms: offer, {category}", opening, CaptiveBonus, c.Voice, conditions);
     }
 
     /// <summary>
@@ -117,7 +129,7 @@ public static class PrisonerDialogue
     static string CaptiveRoot(Builder b, Conditions c)
     {
         var opening = b.Line(Me, Lines.CaptiveOpening, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
-        return b.Root("Open Arms: captive, not secured", opening, c.Voice, (c.Captive, 1), (c.Secured, 0), (c.Armed, 0));
+        return b.Root("Open Arms: captive, not secured", opening, CaptiveBonus, c.Voice, (c.Captive, 1), (c.Secured, 0), (c.Armed, 0));
     }
 
     /// <summary>
@@ -268,13 +280,14 @@ public static class PrisonerDialogue
         }
 
         /// <summary>
-        /// A DIALOGUE root with one first line and its conditions (DIALOG_ACTION id, value).
+        /// A DIALOGUE root with one first line, its <c>score bonus</c> and its conditions (DIALOG_ACTION id, value).
         /// </summary>
-        public string Root(string name, string first, (string Condition, int Value) voice, params (string Condition, int Value)[] conditions)
+        public string Root(
+            string name, string first, int bonus, (string Condition, int Value) voice, params (string Condition, int Value)[] conditions)
         {
             var record = Add(FcsRecordType.Dialogue, name);
             record.Ints["repetition limit"] = 0;
-            record.Ints["score bonus"] = 0;
+            record.Ints["score bonus"] = bonus;
             record.Ints["target is type"] = 0;
             record.Bools["for enemies"] = true;
             record.Bools["locked"] = false;

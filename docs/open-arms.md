@@ -16,8 +16,11 @@ it in package lists:
 - So the package is added to every non-empty `dialogue package`, `dialog leader` and `dialog squad`, after what is there.
 - An empty `dialogue package` gets it only when the character is not a member of a squad with an empty `dialog leader` and a non-empty
   `dialog squad`: filling it there would make that squad's leader take its own list instead of the squad's.
-- A list is left alone when one of its packages (or an ancestor through `inheritsFrom`) already has a talk root that needs DC 14
-  IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE: vanilla uniques keep their own lines. Recruit Prisoners' packages don't count (below).
+- A list is left alone when it already has the package, or when one of its packages is a unique's own prisoner lines: a package that only one
+  CHARACTER names (in any list or `inheritsFrom`) with a talk root of its own that needs DC 14 IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE (Bo,
+  Phoenix, Esata). Shared packages with prisoner roots don't count: the game's "imprisoned" (inherited by "npc basic human"), "Caged bandit"
+  and "Imprisoned merc", and what mods add to them, would otherwise keep the package from nearly every NPC. Recruit Prisoners' packages don't
+  count either (below).
 - Animals (ANIMAL_CHARACTER records) and the players' own lists (`dialogue package player`, a faction's `dialog default`) are not touched.
 
 The log says how many characters and squads got it.
@@ -25,13 +28,15 @@ The log says how many characters and squads got it.
 ## Conversation
 
 The package's roots answer the player's Talk To (event 1) while the speaker is imprisoned (DC 14), or is the player's captive (5232), and Open
-Arms speaks for it (5205):
+Arms speaks for it (5205). The roots for the player's captives need 5232 and carry `score bonus` 100, so they outscore the game's shared
+prisoner roots ("captured - meets imprisoner" and the like) and what mods add to the same packages: the game says the passing root with the
+highest score. Anyone else's prisoner keeps the game's lines, and the taunt (`score bonus` -20) plays only when nothing else answers.
 
 | Prisoner | Root | Conditions |
 | --- | --- | --- |
-| Shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5202 Secured, 5203 Armed false, 5204 its category |
-| Holding a cutting weapon | "I'll hack you to pieces" threats, each telling the player to take the weapon first | DC 14, 5200 |
-| Holding a blunt weapon | "I'll clobber you" threats, each telling the player to take the weapon first | DC 14, 5201 |
+| The player's captive, shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5232, 5202 Secured, 5203 Armed false, 5204 its category |
+| The player's captive, holding a cutting weapon | "I'll hack you to pieces" threats, each telling the player to take the weapon first | DC 14, 5232, 5200 |
+| The player's captive, holding a blunt weapon | "I'll clobber you" threats, each telling the player to take the weapon first | DC 14, 5232, 5201 |
 | The player's captive (a prisoner held or a slave owned), unarmed, not secured, caged or not | it talks but hears no offer until it is chained and locked in: the talk line, the enslave line, "Not now" | 5232, 5202 false, 5203 false |
 | Anyone else's prisoner, unarmed, not secured | taunts telling the player to chain it, no offer | DC 14, 5202 false, 5203 false, 5232 false |
 
@@ -477,7 +482,7 @@ agrees at 50 percent plus half its trust.
 | 5219 | (effect) the slaver buys the player's slaves near it |
 | 5222 | is of another faction: how many slaves of the player's caravans it could borrow now (compared) |
 | 5223 | (effect) it borrows the caravan's slaves near it |
-| 5232 | is the player's captive, a prisoner held or a slave owned, whose resistance moves |
+| 5232 | is the player's captive: a prisoner held or a slave owned, by the ledger or by its cage now |
 
 ## Recruit Prisoners
 

@@ -114,7 +114,8 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 - The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213). The roll is fixed per captive for each six
   game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
-- The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive's answer carries effect 5215. It
+- The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive answers in its category's
+  voice (`Lines.TalkReplies`, one reply per category tested on 5204, a robot's as a skeleton still fogged), and the answer carries effect 5215. It
   is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.

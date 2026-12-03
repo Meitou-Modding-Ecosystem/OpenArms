@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Loading screen pictures (docs/open-arms.md "Loading screens"), shipped in the mod's gui folder. -->
+    <None Include="gui/*.dds" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,7 @@
   "id": "open.arms",
   "version": "0.4.16",
   "apiVersion": 2,
-  "gameVersion": ">=0.25.1",
+  "gameVersion": ">=0.26.2",
   "assemblies": [
     "OpenArms.dll"
   ],

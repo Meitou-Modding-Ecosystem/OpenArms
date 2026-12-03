@@ -27,9 +27,10 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     #region Lines
 
     /// <summary>
-    /// The lines' labels, short so they fit the panel's label column (the tooltips name them in full): VOL volatility, RST resistance.
+    /// The lines' labels, short so they fit the panel's label column (the tooltips name them in full): VOL volatility, RST resistance, and both on
+    /// one row for a slave.
     /// </summary>
-    public const string VolatilityLabel = "VOL", ResistanceLabel = "RST";
+    public const string VolatilityLabel = "VOL", ResistanceLabel = "RST", BothLabel = "RST/VOL";
 
     /// <summary>
     /// The volatility line's tooltip.
@@ -48,19 +49,41 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
         system()?.Readings.TryGetValue(context.Id, out var reading) == true ? Lines(reading) : [];
 
     /// <summary>
-    /// A captive's lines: volatility and resistance, each where it has it.
+    /// A captive's line: resistance over a bar for a prisoner, both numbers on one row for a slave, resistance first (the panel has room for one
+    /// row under the stats; a second is left out), nothing for one with neither.
     /// </summary>
     public static IEnumerable<UiCharacterLine> Lines(CaptiveReading reading)
     {
-        if (reading.Volatility is { } volatility) yield return Line(VolatilityLabel, volatility, VolatilityTip);
-        if (reading.Resistance is { } resistance) yield return Line(ResistanceLabel, resistance, ResistanceTip);
+        switch (reading)
+        {
+            case { Volatility: { } volatility, Resistance: { } resistance }:
+                yield return Both(volatility, resistance);
+                break;
+            case { Volatility: { } volatility }:
+                yield return Line(VolatilityLabel, volatility, VolatilityTip);
+                break;
+            case { Resistance: { } resistance }:
+                yield return Line(ResistanceLabel, resistance, ResistanceTip);
+                break;
+        }
     }
+
+    /// <summary>
+    /// A slave's row: resistance then volatility, with no bar.
+    /// </summary>
+    static UiCharacterLine Both(double volatility, double resistance) =>
+        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, ResistanceTip + " " + VolatilityTip);
+
+    /// <summary>
+    /// A number as a whole.
+    /// </summary>
+    static string Whole(double value) => value.ToString("0", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// A line for a number from 0 to 100, over a bar.
     /// </summary>
     static UiCharacterLine Line(string label, double value, string tip) =>
-        new(label, value.ToString("0", CultureInfo.InvariantCulture) + " / 100", (float)Math.Clamp(value / 100, 0, 1), tip);
+        new(label, Whole(value) + " / 100", (float)Math.Clamp(value / 100, 0, 1), tip);
 
     #endregion
 }

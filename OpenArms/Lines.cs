@@ -54,23 +54,23 @@ public static class Lines
     ];
 
     /// <summary>
-    /// A captive of the player's that is not shackled in a locked cell: it will talk, but hears no offer until it is.
+    /// A captive of the player's that is not locked in a cell or on a pole: it will talk, but hears no offer until it is.
     /// </summary>
     public static readonly string[] CaptiveOpening =
     [
-        "Talk if you like. I'll hear no offers until you've chained me and locked me up properly.",
-        "Say your piece. Nobody bargains with me until I'm in irons behind a locked door.",
+        "Talk if you like. I'll hear no offers while that door stands open.",
+        "Say your piece. Nobody bargains with me until I'm properly locked up.",
         "You want to talk? Fine. Just don't ask me to join you before you've even locked me in.",
     ];
 
     /// <summary>
-    /// A prisoner neither shackled nor locked in: no offer yet. Each line tells the player to chain it.
+    /// A prisoner not locked in: no offer yet. Each line tells the player to lock it in.
     /// </summary>
     public static readonly string[] Unsecured =
     [
-        "No chains on me and you want to talk? Shackle me first, then maybe I'll listen.",
-        "You haven't even put me in irons. Nobody bargains with a prisoner who could walk out.",
-        "Lock these bars and chain me properly. Until then I've nothing to say to you.",
+        "The door isn't even locked and you want to talk? Lock me in first, then maybe I'll listen.",
+        "Nobody bargains with a prisoner who could walk out. Turn the key first.",
+        "Lock these bars properly. Until then I've nothing to say to you.",
     ];
 
     /// <summary>
@@ -95,14 +95,19 @@ public static class Lines
     ];
 
     /// <summary>
-    /// The player tells a prisoner it belongs to them now.
+    /// The player tells a prisoner it belongs to them now. Each choice starts with <see cref="EnslaveMark"/>, so it is not picked by mistake for talk.
     /// </summary>
     public static readonly string[] Enslave =
     [
-        "Nobody is coming to buy you back. You belong to us now.",
-        "From today you work for us. Do it well and you'll eat well.",
-        "You're ours now. The sooner you accept it, the easier this will be.",
+        EnslaveMark + "Nobody is coming to buy you back. You belong to us now.",
+        EnslaveMark + "From today you work for us. Do it well and you'll eat well.",
+        EnslaveMark + "You're ours now. The sooner you accept it, the easier this will be.",
     ];
+
+    /// <summary>
+    /// The mark in front of each enslave choice.
+    /// </summary>
+    public const string EnslaveMark = "[Enslave] ";
 
     /// <summary>
     /// The prisoner takes the news, beaten for now.

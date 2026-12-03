@@ -102,14 +102,14 @@ public static class PrisonerChecks
     }
 
     /// <summary>
-    /// Imprisoned in a locked cell or on a locked prisoner pole, and wearing locked shackles: the state the recruitment conversation needs.
+    /// Imprisoned in a locked cell or on a locked prisoner pole: the state the recruitment conversation needs. Irons are not needed (they are for
+    /// enslaving, <see cref="Slavery.Enslaving.HeldByPlayer"/>).
     /// </summary>
     public static bool IsSecured(World world, CharacterCold? character)
     {
         if (character is not { IsImprisoned: true, InWhat: { } holder }) return false;
-        if (world.Fixtures.Find(holder)?.Lock is not { EffectivelyLocked: true }) return false;
 
-        return LockSystem.WornShackles(character) is not null;
+        return world.Fixtures.Find(holder)?.Lock is { EffectivelyLocked: true };
     }
 
     /// <summary>

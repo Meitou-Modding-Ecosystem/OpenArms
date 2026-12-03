@@ -3,6 +3,7 @@ using Meitou.Game.Ui;
 using Meitou.Simulation;
 using Meitou.Simulation.Dialogue;
 using OpenArms.Reboot;
+using OpenArms.Slavery;
 
 namespace OpenArms.Tests;
 
@@ -177,8 +178,8 @@ public sealed class RebootTests
             .Where(r => r.Name.StartsWith("Open Arms: robot")).ToDictionary(r => r.Name);
         List<(int, int)> Conditions(string name) =>
             [.. roots[name].GetReferences("conditions").Select(c => (db.Find(c.TargetStringId)!.GetInt("condition name"), c.Values.Value0))];
-        (int, int)[] secured = [(PrisonerChecks.OpenArmsSpeaks, 1), (PrisonerDialogue.IsImprisoned, 1), (PrisonerChecks.Secured, 1),
-            (PrisonerChecks.Armed, 0), (PrisonerChecks.CategoryIs, (int)Category.Robot)];
+        (int, int)[] secured = [(PrisonerChecks.OpenArmsSpeaks, 1), (PrisonerDialogue.IsImprisoned, 1), (CaptiveChecks.Captive, 1),
+            (PrisonerChecks.Secured, 1), (PrisonerChecks.Armed, 0), (PrisonerChecks.CategoryIs, (int)Category.Robot)];
 
         Assert.Equal([.. secured, (PrisonerChecks.Rebooted, 0), (PrisonerChecks.PanelResting, 0)], Conditions("Open Arms: robot panel"));
         Assert.Equal([.. secured, (PrisonerChecks.Rebooted, 0), (PrisonerChecks.PanelResting, 1)], Conditions("Open Arms: robot panel resting"));

@@ -22,9 +22,9 @@ public static class DialogueAttach
     public readonly record struct Target(string RecordId, FcsRecordType Type, string Name, string List);
 
     /// <summary>
-    /// Every list that should get <see cref="PrisonerDialogue.Package"/>, in record id order: lists that already hold prisoner lines (a root that
-    /// needs IS_IMPRISONED or IS_IN_LOCKED_CAGE, a unique's own or another mod's) and Open Arms' own records are left alone. Recruit Prisoners'
-    /// lines don't count: Open Arms joins them and the setting picks who speaks (<see cref="RecruitPrisoners"/>).
+    /// Every list that should get <see cref="PrisonerDialogue.Package"/>, in record id order: lists holding a unique's own prisoner lines (a root
+    /// that needs IS_IMPRISONED or IS_IN_LOCKED_CAGE in a package only that character names) and Open Arms' own records are left alone. Recruit
+    /// Prisoners' lines don't count: Open Arms joins them and the setting picks who speaks (<see cref="RecruitPrisoners"/>).
     /// </summary>
     public static List<Target> Targets(GameDatabase db)
     {
@@ -42,8 +42,8 @@ public static class DialogueAttach
     }
 
     /// <summary>
-    /// A character's own list: when it has packages and none holds prisoner lines; when it is empty, only if no squad it can lead hands its
-    /// leader the squad's list (filling it would take a leader's squad lines away).
+    /// A character's own list: when it has packages and none is a unique's own with prisoner lines; when it is empty, only if no squad it can lead
+    /// hands its leader the squad's list (filling it would take a leader's squad lines away).
     /// </summary>
     static void AddCharacter(GameRecord character, Coverage coverage, HashSet<string> squadLed, List<Target> targets)
     {
@@ -55,7 +55,7 @@ public static class DialogueAttach
     }
 
     /// <summary>
-    /// A squad's leader and member lists that have packages and no prisoner lines.
+    /// A squad's leader and member lists that have packages and no unique's own prisoner lines.
     /// </summary>
     static void AddSquad(GameRecord squad, Coverage coverage, List<Target> targets)
     {
@@ -87,33 +87,53 @@ public static class DialogueAttach
     }
 
     /// <summary>
-    /// Whether packages hold prisoner lines, cached per package.
+    /// Which lists hold a unique's own prisoner lines: a package of the list that has a talk-to root needing a prisoner condition and that only
+    /// one CHARACTER names (in any list or <c>inheritsFrom</c>). The game's shared packages hold prisoner roots too ("imprisoned", inherited by
+    /// "npc basic human"; "Caged bandit"; "Imprisoned merc"), and mods add more to them, so a shared package never counts: Open Arms joins it and
+    /// its roots for the player's own captives outscore the shared ones (<see cref="PrisonerDialogue"/>).
     /// </summary>
     sealed class Coverage(GameDatabase db)
     {
         /// <summary>
-        /// Answers so far, by package id.
+        /// The records naming each package, by package id: CHARACTER, SQUAD_TEMPLATE and DIALOGUE_PACKAGE records alike.
         /// </summary>
-        readonly Dictionary<string, bool> _packages = new(StringComparer.Ordinal);
+        readonly Dictionary<string, List<GameRecord>> _namers = Namers(db);
 
         /// <summary>
-        /// True when any package of the list, or an ancestor through <c>inheritsFrom</c>, has a talk-to root that needs a prisoner condition.
+        /// True when the list already has the package or a package of it is a unique's own with prisoner lines.
         /// </summary>
-        public bool Covers(IReadOnlyList<GameReference> list) => list.Any(p => Package(p.TargetStringId, []));
+        public bool Covers(IReadOnlyList<GameReference> list) =>
+            list.Any(p => p.TargetStringId == PrisonerDialogue.Package || Unique(p.TargetStringId));
 
         /// <summary>
-        /// One package, with the ones on the way (a loop in the data answers false).
+        /// One package: named by one CHARACTER alone, not Recruit Prisoners', with a prisoner root of its own.
         /// </summary>
-        bool Package(string id, HashSet<string> path)
+        bool Unique(string id)
         {
-            if (_packages.TryGetValue(id, out bool known)) return known;
-            if (!path.Add(id) || db.Find(id) is not { Type: FcsRecordType.DialoguePackage } package) return false;
-            if (RecruitPrisoners.Made(package)) return false;
+            if (db.Find(id) is not { Type: FcsRecordType.DialoguePackage } package || RecruitPrisoners.Made(package)) return false;
+            if (_namers.GetValueOrDefault(id) is not [{ Type: FcsRecordType.Character }]) return false;
 
-            bool covered = package.GetReferences("dialogs").Any(d => AnswersTalk(d) && PrisonerRoot(d.TargetStringId))
-                || package.GetReferences("inheritsFrom").Any(p => Package(p.TargetStringId, path));
-            _packages[id] = covered;
-            return covered;
+            return package.GetReferences("dialogs").Any(d => AnswersTalk(d) && PrisonerRoot(d.TargetStringId));
+        }
+
+        /// <summary>
+        /// Every record naming a package in a character or squad list or in <c>inheritsFrom</c>.
+        /// </summary>
+        static Dictionary<string, List<GameRecord>> Namers(GameDatabase db)
+        {
+            var namers = new Dictionary<string, List<GameRecord>>(StringComparer.Ordinal);
+            foreach (var record in db.Records.Values)
+            {
+                foreach (var list in (string[])[CharacterList, LeaderList, SquadList, "inheritsFrom"])
+                {
+                    foreach (var named in record.GetReferences(list))
+                    {
+                        if (!namers.TryGetValue(named.TargetStringId, out var by)) namers[named.TargetStringId] = by = [];
+                        by.Add(record);
+                    }
+                }
+            }
+            return namers;
         }
 
         /// <summary>

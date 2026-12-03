@@ -165,8 +165,9 @@ public sealed class OpenArmsTests
 
             var talk = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((CaptiveChecks.CanTalk, 1)));
             Assert.Equal(PrisonerDialogue.Player, talk.GetInt("speaker"));
-            var reply = db.Find(Assert.Single(talk.GetReferences("lines")).TargetStringId)!;
-            Assert.Equal(CaptiveChecks.Talk, db.Find(Assert.Single(reply.GetReferences("effects")).TargetStringId)!.GetInt("action name"));
+            var replies = talk.GetReferences("lines").Select(l => db.Find(l.TargetStringId)!).ToList();
+            Assert.Equal(Lines.TalkReplies.Count, replies.Count);
+            Assert.All(replies, r => Assert.Equal(CaptiveChecks.Talk, db.Find(Assert.Single(r.GetReferences("effects")).TargetStringId)!.GetInt("action name")));
 
             var claim = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((Enslaving.HeldByPlayer, 1)));
             Assert.Equal(PrisonerDialogue.Player, claim.GetInt("speaker"));
@@ -197,8 +198,9 @@ public sealed class OpenArmsTests
 
         var lines = Descendants(db, root).ToList();
         var talk = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((CaptiveChecks.CanTalk, 1)));
-        var reply = db.Find(Assert.Single(talk.GetReferences("lines")).TargetStringId)!;
-        Assert.Equal(CaptiveChecks.Talk, db.Find(Assert.Single(reply.GetReferences("effects")).TargetStringId)!.GetInt("action name"));
+        var replies = talk.GetReferences("lines").Select(l => db.Find(l.TargetStringId)!).ToList();
+        Assert.Equal(Lines.TalkReplies.Count, replies.Count);
+        Assert.All(replies, r => Assert.Equal(CaptiveChecks.Talk, db.Find(Assert.Single(r.GetReferences("effects")).TargetStringId)!.GetInt("action name")));
         Assert.Single(lines, l => Conditions(db, l.StringId).Contains((Enslaving.HeldByPlayer, 1)));
         Assert.DoesNotContain(lines, l => Conditions(db, l.StringId).Any(c => c.Item1 == CaptiveChecks.AcceptsOffer));
     }
@@ -232,6 +234,44 @@ public sealed class OpenArmsTests
     {
         string[] words = ["lock", "key"];
         Assert.All(Lines.Unsecured, line => Assert.Contains(words, w => line.Contains(w, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public void Every_category_answers_a_talk_in_its_own_voice()
+    {
+        Assert.All(Enum.GetValues<Category>(), c => Assert.True(Lines.TalkReplies.TryGetValue(c, out var replies) && replies.Length >= 12, $"{c}"));
+    }
+
+    [Fact]
+    public void Every_spoken_category_has_nine_openings_acceptances_and_refusals()
+    {
+        Assert.All(Lines.Offers, entry =>
+        {
+            Assert.True(entry.Value.Opening.Length >= 9, $"{entry.Key} openings");
+            Assert.True(entry.Value.Accept.Length >= 9, $"{entry.Key} acceptances");
+            Assert.True(entry.Value.Refuse.Length >= 9, $"{entry.Key} refusals");
+        });
+    }
+
+    [Fact]
+    public void A_talk_reply_is_said_only_by_its_category()
+    {
+        var records = PrisonerDialogue.Build();
+        var talk = records.First(r => r.RecordType == FcsRecordType.DialogueLine && r.Strings.Values.Contains(Lines.Talk[0]));
+        var replies = talk.References["lines"].Select(l => records.First(r => r.StringId == l.TargetStringId)).ToList();
+
+        Assert.Equal(Lines.TalkReplies.Count, replies.Count);
+        Assert.All(replies, r => Assert.Single(r.References["conditions"]));
+    }
+
+    [Fact]
+    public void No_line_is_written_twice()
+    {
+        var lines = Lines.Offers.Values.SelectMany(o => o.Opening.Concat(o.Offer).Concat(o.Accept).Concat(o.Refuse))
+            .Concat(Lines.TalkReplies.Values.SelectMany(r => r))
+            .ToList();
+
+        Assert.Equal(lines.Count, lines.Distinct().Count());
     }
 
     [Fact]

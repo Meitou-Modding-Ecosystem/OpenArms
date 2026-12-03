@@ -27,7 +27,7 @@ Block 5200-5299
 | --- | --- | --- |
 | 5200 | Dialogue condition | the subject holds a weapon that cuts at least as much as it bludgeons |
 | 5201 | Dialogue condition | the subject holds a weapon that bludgeons more than it cuts |
-| 5202 | Dialogue condition | the subject is imprisoned in a locked cell or on a locked pole and wears locked shackles |
+| 5202 | Dialogue condition | the subject is imprisoned in a locked cell or on a locked pole |
 | 5203 | Dialogue condition | the subject holds a weapon |
 | 5204 | Dialogue condition | the subject's category (docs/open-arms.md "Categories"), compared with the value |
 | 5205 | Dialogue condition | Open Arms speaks for the subject (the Prisoner lines setting) |
@@ -41,7 +41,7 @@ Block 5200-5299
 | 5213 | Dialogue condition | the subject accepts an offer made now |
 | 5214 | Dialogue condition | the subject is the player's captive and can be talked with now |
 | 5215 | Dialogue effect | the speaker or target, a captive of the player's, is talked with |
-| 5216 | Dialogue condition | the subject is a prisoner in a cage or on a pole the player's faction owns, not a slave |
+| 5216 | Dialogue condition | the subject is a prisoner in a cage or on a pole the player's faction owns, in locked irons, not a slave |
 | 5217 | Dialogue effect | the speaker or target, a prisoner the player holds, becomes the player's slave |
 | 5218 | Dialogue condition | how many slaves of the player's the subject, a slaver, could buy now, compared with the value |
 | 5219 | Dialogue effect | the speaker or target, a slaver, buys the player's slaves near it |

@@ -228,10 +228,16 @@ public sealed class OpenArmsTests
     }
 
     [Fact]
-    public void Every_unsecured_prisoners_taunt_tells_the_player_to_chain_it()
+    public void Every_unsecured_prisoners_taunt_tells_the_player_to_lock_it_in()
     {
-        string[] words = ["chain", "shackle", "irons"];
+        string[] words = ["lock", "key"];
         Assert.All(Lines.Unsecured, line => Assert.Contains(words, w => line.Contains(w, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public void Every_enslave_line_is_marked_as_enslaving()
+    {
+        Assert.All(Lines.Enslave, line => Assert.StartsWith(Lines.EnslaveMark, line, StringComparison.Ordinal));
     }
 
     [Fact]

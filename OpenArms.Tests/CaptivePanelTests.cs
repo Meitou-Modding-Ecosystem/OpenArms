@@ -20,14 +20,14 @@ public sealed class CaptivePanelTests
     }
 
     [Fact]
-    public void A_slave_of_the_players_shows_volatility_then_resistance()
+    public void A_slave_of_the_players_shows_resistance_then_volatility_on_one_row()
     {
-        var record = new CaptiveRecord { Bond = Bond.OwnedByPlayer, Volatility = 35, Resistance = 60 };
+        var record = new CaptiveRecord { Bond = Bond.OwnedByPlayer, Volatility = 35, Resistance = 60.4 };
 
-        var lines = CaptivePanel.Lines(CaptiveReading.Of(record)).ToList();
+        var line = Assert.Single(CaptivePanel.Lines(CaptiveReading.Of(record)));
 
-        Assert.Equal(["VOL", "RST"], lines.Select(l => l.Label));
-        Assert.Equal("35 / 100", lines[0].Value);
+        Assert.Equal(("RST/VOL", "60 / 35"), (line.Label, line.Value));
+        Assert.Null(line.Bar);
     }
 
     [Fact]

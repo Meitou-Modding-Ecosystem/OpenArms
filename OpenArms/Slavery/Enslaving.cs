@@ -11,7 +11,7 @@ namespace OpenArms.Slavery;
 public static class Enslaving
 {
     /// <summary>
-    /// The condition: the subject is a prisoner in a cage or on a pole the player's faction owns, not yet a slave.
+    /// The condition: the subject is a prisoner in a cage or on a pole the player's faction owns, in locked irons, not yet a slave.
     /// </summary>
     public const int HeldByPlayer = 5216;
 
@@ -26,7 +26,7 @@ public static class Enslaving
     public static void Register(ModContext context)
     {
         context.AddDialogueCondition(HeldByPlayer, check => check.Matches(Cold(check.World, check.Subject) is { } c
-            && CaptiveSystem.BondOf(check.World, c) == Bond.HeldByPlayer));
+            && CaptiveSystem.BondOf(check.World, c) == Bond.HeldByPlayer && LockSystem.WornShackles(c) is not null));
         context.AddDialogueEffect(Enslave, Enslaved);
     }
 

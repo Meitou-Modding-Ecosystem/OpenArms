@@ -34,11 +34,11 @@ highest score. Anyone else's prisoner keeps the game's lines, and the taunt (`sc
 
 | Prisoner | Root | Conditions |
 | --- | --- | --- |
-| The player's captive, shackled, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5232, 5202 Secured, 5203 Armed false, 5204 its category |
+| The player's captive, in a locked cell or on a locked pole, unarmed | its category's offer | DC 14, 5232, 5202 Secured, 5203 Armed false, 5204 its category |
 | The player's captive, holding a cutting weapon | "I'll hack you to pieces" threats, each telling the player to take the weapon first | DC 14, 5232, 5200 |
 | The player's captive, holding a blunt weapon | "I'll clobber you" threats, each telling the player to take the weapon first | DC 14, 5232, 5201 |
-| The player's captive (a prisoner held or a slave owned), unarmed, not secured, caged or not | it talks but hears no offer until it is chained and locked in: the talk line, the enslave line, "Not now" | 5232, 5202 false, 5203 false |
-| Anyone else's prisoner, unarmed, not secured | taunts telling the player to chain it, no offer | DC 14, 5202 false, 5203 false, 5232 false |
+| The player's captive (a prisoner held or a slave owned), unarmed, not secured, caged or not | it talks but hears no offer until it is locked in: the talk line, the enslave line, "Not now" | 5232, 5202 false, 5203 false |
+| Anyone else's prisoner, unarmed, not secured | taunts telling the player to lock it in, no offer | DC 14, 5202 false, 5203 false, 5232 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
   limit` 2). The prisoner accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
@@ -46,7 +46,7 @@ highest score. Anyone else's prisoner keeps the game's lines, and the taunt (`sc
 - Each category has its own lines for every step (`OpenArms/Lines.cs`). A robot gets the reboot puzzle instead (below).
 - The weapon is the one the game's DC 48 IM_UNARMED tests (the fighter's drawn or preferred weapon). It cuts when its cut multiplier is at least
   its blunt one, else it is blunt.
-- Secured: imprisoned in a holder whose lock is effectively locked, and wearing locked shackles (the tests of DC 63 and DC 64).
+- Secured: imprisoned in a holder whose lock is effectively locked (the test of DC 64). Irons are not needed for the offer, only for enslaving.
 - Writing: as people talk in a story, no dashes or semicolons (a test checks every line).
 
 ## Categories
@@ -118,15 +118,15 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
-- A captive's character panel shows its volatility (VOL) and resistance (RST) under State and Goal, each where it has it: a prisoner has
-  only resistance (`Ui/CaptivePanel.cs`, from the last look; the tooltips name them in full). Clicking a cage or pole shows its prisoner's panel, so the numbers are in sight before the overseer desk.
+- A captive's character panel shows its resistance (RST) over a bar under State and Goal; a slave's row shows resistance then volatility
+  (`RST/VOL`, `60 / 35`), since the panel has room for one row (`Ui/CaptivePanel.cs`, from the last look; the tooltips name them in full). Clicking a cage or pole shows its prisoner's panel, so the numbers are in sight before the overseer desk.
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
 
 ## Enslaving and gear
 
-- **Enslaving:** a secured prisoner in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave` in its offer
-  window. Its answer carries effect 5217, which makes it a slave of the player's faction (`FixtureRegistry.Enslave`, the game's own state 1). A
-  player who never says it recruits by resistance alone.
+- **Enslaving:** a prisoner in locked irons in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave`, each
+  starting `[Enslave]` (`Lines.EnslaveMark`) so it never reads as talk. Its answer carries effect 5217, which makes it a slave of the
+  player's faction (`FixtureRegistry.Enslave`, the game's own state 1). A player who never says it recruits by resistance alone.
 - **Letting out** (`Slavery/SlaveRelease.cs`): a slave of the player's that leaves its cage or pole while it wears locked shackles stays a slave,
   let out to work. One that leaves without them, or with their lock broken or picked, goes free (`FixtureRegistry.FreeSlave`) with a head start of
   10 game seconds in which no fight starts with it on either side (`ICombatEngageFilter`). A slave running away is left to the game.
@@ -469,7 +469,7 @@ agrees at 50 percent plus half its trust.
 | --- | --- |
 | 5200 | holds a weapon that cuts at least as much as it bludgeons |
 | 5201 | holds a weapon that bludgeons more than it cuts |
-| 5202 | is imprisoned in a locked cell or on a locked pole and wears locked shackles |
+| 5202 | is imprisoned in a locked cell or on a locked pole |
 | 5203 | holds a weapon |
 | 5204 | is of the category the value names (compared) |
 | 5205 | is spoken for by Open Arms: the setting is Open Arms, or none of the packages the game reads for it is Recruit Prisoners' |
@@ -483,7 +483,7 @@ agrees at 50 percent plus half its trust.
 | 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for six game hours) |
 | 5214 | is a captive of the player's who can be talked with now (once each six game hours) |
 | 5215 | (effect) the captive is talked with: volatility and resistance fall |
-| 5216 | is a prisoner in a cage or on a pole the player's faction owns, not a slave |
+| 5216 | is a prisoner in a cage or on a pole the player's faction owns, in locked irons, not a slave |
 | 5217 | (effect) the prisoner the player holds becomes the player's slave |
 | 5218 | is a slaver: how many slaves of the player's it could buy now (compared) |
 | 5219 | (effect) the slaver buys the player's slaves near it |

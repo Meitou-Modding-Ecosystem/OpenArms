@@ -1,6 +1,6 @@
 {
   "id": "open.arms",
-  "version": "0.4.15",
+  "version": "0.4.16",
   "apiVersion": 2,
   "gameVersion": ">=0.25.1",
   "assemblies": [
@@ -10,7 +10,7 @@
   "dependencies": [
     {
       "id": "fiefdom",
-      "version": ">=0.5.6 <0.6.0",
+      "version": ">=0.5.6",
       "optional": true
     }
   ]

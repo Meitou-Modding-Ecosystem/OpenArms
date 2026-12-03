@@ -285,8 +285,10 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 
 `Overseeing/GuardJob.cs`: Work as: Caravan guard on the desk's menu gives a player character job 5229 there, any number per desk. While the desk's
 caravan is out, a guard follows the desk's overseer among the slaves (`CharacterTask.Follow`); with the caravan home the job doesn't run and the
-guard does whatever else it would. With Fiefdom (an optional dependency, `>=0.5.6 <0.6.0`) loaded, the desk's menu offer is replaced by 3 guard
-places per desk in Fiefdom's Work tab (`FiefdomApi.RegisterJobKind`, by reflection), so Fiefdom's residents can fill them.
+guard does whatever else it would. With Fiefdom loaded, the desk's menu offer is replaced by 3 guard places per desk in Fiefdom's Work tab
+(`FiefdomApi.RegisterJobKind`, by reflection), so Fiefdom's residents can fill them. Fiefdom is an optional dependency, `>=0.5.6` with no upper
+bound: Meitou refuses Open Arms outright while an installed optional dependency is outside its range, and the reflection falls back to the
+desk's menu if Fiefdom's API changes.
 
 ## Selling slaves
 

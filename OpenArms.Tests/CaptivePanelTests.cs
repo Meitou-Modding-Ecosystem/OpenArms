@@ -20,14 +20,49 @@ public sealed class CaptivePanelTests
     }
 
     [Fact]
-    public void A_slave_of_the_players_shows_volatility_then_resistance()
+    public void A_slave_of_the_players_shows_resistance_then_volatility_on_one_row()
     {
-        var record = new CaptiveRecord { Bond = Bond.OwnedByPlayer, Volatility = 35, Resistance = 60 };
+        var record = new CaptiveRecord { Bond = Bond.OwnedByPlayer, Volatility = 35, Resistance = 60.4 };
 
-        var lines = CaptivePanel.Lines(CaptiveReading.Of(record)).ToList();
+        var line = Assert.Single(CaptivePanel.Lines(CaptiveReading.Of(record)));
 
-        Assert.Equal(["VOL", "RST"], lines.Select(l => l.Label));
-        Assert.Equal("35 / 100", lines[0].Value);
+        Assert.Equal(("RST/VOL", "60 / 35"), (line.Label, line.Value));
+        Assert.Null(line.Bar);
+    }
+
+    [Fact]
+    public void Where_the_status_shows_volatility_a_slaves_row_is_resistance_alone()
+    {
+        var reading = CaptiveReading.Of(new CaptiveRecord { Bond = Bond.OwnedByPlayer, Volatility = 35.2, Resistance = 60.4 });
+
+        var line = Assert.Single(CaptivePanel.Lines(reading, statusShown: true));
+
+        Assert.Equal(("RST", "60 / 100"), (line.Label, line.Value));
+        Assert.Equal("VOL 35", CaptivePanel.Status(reading));
+    }
+
+    [Fact]
+    public void A_prisoner_has_no_status_value()
+    {
+        Assert.Null(CaptivePanel.Status(CaptiveReading.Of(new CaptiveRecord { Bond = Bond.HeldByPlayer, Resistance = 50 })));
+    }
+
+    [Fact]
+    public void The_status_value_registers_exactly_when_the_engine_has_the_hook()
+    {
+        bool hook = typeof(Meitou.Game.Ui.UiRegistration).GetMethod("AddCharacterStatusValue") is not null;
+        bool? added = null;
+        var host = new Meitou.Game.Ui.UiHost();
+
+        using var scope = host.Register(new Extension(r => added = CaptivePanel.AddStatus(r, _ => "VOL 1")));
+
+        Assert.Equal(hook, added);
+    }
+
+    sealed class Extension(Action<Meitou.Game.Ui.UiRegistration> register) : Meitou.Game.Ui.IUiExtension
+    {
+        public string Id => "test";
+        public void Register(Meitou.Game.Ui.UiRegistration registration) => register(registration);
     }
 
     [Fact]

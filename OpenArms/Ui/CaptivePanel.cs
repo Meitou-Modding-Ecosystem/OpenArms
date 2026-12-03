@@ -1,12 +1,14 @@
 using System.Globalization;
+using System.Reflection;
 using Meitou.Game.Ui;
 using OpenArms.Slavery;
 
 namespace OpenArms.Ui;
 
 /// <summary>
-/// A captive's volatility and resistance on its character panel, under State and Goal (docs/open-arms.md "Volatility and resistance"): clicking a
-/// cage or pole shows its prisoner there, so the numbers are in sight without an overseer desk.
+/// A captive's volatility and resistance on its character panel (docs/open-arms.md "Volatility and resistance"): resistance under State and Goal,
+/// a slave's volatility beside its "Slave" status where the game can show it there. Clicking a cage or pole shows its prisoner there, so the
+/// numbers are in sight without an overseer desk.
 /// </summary>
 /// <param name="system">The captives' system of the running world.</param>
 public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
@@ -20,16 +22,38 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
 
     public string Id => ExtensionId;
 
-    public void Register(UiRegistration registration) => registration.AddCharacterPanelLines(Lines);
+    public void Register(UiRegistration registration)
+    {
+        bool statusShown = AddStatus(registration, Status);
+        registration.AddCharacterPanelLines(context => Lines(context, statusShown));
+    }
+
+    /// <summary>
+    /// The status value hook (<c>UiRegistration.AddCharacterStatusValue</c>), newer than the engine this mod builds against.
+    /// </summary>
+    const string StatusHook = "AddCharacterStatusValue";
+
+    /// <summary>
+    /// Registers <paramref name="status"/> beside the panel's status where the running game has the hook (found by reflection); false without it.
+    /// </summary>
+    public static bool AddStatus(UiRegistration registration, Func<UiCharacterContext, string?> status)
+    {
+        var hook = typeof(UiRegistration).GetMethod(StatusHook, BindingFlags.Public | BindingFlags.Instance, [typeof(Func<UiCharacterContext, string?>)]);
+        if (hook is null) return false;
+
+        hook.Invoke(registration, [status]);
+        return true;
+    }
 
     #endregion
 
     #region Lines
 
     /// <summary>
-    /// The lines' labels, short so they fit the panel's label column (the tooltips name them in full): VOL volatility, RST resistance.
+    /// The lines' labels, short so they fit the panel's label column (the tooltips name them in full): VOL volatility, RST resistance, and both on
+    /// one row for a slave.
     /// </summary>
-    public const string VolatilityLabel = "VOL", ResistanceLabel = "RST";
+    public const string VolatilityLabel = "VOL", ResistanceLabel = "RST", BothLabel = "RST/VOL";
 
     /// <summary>
     /// The volatility line's tooltip.
@@ -44,23 +68,66 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     /// <summary>
     /// The lines of the character the panel shows: none unless the ledger keeps it.
     /// </summary>
-    IEnumerable<UiCharacterLine> Lines(UiCharacterContext context) =>
-        system()?.Readings.TryGetValue(context.Id, out var reading) == true ? Lines(reading) : [];
+    IEnumerable<UiCharacterLine> Lines(UiCharacterContext context, bool statusShown) =>
+        Reading(context) is { } reading ? Lines(reading, statusShown) : [];
 
     /// <summary>
-    /// A captive's lines: volatility and resistance, each where it has it.
+    /// The value beside the status of the character the panel shows: none unless the ledger keeps it.
     /// </summary>
-    public static IEnumerable<UiCharacterLine> Lines(CaptiveReading reading)
+    string? Status(UiCharacterContext context) => Reading(context) is { } reading ? Status(reading) : null;
+
+    /// <summary>
+    /// The ledger's reading of the character the panel shows, or null.
+    /// </summary>
+    CaptiveReading? Reading(UiCharacterContext context) =>
+        system()?.Readings.TryGetValue(context.Id, out var reading) == true ? reading : null;
+
+    /// <summary>
+    /// A slave's volatility beside its status ("VOL 35"); null for one without.
+    /// </summary>
+    public static string? Status(CaptiveReading reading) =>
+        reading.Volatility is { } volatility ? VolatilityLabel + " " + Whole(volatility) : null;
+
+    /// <summary>
+    /// A captive's line: resistance over a bar. Where the status shows volatility (<paramref name="statusShown"/>) that is all; otherwise a slave
+    /// gets both numbers on one row, resistance first (the panel has room for one row under the stats; a second is left out). Nothing for one
+    /// with neither.
+    /// </summary>
+    public static IEnumerable<UiCharacterLine> Lines(CaptiveReading reading, bool statusShown = false)
     {
-        if (reading.Volatility is { } volatility) yield return Line(VolatilityLabel, volatility, VolatilityTip);
-        if (reading.Resistance is { } resistance) yield return Line(ResistanceLabel, resistance, ResistanceTip);
+        switch (reading)
+        {
+            case { Resistance: { } resistance } when statusShown:
+                yield return Line(ResistanceLabel, resistance, ResistanceTip);
+                break;
+            case { Volatility: { } volatility, Resistance: { } resistance }:
+                yield return Both(volatility, resistance);
+                break;
+            case { Volatility: { } volatility }:
+                yield return Line(VolatilityLabel, volatility, VolatilityTip);
+                break;
+            case { Resistance: { } resistance }:
+                yield return Line(ResistanceLabel, resistance, ResistanceTip);
+                break;
+        }
     }
+
+    /// <summary>
+    /// A slave's row: resistance then volatility, with no bar.
+    /// </summary>
+    static UiCharacterLine Both(double volatility, double resistance) =>
+        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, ResistanceTip + " " + VolatilityTip);
+
+    /// <summary>
+    /// A number as a whole.
+    /// </summary>
+    static string Whole(double value) => value.ToString("0", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// A line for a number from 0 to 100, over a bar.
     /// </summary>
     static UiCharacterLine Line(string label, double value, string tip) =>
-        new(label, value.ToString("0", CultureInfo.InvariantCulture) + " / 100", (float)Math.Clamp(value / 100, 0, 1), tip);
+        new(label, Whole(value) + " / 100", (float)Math.Clamp(value / 100, 0, 1), tip);
 
     #endregion
 }

@@ -14,8 +14,10 @@ it in package lists:
   other members `dialog squad`, else their own (MeitouClient `docs/game/dialogue.md`, "Who has which dialogue"). Every package in the picked
   list is read.
 - So the package is added to every non-empty `dialogue package`, `dialog leader` and `dialog squad`, after what is there.
-- An empty `dialogue package` gets it only when the character is not a member of a squad with an empty `dialog leader` and a non-empty
-  `dialog squad`: filling it there would make that squad's leader take its own list instead of the squad's.
+- An empty `dialogue package` gets it unless the character can lead a squad with an empty `dialog leader` and a non-empty `dialog squad`:
+  filling it would make that squad's leader take its own list instead of the squad's. It can lead when the squad's `leader` names it, or,
+  with no `leader`, its `choosefrom list` or `squad` does (else `squad2`), since the first member spawned leads. A plain member of such a
+  squad takes `dialog squad` there anyway, and may have nothing else in another squad (UWE's Holy Servants in Holy Army Patrols).
 - A list is left alone when it already has the package, or when one of its packages is a unique's own prisoner lines: a package that only one
   CHARACTER names (in any list or `inheritsFrom`) with a talk root of its own that needs DC 14 IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE (Bo,
   Phoenix, Esata). Shared packages with prisoner roots don't count: the game's "imprisoned" (inherited by "npc basic human"), "Caged bandit"

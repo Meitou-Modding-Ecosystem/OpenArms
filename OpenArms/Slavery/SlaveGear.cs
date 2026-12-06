@@ -21,7 +21,8 @@ public static class SlaveGear
     public sealed record Material(string Item, int Count);
 
     /// <summary>
-    /// One grade of leg irons: name, lock level, hardness, how much they slow the wearer, value and what a pair is made of.
+    /// One grade of leg irons: name, lock level, hardness, how much they slow the wearer, value and what a pair is made of: at most two items, one
+    /// of each (the game draws each <c>ingredients</c> item of an armour at its total coverage / 100, 1 for the irons, whatever the amount).
     /// </summary>
     public sealed record IronsGrade(string Name, int LockLevel, float Hardness, float Athletics, int Value, Material[] Recipe);
 
@@ -58,8 +59,8 @@ public static class SlaveGear
     public static readonly IronsGrade[] Irons =
     [
         new("Rusty Leg Irons", 10, 10, 0.9f, 60, [new(IronPlates, 1)]),
-        new("Leg Irons", 35, 30, 0.85f, 250, [new(Copper, 1), new(IronPlates, 2)]),
-        new("Heavy Leg Irons", 60, 50, 0.75f, 600, [new(CopperAlloyPlates, 1), new(IronPlates, 2)]),
+        new("Leg Irons", 35, 30, 0.85f, 250, [new(Copper, 1), new(IronPlates, 1)]),
+        new("Heavy Leg Irons", 60, 50, 0.75f, 600, [new(CopperAlloyPlates, 1), new(IronPlates, 1)]),
         new("Masterwork Leg Irons", 85, 75, 0.85f, 1500, [new(SteelBars, 1), new(CopperAlloyPlates, 1)]),
     ];
 

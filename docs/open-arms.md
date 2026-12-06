@@ -143,8 +143,8 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | Gear | Made from | Lock | Hardness | Other |
 | --- | --- | --- | --- | --- |
 | Rusty Leg Irons | the locked ARMOUR "Prisoner Shackles" (else the first locked "Shackles" not faulty or hive) | 10 | 10 | athletics x0.9, value 60; 1 Iron Plates |
-| Leg Irons | the same | 35 | 30 | athletics x0.85, value 250; 1 Copper, 2 Iron Plates |
-| Heavy Leg Irons | the same | 60 | 50 | athletics x0.75, value 600; 1 Copper Alloy Plates, 2 Iron Plates |
+| Leg Irons | the same | 35 | 30 | athletics x0.85, value 250; 1 Copper, 1 Iron Plates |
+| Heavy Leg Irons | the same | 60 | 50 | athletics x0.75, value 600; 1 Copper Alloy Plates, 1 Iron Plates |
 | Masterwork Leg Irons | the same | 85 | 75 | athletics x0.85, value 1500; 1 Steel bars, 1 Copper Alloy Plates |
 | Rusty, plain, Heavy and Masterwork Hive Irons | the locked ARMOUR `SHACKLES-BODY` "Hive Prisoner Shackles" (else the first locked "Hive" "Shackles" not faulty), worn on the body | as the leg irons | as the leg irons | as the leg irons |
 | Prisoner Pole (`4910`) | the game's Prisoner Pole `18913-small_changes_otto.mod`, else the first cage building with "Pole" in its name, else the cage | as the original | as the original | as the original |
@@ -162,8 +162,9 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   `build materials` and `construction`.
 - **Smithing** (`Slavery/IronsSmithy.cs`): the eight graded irons are added to the `armour crafts` of the Weapon Smith (`2033-gamedata.base`):
   its functionality in the merged data and the game's `2035-gamedata.base`. Each grade's research enables it (`enable armour`). A pair's recipe
-  is its `ingredients`, v0 100 per unit. Meitou charges crafted armour from the bench's `consumes` instead, so until the engine reads armour
-  `ingredients` every pair costs 1 Iron Plates.
+  is its `ingredients`: the original draws each listed item of an armour at its total coverage / 100 (1 for the irons, which cover nothing) and
+  ignores the amounts, so each grade lists at most two items, one of each. A Meitou that still charges crafted armour from the bench's
+  `consumes` makes every pair cost 1 Iron Plates.
 - The poles and cages are records of their own (`<number>-OpenArms.mod`, fixed), so another mod editing or renaming the game's cage and pole
   leaves them alone; only the look and the other fields come from the original when the game loads. They sit with the desk in the build menu
   category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the mod's research (below). The game's

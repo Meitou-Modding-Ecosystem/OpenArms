@@ -196,8 +196,8 @@ public sealed class SlaveGearTests
         List<(string, int)>[] recipes =
         [
             [(OtherIronPlates, 100)],
-            [(SlaveGear.Copper, 100), (OtherIronPlates, 200)],
-            [(SlaveGear.CopperAlloyPlates, 100), (OtherIronPlates, 200)],
+            [(SlaveGear.Copper, 100), (OtherIronPlates, 100)],
+            [(SlaveGear.CopperAlloyPlates, 100), (OtherIronPlates, 100)],
             [(SlaveGear.CopperAlloyPlates, 100)],
         ];
         Assert.Equal(8, irons.Count);

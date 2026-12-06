@@ -82,19 +82,19 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
         Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
         Captivity(context);
-        Capture(context);
+        Capture(context, () => Settings.CaptureNeedsCage);
     }
 
     /// <summary>
     /// The Capture job (docs/open-arms.md "Capturing"): the job type, its system and its menu row.
     /// </summary>
-    static void Capture(ModContext context)
+    static void Capture(ModContext context, Func<bool> needsCage)
     {
         context.AddJobType(CaptureRules.Type, CaptureRules.Name);
         context.AddJobType(CaptureRules.TownType, CaptureRules.TownName);
         var holding = CaptureCages.Records(context.Data);
         CaptureSystem? capture = null;
-        context.AddSystem("open arms capture", build => capture = new CaptureSystem(build.Data, holding), SystemAnchor.End);
+        context.AddSystem("open arms capture", build => capture = new CaptureSystem(build.Data, holding, needsCage), SystemAnchor.End);
         context.AddUi(new CaptureUi(() => capture, holding));
     }
 

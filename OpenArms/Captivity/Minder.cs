@@ -51,6 +51,11 @@ public sealed class Minder
     public const float SpawnNear = 200, SpawnFar = 400;
 
     /// <summary>
+    /// How long a minder squad may stay unloaded or without anyone standing before another is sent in its place, in game hours: about 20 seconds.
+    /// </summary>
+    public const double MissingHours = 0.2;
+
+    /// <summary>
     /// Each captive's minder: its next break, the end of the break it is on, and whether it has reached the slave since it came or last walked off.
     /// </summary>
     readonly Dictionary<ulong, Watch> _watches = [];
@@ -74,6 +79,11 @@ public sealed class Minder
         /// Whether the minder has reached the slave since it came or came back from a break.
         /// </summary>
         public bool Arrived { get; set; }
+
+        /// <summary>
+        /// The game hour since which the minder squad is there but no minder of it stands (unloaded, down or gone); NaN while one stands.
+        /// </summary>
+        public double Missing { get; set; } = double.NaN;
     }
 
     /// <summary>
@@ -97,19 +107,22 @@ public sealed class Minder
         held.Who.Cold.IsImprisoned || !Needed(held.Captive.Stage) ? -1 : Guards.SquadOf(cw, Tag(held.Id));
 
     /// <summary>
-    /// A step of an obeying captive's minder: sent for when there is none, and while the slave is out of a cell it keeps by it, takes its breaks and
-    /// raises the alarm when the slave got away.
+    /// A step of an obeying captive's minder: sent for when there is none (after a load too), and while the slave is out of a cell it keeps by it,
+    /// takes its breaks and warns when the slave got away (<see cref="EscapeWarning"/>). A slave off on a search (<paramref name="searching"/>) is
+    /// let go.
     /// </summary>
-    public void Step(CaptiveWorld cw, Held held, CaptivityCrew crew)
+    public void Step(CaptiveWorld cw, Held held, EscapeWarning warning, bool searching)
     {
         if (!Needed(held.Captive.Stage)) return;
-        if (Guards.Members(cw, Tag(held.Id)).FirstOrDefault(m => !CaptiveWorld.Down(m.Cold)) is not { Id.IsNone: false } minder)
+
+        var watch = WatchOf(held.Id);
+        if (Standing(cw, held.Id) is not { } minder)
         {
-            if (cw.World.Platoons.FindByTag(cw.ModId, Tag(held.Id)) is null) Spawn(cw, held);
+            Send(cw, held, watch);
             return;
         }
 
-        var watch = WatchOf(held.Id);
+        watch.Missing = double.NaN;
         if (held.Who.Cold.IsImprisoned)
         {
             watch.Arrived = false;
@@ -119,14 +132,46 @@ public sealed class Minder
         if (OnBreak(cw, held, minder, watch)) return;
 
         float apart = Vector3.Distance(minder.At, held.Who.At);
-        if (watch.Arrived && Escaping(apart, Obeying(held.Who.Cold)))
+        if (watch.Arrived && !warning.OnGrace(held.Id) && Escaping(apart, Obeying(held.Who.Cold) || searching))
         {
-            crew.Raise(cw, held, minder, CaptivityLines.MinderAlarm);
+            warning.Warn(cw, held, minder);
             return;
         }
 
         Keep(cw, held, minder, watch, apart);
     }
+
+    /// <summary>
+    /// The captive's minder that stands, or null: none while its squad is unloaded, down or gone.
+    /// </summary>
+    public static Found? Standing(CaptiveWorld cw, ulong id) =>
+        Guards.Members(cw, Tag(id)).Where(m => !CaptiveWorld.Down(m.Cold)).Cast<Found?>().FirstOrDefault();
+
+    /// <summary>
+    /// No minder stands: one is spawned when there is no squad; a squad that stays unloaded or has nobody standing for <see cref="MissingHours"/> is
+    /// relieved (it walks off and despawns) and another is sent.
+    /// </summary>
+    static void Send(CaptiveWorld cw, Held held, Watch watch)
+    {
+        watch.Arrived = false;
+        if (cw.World.Platoons.FindByTag(cw.ModId, Tag(held.Id)) is not { } platoon)
+        {
+            Spawn(cw, held);
+            return;
+        }
+
+        if (double.IsNaN(watch.Missing) || cw.Now < watch.Missing) watch.Missing = cw.Now;
+        if (!Relieved(watch.Missing, cw.Now)) return;
+
+        platoon.ModTags[cw.ModId] = Tag(held.Id) + " relieved";
+        watch.Missing = double.NaN;
+        Spawn(cw, held);
+    }
+
+    /// <summary>
+    /// Whether a minder squad missing since <paramref name="since"/> is relieved at <paramref name="now"/>.
+    /// </summary>
+    public static bool Relieved(double since, double now) => now - since >= MissingHours;
 
     /// <summary>
     /// A captive out of the book.
@@ -205,7 +250,7 @@ public sealed class Minder
     /// <summary>
     /// Whether a slave is obeying: in slave state 1, not sneaking, holding its Obedient Slave job and not walking a player's order.
     /// </summary>
-    static bool Obeying(CharacterCold c) =>
+    public static bool Obeying(CharacterCold c) =>
         Obeys(ObedientSlave.Obeys(c), ObedientSlave.HasJob(c), c.Running is { Source: TaskSource.Order });
 
     /// <summary>

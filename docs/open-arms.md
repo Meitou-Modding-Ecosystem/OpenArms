@@ -413,14 +413,28 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 The game's walk-away test measures from the slave's master squad leader: a move order to a point more than 25 m from that leader, walked away from
 it outdoors, makes the slave an escapee at a guard's first look. In a large camp such as Rebirth that leader can stand across the camp, so a step
 of a few feet tripped it. `Captivity/Minder.cs` gives each captive a minder, one guard of the owner's nearest squad (spawned 20 to 40 m away, saved,
-leaving an hour after it is no longer needed), everywhere but on the road:
+leaving an hour after it is no longer needed), everywhere but on the road. With none standing (after a load too) one is sent; a minder squad still
+unloaded, down or gone after 0.2 game hours (about 20 seconds) walks off and another is sent.
 
 - Out of a cell the minder is the slave's master squad and keeps within 6 m of it, so a short step never walks away from its master.
 - Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.
-- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) is
-  escaping: the minder calls out (`CaptivityLines.MinderAlarm`) and it and the place's guards go for it. An obeying slave its job walked off is
-  caught up with.
+- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) and
+  not off on a search is warned (The warning). An obeying slave its job walked off is caught up with.
 - In a cell the place's guards are its master again and the minder goes about its own business.
+
+### The warning
+
+`Captivity/EscapeWarning.cs`. When the game takes a captive out of a cell and out of a revolt for escaping, or its minder finds it far off, it is the
+owner's obeying slave again and its minder (else the owner's nearest person within 60 m) calls to it (`CaptivityLines.EscapeWarning`). It then has
+0.05 game hours (about 5 seconds):
+
+- Stopped, or back at its Obedient Slave work (not sneaking, no player order under way), it is let be.
+- Still walking off, it is escaping: the caller says so (`CaptivityLines.MinderAlarm`) and the captive's guards go for it.
+- Fighting the owner's people, or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
+- A slave off on a search is let go without a warning.
+
+The owner's people start no fight with a captive that isn't chased, escaped, rising or caged, unless it is a defence or the player ordered it, so the
+game's own call of an escapee waits for the warning.
 
 ### Obedience
 
@@ -447,7 +461,7 @@ The Holy Nation casts out a slave who isn't a Greenlander or Scorchlander.
 
 ### Scrounge
 
-A container verb: the slave searches it for about 10 seconds, once per container per game day. Each search is the game's steal roll against the
+A container verb: the slave walks over and searches it for about 10 seconds (a notice says when it starts), once per container per game day. Each search is the game's steal roll against the
 owner with the nearest guard within 40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in
 10 finds something (of those, percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`,
 value 50). Finds are tagged, so a search takes them back.

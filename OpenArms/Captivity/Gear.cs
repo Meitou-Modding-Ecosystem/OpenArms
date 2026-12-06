@@ -40,19 +40,67 @@ public static class Gear
     {
         if (who.Cold.Inventory is not { } inventory) return;
 
-        SwapIrons(cw, who.Cold, inventory);
+        SwapIrons(cw, who.Cold, inventory, IronsTag(id));
         TagAll(inventory, Tag(id));
         ShoesToSlaver(cw, who, inventory);
     }
 
     /// <summary>
+    /// A captive whose irons one of its owner's people took off it (the game's processing strips a slave's gear) gets them back on from that
+    /// person, since the game takes a slave without irons for escaped at first sight. Irons the slave took off, cut or broke itself stay off.
+    /// </summary>
+    public static void Reiron(CaptiveWorld cw, Held held)
+    {
+        var c = held.Who.Cold;
+        if (LockSystem.ShackleSlot(c) is not null || c.Inventory is not { } inventory) return;
+
+        string tag = IronsTag(held.Id);
+        if (inventory.Searched(true).Any(i => i.ModTag == tag)) return;
+
+        foreach (var person in cw.All().Where(f => !f.Cold.IsPlayer && f.Cold.Faction == held.Owner))
+        {
+            if (TakenBy(person.Cold, tag) is not { } irons) continue;
+
+            person.Cold.Inventory!.Remove(irons);
+            if (!InventoryCommands.TryEquip(inventory, irons, c))
+            {
+                person.Cold.Inventory.Add(irons);
+                return;
+            }
+
+            if (irons.Lock is { Broken: false } l) l.Locked = true;
+            CharacterRefresh.Refresh(cw.Population, c, CharacterRefreshKind.Equipment);
+            return;
+        }
+    }
+
+    /// <summary>
+    /// The tag on a captive's irons.
+    /// </summary>
+    public static string IronsTag(ulong captive) => "openarms irons " + captive;
+
+    /// <summary>
+    /// The captive's irons in a person's inventory, or null.
+    /// </summary>
+    static ItemInstance? TakenBy(CharacterCold person, string tag) =>
+        person.Inventory?.Searched(true).FirstOrDefault(i => i.ModTag == tag && LockSystem.IsShackles(i));
+
+    /// <summary>
     /// Puts the slaver's irons on in place of the game's shackles.
     /// </summary>
-    static void SwapIrons(CaptiveWorld cw, CharacterCold c, Inventory inventory)
+    static void SwapIrons(CaptiveWorld cw, CharacterCold c, Inventory inventory, string tag)
     {
         var worn = LockSystem.ShackleSlot(c);
         string record = CaptivityRecords.IronsFor(c.Race?.NoShoes == true);
-        if (worn?.Record == record || cw.Make(record) is not { } irons) return;
+        if (worn?.Record == record)
+        {
+            worn.ModTag = tag;
+            return;
+        }
+
+        if (cw.Make(record) is not { } irons) return;
+
+        irons.ModTag = tag;
 
         if (worn is not null) inventory.Remove(worn);
         if (!InventoryCommands.TryEquip(inventory, irons, c))

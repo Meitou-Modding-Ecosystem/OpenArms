@@ -330,6 +330,19 @@ public static class CaptivityLines
     ];
 
     /// <summary>
+    /// A guard on its round catching a slave at a lock.
+    /// </summary>
+    public static readonly string[] CaughtAtLock =
+    [
+        "Get your hands off that lock!",
+        "I heard that scratching from the yard. Step back from the bars.",
+        "Picking at your irons again? Not while I stand here.",
+        "You think the dark hides you? I can hear every click.",
+        "Away from the door and keep your hands still.",
+        "Try that again and the whole camp hears about it.",
+    ];
+
+    /// <summary>
     /// The notice for a find.
     /// </summary>
     public const string FoundNotice = "Scrounged: {0}.";
@@ -467,7 +480,7 @@ public static class CaptivityLines
         .. LeashWarning, .. LeashChase, .. Night, AskForMaster, Thanks, ThanksHolyNation,
         .. Freedom.Values.SelectMany(f => new[] { f.Guard, f.Master, f.Release }), .. CastOut, FreedNotice, .. Questions,
         .. BribableAnswers.SelectMany(a => a), .. LoyalAnswers.SelectMany(a => a), .. Vague, .. BribeOffers, .. BribeTaken, .. BribeRefused,
-        .. BribeBoth, .. CaughtScrounging, FoundNotice, FoundNothingNotice, SearchedNotice, ScroungeVerb, TalkToSlave, .. SlaveTalk, Tip,
+        .. BribeBoth, .. CaughtScrounging, .. CaughtAtLock, FoundNotice, FoundNothingNotice, SearchedNotice, ScroungeVerb, TalkToSlave, .. SlaveTalk, Tip,
         TipNoGuard, Lesson, Blade, Whisper, .. RiseYes, .. RiseNo, .. SetHour, HourHeard, .. Rise, .. JoinOffer, JoinYes,
     ];
 }

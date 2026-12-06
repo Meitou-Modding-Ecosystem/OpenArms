@@ -74,17 +74,6 @@ public sealed class Guards
     public static int SquadOf(CaptiveWorld cw, string tag) => cw.World.Platoons.FindByTag(cw.ModId, tag) is { SquadId: >= 0 } p ? p.SquadId : -1;
 
     /// <summary>
-    /// Walks the members of a place's squad who stray more than <see cref="Post"/> back to it.
-    /// </summary>
-    public static void Keep(CaptiveWorld cw, Vector3 place)
-    {
-        foreach (var member in Members(cw, Tag(place)))
-        {
-            if (Vector3.Distance(member.At, place) > Post && !CaptiveWorld.Down(member.Cold) && !CaptivityCrew.Walking(member)) cw.Walk(member.Id, place);
-        }
-    }
-
-    /// <summary>
     /// The living members of the squad with a tag, when loaded.
     /// </summary>
     public static List<Found> Members(CaptiveWorld cw, string tag)

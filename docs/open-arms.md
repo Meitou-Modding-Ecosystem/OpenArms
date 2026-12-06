@@ -378,7 +378,9 @@ first 2 game hours while it was never caged:
 ### Reinforcements
 
 The first time a player character is caged at a place, 4 of the owner's own guards walk in from 360 to 440 m away. The place's guards are the owner's
-people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there.
+people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there. While the slaves are in, a guard of the squad more than
+60 m away walks back to a spot 25 m from the cells, and every 0.8 game hours (about a minute and a half) one guard in turn walks up to the cell
+(`Captivity/CageRounds.cs`).
 
 ### The first day
 
@@ -406,10 +408,25 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 - **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guards attack, and the downed player
   is caged again with standing at 0.
 
+### Obedience
+
+The game takes a slave for escaped at first sight when it wears no irons, or when it has no living master and stands outside its owner's town; an
+escape drops the Obedient Slave job for good. `Captivity/Obedience.cs` keeps a captive obeying:
+
+- With no escort or place guards to obey, it keeps a master whose squad leader lives, else the owner's nearest squad with a living leader becomes its
+  master, one whose AI gives slaves goals first.
+- Every half game hour an obeying captive out of a cage that lost its Obedient Slave job (a removal, a split) gets it back toward its master.
+- Irons one of the owner's people took off it (the game's processing strips a slave) go back on, locked. Irons it took off, cut or broke itself stay
+  off.
+- An escaping captive that stays among its owner's people (one within 60 m) for half a game hour, not chased, rising, fighting, down, sneaking or
+  locked up, is its owner's obedient slave again, with standing -20.
+- A move order to a point more than 25 m from its master's leader, walked away from it outdoors, is still an escape, as in the original.
+
 ### Standing
 
 0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
-within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people.
+within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
+within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too.
 
 ### Earned freedom
 

@@ -46,6 +46,7 @@ public sealed class CaptivityCrew
     {
         _outings.Remove(id);
         _chased.Remove(id);
+        _returning.Remove(id);
     }
 
     /// <summary>
@@ -123,9 +124,19 @@ public sealed class CaptivityCrew
     #region Leash
 
     /// <summary>
+    /// How long a guard has to carry a downed runaway back to its cage before it is put straight in, in game hours: about a minute and a half.
+    /// </summary>
+    public const double ReturnHours = 0.8;
+
+    /// <summary>
     /// The captives the guards chase now.
     /// </summary>
     readonly HashSet<ulong> _chased = [];
+
+    /// <summary>
+    /// The captives being carried back: the cage and the game hour the carry began. Not saved: after a load a captive still out is let be.
+    /// </summary>
+    readonly Dictionary<ulong, (string Cage, double Since)> _returning = [];
 
     /// <summary>
     /// The captives the owner's people start no fight with, by character with their owner's index: those not chased, escaped, rising or caged.
@@ -221,7 +232,8 @@ public sealed class CaptivityCrew
     }
 
     /// <summary>
-    /// A chased captive: the guards keep after it, and once it is down they put it back in its cage, its standing gone.
+    /// A chased captive: the guards keep after it, and once it is down it is a slave again, its standing gone, and the nearest guard carries it back
+    /// to its cage.
     /// </summary>
     public void Pursue(CaptiveWorld cw, Held held, int master)
     {
@@ -235,8 +247,54 @@ public sealed class CaptivityCrew
         held.Captive.Escaped = false;
         _chased.Remove(held.Id);
         CaptivityBook.Disgraced(held.Captive);
-        if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) cw.Cage(held.Who.Id, cage);
+        if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
     }
+
+    /// <summary>
+    /// The nearest standing guard picks the downed captive up and carries it to its cage; with none who can, it is put straight in.
+    /// </summary>
+    void CarryBack(CaptiveWorld cw, Held held, Fixture cage)
+    {
+        var standing = GuardsOf(cw, held).Where(g => !CaptiveWorld.Down(g.Cold));
+        if (CaptiveWorld.Nearest(standing, held.Who.At) is { } carrier && cw.Carry(carrier.Id, held.Who.Id, cage))
+        {
+            _returning[held.Id] = (cage.Id, cw.Now);
+            return;
+        }
+
+        cw.Cage(held.Who.Id, cage);
+    }
+
+    /// <summary>
+    /// A captive being carried back to its cage: true until it is in (the cage is locked then). Still not in after <see cref="ReturnHours"/> (twice
+    /// that while it is carried), it is put straight in; up on its own feet, it is let be.
+    /// </summary>
+    public bool Returning(CaptiveWorld cw, Held held)
+    {
+        if (!_returning.TryGetValue(held.Id, out var back)) return false;
+
+        var c = held.Who.Cold;
+        var cage = cw.World.Fixtures.Find(back.Cage);
+        if (c.IsImprisoned || cage is null || !CaptiveWorld.Down(c) && c.CarriedBy.IsNone)
+        {
+            _returning.Remove(held.Id);
+            if (c.IsImprisoned && cw.CageOf(c) is { } inside) cw.World.Fixtures.SetLocked(inside, true);
+            return false;
+        }
+
+        bool carried = !c.CarriedBy.IsNone;
+        if (!ReturnOver(back.Since, cw.Now, carried)) return true;
+
+        _returning.Remove(held.Id);
+        cw.Cage(held.Who.Id, cage);
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a carry back begun at <paramref name="since"/> has run out at <paramref name="now"/>: after <see cref="ReturnHours"/>, twice that while
+    /// the captive is <paramref name="carried"/>; a load that put the clock back ends it.
+    /// </summary>
+    public static bool ReturnOver(double since, double now, bool carried) => now - since >= ReturnHours * (carried ? 2 : 1) || now < since;
 
     #endregion
 

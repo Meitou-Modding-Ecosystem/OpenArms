@@ -206,6 +206,18 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     }
 
     /// <summary>
+    /// Orders <paramref name="carrier"/> to pick a downed character up and carry it to a cage, as the game's caging does; false when the lift
+    /// cannot start.
+    /// </summary>
+    public bool Carry(CharacterId carrier, CharacterId who, Fixture cage)
+    {
+        if (!World.GiveOrder(carrier, TaskType.LiftPersonPlayerOrder, who).CanRun) return false;
+
+        World.GiveOrder(carrier, TaskType.PutInCage, site: cage.Id, queued: true);
+        return true;
+    }
+
+    /// <summary>
     /// Lets a character out of its cage.
     /// </summary>
     public void LetOut(CharacterId who) => World.Fixtures.Release(World, who, jailer: true);

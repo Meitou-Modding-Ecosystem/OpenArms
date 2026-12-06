@@ -80,6 +80,37 @@ public static class CaptivityLines
         "Okran will make something of them yet.",
     ];
 
+    /// <summary>
+    /// The Holy Nation guards talking on the walk back where the slaves stay, at Rebirth.
+    /// </summary>
+    public static readonly string[] WalkBackRebirth =
+    [
+        "No wagon for this lot. They stay and break stone right here.",
+        "Good. Rebirth has room for every sinner.",
+        "Let them work until Okran's light finds them.",
+    ];
+
+    /// <summary>
+    /// The guards talking on the walk back where the buyers come to the slaves.
+    /// </summary>
+    public static readonly string[] WalkBackBuyersHere =
+    [
+        "The buyers come here in the morning.",
+        "About time. I'm sick of feeding this lot.",
+        "I hope they fetch a decent price.",
+    ];
+
+    /// <summary>
+    /// The walk back talk: where the slaves go tomorrow, or that they stay (<paramref name="stays"/>), in the Holy Nation's voice or another's.
+    /// </summary>
+    public static string[] WalkBackFor(bool stays, bool holyNation) => (stays, holyNation) switch
+    {
+        (true, true) => WalkBackRebirth,
+        (true, false) => WalkBackBuyersHere,
+        (false, true) => WalkBackHolyNation,
+        _ => WalkBack,
+    };
+
     #endregion
 
     #region Sold on
@@ -520,7 +551,8 @@ public static class CaptivityLines
     /// </summary>
     public static IEnumerable<string> All() =>
     [
-        .. ToTheCell, .. RollCall, .. ToTheDig, .. Rubbish, .. WalkBack, .. WalkBackHolyNation, .. EscortSetsOut, .. EscortNight, .. Bought, .. ToWork,
+        .. ToTheCell, .. RollCall, .. ToTheDig, .. Rubbish, .. WalkBack, .. WalkBackHolyNation, .. WalkBackRebirth, .. WalkBackBuyersHere,
+        .. EscortSetsOut, .. EscortNight, .. Bought, .. ToWork,
         .. LeashWarning, .. LeashChase, .. Night, AskForMaster, Thanks, ThanksHolyNation,
         .. Freedom.Values.SelectMany(f => new[] { f.Guard, f.Master, f.Release }), .. CastOut, FreedNotice, .. Questions,
         .. BribableAnswers.SelectMany(a => a), .. LoyalAnswers.SelectMany(a => a), .. Vague, .. BribeOffers, .. BribeTaken, .. BribeRefused,

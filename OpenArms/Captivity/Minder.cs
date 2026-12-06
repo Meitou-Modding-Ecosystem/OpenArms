@@ -1,6 +1,9 @@
 using System.Numerics;
+using Meitou.Data.Fcs;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Items;
 using Meitou.Simulation.Kidnap;
 using Meitou.Simulation.Population;
 
@@ -81,6 +84,11 @@ public sealed class Minder
         public bool Arrived { get; set; }
 
         /// <summary>
+        /// Whether the minder standing now has been put in its plate.
+        /// </summary>
+        public bool Dressed { get; set; }
+
+        /// <summary>
         /// The game hour since which the minder squad is there but no minder of it stands (unloaded, down or gone); NaN while one stands.
         /// </summary>
         public double Missing { get; set; } = double.NaN;
@@ -123,6 +131,7 @@ public sealed class Minder
         }
 
         watch.Missing = double.NaN;
+        if (!watch.Dressed) watch.Dressed = Dress(cw, minder);
         if (held.Who.Cold.IsImprisoned)
         {
             watch.Arrived = false;
@@ -154,6 +163,7 @@ public sealed class Minder
     static void Send(CaptiveWorld cw, Held held, Watch watch)
     {
         watch.Arrived = false;
+        watch.Dressed = false;
         if (cw.World.Platoons.FindByTag(cw.ModId, Tag(held.Id)) is not { } platoon)
         {
             Spawn(cw, held);
@@ -263,6 +273,63 @@ public sealed class Minder
     /// slave walked off by its job is only caught up with.
     /// </summary>
     public static bool Escaping(float apart, bool obeying) => apart > Reach && !obeying;
+
+    #endregion
+
+    #region Plate
+
+    /// <summary>
+    /// The name the minder's armour starts with: the vanilla mercenary plate set.
+    /// </summary>
+    public const string PlateName = "Mercenary Plate";
+
+    /// <summary>
+    /// The grade quality of the minder's plate: high quality (grade 4).
+    /// </summary>
+    public const float PlateQuality = 80;
+
+    /// <summary>
+    /// Puts the minder in mercenary plate, each piece in place of what it wore there; true once done (also with no such records).
+    /// </summary>
+    static bool Dress(CaptiveWorld cw, Found minder)
+    {
+        if (minder.Cold.Inventory is not { } inventory) return false;
+
+        var records = cw.Population.Items.Db.OfType(FcsRecordType.Armour).Select(r => (r.StringId, r.Name));
+        bool changed = false;
+        foreach (string record in Plate(records)) changed |= Wear(cw, minder.Cold, inventory, record);
+
+        if (changed) CharacterRefresh.Refresh(cw.Population, minder.Cold, CharacterRefreshKind.Equipment);
+        return true;
+    }
+
+    /// <summary>
+    /// The plate's records: one of each name that starts with <see cref="PlateName"/>, by id.
+    /// </summary>
+    public static List<string> Plate(IEnumerable<(string Id, string Name)> armour) =>
+    [
+        .. armour
+            .Where(a => a.Name.StartsWith(PlateName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(a => a.Id, StringComparer.Ordinal)
+            .DistinctBy(a => a.Name)
+            .Select(a => a.Id),
+    ];
+
+    /// <summary>
+    /// Puts one piece on in place of what is worn in its slot (back on when it does not fit); false when nothing changed.
+    /// </summary>
+    static bool Wear(CaptiveWorld cw, CharacterCold c, Inventory inventory, string record)
+    {
+        if (inventory.Items.Any(i => i.Record == record && InventoryCommands.IsEquipmentSection(i.Section))) return false;
+        if (cw.Population.Items.Create(record, 1, PlateQuality) is not { EquipmentSection.Length: > 0 } piece) return false;
+
+        var worn = inventory.Items.Where(i => i.Section == piece.EquipmentSection).ToList();
+        foreach (var item in worn) inventory.Remove(item);
+        if (InventoryCommands.TryEquip(inventory, piece, c)) return true;
+
+        foreach (var item in worn) InventoryCommands.TryEquip(inventory, item, c);
+        return false;
+    }
 
     #endregion
 }

@@ -44,13 +44,33 @@ public sealed class Escort(CaptivityCrew crew)
     #region Setting out
 
     /// <summary>
+    /// The captive's last stop (<see cref="CaptivityRules.Destination"/>), -1 when it is there already or there is nowhere else to go. A captive held
+    /// at Rebirth is the Holy Nation's to keep, whatever the owner's faction is called.
+    /// </summary>
+    public static int Destination(CaptiveWorld cw, PlayerCaptive captive, int owner)
+    {
+        var towns = cw.Towns();
+        bool holyNation = HolyNationKeeps(cw, captive, owner, towns);
+        return CaptivityRules.Destination(holyNation, new Vector2(captive.Place.X, captive.Place.Z), towns, captive.Town);
+    }
+
+    /// <summary>
+    /// Whether the Holy Nation keeps the captive (<see cref="CaptivityRules.HolyNationKeeps"/>).
+    /// </summary>
+    public static bool HolyNationKeeps(
+        CaptiveWorld cw, PlayerCaptive captive, int owner, List<(int Site, string Name, Vector2 At, bool Trades)>? towns = null)
+    {
+        string? here = (towns ?? cw.Towns()).Where(t => t.Site == captive.Town).Select(t => t.Name).FirstOrDefault();
+        return CaptivityRules.HolyNationKeeps(cw.IsHolyNation(owner), here);
+    }
+
+    /// <summary>
     /// Sale day: the escort comes for the player and they set out; with nowhere else to go the player is bought where it is.
     /// </summary>
     public void Start(CaptiveWorld cw, Held held)
     {
         var captive = held.Captive;
-        var from = new Vector2(captive.Place.X, captive.Place.Z);
-        int destination = CaptivityRules.Destination(cw.IsHolyNation(held.Owner), from, cw.Towns(), captive.Town);
+        int destination = Destination(cw, captive, held.Owner);
         if (destination < 0 || Guards.Spawn(cw, Guards.EscortTag(held.Id), captive, held.Owner) is not { } escort)
         {
             Arrive(cw, held, captive.Town);

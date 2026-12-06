@@ -46,4 +46,10 @@ public sealed class OpenArmsSettings
     [Setting("Reboot code length", Hint = "Symbols in a robot's whole reboot code. The first round shows three, and each round adds one.",
         Min = 3, Max = 8, Step = 1)]
     public int CodeLength { get; set; } = 6;
+
+    /// <summary>
+    /// Whether the Capture jobs leave captives where they lie while no cage or pole is free, instead of carrying them.
+    /// </summary>
+    [Setting("Capture only into a free cage", Hint = "Capture workers pick nobody up while no cage or prisoner pole in reach is free.")]
+    public bool CaptureNeedsCage { get; set; } = true;
 }

@@ -26,7 +26,7 @@ public sealed class ResearchTests
     /// <summary>
     /// Every building the topics unlock.
     /// </summary>
-    static HashSet<string> All() => [.. OpenArmsResearch.Topics.SelectMany(t => t.Buildings)];
+    static HashSet<string> All() => [.. OpenArmsResearch.Topics.SelectMany(t => t.Unlocks)];
 
     /// <summary>
     /// A topic's record by name.
@@ -89,8 +89,32 @@ public sealed class ResearchTests
     {
         var records = OpenArmsResearch.Build(new GameDatabase(), All());
 
-        Assert.Equal(4, records.Count);
+        Assert.Equal(8, records.Count);
         Assert.All(records, r => Assert.False(r.References.ContainsKey("cost")));
+    }
+
+    [Fact]
+    public void Each_grade_of_irons_is_its_own_topic_after_the_one_before_enabling_its_leg_and_hive_irons()
+    {
+        var records = OpenArmsResearch.Build(Game(), All());
+
+        var grades = new[] { "Rusty Irons", "Leg Irons", "Heavy Irons", "Masterwork Irons" }.Select(n => Topic(records, n)).ToList();
+
+        Assert.Equal([(1, 2, 1), (1, 3, 2), (2, 4, 4), (3, 4, 4)], grades.Select(g => (g.Ints["level"], g.Ints["time"], g.References["cost"][0].Value0)));
+        Assert.Equal([["5000-OpenArms.mod", "5004-OpenArms.mod"], ["5001-OpenArms.mod", "5005-OpenArms.mod"], ["5002-OpenArms.mod", "5006-OpenArms.mod"],
+            ["5003-OpenArms.mod", "5007-OpenArms.mod"]], grades.Select(g => g.References["enable armour"].Select(a => a.TargetStringId).ToList()));
+        Assert.False(grades[0].References.ContainsKey("requirements"));
+        Assert.Equal(["4924-OpenArms.mod", "4925-OpenArms.mod", "4926-OpenArms.mod"], grades.Skip(1).Select(g => g.References["requirements"].Single().TargetStringId));
+        Assert.All(grades, g => Assert.False(g.References.ContainsKey("enable buildings")));
+    }
+
+    [Fact]
+    public void A_game_without_hive_irons_enables_only_the_leg_irons()
+    {
+        var records = OpenArmsResearch.Build(Game(), new HashSet<string> { "5000-OpenArms.mod" });
+
+        var rusty = Assert.Single(records);
+        Assert.Equal(["5000-OpenArms.mod"], rusty.References["enable armour"].Select(a => a.TargetStringId));
     }
 
     [Fact]

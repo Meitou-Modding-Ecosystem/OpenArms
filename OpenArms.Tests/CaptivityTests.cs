@@ -724,5 +724,59 @@ public sealed class CaptivityTests
         Assert.Equal(apart > Minder.Reach && !obeying, Minder.Escaping(apart, Minder.Obeys(obeysState, hasJob, ordered)));
     }
 
+
+    [Fact]
+    public void A_warned_slave_has_about_five_seconds_to_stop_and_a_load_ends_the_grace()
+    {
+        Assert.InRange(EscapeWarning.GraceHours * World.SecondsPerGameHour, 4, 7);
+        Assert.False(EscapeWarning.Over(10.05, 10.04));
+        Assert.True(EscapeWarning.Over(10.05, 10.05));
+        Assert.True(EscapeWarning.Over(10.05, 9.9));
+    }
+
+    [Fact]
+    public void Walking_off_again_soon_after_a_warning_is_an_escape_at_once()
+    {
+        Assert.True(EscapeWarning.Repeats(5, 5.1));
+        Assert.False(EscapeWarning.Repeats(5, 5 + EscapeWarning.RepeatHours));
+        Assert.False(EscapeWarning.Repeats(double.NegativeInfinity, 5));
+        Assert.False(EscapeWarning.Repeats(5, 4.9));
+        Assert.True(EscapeWarning.RepeatHours > EscapeWarning.GraceHours);
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void The_warning_takes_back_a_slave_the_game_took_for_escaping_out_of_a_cell_and_out_of_a_revolt(bool caged, bool rising, bool takes) =>
+        Assert.Equal(takes, EscapeWarning.Takes(caged, rising));
+
+    [Theory]
+    [InlineData(false, false, false, false, true)]
+    [InlineData(true, false, false, false, false)]
+    [InlineData(false, true, false, false, false)]
+    [InlineData(false, false, true, false, false)]
+    [InlineData(false, false, false, true, false)]
+    public void Only_a_captive_that_is_not_escaping_rising_or_caged_is_spared(bool chased, bool escaped, bool rising, bool caged, bool spared) =>
+        Assert.Equal(spared, CaptivityCrew.Spared(chased, escaped, rising, caged));
+
+    [Theory]
+    [InlineData(false, false, true, true, true)]
+    [InlineData(true, false, true, true, false)]
+    [InlineData(false, true, true, true, false)]
+    [InlineData(false, false, false, true, false)]
+    [InlineData(false, false, true, false, false)]
+    public void The_owners_people_start_no_fight_with_a_spared_captive_unless_ordered_or_defending(
+        bool picked, bool defensive, bool spared, bool byOwner, bool refused) =>
+        Assert.Equal(refused, CaptivityCrew.Refuses(picked, defensive, spared, byOwner));
+
+    [Fact]
+    public void A_minder_squad_with_nobody_standing_is_relieved_after_about_twenty_seconds()
+    {
+        Assert.InRange(Minder.MissingHours * World.SecondsPerGameHour, 15, 30);
+        Assert.False(Minder.Relieved(2, 2 + Minder.MissingHours / 2));
+        Assert.True(Minder.Relieved(2, 2 + Minder.MissingHours));
+    }
+
     #endregion
 }

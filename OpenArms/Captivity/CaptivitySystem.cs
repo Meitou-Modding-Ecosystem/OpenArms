@@ -122,6 +122,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     readonly Minder _minder = new();
 
     /// <summary>
+    /// The warning before an escape.
+    /// </summary>
+    readonly EscapeWarning _warning;
+
+    /// <summary>
     /// The game hour of the last step; NaN before the first.
     /// </summary>
     double _last = double.NaN;
@@ -183,6 +188,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _scrounging = new Scrounging(finds);
         _bribery = new Bribery(finds);
         _fellows = new Fellows(_crew, finds);
+        _warning = new EscapeWarning(_crew);
     }
 
     /// <summary>
@@ -260,6 +266,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         }
 
         if (_strikes.Contains(who.Id)) CaptivityBook.Disgraced(captive);
+        if (who.Cold.SlaveState == CaptiveWorld.Escaping && !captive.Escaped && !_crew.Chased(id))
+        {
+            _warning.Tagged(cw, held, Obedience.Master(cw, held, Master(cw, held)), _scrounging.Searching(id));
+        }
+
         if (who.Cold.SlaveState == CaptiveWorld.Escaping)
         {
             Escaping(cw, held);
@@ -298,6 +309,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _caught.Remove(id);
         _obedience.Forget(id);
         _minder.Forget(id);
+        _warning.Forget(id);
     }
 
     /// <summary>
@@ -414,7 +426,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     #region Around
 
     /// <summary>
-    /// What goes on round a captive whatever its stage: its minder, its master squad and its job, its place's guards and gear, the leash, the bought
+    /// What goes on round a captive whatever its stage: the end of a warning, its minder, its master squad and its job, its place's guards and gear, the leash, the bought
     /// unlocks, the master sent for, a search and its revolt.
     /// </summary>
     void Around(CaptiveWorld cw, Held held)
@@ -423,7 +435,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
 
         bool atPlace = held.Captive.Stage is not (Captivity.Stage.Captured or Captivity.Stage.Travelling);
         bool outside = Out(held);
-        _minder.Step(cw, held, _crew);
+        bool searching = _scrounging.Searching(held.Id);
+        _warning.Step(cw, held, searching);
+        if (held.Who.Cold.SlaveState != CaptiveWorld.SlaveState) return;
+
+        _minder.Step(cw, held, _warning, searching);
         _obedience.Step(cw, held, Obey(cw, held), chased: false);
         if (atPlace) Place(cw, held, outside);
         if (outside) _crew.Leash(cw, held);
@@ -597,9 +613,10 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     }
 
     /// <summary>
-    /// Nobody starts a fight with a slave who began out of a cell while it is walked to one, unless the player ordered it.
+    /// Nobody starts a fight with a slave who began out of a cell while it is walked to one, and the owner's people none with a captive that is not
+    /// escaping (<see cref="CaptivityCrew.Allows"/>), unless the player ordered it.
     /// </summary>
-    public bool Allows(World world, in EngageAsk ask) => _start.Allows(ask);
+    public bool Allows(World world, in EngageAsk ask) => _start.Allows(ask) && _crew.Allows(world, ask);
 
     #endregion
 
@@ -611,12 +628,17 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     void Publish(CaptiveWorld cw)
     {
         var captives = new Dictionary<CharacterId, CaptiveView>();
+        var spared = new Dictionary<CharacterId, int>();
         foreach (var (id, captive) in Book.Captives)
         {
             if (cw.ByLasting(id) is not { Cold.SlaveState: CaptiveWorld.SlaveState } who) continue;
 
-            captives[who.Id] = ViewOf(cw, new Held(id, captive, who, cw.Faction(captive.Owner)));
+            var held = new Held(id, captive, who, cw.Faction(captive.Owner));
+            captives[who.Id] = ViewOf(cw, held);
+            if (_crew.Spared(id, captive, who.Cold)) spared[who.Id] = held.Owner;
         }
+
+        _crew.Spare(spared);
 
         _view = new CaptivityView(captives, _runaways.Offering(cw));
         _owners = captives.ToFrozenDictionary(c => c.Key, c => c.Value.Owner);

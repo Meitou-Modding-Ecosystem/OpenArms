@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Meitou.Simulation;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Locks;
 
 namespace OpenArms.Captivity;
@@ -126,9 +128,48 @@ public sealed class CaptivityCrew
     readonly HashSet<ulong> _chased = [];
 
     /// <summary>
+    /// The captives the owner's people start no fight with, by character with their owner's index: those not chased, escaped, rising or caged.
+    /// Read by the engagement filter on any thread.
+    /// </summary>
+    volatile FrozenDictionary<CharacterId, int> _spared = FrozenDictionary<CharacterId, int>.Empty;
+
+    /// <summary>
     /// Whether the guards chase a captive.
     /// </summary>
     public bool Chased(ulong id) => _chased.Contains(id);
+
+    /// <summary>
+    /// Publishes the spared captives for the engagement filter.
+    /// </summary>
+    public void Spare(IEnumerable<KeyValuePair<CharacterId, int>> spared) => _spared = spared.ToFrozenDictionary();
+
+    /// <summary>
+    /// Whether a captive is spared: not chased, escaped, rising or in a cell.
+    /// </summary>
+    public bool Spared(ulong id, PlayerCaptive captive, CharacterCold c) =>
+        Spared(Chased(id), captive.Escaped, captive.Rising.Count > 0, c.IsImprisoned);
+
+    /// <summary>
+    /// Whether a captive is spared, from whether it is chased, escaped, rising or in a cell.
+    /// </summary>
+    public static bool Spared(bool chased, bool escaped, bool rising, bool caged) => !chased && !escaped && !rising && !caged;
+
+    /// <summary>
+    /// Whether a fight may start: the owner's people start none with a spared captive (one the game took for escaping is warned first,
+    /// <see cref="EscapeWarning"/>), unless the player ordered it or it is a defence.
+    /// </summary>
+    public bool Allows(World world, in EngageAsk ask)
+    {
+        if (ask.Picked || ask.Defensive || !_spared.TryGetValue(ask.Target, out int owner)) return true;
+
+        bool byOwner = world.Characters.TryResolveNext(ask.Attacker, out int slot) && world.Characters.Cold(slot) is { } a && a.Faction == owner;
+        return !Refuses(ask.Picked, ask.Defensive, spared: true, byOwner);
+    }
+
+    /// <summary>
+    /// Whether a fight is refused, from whether the player ordered it, it is a defence, its target is spared and its attacker is one of the owner's.
+    /// </summary>
+    public static bool Refuses(bool picked, bool defensive, bool spared, bool byOwner) => !picked && !defensive && spared && byOwner;
 
     /// <summary>
     /// The leash on a captive out under guard: a warning at <see cref="CaptivityRules.LeashWarning"/> from the nearest guard, a chase at
@@ -174,6 +215,7 @@ public sealed class CaptivityCrew
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
         _chased.Add(held.Id);
+        if (_spared.ContainsKey(held.Who.Id)) _spared = _spared.Where(s => s.Key != held.Who.Id).ToFrozenDictionary();
         cw.Bark(caller.Id, CaptiveWorld.Pick(lines ?? CaptivityLines.LeashChase, (ulong)cw.World.Tick));
         foreach (var guard in guards) cw.Attack(guard.Id, held.Who.Id);
     }

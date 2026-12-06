@@ -367,6 +367,26 @@ public static class CaptivityLines
     ];
 
     /// <summary>
+    /// What a guard calls to a slave walking off before it counts as escaping: it has a few seconds to stop or get back to its work.
+    /// </summary>
+    public static readonly string[] EscapeWarning =
+    [
+        "Hey! Get back here, slave!",
+        "Stop right there. Don't make me chase you.",
+        "Where are you off to? Back to work, now.",
+        "I see you. One more step and you'll regret it.",
+        "You there! Stop walking and get back to it.",
+        "I won't tell you twice. Back to your work.",
+        "Halt! Slaves don't wander.",
+        "Don't even think about it. Back where you belong.",
+    ];
+
+    /// <summary>
+    /// The notice when a search begins at the container.
+    /// </summary>
+    public const string SearchingNotice = "You start rummaging through it.";
+
+    /// <summary>
     /// The notice for a find.
     /// </summary>
     public const string FoundNotice = "Scrounged: {0}.";
@@ -504,7 +524,8 @@ public static class CaptivityLines
         .. LeashWarning, .. LeashChase, .. Night, AskForMaster, Thanks, ThanksHolyNation,
         .. Freedom.Values.SelectMany(f => new[] { f.Guard, f.Master, f.Release }), .. CastOut, FreedNotice, .. Questions,
         .. BribableAnswers.SelectMany(a => a), .. LoyalAnswers.SelectMany(a => a), .. Vague, .. BribeOffers, .. BribeTaken, .. BribeRefused,
-        .. BribeBoth, .. CaughtScrounging, .. CaughtAtLock, .. MinderBreak, .. MinderAlarm, FoundNotice, FoundNothingNotice, SearchedNotice, ScroungeVerb, TalkToSlave, .. SlaveTalk, Tip,
+        .. BribeBoth, .. CaughtScrounging, .. CaughtAtLock, .. MinderBreak, .. MinderAlarm, .. EscapeWarning, SearchingNotice, FoundNotice,
+        FoundNothingNotice, SearchedNotice, ScroungeVerb, TalkToSlave, .. SlaveTalk, Tip,
         TipNoGuard, Lesson, Blade, Whisper, .. RiseYes, .. RiseNo, .. SetHour, HourHeard, .. Rise, .. JoinOffer, JoinYes,
     ];
 }

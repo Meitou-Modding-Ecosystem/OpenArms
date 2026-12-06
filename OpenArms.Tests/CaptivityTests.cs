@@ -379,6 +379,17 @@ public sealed class CaptivityTests
     /// <summary>
     /// A captive as the interface reads it.
     /// </summary>
+    [Fact]
+    public void Scrounge_is_offered_only_with_an_enslaved_character_selected()
+    {
+        var captives = new Dictionary<CharacterId, CaptiveView> { [Player] = View() };
+        var free = new CharacterId(0, 1);
+
+        Assert.Null(CaptivityUi.SlaveAmong([free, Guard], captives));
+        Assert.Null(CaptivityUi.SlaveAmong([], captives));
+        Assert.Equal(Player, CaptivityUi.SlaveAmong([Guard, Player], captives));
+    }
+
     static CaptiveView View(double standing = 0, int bribes = 0, bool hourSet = false) => new()
     {
         Player = Player,

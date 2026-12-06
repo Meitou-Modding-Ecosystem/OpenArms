@@ -117,6 +117,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     readonly CageRounds _rounds = new();
 
     /// <summary>
+    /// The captives' minders.
+    /// </summary>
+    readonly Minder _minder = new();
+
+    /// <summary>
     /// The game hour of the last step; NaN before the first.
     /// </summary>
     double _last = double.NaN;
@@ -292,6 +297,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _scrounging.Forget(id);
         _caught.Remove(id);
         _obedience.Forget(id);
+        _minder.Forget(id);
     }
 
     /// <summary>
@@ -408,7 +414,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     #region Around
 
     /// <summary>
-    /// What goes on round a captive whatever its stage: its master squad and its job, its irons, its place's guards and gear, the leash, the bought
+    /// What goes on round a captive whatever its stage: its minder, its master squad and its job, its place's guards and gear, the leash, the bought
     /// unlocks, the master sent for, a search and its revolt.
     /// </summary>
     void Around(CaptiveWorld cw, Held held)
@@ -417,8 +423,8 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
 
         bool atPlace = held.Captive.Stage is not (Captivity.Stage.Captured or Captivity.Stage.Travelling);
         bool outside = Out(held);
+        _minder.Step(cw, held, _crew);
         _obedience.Step(cw, held, Obey(cw, held), chased: false);
-        Gear.Reiron(cw, held);
         if (atPlace) Place(cw, held, outside);
         if (outside) _crew.Leash(cw, held);
 
@@ -452,17 +458,18 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     }
 
     /// <summary>
-    /// The squad the captive answers to: its escort on the road, else its place's guards; -1 for none.
+    /// The squad the captive answers to: its escort on the road, else its minder out of a cell, else its place's guards; -1 for none.
     /// </summary>
     static int Master(CaptiveWorld cw, Held held) => held.Captive.Stage switch
     {
-        Captivity.Stage.Captured => -1,
         Captivity.Stage.Travelling => Guards.SquadOf(cw, Guards.EscortTag(held.Id)),
+        _ when Minder.SquadOf(cw, held) is >= 0 and var minder => minder,
+        Captivity.Stage.Captured => -1,
         _ => Guards.SquadOf(cw, Guards.Tag(held.Captive.Place)),
     };
 
     /// <summary>
-    /// The tags of the squads still needed: each place holding a player character, and each escort on the road.
+    /// The tags of the squads still needed: each place holding a player character, each escort on the road, and each captive's minder.
     /// </summary>
     HashSet<string> Needed(CaptiveWorld cw)
     {
@@ -470,6 +477,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         foreach (var (id, captive) in Book.Captives)
         {
             if (captive.Escaped && !_crew.Chased(id)) continue;
+            if (Minder.Needed(captive.Stage)) needed.Add(Minder.Tag(id));
             if (captive.Stage == Captivity.Stage.Travelling) needed.Add(Guards.EscortTag(id));
             else if (captive.Stage != Captivity.Stage.Captured) needed.Add(Guards.Tag(captive.Place));
         }

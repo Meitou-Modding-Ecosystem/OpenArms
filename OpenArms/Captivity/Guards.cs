@@ -48,7 +48,7 @@ public sealed class Guards
     public static Platoon? Spawn(CaptiveWorld cw, string tag, PlayerCaptive captive, int owner)
     {
         if (cw.World.Platoons.FindByTag(cw.ModId, tag) is { } known) return known;
-        if (Population(cw.World) is not { } population || Template(cw, captive, owner) is not { } template) return null;
+        if (Population(cw.World) is not { } population || Template(cw, captive.Place, owner) is not { } template) return null;
 
         int home = captive.Town >= 0 ? captive.Town : cw.NearestTown(captive.Place);
         if (home < 0) return null;
@@ -107,7 +107,9 @@ public sealed class Guards
     /// <summary>
     /// Whether a platoon tag is one of ours.
     /// </summary>
-    static bool Ours(string tag) => tag.StartsWith("guards ", StringComparison.Ordinal) || tag.StartsWith("escort ", StringComparison.Ordinal);
+    static bool Ours(string tag) =>
+        tag.StartsWith("guards ", StringComparison.Ordinal) || tag.StartsWith("escort ", StringComparison.Ordinal)
+        || tag.StartsWith("minder ", StringComparison.Ordinal);
 
     /// <summary>
     /// A squad no longer needed walks off, then despawns.
@@ -128,9 +130,9 @@ public sealed class Guards
     /// <summary>
     /// The squad template to copy: the owner's nearest squad round the place, else the faction's first.
     /// </summary>
-    static string? Template(CaptiveWorld cw, PlayerCaptive captive, int owner)
+    internal static string? Template(CaptiveWorld cw, Vector3 at, int owner)
     {
-        var near = CaptiveWorld.Nearest(cw.Guards(owner, captive.Place), captive.Place);
+        var near = CaptiveWorld.Nearest(cw.Guards(owner, at), at);
         if (near is { } guard && cw.World.Squads.Find(guard.Cold.SquadId) is { } squad) return squad.TemplateId;
 
         return owner >= 0 && owner < cw.Population.Factions.Count ? cw.Population.Factions[owner].Squads.FirstOrDefault().Id : null;

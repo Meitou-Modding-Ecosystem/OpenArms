@@ -687,5 +687,42 @@ public sealed class CaptivityTests
     [InlineData(TaskType.MoveCusOrdered, false)]
     public void A_guard_stops_a_slave_working_its_cage_or_its_irons(TaskType row, bool stopped) => Assert.Equal(stopped, CageRounds.AtLock(row));
 
+    [Theory]
+    [InlineData(Stage.Captured, true)]
+    [InlineData(Stage.Caged, true)]
+    [InlineData(Stage.Working, true)]
+    [InlineData(Stage.Travelling, false)]
+    public void A_slave_keeps_a_minder_everywhere_but_on_the_road(Stage stage, bool minded) => Assert.Equal(minded, Minder.Needed(stage));
+
+    [Fact]
+    public void A_minder_steps_away_every_3_to_5_minutes_for_about_45_seconds()
+    {
+        Assert.Equal(Minder.MinGap, Minder.Gap(0));
+        Assert.InRange(Minder.Gap(0.999), Minder.MinGap, Minder.MaxGap);
+        Assert.InRange(Minder.MinGap * World.SecondsPerGameHour / 60, 2.5, 3.5);
+        Assert.InRange(Minder.MaxGap * World.SecondsPerGameHour / 60, 4.5, 6);
+        Assert.InRange(Minder.BreakHours * World.SecondsPerGameHour, 40, 50);
+    }
+
+    [Fact]
+    public void A_short_step_stays_inside_the_games_25_m_walk_away_test_from_the_minder()
+    {
+        Assert.True(Minder.Follow + Minder.Beside < 250);
+        Assert.True(Minder.BreakAway < Minder.Reach);
+    }
+
+    [Theory]
+    [InlineData(401, true, true, false, true)]
+    [InlineData(401, true, true, true, false)]
+    [InlineData(401, false, true, false, false)]
+    [InlineData(401, true, false, false, false)]
+    [InlineData(400, true, false, true, false)]
+    public void A_slave_its_minder_finds_more_than_40_m_off_is_escaping_only_when_not_obeying(float apart, bool obeysState, bool hasJob,
+        bool ordered, bool obeying)
+    {
+        Assert.Equal(obeying, Minder.Obeys(obeysState, hasJob, ordered));
+        Assert.Equal(apart > Minder.Reach && !obeying, Minder.Escaping(apart, Minder.Obeys(obeysState, hasJob, ordered)));
+    }
+
     #endregion
 }

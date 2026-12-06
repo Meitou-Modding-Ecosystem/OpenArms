@@ -158,14 +158,23 @@ public sealed class CaptivityCrew
     }
 
     /// <summary>
+    /// A guard (a minder) finds the captive gone: it is an escaping slave, and that guard and its place's guards go for it.
+    /// </summary>
+    public void Raise(CaptiveWorld cw, Held held, Found caller, string[] lines)
+    {
+        var guards = GuardsOf(cw, held).Where(g => g.Id != caller.Id).Prepend(caller).ToList();
+        Chase(cw, held, guards, caller, lines);
+    }
+
+    /// <summary>
     /// The captive ran: it is an escaping slave and its guards go for it.
     /// </summary>
-    void Chase(CaptiveWorld cw, Held held, List<Found> guards, Found caller)
+    void Chase(CaptiveWorld cw, Held held, List<Found> guards, Found caller, string[]? lines = null)
     {
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
         _chased.Add(held.Id);
-        cw.Bark(caller.Id, CaptiveWorld.Pick(CaptivityLines.LeashChase, (ulong)cw.World.Tick));
+        cw.Bark(caller.Id, CaptiveWorld.Pick(lines ?? CaptivityLines.LeashChase, (ulong)cw.World.Tick));
         foreach (var guard in guards) cw.Attack(guard.Id, held.Who.Id);
     }
 

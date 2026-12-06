@@ -7,7 +7,7 @@ namespace OpenArms;
 /// <summary>
 /// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
 /// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>), then the slave gear
-/// (<see cref="SlaveGear"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>), the research unlocking them
+/// (<see cref="SlaveGear"/>) and its place at the Weapon Smith (<see cref="IronsSmithy"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>), the research unlocking them
 /// (<see cref="OpenArmsResearch"/>) and the offer of slaves to slavers
 /// (<see cref="SlaverLines"/>) and the offer to lend the caravan's slaves (<see cref="Overseeing.LoanLines"/>).
 /// </summary>
@@ -27,8 +27,9 @@ public static class OpenArmsData
         var gear = SlaveGear.Build(db);
         var captivity = Captivity.CaptivityRecords.Build(db);
         file.Records.AddRange(gear);
+        file.Records.AddRange(IronsSmithy.Build(db, SlaveGear.Made(gear)));
         file.Records.AddRange(Overseeing.DeskRecords.Build(db, Overseeing.DeskRecords.Shackles(db, gear.Concat(captivity))));
-        file.Records.AddRange(OpenArmsResearch.Build(db, Buildings(file)));
+        file.Records.AddRange(OpenArmsResearch.Build(db, Unlockable(file)));
         file.Records.AddRange(SlaverLines.Build(db));
         file.Records.AddRange(Overseeing.LoanLines.Build(db));
         file.Records.AddRange(captivity);
@@ -37,10 +38,10 @@ public static class OpenArmsData
     }
 
     /// <summary>
-    /// The buildings the file adds.
+    /// The buildings and armour the file adds, what its research can unlock.
     /// </summary>
-    static HashSet<string> Buildings(FcsFile file) =>
-        [.. file.Records.Where(r => !r.IsModified && r.RecordType == FcsRecordType.Building).Select(r => r.StringId)];
+    static HashSet<string> Unlockable(FcsFile file) =>
+        [.. file.Records.Where(r => !r.IsModified && r.RecordType is FcsRecordType.Building or FcsRecordType.Armour).Select(r => r.StringId)];
 
     /// <summary>
     /// How many characters and squads the file changes.

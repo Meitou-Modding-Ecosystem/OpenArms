@@ -138,32 +138,39 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 - **Master squad** (`Slavery/SlaveMasters.cs`): the game takes a slave with no master squad for escaped once it is out of an owned cage, and one
   more than about 350 m from its master squad's leader outside every town (engine `ArrestSystem.EscapeFarFromOwner`). A slave let out in irons
   therefore obeys the squad of the overseer who let it out, or of the player's nearest character, unless it already has a led master squad.
-- **Gear** (`Slavery/SlaveGear.cs`), made in the late data pass from the game's own records, so any mod's look and costs carry over:
+- **Gear** (`Slavery/SlaveGear.cs`), made in the late data pass from the game's own records, so any mod's look carries over:
 
 | Gear | Made from | Lock | Hardness | Other |
 | --- | --- | --- | --- | --- |
-| Rusty Leg Irons | the locked ARMOUR "Prisoner Shackles" (else the first locked "Shackles" not faulty or hive) | 10 | 10 | athletics x0.9, value 60 |
-| Leg Irons | the same | 35 | 30 | athletics x0.85, value 250 |
-| Heavy Leg Irons | the same | 60 | 50 | athletics x0.75, value 600 |
-| Masterwork Leg Irons | the same | 85 | 75 | athletics x0.85, value 1500 |
+| Rusty Leg Irons | the locked ARMOUR "Prisoner Shackles" (else the first locked "Shackles" not faulty or hive) | 10 | 10 | athletics x0.9, value 60; 1 Iron Plates |
+| Leg Irons | the same | 35 | 30 | athletics x0.85, value 250; 1 Copper, 2 Iron Plates |
+| Heavy Leg Irons | the same | 60 | 50 | athletics x0.75, value 600; 1 Copper Alloy Plates, 2 Iron Plates |
+| Masterwork Leg Irons | the same | 85 | 75 | athletics x0.85, value 1500; 1 Steel bars, 1 Copper Alloy Plates |
 | Rusty, plain, Heavy and Masterwork Hive Irons | the locked ARMOUR `SHACKLES-BODY` "Hive Prisoner Shackles" (else the first locked "Hive" "Shackles" not faulty), worn on the body | as the leg irons | as the leg irons | as the leg irons |
 | Prisoner Pole (`4910`) | the game's Prisoner Pole `18913-small_changes_otto.mod`, else the first cage building with "Pole" in its name, else the cage | as the original | as the original | as the original |
 | Travel Prisoner Pole (`4911`) | the same | bonus -40 | x0.5 | 1 building material, nothing else |
-| Crude Prisoner Cage (`4912`) | the game's Prisoner Cage `1783-gamedata.base`, else the first other BUILDING with a cage functionality (`function` 8) | bonus -40 | x0.5 | cost x0.5 |
+| Crude Prisoner Cage (`4912`) | the game's Prisoner Cage `1783-gamedata.base`, else the first other BUILDING with a cage functionality (`function` 8) | bonus -40 | x0.5 | 1 building material, 1 Copper |
 | Prisoner Cage (`4913`) | the same | as the original | as the original | as the original |
-| Reinforced Prisoner Cage (`4914`) | the same | bonus +15 | x1.5 | cost x1.5 |
-| Iron Prisoner Cage (`4915`) | the same | bonus +25 | x2.5 | cost x2.5 |
+| Reinforced Prisoner Cage (`4914`) | the same | bonus +15 | x1.5 | 1 building material, 1 Iron Plates |
+| Iron Prisoner Cage (`4915`) | the same | bonus +25 | x2.5 | 2 building materials, 2 Iron Plates, 1 Copper Alloy Plates |
 
 - The irons are sold on every vendor list that sells the shackles they copy, in the same list and on the same terms; their ids are
   `5000-OpenArms.mod` to `5003-OpenArms.mod`, the hive irons' `5004` to `5007`. A race with `no shoes` (hivers) has no boots slot, so it wears
-  the hive irons, as the game puts its hive shackles on such a race. Costs scale `build materials` and each `construction` amount, at least 1 each.
+  the hive irons, as the game puts its hive shackles on such a race.
+- **Metals:** Copper `42158-gamedata.base`, Iron Plates `42159`, Copper Alloy Plates `42160` and Steel bars `579`, else the first ITEM of that
+  name; one the game lacks is left out of a recipe or cost (a cost with none left keeps no `construction`). A cage's cost replaces the original's
+  `build materials` and `construction`.
+- **Smithing** (`Slavery/IronsSmithy.cs`): the eight graded irons are added to the `armour crafts` of the Weapon Smith (`2033-gamedata.base`):
+  its functionality in the merged data and the game's `2035-gamedata.base`. Each grade's research enables it (`enable armour`). A pair's recipe
+  is its `ingredients`, v0 100 per unit. Meitou charges crafted armour from the bench's `consumes` instead, so until the engine reads armour
+  `ingredients` every pair costs 1 Iron Plates.
 - The poles and cages are records of their own (`<number>-OpenArms.mod`, fixed), so another mod editing or renaming the game's cage and pole
   leaves them alone; only the look and the other fields come from the original when the game loads. They sit with the desk in the build menu
   category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the mod's research (below). The game's
   own cage and pole still work as pens.
 - **Research** (`OpenArmsResearch.cs`), category **Open Arms** in the research window, each topic costing science books (`16855-nodes_otto1.mod`,
-  else the first ITEM named "Book"; free in a game without books). A topic is made only when one of its buildings is, and needs another only
-  when that one is made:
+  else the first ITEM named "Book"; free in a game without books). A topic is made only when one of its buildings or irons is, and needs
+  another only when that one is made:
 
 | Topic | Id | Level | Time | Books | Needs | Unlocks |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -171,6 +178,10 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | Reinforced Prisoner Cages | `4921` | 2 | 4 | 4 | Prisoner Cages | Reinforced Prisoner Cage |
 | Iron Prisoner Cages | `4922` | 3 | 4 | 4 | Reinforced Prisoner Cages | Iron Prisoner Cage |
 | Overseer Desk | `4923` | 2 | 5 | 4 | Prisoner Cages | Overseer Desk, Travel Prisoner Pole |
+| Rusty Irons | `4924` | 1 | 2 | 1 | | Rusty Leg Irons, Rusty Hive Irons |
+| Leg Irons | `4925` | 1 | 3 | 2 | Rusty Irons | Leg Irons, Hive Irons |
+| Heavy Irons | `4926` | 2 | 4 | 4 | Leg Irons | Heavy Leg Irons, Heavy Hive Irons |
+| Masterwork Irons | `4927` | 3 | 4 | 4 | Heavy Irons | Masterwork Leg Irons, Masterwork Hive Irons |
 
 ## Overseer desk
 

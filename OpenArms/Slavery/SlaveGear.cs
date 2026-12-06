@@ -5,33 +5,63 @@ namespace OpenArms.Slavery;
 
 /// <summary>
 /// The gear of slavery (docs/open-arms.md "Enslaving and gear"), made in the late data phase from the game's own records so any mod's look and
-/// costs carry over: leg irons in four grades (copies of the game's prisoner shackles with their own lock level and hardness, sold wherever those
-/// are), the same four grades for races that wear no shoes (copies of the game's hive prisoner shackles, worn on the body), and in the mod's own build menu category a prisoner pole, a travel pole for caravans that costs one building material, and four
-/// grades of cage (their own lock bonus, hardness and cost), copied from the game's cage and pole and unlocked by the mod's own research.
+/// look carries over: leg irons in four grades (copies of the game's prisoner shackles with their own lock level, hardness and recipe, sold wherever
+/// those are and made at the Weapon Smith, <see cref="IronsSmithy"/>), the same four grades for races that wear no shoes (copies of the game's hive
+/// prisoner shackles, worn on the body), and in the mod's own build menu category a prisoner pole, a travel pole for caravans that costs one
+/// building material, and four grades of cage (their own lock bonus, hardness and cost), copied from the game's cage and pole and unlocked by the
+/// mod's own research.
 /// </summary>
 public static class SlaveGear
 {
     #region Grades
 
     /// <summary>
-    /// One grade of leg irons: name, lock level, hardness, how much they slow the wearer, value.
+    /// One item of a recipe or a building's cost: the item and how many.
     /// </summary>
-    public sealed record IronsGrade(string Name, int LockLevel, float Hardness, float Athletics, int Value);
+    public sealed record Material(string Item, int Count);
 
     /// <summary>
-    /// One grade of cage: name, lock level bonus, hardness and cost, each relative to the game's cage.
+    /// One grade of leg irons: name, lock level, hardness, how much they slow the wearer, value and what a pair is made of: at most two items, one
+    /// of each (the game draws each <c>ingredients</c> item of an armour at its total coverage / 100, 1 for the irons, whatever the amount).
     /// </summary>
-    public sealed record CageGrade(string Name, int LockBonus, float HardnessFactor, float CostFactor);
+    public sealed record IronsGrade(string Name, int LockLevel, float Hardness, float Athletics, int Value, Material[] Recipe);
+
+    /// <summary>
+    /// What a building costs: building materials and the other items.
+    /// </summary>
+    public sealed record BuildCost(int BuildMaterials, Material[] Items);
+
+    /// <summary>
+    /// One grade of cage: name, lock level bonus and hardness relative to the game's cage, and its own cost (null: the game's cage's).
+    /// </summary>
+    public sealed record CageGrade(string Name, int LockBonus, float HardnessFactor, BuildCost? Cost);
+
+    /// <summary>
+    /// The game's metals the irons and cages are made of.
+    /// </summary>
+    public const string Copper = "42158-gamedata.base", IronPlates = "42159-gamedata.base", CopperAlloyPlates = "42160-gamedata.base",
+        SteelBars = "579-gamedata.base";
+
+    /// <summary>
+    /// The names the metals go by, for a game whose records carry other ids.
+    /// </summary>
+    static readonly Dictionary<string, string> MaterialNames = new(StringComparer.Ordinal)
+    {
+        [Copper] = "Copper",
+        [IronPlates] = "Iron Plates",
+        [CopperAlloyPlates] = "Copper Alloy Plates",
+        [SteelBars] = "Steel bars",
+    };
 
     /// <summary>
     /// The leg irons, weakest first. Better irons are harder to pick, cut and break.
     /// </summary>
     public static readonly IronsGrade[] Irons =
     [
-        new("Rusty Leg Irons", 10, 10, 0.9f, 60),
-        new("Leg Irons", 35, 30, 0.85f, 250),
-        new("Heavy Leg Irons", 60, 50, 0.75f, 600),
-        new("Masterwork Leg Irons", 85, 75, 0.85f, 1500),
+        new("Rusty Leg Irons", 10, 10, 0.9f, 60, [new(IronPlates, 1)]),
+        new("Leg Irons", 35, 30, 0.85f, 250, [new(Copper, 1), new(IronPlates, 1)]),
+        new("Heavy Leg Irons", 60, 50, 0.75f, 600, [new(CopperAlloyPlates, 1), new(IronPlates, 1)]),
+        new("Masterwork Leg Irons", 85, 75, 0.85f, 1500, [new(SteelBars, 1), new(CopperAlloyPlates, 1)]),
     ];
 
     /// <summary>
@@ -44,10 +74,10 @@ public static class SlaveGear
     /// </summary>
     public static readonly CageGrade[] CageGrades =
     [
-        new("Crude Prisoner Cage", -40, 0.5f, 0.5f),
-        new("Prisoner Cage", 0, 1, 1),
-        new("Reinforced Prisoner Cage", 15, 1.5f, 1.5f),
-        new("Iron Prisoner Cage", 25, 2.5f, 2.5f),
+        new("Crude Prisoner Cage", -40, 0.5f, new(1, [new(Copper, 1)])),
+        new("Prisoner Cage", 0, 1, null),
+        new("Reinforced Prisoner Cage", 15, 1.5f, new(1, [new(IronPlates, 1)])),
+        new("Iron Prisoner Cage", 25, 2.5f, new(2, [new(IronPlates, 2), new(CopperAlloyPlates, 1)])),
     ];
 
     /// <summary>
@@ -115,14 +145,14 @@ public static class SlaveGear
 
         if (Shackles(db) is { } shackles)
         {
-            var irons = Irons.Select(g => LegIrons(shackles, g, Id(next++))).ToList();
+            var irons = Irons.Select(g => LegIrons(db, shackles, g, Id(next++))).ToList();
             records.AddRange(irons);
             records.AddRange(Sold(db, shackles, irons));
         }
 
         if (HiveShackles(db) is { } hive)
         {
-            var irons = Irons.Select((g, i) => LegIrons(hive, g with { Name = HiveIrons[i] }, Id(FirstHiveId + i), "body")).ToList();
+            var irons = Irons.Select((g, i) => LegIrons(db, hive, g with { Name = HiveIrons[i] }, Id(FirstHiveId + i), "body")).ToList();
             records.AddRange(irons);
             records.AddRange(Sold(db, hive, irons));
         }
@@ -132,6 +162,13 @@ public static class SlaveGear
         foreach (var record in records.Where(r => !r.IsModified)) record.Id = int.Parse(record.StringId[..record.StringId.IndexOf('-')]);
         return records;
     }
+
+    /// <summary>
+    /// The graded irons among <paramref name="gear"/>, leg irons then hive irons (not the slaver's irons, which no smith makes).
+    /// </summary>
+    public static List<string> Made(IEnumerable<FcsRecord> gear) => [.. gear
+        .Where(r => !r.IsModified && r.RecordType == FcsRecordType.Armour)
+        .Select(r => r.StringId)];
 
     /// <summary>
     /// The game's prisoner shackles: the locked ARMOUR named "Prisoner Shackles", else the first locked ARMOUR with "Shackles" in its name that
@@ -158,9 +195,10 @@ public static class SlaveGear
     }
 
     /// <summary>
-    /// One grade of irons: a copy of the shackles with the grade's lock, hardness, weight and value; <paramref name="worn"/> names where they go.
+    /// One grade of irons: a copy of the shackles with the grade's lock, hardness, weight, value and recipe (each item's <c>ingredients</c> v0 a
+    /// hundred per unit); <paramref name="worn"/> names where they go.
     /// </summary>
-    static FcsRecord LegIrons(GameRecord shackles, IronsGrade grade, string id, string worn = "legs")
+    static FcsRecord LegIrons(GameDatabase db, GameRecord shackles, IronsGrade grade, string id, string worn = "legs")
     {
         var record = RecordCopy.Of(shackles, id, grade.Name);
         record.Ints["lock level"] = grade.LockLevel;
@@ -168,8 +206,26 @@ public static class SlaveGear
         record.Floats["athletics mult"] = grade.Athletics;
         record.Ints["value"] = grade.Value;
         record.Strings["description"] = $"Locked irons for a prisoner's {worn}. Lock level {grade.LockLevel}, hardness {grade.Hardness:0}.";
+
+        var recipe = Present(db, grade.Recipe);
+        if (recipe.Count > 0) record.References["ingredients"] = [.. recipe.Select(m => new FcsReference(m.Item, m.Count * 100, 0, 0))];
+        else record.References.Remove("ingredients");
         return record;
     }
+
+    /// <summary>
+    /// The materials the game has, each under its id there: the game's own id, else the first ITEM of its name; one the game lacks is left out.
+    /// </summary>
+    public static List<Material> Present(GameDatabase db, IEnumerable<Material> materials) => [.. materials
+        .Select(m => Item(db, m.Item) is { } item ? m with { Item = item } : null)
+        .OfType<Material>()];
+
+    /// <summary>
+    /// A metal's id in the game: its own, else the first ITEM by its name.
+    /// </summary>
+    static string? Item(GameDatabase db, string id) => db.Find(id) is { Type: FcsRecordType.Item } item
+        ? item.StringId
+        : db.OfType(FcsRecordType.Item).FirstOrDefault(i => i.Name == MaterialNames.GetValueOrDefault(id))?.StringId;
 
     /// <summary>
     /// Changes that put the irons on every vendor list selling the shackles, in the same list with the same values.
@@ -207,7 +263,7 @@ public static class SlaveGear
             Placed(RecordCopy.Of(pole, Id(PoleId), PrisonerPole)),
             Travel(pole, Id(TravelPoleId)),
         };
-        copies.AddRange(CageGrades.Select((g, i) => GradedCage(cage, g, Id(FirstCageId + i))));
+        copies.AddRange(CageGrades.Select((g, i) => GradedCage(db, cage, g, Id(FirstCageId + i))));
         records.AddRange(copies);
     }
 
@@ -244,12 +300,12 @@ public static class SlaveGear
     /// <summary>
     /// One grade of the cage, with the grade's lock bonus, hardness and cost.
     /// </summary>
-    static FcsRecord GradedCage(GameRecord cage, CageGrade grade, string id)
+    static FcsRecord GradedCage(GameDatabase db, GameRecord cage, CageGrade grade, string id)
     {
         var record = Placed(RecordCopy.Of(cage, id, grade.Name));
         record.Ints["lock level bonus"] = cage.GetInt("lock level bonus") + grade.LockBonus;
         record.Floats["hardness"] = MathF.Max(1, cage.GetFloat("hardness", 20) * grade.HardnessFactor);
-        Cost(record, cage, grade.CostFactor);
+        if (grade.Cost is { } cost) Cost(db, record, cost);
         return record;
     }
 
@@ -267,14 +323,14 @@ public static class SlaveGear
     }
 
     /// <summary>
-    /// Scales a copy's cost: its building materials and each <c>construction</c> item's amount, at least one of each.
+    /// Gives a copy its own cost: its building materials and, in place of the original's, the <c>construction</c> items the game has.
     /// </summary>
-    static void Cost(FcsRecord record, GameRecord original, float factor)
+    static void Cost(GameDatabase db, FcsRecord record, BuildCost cost)
     {
-        if (original.Ints.ContainsKey("build materials"))
-            record.Ints["build materials"] = Math.Max(1, (int)MathF.Round(original.GetInt("build materials") * factor));
-        if (record.References.TryGetValue("construction", out var items))
-            record.References["construction"] = [.. items.Select(i => i with { Value0 = Math.Max(1, (int)MathF.Round(i.Value0 * factor)) })];
+        record.Ints["build materials"] = cost.BuildMaterials;
+        var items = Present(db, cost.Items);
+        if (items.Count > 0) record.References["construction"] = [.. items.Select(m => new FcsReference(m.Item, m.Count, 0, 0))];
+        else record.References.Remove("construction");
     }
 
     #endregion

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Construction;
@@ -64,6 +65,23 @@ public static class DeskRecords
     /// </summary>
     public const int DrawerColumns = 5, DrawerRows = 2;
 
+    /// <summary>
+    /// The game's use node (NODE_USE, node type 4): the build ghost draws its green figure and arrow (engine docs, "Usage node markers").
+    /// </summary>
+    public const string UseNode = "1183-gamedata.base";
+
+    /// <summary>
+    /// Ground units each use node sits beside the overseer's spot, across the desk (local X): the game takes a building's position marker from
+    /// its use nodes only with two or more, so haulers stocking the drawer come round to the overseer's side too.
+    /// </summary>
+    public const float NodeSpread = 3;
+
+    /// <summary>
+    /// A use node's turn about Y, in radians: +90 degrees, so its marker (its local -X) points at the desk from behind it (local +Z), as the
+    /// game's front nodes turn -90 degrees to point back at -Z.
+    /// </summary>
+    public const float NodeYaw = MathF.PI / 2;
+
     #endregion
 
     #region Building
@@ -108,7 +126,26 @@ public static class DeskRecords
         if (record.References.GetValueOrDefault("construction") is { Count: > 0 } cost)
             record.References["construction"] = [cost[0] with { Value0 = Materials }];
         Drawer(db, record, shackles);
+        UseNodes(record);
         return record;
+    }
+
+    /// <summary>
+    /// The overseer's place behind the desk (<see cref="DeskSpot"/>), as two use nodes in place of any the look had, in the record's own units (the
+    /// game multiplies node positions by the building's <c>scale</c>).
+    /// </summary>
+    static void UseNodes(FcsRecord desk)
+    {
+        desk.Instances.RemoveAll(i => i.Target == UseNode);
+
+        float scale = desk.Floats.GetValueOrDefault("scale", 1);
+        if (scale <= 0) scale = 1;
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, NodeYaw);
+        foreach (float side in (float[])[-NodeSpread, NodeSpread])
+        {
+            var at = new Vector3(side, 0, -DeskSpot.Behind) / scale;
+            desk.Instances.Add(new FcsInstance { Id = $"overseer{desk.Instances.Count + 1}", Target = UseNode, Position = at, Rotation = turn });
+        }
     }
 
     /// <summary>

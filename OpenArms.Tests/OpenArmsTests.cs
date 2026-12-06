@@ -292,7 +292,7 @@ public sealed class OpenArmsTests
     {
         var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value))
             .Concat([Lines.RebootSolved, Lines.RebootFailed, Lines.PressSymbol("circle"), Lines.PanelFlashes(["circle", "square"])])
-            .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
+            .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerCorpse, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
             .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught, .. Lines.OverseerPunish, .. Lines.OverseerOverhears, .. Lines.RebelWhisper, .. Lines.RebelRise, .. Lines.RebelFlee])
             .Concat([.. Lines.SellSlaves, .. Lines.SlaverBuys, .. Lines.SlaverSeesNone, Lines.SlaverPaid(1200)])
             .Concat([.. Lines.LoanSlaves, .. Lines.BorrowerTakes, .. Lines.BorrowerSeesNone, .. Lines.LoanCollected])

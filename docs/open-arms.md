@@ -193,6 +193,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own
     lock level, any other leaves it 20 lower (at least 1), shown as a sloppy lock until the next.
+  - With no pen work, it takes a body out of the nearest of the player's cages and poles within 100 m of the desk (a pen's or not) and leaves it
+    in front of the cage for others to deal with (`Lines.OverseerCorpse`).
 - **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
   race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands (by the desk with none); after them it
   walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work.

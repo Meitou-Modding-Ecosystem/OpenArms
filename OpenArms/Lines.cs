@@ -166,6 +166,16 @@ public static class Lines
     ];
 
     /// <summary>
+    /// An overseer dragging a body out of a cage.
+    /// </summary>
+    public static readonly string[] OverseerCorpse =
+    [
+        "This one's done. Someone come and take it away.",
+        "Out you go. The cage is wanted.",
+        "I'm not sleeping next to that smell. Out.",
+    ];
+
+    /// <summary>
     /// An overseer feeding a slave in its cage.
     /// </summary>
     public static readonly string[] OverseerFeed =

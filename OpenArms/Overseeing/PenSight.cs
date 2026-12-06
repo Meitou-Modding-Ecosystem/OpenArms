@@ -144,6 +144,39 @@ public static class Workplaces
 }
 
 /// <summary>
+/// Reads the bodies left in the player's cages and poles, which the overseer takes out (docs/open-arms.md "Overseer desk").
+/// </summary>
+public static class Corpses
+{
+    /// <summary>
+    /// The player's nearest cage or pole within <paramref name="reach"/> of <paramref name="at"/> that holds a body, or null.
+    /// </summary>
+    public static Fixture? Near(World world, Vector3 at, float reach) => Cages.Near(world, at, reach)
+        .Select(world.Fixtures.Find)
+        .FirstOrDefault(f => f is not null && In(world, f) is not null);
+
+    /// <summary>
+    /// The dead character a cage or pole holds, or null.
+    /// </summary>
+    public static CharacterId? In(World world, Fixture cage)
+    {
+        var table = world.Characters;
+        foreach (var who in cage.Occupants)
+        {
+            if (!table.TryResolveNext(who, out int slot)) continue;
+            if (TakesOut(FixtureRegistry.Holds(table, cage, who), table.Cold(slot)?.Medical is { Dead: true })) return who;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the overseer takes a cage's occupant out: one the cage still holds that is dead.
+    /// </summary>
+    public static bool TakesOut(bool held, bool dead) => held && dead;
+}
+
+/// <summary>
 /// Reads which cages and poles a desk can take: the player's faction's within reach of the desk.
 /// </summary>
 public static class Cages

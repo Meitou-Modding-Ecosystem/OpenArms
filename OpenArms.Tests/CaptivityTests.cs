@@ -2,6 +2,7 @@ using System.Numerics;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
 using OpenArms.Captivity;
@@ -610,6 +611,117 @@ public sealed class CaptivityTests
         book.Take(1, "x", 0);
         book.Read(stream);
         Assert.Empty(book.Captives);
+    }
+
+    #endregion
+
+    #region Obedience and rounds
+
+    [Theory]
+    [InlineData(1, false, false, true)]
+    [InlineData(1, true, false, false)]
+    [InlineData(1, false, true, false)]
+    [InlineData(2, false, false, false)]
+    public void An_obeying_slave_out_of_a_cage_gets_its_obedient_slave_job_back(byte state, bool hasJob, bool caged, bool gets) =>
+        Assert.Equal(gets, Obedience.NeedsJob(state, hasJob, caged));
+
+    [Fact]
+    public void The_job_is_looked_at_every_half_game_hour_and_again_after_a_load_puts_the_clock_back()
+    {
+        Assert.False(Obedience.Due(10.5, 10.49));
+        Assert.True(Obedience.Due(10.5, 10.5));
+        Assert.True(Obedience.Due(10.5, 9.9));
+        Assert.Equal(0.5, Obedience.CheckHours);
+    }
+
+    [Fact]
+    public void An_escaping_slave_that_stays_among_its_owners_people_for_half_an_hour_falls_back_in_line()
+    {
+        Assert.True(Obedience.Stays(chased: false, rising: false, fighting: false, down: false, hiding: false, lockedUp: false, amongOwners: true));
+        Assert.False(Obedience.FallsBack(3, 3.49));
+        Assert.True(Obedience.FallsBack(3, 3.5));
+    }
+
+    [Theory]
+    [InlineData(true, false, false, false, false, false, true)]
+    [InlineData(false, true, false, false, false, false, true)]
+    [InlineData(false, false, true, false, false, false, true)]
+    [InlineData(false, false, false, true, false, false, true)]
+    [InlineData(false, false, false, false, true, false, true)]
+    [InlineData(false, false, false, false, false, true, true)]
+    [InlineData(false, false, false, false, false, false, false)]
+    public void A_slave_chased_rising_fighting_down_hiding_locked_up_or_away_from_its_owners_does_not_fall_back(bool chased, bool rising,
+        bool fighting, bool down, bool hiding, bool lockedUp, bool amongOwners) =>
+        Assert.False(Obedience.Stays(chased, rising, fighting, down, hiding, lockedUp, amongOwners));
+
+    [Fact]
+    public void Without_a_guard_squad_the_slave_obeys_the_nearest_squad_with_slave_goals_else_the_nearest()
+    {
+        Assert.Equal(7, Obedience.Pick([new(5, 100, false), new(7, 400, true), new(9, 900, true)]));
+        Assert.Equal(5, Obedience.Pick([new(5, 100, false), new(6, 400, false)]));
+        Assert.Equal(-1, Obedience.Pick([]));
+    }
+
+    [Fact]
+    public void One_guard_at_a_time_walks_up_to_the_cell_about_every_minute_and_a_half()
+    {
+        Assert.Equal([0, 1, 2, 0], new[] { 0, 1, 2, 3 }.Select(t => CageRounds.Turn(t, 3)!.Value));
+        Assert.Null(CageRounds.Turn(4, 0));
+        Assert.InRange(CageRounds.RoundHours * World.SecondsPerGameHour, 60, 120);
+        Assert.False(CageRounds.Due(5.8, 5.7));
+        Assert.True(CageRounds.Due(5.8, 5.8));
+    }
+
+    [Fact]
+    public void Only_a_guard_more_than_60_m_from_the_cells_is_walked_back()
+    {
+        Assert.False(CageRounds.Strayed(CaptivityRules.GuardReach));
+        Assert.True(CageRounds.Strayed(CaptivityRules.GuardReach + 1));
+    }
+
+    [Theory]
+    [InlineData(TaskType.PickLock, true)]
+    [InlineData(TaskType.PickLockOnShackles, true)]
+    [InlineData(TaskType.CutShackles, true)]
+    [InlineData(TaskType.BruteForceShackles, true)]
+    [InlineData(TaskType.MoveCusOrdered, false)]
+    public void A_guard_stops_a_slave_working_its_cage_or_its_irons(TaskType row, bool stopped) => Assert.Equal(stopped, CageRounds.AtLock(row));
+
+    [Theory]
+    [InlineData(Stage.Captured, true)]
+    [InlineData(Stage.Caged, true)]
+    [InlineData(Stage.Working, true)]
+    [InlineData(Stage.Travelling, false)]
+    public void A_slave_keeps_a_minder_everywhere_but_on_the_road(Stage stage, bool minded) => Assert.Equal(minded, Minder.Needed(stage));
+
+    [Fact]
+    public void A_minder_steps_away_every_3_to_5_minutes_for_about_45_seconds()
+    {
+        Assert.Equal(Minder.MinGap, Minder.Gap(0));
+        Assert.InRange(Minder.Gap(0.999), Minder.MinGap, Minder.MaxGap);
+        Assert.InRange(Minder.MinGap * World.SecondsPerGameHour / 60, 2.5, 3.5);
+        Assert.InRange(Minder.MaxGap * World.SecondsPerGameHour / 60, 4.5, 6);
+        Assert.InRange(Minder.BreakHours * World.SecondsPerGameHour, 40, 50);
+    }
+
+    [Fact]
+    public void A_short_step_stays_inside_the_games_25_m_walk_away_test_from_the_minder()
+    {
+        Assert.True(Minder.Follow + Minder.Beside < 250);
+        Assert.True(Minder.BreakAway < Minder.Reach);
+    }
+
+    [Theory]
+    [InlineData(401, true, true, false, true)]
+    [InlineData(401, true, true, true, false)]
+    [InlineData(401, false, true, false, false)]
+    [InlineData(401, true, false, false, false)]
+    [InlineData(400, true, false, true, false)]
+    public void A_slave_its_minder_finds_more_than_40_m_off_is_escaping_only_when_not_obeying(float apart, bool obeysState, bool hasJob,
+        bool ordered, bool obeying)
+    {
+        Assert.Equal(obeying, Minder.Obeys(obeysState, hasJob, ordered));
+        Assert.Equal(apart > Minder.Reach && !obeying, Minder.Escaping(apart, Minder.Obeys(obeysState, hasJob, ordered)));
     }
 
     #endregion

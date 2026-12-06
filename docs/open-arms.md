@@ -378,7 +378,9 @@ first 2 game hours while it was never caged:
 ### Reinforcements
 
 The first time a player character is caged at a place, 4 of the owner's own guards walk in from 360 to 440 m away. The place's guards are the owner's
-people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there.
+people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there. While the slaves are in, a guard of the squad more than
+60 m away walks back to a spot 25 m from the cells, and every 0.8 game hours (about a minute and a half) one guard in turn walks up to the cell
+(`Captivity/CageRounds.cs`).
 
 ### The first day
 
@@ -406,10 +408,35 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 - **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guards attack, and the downed player
   is caged again with standing at 0.
 
+### The minder
+
+The game's walk-away test measures from the slave's master squad leader: a move order to a point more than 25 m from that leader, walked away from
+it outdoors, makes the slave an escapee at a guard's first look. In a large camp such as Rebirth that leader can stand across the camp, so a step
+of a few feet tripped it. `Captivity/Minder.cs` gives each captive a minder, one guard of the owner's nearest squad (spawned 20 to 40 m away, saved,
+leaving an hour after it is no longer needed), everywhere but on the road:
+
+- Out of a cell the minder is the slave's master squad and keeps within 6 m of it, so a short step never walks away from its master.
+- Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.
+- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) is
+  escaping: the minder calls out (`CaptivityLines.MinderAlarm`) and it and the place's guards go for it. An obeying slave its job walked off is
+  caught up with.
+- In a cell the place's guards are its master again and the minder goes about its own business.
+
+### Obedience
+
+`Captivity/Obedience.cs`:
+
+- With no escort, minder or place guards to obey, a captive keeps a master whose squad leader lives, else the owner's nearest squad with a living
+  leader becomes its master, one whose AI gives slaves goals first.
+- Every half game hour an obeying captive out of a cage that lost its Obedient Slave job (a removal, a split) gets it back toward its master.
+- An escaping captive that stays among its owner's people (one within 60 m) for half a game hour, not chased, rising, fighting, down, sneaking or
+  locked up, is its owner's obedient slave again, with standing -20.
+
 ### Standing
 
 0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
-within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people.
+within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
+within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too.
 
 ### Earned freedom
 

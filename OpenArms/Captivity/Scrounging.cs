@@ -57,13 +57,21 @@ public sealed class Scrounging(Finds finds)
         bool there = Vector3.Distance(held.Who.At, chest.Position) <= CaptiveWorld.UseReach * 2;
         if (double.IsNaN(search.Began))
         {
-            if (there) _searches[held.Id] = (search.Container, cw.Now);
+            if (!there) return;
+
+            _searches[held.Id] = (search.Container, cw.Now);
+            cw.Notice(CaptivityLines.SearchingNotice);
             return;
         }
 
         if (!there) _searches.Remove(held.Id);
         else if (cw.Now - search.Began >= CaptivityRules.ScroungeHours) Finish(cw, held, search.Container);
     }
+
+    /// <summary>
+    /// Whether a captive is off on a search, walking to the container or at it.
+    /// </summary>
+    public bool Searching(ulong id) => _searches.ContainsKey(id);
 
     /// <summary>
     /// Forgets a captive's search.

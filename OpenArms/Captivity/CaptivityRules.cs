@@ -414,6 +414,11 @@ public static class CaptivityRules
     }
 
     /// <summary>
+    /// Whether the Holy Nation keeps a captive: its owner is the Holy Nation, or it is held at Rebirth.
+    /// </summary>
+    public static bool HolyNationKeeps(bool ownerHolyNation, string? town) => ownerHolyNation || town == Rebirth;
+
+    /// <summary>
     /// The last stop for a captive of this owner: Rebirth for the Holy Nation, which buys no slaves, Eyesocket for everyone else; the nearest
     /// slave trading town to <paramref name="from"/> stands in for a missing one, and none (-1) means there is nowhere else to go.
     /// </summary>

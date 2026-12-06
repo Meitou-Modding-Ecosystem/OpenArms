@@ -43,7 +43,8 @@ public static class DialogueAttach
 
     /// <summary>
     /// A character's own list: when it has packages and none is a unique's own with prisoner lines; when it is empty, only if no squad it can lead
-    /// hands its leader the squad's list (filling it would take a leader's squad lines away).
+    /// hands its leader the squad's list (filling it would take a leader's squad lines away). A plain member of such a squad takes the squad's list
+    /// there whatever its own holds, and may need its own list in another squad (#59).
     /// </summary>
     static void AddCharacter(GameRecord character, Coverage coverage, HashSet<string> squadLed, List<Target> targets)
     {
@@ -67,8 +68,10 @@ public static class DialogueAttach
     }
 
     /// <summary>
-    /// Characters listed in a squad whose leader takes the squad's <c>dialog squad</c>: an empty <c>dialog leader</c> and a non-empty
-    /// <c>dialog squad</c>. Any reference of the squad to a CHARACTER counts as a member, whatever its list.
+    /// The characters that can lead a squad whose leader takes the squad's <c>dialog squad</c> (an empty <c>dialog leader</c> and a non-empty
+    /// <c>dialog squad</c>): those of <see cref="LeaderLists"/>, since without a <c>leader</c> the first member spawned leads (MeitouClient
+    /// docs/game/factions-squads-towns.md). The game picks the package list at character setup, so the other members never lead it there (Meitou
+    /// gives a lost leader's place to a member, which then says its own list).
     /// </summary>
     static HashSet<string> SquadLedCharacters(GameDatabase db)
     {
@@ -77,13 +80,24 @@ public static class DialogueAttach
         {
             if (squad.ReferenceCount(LeaderList) > 0 || squad.ReferenceCount(SquadList) == 0) continue;
 
-            foreach (var list in squad.ReferenceLists)
+            foreach (var list in LeaderLists(squad))
             {
                 foreach (var member in squad.GetReferences(list))
                     if (db.Find(member.TargetStringId) is { Type: FcsRecordType.Character }) led.Add(member.TargetStringId);
             }
         }
         return led;
+    }
+
+    /// <summary>
+    /// The lists a squad's leader comes from: <c>leader</c>, else the first members spawned, from <c>choosefrom list</c> and <c>squad</c>, else
+    /// from <c>squad2</c>.
+    /// </summary>
+    static string[] LeaderLists(GameRecord squad)
+    {
+        if (squad.ReferenceCount("leader") > 0) return ["leader"];
+
+        return squad.ReferenceCount("choosefrom list") + squad.ReferenceCount("squad") > 0 ? ["choosefrom list", "squad"] : ["squad2"];
     }
 
     /// <summary>

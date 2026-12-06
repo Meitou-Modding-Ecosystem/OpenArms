@@ -489,4 +489,11 @@ public sealed class OverseerTests
     }
 
     #endregion
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void The_overseer_takes_out_only_a_body_the_cage_still_holds(bool held, bool dead, bool takesOut) =>
+        Assert.Equal(takesOut, Corpses.TakesOut(held, dead));
 }

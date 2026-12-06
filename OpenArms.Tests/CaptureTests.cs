@@ -65,6 +65,23 @@ public sealed class CaptureTests
     }
 
     [Fact]
+    public void With_no_free_cage_and_the_setting_on_nobody_is_picked_up_but_shackling_goes_on()
+    {
+        var shackled = new CaptureScene { NeedsCage = true, Shackled = [At(Far, 900)] };
+        Assert.Null(CaptureRules.Plan(shackled));
+
+        var both = shackled with { Feet = true, Downed = [At(Near, 10)] };
+        Assert.Equal(new CaptureStep(CaptureKind.Shackle, Near, null, new Vector3(10, 0, 0)), CaptureRules.Plan(both));
+
+        var bare = new CaptureScene { NeedsCage = true, Downed = [At(Near, 10)] };
+        Assert.Null(CaptureRules.Plan(bare));
+        Assert.Equal(CaptureKind.Cage, CaptureRules.Plan(bare with { Cages = [Cage("cage", 50)] })!.Kind);
+    }
+
+    [Fact]
+    public void Captures_into_a_free_cage_only_by_default() => Assert.True(new OpenArmsSettings().CaptureNeedsCage);
+
+    [Fact]
     public void A_captive_carried_is_put_away_once_a_cage_is_free_and_carried_on_until_then()
     {
         var carrying = new CaptureScene { Carrying = true, Feet = true, Downed = [At(Near, 10)] };

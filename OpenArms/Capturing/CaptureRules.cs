@@ -141,6 +141,11 @@ public sealed record CaptureScene
     public bool Carrying { get; init; }
 
     /// <summary>
+    /// Whether it lifts a captive only into a free cage or pole, never onto its shoulder (the setting "Capture only into a free cage").
+    /// </summary>
+    public bool NeedsCage { get; init; }
+
+    /// <summary>
     /// The downed character the player chose Capture on, taken first while it can be.
     /// </summary>
     public CharacterId First { get; init; } = CharacterId.None;
@@ -283,16 +288,17 @@ public static class CaptureRules
     /// The next step. Carrying a captive, the capturer puts it in the nearest free cage or pole, or keeps carrying it. Else a shackled captive is
     /// caged first (it may wake); then a downed hostile the capturer carries a fitting pair for, the one the player chose first; then shackles from
     /// the nearest desk that holds a pair for a downed hostile; then, with no pair to be had, a downed hostile is caged as it is; then first aid for
-    /// a hurt prisoner; then, carrying no shackles at all, a stock from the nearest desk. A captive with no free cage is carried. Null: nothing to do.
+    /// a hurt prisoner; then, carrying no shackles at all, a stock from the nearest desk. A captive with no free cage is carried, or left where it
+    /// lies when the scene <see cref="CaptureScene.NeedsCage"/>. Null: nothing to do.
     /// </summary>
     public static CaptureStep? Plan(CaptureScene scene)
     {
         if (scene.Carrying) return PutAway(scene);
-        if (Nearest(scene.Shackled, scene.At) is { } captive) return Lift(scene, captive);
+        if (Nearest(scene.Shackled, scene.At) is { } captive && Lift(scene, captive) is { } caging) return caging;
         if (ShackleNext(scene) is { } downed) return new CaptureStep(CaptureKind.Shackle, downed.Id, null, downed.At);
         if (scene.Downed.Count > 0 && DeskFor(scene, d => scene.Downed.Any(t => t.NoShoes ? d.Body : d.Feet)) is { } desk)
             return new CaptureStep(CaptureKind.Fetch, CharacterId.None, desk.Site, desk.At);
-        if (Chosen(scene, scene.Downed) is { } bare) return Lift(scene, bare);
+        if (Chosen(scene, scene.Downed) is { } bare && Lift(scene, bare) is { } lift) return lift;
         if (scene.Kit && Nearest(scene.Hurt, scene.At) is { } hurt) return new CaptureStep(CaptureKind.Aid, hurt.Id, null, hurt.At);
         if (!scene.Feet && !scene.Body && DeskFor(scene, _ => true) is { } stock)
             return new CaptureStep(CaptureKind.Fetch, CharacterId.None, stock.Site, stock.At);
@@ -307,11 +313,15 @@ public static class CaptureRules
         NearestCage(scene, scene.At) is { } free ? new CaptureStep(CaptureKind.PutAway, CharacterId.None, free.Site, free.At) : null;
 
     /// <summary>
-    /// Lifting a captive: into the free cage or pole nearest it, or onto the capturer's shoulder when none is free.
+    /// Lifting a captive: into the free cage or pole nearest it, else onto the capturer's shoulder, or not at all (null) when the scene
+    /// <see cref="CaptureScene.NeedsCage"/>.
     /// </summary>
-    static CaptureStep Lift(CaptureScene scene, CaptureTarget captive) => NearestCage(scene, captive.At) is { } cage
-        ? new CaptureStep(CaptureKind.Cage, captive.Id, cage.Site, captive.At)
-        : new CaptureStep(CaptureKind.Carry, captive.Id, null, captive.At);
+    static CaptureStep? Lift(CaptureScene scene, CaptureTarget captive)
+    {
+        if (NearestCage(scene, captive.At) is { } cage) return new CaptureStep(CaptureKind.Cage, captive.Id, cage.Site, captive.At);
+
+        return scene.NeedsCage ? null : new CaptureStep(CaptureKind.Carry, captive.Id, null, captive.At);
+    }
 
     /// <summary>
     /// The free cage or pole nearest a point, or null.

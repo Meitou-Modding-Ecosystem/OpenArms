@@ -239,7 +239,8 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
     /// <summary>
     /// The next leg: the first pen with something to do (feeding takes food the overseer carries, else a trip to a storage for it, else waits),
-    /// else watching from behind the desk (<see cref="DeskSpot"/>).
+    /// else the nearest cage of the player's in the desk's reach holding a body (<see cref="Corpses"/>), else watching from behind the desk
+    /// (<see cref="DeskSpot"/>).
     /// </summary>
     Round Next(World world, int slot, Desk desk, int job)
     {
@@ -253,6 +254,9 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
                 return new Round(job, null, PenAction.Fetch, store.At, store.Site) { Looked = world.GameHours };
         }
 
+        if (Corpses.Near(world, at, OverseerSystem.DeskReach) is { } cage)
+            return new Round(job, cage.Id, PenAction.Corpse, cage.Position) { Looked = world.GameHours };
+
         return new Round(job, null, PenAction.None, DeskSpot.Of(world, desk.Site)) { Looked = world.GameHours };
     }
 
@@ -264,6 +268,12 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (round.Store is { } store)
         {
             if (world.Characters.Cold(slot)?.Inventory is { } carried) Food.Take(world, store, carried);
+            return;
+        }
+
+        if (round.Action == PenAction.Corpse)
+        {
+            TakeOut(world, world.Characters.IdOf(slot), round.Cage!);
             return;
         }
 
@@ -299,6 +309,17 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
             SlaveMasters.Hold(world, c, world.Characters.Cold(slot)?.SquadId ?? -1);
 
         world.Bark(overseer, Pick(Lines.OverseerLetOut, world.Tick));
+    }
+
+    /// <summary>
+    /// Takes the body out of the cage, if it still holds one: the game's release puts it in front of the cage for others to deal with.
+    /// </summary>
+    static void TakeOut(World world, CharacterId overseer, string cage)
+    {
+        if (world.Fixtures.Find(cage) is not { } fixture || Corpses.In(world, fixture) is not { } body) return;
+        if (!world.Fixtures.Release(world, body, world.Player.Faction)) return;
+
+        world.Bark(overseer, Pick(Lines.OverseerCorpse, world.Tick));
     }
 
     /// <summary>

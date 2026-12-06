@@ -1,5 +1,7 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using Meitou.Simulation;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Locks;
 
 namespace OpenArms.Captivity;
@@ -44,6 +46,7 @@ public sealed class CaptivityCrew
     {
         _outings.Remove(id);
         _chased.Remove(id);
+        _returning.Remove(id);
     }
 
     /// <summary>
@@ -121,14 +124,63 @@ public sealed class CaptivityCrew
     #region Leash
 
     /// <summary>
+    /// How long a guard has to carry a downed runaway back to its cage before it is put straight in, in game hours: about a minute and a half.
+    /// </summary>
+    public const double ReturnHours = 0.8;
+
+    /// <summary>
     /// The captives the guards chase now.
     /// </summary>
     readonly HashSet<ulong> _chased = [];
 
     /// <summary>
+    /// The captives being carried back: the cage and the game hour the carry began. Not saved: after a load a captive still out is let be.
+    /// </summary>
+    readonly Dictionary<ulong, (string Cage, double Since)> _returning = [];
+
+    /// <summary>
+    /// The captives the owner's people start no fight with, by character with their owner's index: those not chased, escaped, rising or caged.
+    /// Read by the engagement filter on any thread.
+    /// </summary>
+    volatile FrozenDictionary<CharacterId, int> _spared = FrozenDictionary<CharacterId, int>.Empty;
+
+    /// <summary>
     /// Whether the guards chase a captive.
     /// </summary>
     public bool Chased(ulong id) => _chased.Contains(id);
+
+    /// <summary>
+    /// Publishes the spared captives for the engagement filter.
+    /// </summary>
+    public void Spare(IEnumerable<KeyValuePair<CharacterId, int>> spared) => _spared = spared.ToFrozenDictionary();
+
+    /// <summary>
+    /// Whether a captive is spared: not chased, escaped, rising or in a cell.
+    /// </summary>
+    public bool Spared(ulong id, PlayerCaptive captive, CharacterCold c) =>
+        Spared(Chased(id), captive.Escaped, captive.Rising.Count > 0, c.IsImprisoned);
+
+    /// <summary>
+    /// Whether a captive is spared, from whether it is chased, escaped, rising or in a cell.
+    /// </summary>
+    public static bool Spared(bool chased, bool escaped, bool rising, bool caged) => !chased && !escaped && !rising && !caged;
+
+    /// <summary>
+    /// Whether a fight may start: the owner's people start none with a spared captive (one the game took for escaping is warned first,
+    /// <see cref="EscapeWarning"/>), unless the player ordered it or it is a defence.
+    /// </summary>
+    public bool Allows(World world, in EngageAsk ask)
+    {
+        if (ask.Picked || ask.Defensive || !_spared.TryGetValue(ask.Target, out int owner)) return true;
+
+        bool byOwner = world.Characters.TryResolveNext(ask.Attacker, out int slot) && world.Characters.Cold(slot) is { } a && a.Faction == owner;
+        return !Refuses(ask.Picked, ask.Defensive, spared: true, byOwner);
+    }
+
+    /// <summary>
+    /// Whether a fight is refused, from whether the player ordered it, it is a defence, its target is spared and its attacker is one of the owner's.
+    /// </summary>
+    public static bool Refuses(bool picked, bool defensive, bool spared, bool byOwner) => !picked && !defensive && spared && byOwner;
 
     /// <summary>
     /// The leash on a captive out under guard: a warning at <see cref="CaptivityRules.LeashWarning"/> from the nearest guard, a chase at
@@ -158,19 +210,30 @@ public sealed class CaptivityCrew
     }
 
     /// <summary>
+    /// A guard (a minder) finds the captive gone: it is an escaping slave, and that guard and its place's guards go for it.
+    /// </summary>
+    public void Raise(CaptiveWorld cw, Held held, Found caller, string[] lines)
+    {
+        var guards = GuardsOf(cw, held).Where(g => g.Id != caller.Id).Prepend(caller).ToList();
+        Chase(cw, held, guards, caller, lines);
+    }
+
+    /// <summary>
     /// The captive ran: it is an escaping slave and its guards go for it.
     /// </summary>
-    void Chase(CaptiveWorld cw, Held held, List<Found> guards, Found caller)
+    void Chase(CaptiveWorld cw, Held held, List<Found> guards, Found caller, string[]? lines = null)
     {
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
         _chased.Add(held.Id);
-        cw.Bark(caller.Id, CaptiveWorld.Pick(CaptivityLines.LeashChase, (ulong)cw.World.Tick));
+        if (_spared.ContainsKey(held.Who.Id)) _spared = _spared.Where(s => s.Key != held.Who.Id).ToFrozenDictionary();
+        cw.Bark(caller.Id, CaptiveWorld.Pick(lines ?? CaptivityLines.LeashChase, (ulong)cw.World.Tick));
         foreach (var guard in guards) cw.Attack(guard.Id, held.Who.Id);
     }
 
     /// <summary>
-    /// A chased captive: the guards keep after it, and once it is down they put it back in its cage, its standing gone.
+    /// A chased captive: the guards keep after it, and once it is down it is a slave again, its standing gone, and the nearest guard carries it back
+    /// to its cage.
     /// </summary>
     public void Pursue(CaptiveWorld cw, Held held, int master)
     {
@@ -184,8 +247,54 @@ public sealed class CaptivityCrew
         held.Captive.Escaped = false;
         _chased.Remove(held.Id);
         CaptivityBook.Disgraced(held.Captive);
-        if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) cw.Cage(held.Who.Id, cage);
+        if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
     }
+
+    /// <summary>
+    /// The nearest standing guard picks the downed captive up and carries it to its cage; with none who can, it is put straight in.
+    /// </summary>
+    void CarryBack(CaptiveWorld cw, Held held, Fixture cage)
+    {
+        var standing = GuardsOf(cw, held).Where(g => !CaptiveWorld.Down(g.Cold));
+        if (CaptiveWorld.Nearest(standing, held.Who.At) is { } carrier && cw.Carry(carrier.Id, held.Who.Id, cage))
+        {
+            _returning[held.Id] = (cage.Id, cw.Now);
+            return;
+        }
+
+        cw.Cage(held.Who.Id, cage);
+    }
+
+    /// <summary>
+    /// A captive being carried back to its cage: true until it is in (the cage is locked then). Still not in after <see cref="ReturnHours"/> (twice
+    /// that while it is carried), it is put straight in; up on its own feet, it is let be.
+    /// </summary>
+    public bool Returning(CaptiveWorld cw, Held held)
+    {
+        if (!_returning.TryGetValue(held.Id, out var back)) return false;
+
+        var c = held.Who.Cold;
+        var cage = cw.World.Fixtures.Find(back.Cage);
+        if (c.IsImprisoned || cage is null || !CaptiveWorld.Down(c) && c.CarriedBy.IsNone)
+        {
+            _returning.Remove(held.Id);
+            if (c.IsImprisoned && cw.CageOf(c) is { } inside) cw.World.Fixtures.SetLocked(inside, true);
+            return false;
+        }
+
+        bool carried = !c.CarriedBy.IsNone;
+        if (!ReturnOver(back.Since, cw.Now, carried)) return true;
+
+        _returning.Remove(held.Id);
+        cw.Cage(held.Who.Id, cage);
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a carry back begun at <paramref name="since"/> has run out at <paramref name="now"/>: after <see cref="ReturnHours"/>, twice that while
+    /// the captive is <paramref name="carried"/>; a load that put the clock back ends it.
+    /// </summary>
+    public static bool ReturnOver(double since, double now, bool carried) => now - since >= ReturnHours * (carried ? 2 : 1) || now < since;
 
     #endregion
 

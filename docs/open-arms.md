@@ -14,8 +14,10 @@ it in package lists:
   other members `dialog squad`, else their own (MeitouClient `docs/game/dialogue.md`, "Who has which dialogue"). Every package in the picked
   list is read.
 - So the package is added to every non-empty `dialogue package`, `dialog leader` and `dialog squad`, after what is there.
-- An empty `dialogue package` gets it only when the character is not a member of a squad with an empty `dialog leader` and a non-empty
-  `dialog squad`: filling it there would make that squad's leader take its own list instead of the squad's.
+- An empty `dialogue package` gets it unless the character can lead a squad with an empty `dialog leader` and a non-empty `dialog squad`:
+  filling it would make that squad's leader take its own list instead of the squad's. It can lead when the squad's `leader` names it, or,
+  with no `leader`, its `choosefrom list` or `squad` does (else `squad2`), since the first member spawned leads. A plain member of such a
+  squad takes `dialog squad` there anyway, and may have nothing else in another squad (UWE's Holy Servants in Holy Army Patrols).
 - A list is left alone when it already has the package, or when one of its packages is a unique's own prisoner lines: a package that only one
   CHARACTER names (in any list or `inheritsFrom`) with a talk root of its own that needs DC 14 IS_IMPRISONED or DC 63 IS_IN_LOCKED_CAGE (Bo,
   Phoenix, Esata). Shared packages with prisoner roots don't count: the game's "imprisoned" (inherited by "npc basic human"), "Caged bandit"
@@ -191,6 +193,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own
     lock level, any other leaves it 20 lower (at least 1), shown as a sloppy lock until the next.
+  - With no pen work, it takes a body out of the nearest of the player's cages and poles within 100 m of the desk (a pen's or not) and leaves it
+    in front of the cage for others to deal with (`Lines.OverseerCorpse`).
 - **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
   race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands (by the desk with none); after them it
   walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work.
@@ -224,11 +228,12 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **The work**, in this order:
   1. Carrying a captive, the capturer puts it in the nearest free cage or pole, or carries it on until one is free.
   2. A shackled captive on the ground (one the job shackled, or a hostile) is lifted and put in the free cage or pole nearest it (the game's
-     lift and put in cage orders), or carried when none is free.
+     lift and put in cage orders), or carried when none is free (left where it lies with the setting "Capture only into a free cage", on by
+     default).
   3. A downed hostile (out cold or crawling, free, in no shackles, of a faction hostile to the player's) the capturer carries a fitting pair for
      is shackled: it walks over and puts them on in about 5 seconds, locked. What the captive wore in that slot goes into its inventory.
   4. With no fitting pair, the capturer fetches up to 2 pairs from the nearest desk whose drawer holds one.
-  5. With no pair to be had at all, a downed hostile is lifted and caged as it is, or carried.
+  5. With no pair to be had at all, a downed hostile is lifted and caged as it is, or carried (left, as in 2).
   6. With a first aid kit, a prisoner in one of the player's cages or poles who needs first aid gets it (the game's first aid order).
   7. Carrying no shackles at all, the capturer stocks up at the nearest desk with any.
 - Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never
@@ -376,7 +381,9 @@ first 2 game hours while it was never caged:
 ### Reinforcements
 
 The first time a player character is caged at a place, 4 of the owner's own guards walk in from 360 to 440 m away. The place's guards are the owner's
-people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there.
+people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there. While the slaves are in, a guard of the squad more than
+60 m away walks back to a spot 25 m from the cells, and every 0.8 game hours (about a minute and a half) one guard in turn walks up to the cell
+(`Captivity/CageRounds.cs`).
 
 ### The first day
 
@@ -384,13 +391,14 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 2. **Breakfast:** a slave less than half full is fed a little.
 3. **The dig:** at the nearest iron, copper or stone deposit within 2 km, until 2 ore or 3 game hours, the ore handed to a guard. With no deposit,
    the guards walk them 25 m round the place picking up rubbish for 2 game hours.
-4. **The walk back:** two guards talk of the buyers coming, and the slaves are caged.
+4. **The walk back:** two guards talk of the road ahead, or, where the player is already at its last stop (Rebirth for the Holy Nation, the last
+   slave market for anyone else), of it staying there; the slaves are caged.
 
 ### Sold on
 
 - The morning after, a slaver escort of 4 comes to the cell, takes the gear and walks the player in irons town by town (legs up to 15 km) to
-  Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves. Where the player is already held at the last slave trading place, it is
-  bought there.
+  Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves (a player held at Rebirth is the Holy Nation's, whatever its owner's
+  faction is called). Where the player is already held at its last stop, it is bought or kept there.
 - From 14:00 the escort cages the player in the town it reaches (a free cell within 300 m of its centre, the gear locked by it); between towns at
   night, or with no free cell, it camps round the player. It sets out again at roll call.
 - At Eyesocket the town's slavers buy the player and standing starts again at 0. The Holy Nation keeps its own at Rebirth. The new owner's guards
@@ -403,11 +411,53 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
   caged again.
 - **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guards attack, and the downed player
   is caged again with standing at 0.
+- **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not
+  in after 0.8 game hours (1.6 while carried), or with no guard who can lift it, it is put straight in; up on its own feet, it is let be.
+
+### The minder
+
+The game's walk-away test measures from the slave's master squad leader: a move order to a point more than 25 m from that leader, walked away from
+it outdoors, makes the slave an escapee at a guard's first look. In a large camp such as Rebirth that leader can stand across the camp, so a step
+of a few feet tripped it. `Captivity/Minder.cs` gives each captive a minder, one guard of the owner's nearest squad (spawned 20 to 40 m away, saved,
+leaving an hour after it is no longer needed), everywhere but on the road. With none standing (after a load too) one is sent; a minder squad still
+unloaded, down or gone after 0.2 game hours (about 20 seconds) walks off and another is sent. A minder wears high quality mercenary plate (each
+ARMOUR record named from "Mercenary Plate", in place of what it wore in that slot).
+
+- Out of a cell the minder is the slave's master squad and keeps within 6 m of it, so a short step never walks away from its master.
+- Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.
+- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) and
+  not off on a search is warned (The warning). An obeying slave its job walked off is caught up with.
+- In a cell the place's guards are its master again and the minder goes about its own business.
+
+### The warning
+
+`Captivity/EscapeWarning.cs`. When the game takes a captive out of a cell and out of a revolt for escaping, or its minder finds it far off, it is the
+owner's obeying slave again and its minder (else the owner's nearest person within 60 m) calls to it (`CaptivityLines.EscapeWarning`). It then has
+0.05 game hours (about 5 seconds):
+
+- Stopped, or back at its Obedient Slave work (not sneaking, no player order under way), it is let be.
+- Still walking off, it is escaping: the caller says so (`CaptivityLines.MinderAlarm`) and the captive's guards go for it.
+- Fighting the owner's people, or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
+- A slave off on a search is let go without a warning.
+
+The owner's people start no fight with a captive that isn't chased, escaped, rising or caged, unless it is a defence or the player ordered it, so the
+game's own call of an escapee waits for the warning.
+
+### Obedience
+
+`Captivity/Obedience.cs`:
+
+- With no escort, minder or place guards to obey, a captive keeps a master whose squad leader lives, else the owner's nearest squad with a living
+  leader becomes its master, one whose AI gives slaves goals first.
+- Every half game hour an obeying captive out of a cage that lost its Obedient Slave job (a removal, a split) gets it back toward its master.
+- An escaping captive that stays among its owner's people (one within 60 m) for half a game hour, not chased, rising, fighting, down, sneaking or
+  locked up, is its owner's obedient slave again, with standing -20.
 
 ### Standing
 
 0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
-within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people.
+within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
+within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too.
 
 ### Earned freedom
 
@@ -418,10 +468,11 @@ The Holy Nation casts out a slave who isn't a Greenlander or Scorchlander.
 
 ### Scrounge
 
-A container verb: the slave searches it for about 10 seconds, once per container per game day. Each search is the game's steal roll against the
-owner with the nearest guard within 40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in
-10 finds something (of those, percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`,
-value 50). Finds are tagged, so a search takes them back.
+A container verb, offered only while an enslaved player character is selected: the slave walks over and searches it for about 10 seconds (a
+notice says when it starts), once per container per game day. Each search is the game's steal roll against the owner with the nearest guard within
+40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in 10 finds something (of those,
+percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`, value 50). Finds are tagged, so a
+search takes them back.
 
 ### Bribable guards
 
@@ -467,6 +518,7 @@ agrees at 50 percent plus half its trust.
 | --- | --- | --- |
 | Prisoner lines | Open Arms (default), Recruit Prisoners | whose lines a prisoner Recruit Prisoners covers hears |
 | Reboot code length | 3 to 8, default 6 | symbols in a robot's whole reboot code |
+| Capture only into a free cage | On (default), Off | Capture workers pick nobody up while no cage or pole in reach is free; off, they carry them until one is |
 
 ## Dialogue codes
 

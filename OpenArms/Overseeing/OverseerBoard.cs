@@ -173,6 +173,11 @@ public enum PenAction : byte
     /// Fetch food from a storage (a leg of the rounds, not a pen's).
     /// </summary>
     Fetch,
+
+    /// <summary>
+    /// Take a body out of a cage and leave it in front of it (any of the player's cages in the desk's reach, not only a pen).
+    /// </summary>
+    Corpse,
 }
 
 /// <summary>

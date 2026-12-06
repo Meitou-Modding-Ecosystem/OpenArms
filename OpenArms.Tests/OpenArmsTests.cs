@@ -33,7 +33,8 @@ public sealed class OpenArmsTests
     /// <summary>
     /// A game, as another mod's records: the packages; a bandit with the bandit package; a unique with its prisoner lines; a loner with no
     /// package; a grunt with none who leads a squad with only member talk; a squad with leader and member talk and one with neither; two guards
-    /// sharing a package with prisoner lines.
+    /// sharing a package with prisoner lines; a conscript with none, a member of a squad with only member talk whose boss (with none) leads it, and
+    /// of a patrol with no talk (#59: UWE's Holy Servants, members of rebirth's "holy slave conscripts" and of Holy Army Patrols).
     /// </summary>
     static GameDatabase Game()
     {
@@ -57,13 +58,19 @@ public sealed class OpenArmsTests
         unique.References["inheritsFrom"] = [Ref(Bandits)];
         unique.References["dialogs"] = [Ref(caged.StringId, PrisonerDialogue.TalkToMe)];
 
+        var conscripts = Squad("33-mod", "Conscripts", "26-mod", leader: null, squad: Bandits);
+        conscripts.References["leader"] = [new FcsReference("27-mod", 1, 0, 0)];
+        var patrol = Squad("34-mod", "Patrol", "28-mod", leader: null, squad: null);
+        patrol.References["squad2"] = [new FcsReference("26-mod", 1, 3, 0)];
+
         var file = new FcsFile();
         file.Records.AddRange([talk, caged, imprisoned, meets, jailed, guards, bandits, unique,
             Person("20-mod", "Bandit", Bandits), Person("21-mod", "Unique", Unique), Person("22-mod", "Loner", null), Person("23-mod", "Grunt", null),
-            Person("24-mod", "Guard", Guards), Person("25-mod", "Gate guard", Guards),
+            Person("24-mod", "Guard", Guards), Person("25-mod", "Gate guard", Guards), Person("26-mod", "Conscript", null),
+            Person("27-mod", "Conscript boss", null), Person("28-mod", "Patrol leader", Bandits),
             Squad("30-mod", "Grunt squad", "23-mod", leader: null, squad: Bandits),
             Squad("31-mod", "Bandit squad", "20-mod", leader: Bandits, squad: Bandits),
-            Squad("32-mod", "Quiet squad", "22-mod", leader: null, squad: null)]);
+            Squad("32-mod", "Quiet squad", "22-mod", leader: null, squad: null), conscripts, patrol]);
         var db = new GameDatabase();
         db.Apply(file, "base.mod");
         return db;
@@ -285,7 +292,7 @@ public sealed class OpenArmsTests
     {
         var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value))
             .Concat([Lines.RebootSolved, Lines.RebootFailed, Lines.PressSymbol("circle"), Lines.PanelFlashes(["circle", "square"])])
-            .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
+            .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerCorpse, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
             .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught, .. Lines.OverseerPunish, .. Lines.OverseerOverhears, .. Lines.RebelWhisper, .. Lines.RebelRise, .. Lines.RebelFlee])
             .Concat([.. Lines.SellSlaves, .. Lines.SlaverBuys, .. Lines.SlaverSeesNone, Lines.SlaverPaid(1200)])
             .Concat([.. Lines.LoanSlaves, .. Lines.BorrowerTakes, .. Lines.BorrowerSeesNone, .. Lines.LoanCollected])
@@ -370,6 +377,9 @@ public sealed class OpenArmsTests
     [InlineData("23-mod", "30-mod", false)]
     [InlineData("22-mod", "32-mod", true)]
     [InlineData("22-mod", null, false)]
+    [InlineData("26-mod", "33-mod", false)]
+    [InlineData("26-mod", "34-mod", false)]
+    [InlineData("27-mod", "33-mod", true)]
     public void Every_npc_the_game_sets_up_answers_talk_with_the_prisoner_lines(string character, string? squad, bool leader)
     {
         var set = new DialogueDatabase(WithOpenArms()).SetFor(character, squad, leader, player: false, animal: false);
@@ -382,6 +392,25 @@ public sealed class OpenArmsTests
     public void The_grunt_leading_its_squad_keeps_the_squads_talk()
     {
         var set = new DialogueDatabase(WithOpenArms()).SetFor("23-mod", "30-mod", leader: true, player: false, animal: false);
+
+        Assert.Contains(Bandits, set.Packages);
+    }
+
+    [Fact]
+    public void A_member_who_cannot_lead_a_squad_with_only_member_talk_gets_its_own_list_filled()
+    {
+        var db = WithOpenArms();
+
+        Assert.Equal([PrisonerDialogue.Package], List(db, "26-mod", DialogueAttach.CharacterList));
+        Assert.Empty(List(db, "27-mod", DialogueAttach.CharacterList));
+    }
+
+    [Theory]
+    [InlineData("26-mod", false)]
+    [InlineData("27-mod", true)]
+    public void The_conscripts_keep_their_squads_talk(string character, bool leader)
+    {
+        var set = new DialogueDatabase(WithOpenArms()).SetFor(character, "33-mod", leader, player: false, animal: false);
 
         Assert.Contains(Bandits, set.Packages);
     }

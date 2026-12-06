@@ -80,6 +80,37 @@ public static class CaptivityLines
         "Okran will make something of them yet.",
     ];
 
+    /// <summary>
+    /// The Holy Nation guards talking on the walk back where the slaves stay, at Rebirth.
+    /// </summary>
+    public static readonly string[] WalkBackRebirth =
+    [
+        "No wagon for this lot. They stay and break stone right here.",
+        "Good. Rebirth has room for every sinner.",
+        "Let them work until Okran's light finds them.",
+    ];
+
+    /// <summary>
+    /// The guards talking on the walk back where the buyers come to the slaves.
+    /// </summary>
+    public static readonly string[] WalkBackBuyersHere =
+    [
+        "The buyers come here in the morning.",
+        "About time. I'm sick of feeding this lot.",
+        "I hope they fetch a decent price.",
+    ];
+
+    /// <summary>
+    /// The walk back talk: where the slaves go tomorrow, or that they stay (<paramref name="stays"/>), in the Holy Nation's voice or another's.
+    /// </summary>
+    public static string[] WalkBackFor(bool stays, bool holyNation) => (stays, holyNation) switch
+    {
+        (true, true) => WalkBackRebirth,
+        (true, false) => WalkBackBuyersHere,
+        (false, true) => WalkBackHolyNation,
+        _ => WalkBack,
+    };
+
     #endregion
 
     #region Sold on
@@ -330,6 +361,63 @@ public static class CaptivityLines
     ];
 
     /// <summary>
+    /// A guard on its round catching a slave at a lock.
+    /// </summary>
+    public static readonly string[] CaughtAtLock =
+    [
+        "Get your hands off that lock!",
+        "I heard that scratching from the yard. Step back from the bars.",
+        "Picking at your irons again? Not while I stand here.",
+        "You think the dark hides you? I can hear every click.",
+        "Away from the door and keep your hands still.",
+        "Try that again and the whole camp hears about it.",
+    ];
+
+    /// <summary>
+    /// A minder stepping away from its slave for a moment.
+    /// </summary>
+    public static readonly string[] MinderBreak =
+    [
+        "Stay right here. I need a drink.",
+        "Don't move. I'll be back before you miss me.",
+        "I'm stepping away for a moment. You'd better be here when I return.",
+        "Keep at your work. My eyes are never far.",
+        "Wait here and don't get clever.",
+        "My feet are killing me. Stay where I can find you.",
+    ];
+
+    /// <summary>
+    /// A minder finding its slave gone.
+    /// </summary>
+    public static readonly string[] MinderAlarm =
+    [
+        "Where do you think you're going? Escapee!",
+        "I turned my back for a moment! Catch that slave!",
+        "The slave's run off! After them!",
+        "Runaway! Bring them down!",
+    ];
+
+    /// <summary>
+    /// What a guard calls to a slave walking off before it counts as escaping: it has a few seconds to stop or get back to its work.
+    /// </summary>
+    public static readonly string[] EscapeWarning =
+    [
+        "Hey! Get back here, slave!",
+        "Stop right there. Don't make me chase you.",
+        "Where are you off to? Back to work, now.",
+        "I see you. One more step and you'll regret it.",
+        "You there! Stop walking and get back to it.",
+        "I won't tell you twice. Back to your work.",
+        "Halt! Slaves don't wander.",
+        "Don't even think about it. Back where you belong.",
+    ];
+
+    /// <summary>
+    /// The notice when a search begins at the container.
+    /// </summary>
+    public const string SearchingNotice = "You start rummaging through it.";
+
+    /// <summary>
     /// The notice for a find.
     /// </summary>
     public const string FoundNotice = "Scrounged: {0}.";
@@ -463,11 +551,13 @@ public static class CaptivityLines
     /// </summary>
     public static IEnumerable<string> All() =>
     [
-        .. ToTheCell, .. RollCall, .. ToTheDig, .. Rubbish, .. WalkBack, .. WalkBackHolyNation, .. EscortSetsOut, .. EscortNight, .. Bought, .. ToWork,
+        .. ToTheCell, .. RollCall, .. ToTheDig, .. Rubbish, .. WalkBack, .. WalkBackHolyNation, .. WalkBackRebirth, .. WalkBackBuyersHere,
+        .. EscortSetsOut, .. EscortNight, .. Bought, .. ToWork,
         .. LeashWarning, .. LeashChase, .. Night, AskForMaster, Thanks, ThanksHolyNation,
         .. Freedom.Values.SelectMany(f => new[] { f.Guard, f.Master, f.Release }), .. CastOut, FreedNotice, .. Questions,
         .. BribableAnswers.SelectMany(a => a), .. LoyalAnswers.SelectMany(a => a), .. Vague, .. BribeOffers, .. BribeTaken, .. BribeRefused,
-        .. BribeBoth, .. CaughtScrounging, FoundNotice, FoundNothingNotice, SearchedNotice, ScroungeVerb, TalkToSlave, .. SlaveTalk, Tip,
+        .. BribeBoth, .. CaughtScrounging, .. CaughtAtLock, .. MinderBreak, .. MinderAlarm, .. EscapeWarning, SearchingNotice, FoundNotice,
+        FoundNothingNotice, SearchedNotice, ScroungeVerb, TalkToSlave, .. SlaveTalk, Tip,
         TipNoGuard, Lesson, Blade, Whisper, .. RiseYes, .. RiseNo, .. SetHour, HourHeard, .. Rise, .. JoinOffer, JoinYes,
     ];
 }

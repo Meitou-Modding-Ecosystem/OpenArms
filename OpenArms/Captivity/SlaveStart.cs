@@ -105,26 +105,17 @@ public sealed class SlaveStart
     }
 
     /// <summary>
-    /// Keeps the slave its owner's: the owner's nearest squad becomes its master, and an escape the game tagged is undone.
+    /// Keeps the slave its owner's: the owner's nearest squad becomes its master (<see cref="Obedience.Master"/>), and an escape the game tagged is
+    /// undone.
     /// </summary>
     static void Keep(CaptiveWorld cw, Held held)
     {
         var c = held.Who.Cold;
-        if (Squad(cw, held) is not { } squad || c.SlaveState == CaptiveWorld.SlaveState && c.SlaveMaster == squad) return;
+        int squad = Obedience.Master(cw, held, -1);
+        if (squad < 0 || c.SlaveState == CaptiveWorld.SlaveState && c.SlaveMaster == squad) return;
 
         FixtureRegistry.Enslave(cw.World, c, held.Owner, squad);
         c.RecentlyWanted = 0;
-    }
-
-    /// <summary>
-    /// The squad of the owner's person nearest the slave whose leader is alive, or null.
-    /// </summary>
-    static int? Squad(CaptiveWorld cw, Held held)
-    {
-        var near = cw.Guards(held.Owner, held.Who.At, float.MaxValue)
-            .Where(g => g.Cold.SquadId >= 0 && cw.Resolve(cw.LeaderOf(g.Cold.SquadId)) is not null)
-            .OrderBy(g => Vector3.DistanceSquared(g.At, held.Who.At));
-        return near.Any() ? near.First().Cold.SquadId : null;
     }
 
     /// <summary>

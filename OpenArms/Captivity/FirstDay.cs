@@ -203,14 +203,23 @@ public sealed class FirstDay(CaptivityCrew crew)
     #region Walk back
 
     /// <summary>
+    /// What the guards say on the walk back: where the captive goes tomorrow, or that it stays where it is (at Rebirth, or the last slave market).
+    /// </summary>
+    static string[] WalkBackLines(CaptiveWorld cw, Held held)
+    {
+        bool stays = Escort.Destination(cw, held.Captive, held.Owner) < 0;
+        bool holyNation = Escort.HolyNationKeeps(cw, held.Captive, held.Owner);
+        return CaptivityLines.WalkBackFor(stays, holyNation);
+    }
+
+    /// <summary>
     /// The guards march them back to the cells, two of them talking, and lock them in: the player then waits for the road.
     /// </summary>
     void WalkBack(CaptiveWorld cw, Held held, Outing outing)
     {
         if (!outing.Opened)
         {
-            var lines = cw.IsHolyNation(held.Owner) ? CaptivityLines.WalkBackHolyNation : CaptivityLines.WalkBack;
-            crew.Say(cw, held, lines, speakers: 2);
+            crew.Say(cw, held, WalkBackLines(cw, held), speakers: 2);
             outing.Opened = true;
         }
 

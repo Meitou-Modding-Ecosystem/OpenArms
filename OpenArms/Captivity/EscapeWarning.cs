@@ -1,0 +1,140 @@
+using Meitou.Simulation;
+using Meitou.Simulation.Locks;
+
+namespace OpenArms.Captivity;
+
+/// <summary>
+/// The warning before an escape (docs/open-arms.md "The warning"): when the game takes an enslaved player character for escaping, or its minder finds
+/// it far off, a guard calls to it first and it has <see cref="GraceHours"/> to stop or get back to its Obedient Slave work. Still walking off then,
+/// it is escaping and the guards go for it; walking off again within <see cref="RepeatHours"/> of a warning, it is escaping at once. Meanwhile the
+/// owner's people start no fight with it (<see cref="CaptivityCrew.Allows"/>).
+/// </summary>
+/// <param name="crew">What the steps share.</param>
+public sealed class EscapeWarning(CaptivityCrew crew)
+{
+    #region State
+
+    /// <summary>
+    /// How long a warned slave has to stop or get back to work, in game hours: about 5 seconds.
+    /// </summary>
+    public const double GraceHours = 0.05;
+
+    /// <summary>
+    /// How soon after a warning walking off again is an escape without one, in game hours: about 25 seconds.
+    /// </summary>
+    public const double RepeatHours = 0.25;
+
+    /// <summary>
+    /// The game hour each warned captive's grace ends.
+    /// </summary>
+    readonly Dictionary<ulong, double> _graceEnds = [];
+
+    /// <summary>
+    /// The game hour each captive was last warned.
+    /// </summary>
+    readonly Dictionary<ulong, double> _warned = [];
+
+    #endregion
+
+    #region Steps
+
+    /// <summary>
+    /// Whether a captive is in its grace after a warning.
+    /// </summary>
+    public bool OnGrace(ulong id) => _graceEnds.ContainsKey(id);
+
+    /// <summary>
+    /// The game took a captive for escaping (not its guards): unless it is caged or rising, it is its owner's obeying slave again, and it is warned
+    /// (a slave off on a search, or one already warned, quietly). Fighting the owner's people, or walking off again so soon, it is escaping at once.
+    /// </summary>
+    public void Tagged(CaptiveWorld cw, Held held, int master, bool searching)
+    {
+        var c = held.Who.Cold;
+        if (!Takes(c.IsImprisoned, held.Captive.Rising.Count > 0)) return;
+
+        FixtureRegistry.Enslave(cw.World, c, held.Owner, master);
+        c.RecentlyWanted = 0;
+        if (searching || OnGrace(held.Id)) return;
+
+        if (c.InCombat) Escape(cw, held, Caller(cw, held));
+        else Warn(cw, held, Caller(cw, held));
+    }
+
+    /// <summary>
+    /// Whether the warning takes back a captive the game took for escaping: not in a cell (the game's own) and not in a revolt.
+    /// </summary>
+    public static bool Takes(bool caged, bool rising) => !caged && !rising;
+
+    /// <summary>
+    /// A guard calls to a slave walking off and its grace begins; walking off again so soon after a warning, it is escaping at once.
+    /// </summary>
+    public void Warn(CaptiveWorld cw, Held held, Found? caller)
+    {
+        if (Repeats(_warned.GetValueOrDefault(held.Id, double.NegativeInfinity), cw.Now))
+        {
+            Escape(cw, held, caller);
+            return;
+        }
+
+        _warned[held.Id] = cw.Now;
+        _graceEnds[held.Id] = cw.Now + GraceHours;
+        if (caller is { } guard) cw.Bark(guard.Id, CaptiveWorld.Pick(CaptivityLines.EscapeWarning, (ulong)cw.World.Tick));
+    }
+
+    /// <summary>
+    /// Whether a walk-off at <paramref name="now"/> after a warning at <paramref name="warned"/> is escaping at once (a load that put the clock back
+    /// forgets the warning).
+    /// </summary>
+    public static bool Repeats(double warned, double now) => now >= warned && now - warned < RepeatHours;
+
+    /// <summary>
+    /// A warned captive's step: when its grace is over it is let be if it stopped or is back at its work (or off on a search), else it is escaping.
+    /// </summary>
+    public void Step(CaptiveWorld cw, Held held, bool searching)
+    {
+        if (!_graceEnds.TryGetValue(held.Id, out double ends) || !Over(ends, cw.Now)) return;
+
+        _graceEnds.Remove(held.Id);
+        if (Minder.Obeying(held.Who.Cold) || searching || held.Who.Cold.IsImprisoned) return;
+
+        Escape(cw, held, Caller(cw, held));
+    }
+
+    /// <summary>
+    /// Whether a grace ending at <paramref name="ends"/> is over at <paramref name="now"/>: it has come, or the clock went back (a load).
+    /// </summary>
+    public static bool Over(double ends, double now) => now >= ends || ends - now > GraceHours;
+
+    /// <summary>
+    /// A captive out of the book.
+    /// </summary>
+    public void Forget(ulong id)
+    {
+        _graceEnds.Remove(id);
+        _warned.Remove(id);
+    }
+
+    /// <summary>
+    /// The captive is escaping: the guard who saw it and its guards go for it; with nobody there it is simply loose.
+    /// </summary>
+    void Escape(CaptiveWorld cw, Held held, Found? caller)
+    {
+        _graceEnds.Remove(held.Id);
+        if (caller is { } guard)
+        {
+            crew.Raise(cw, held, guard, CaptivityLines.MinderAlarm);
+            return;
+        }
+
+        FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
+        held.Captive.Escaped = true;
+    }
+
+    /// <summary>
+    /// Who calls to the captive: its minder, else the owner's nearest person within <see cref="CaptivityRules.GuardReach"/>; null for nobody.
+    /// </summary>
+    static Found? Caller(CaptiveWorld cw, Held held) =>
+        Minder.Standing(cw, held.Id) ?? CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Who.At, CaptivityRules.GuardReach), held.Who.At);
+
+    #endregion
+}

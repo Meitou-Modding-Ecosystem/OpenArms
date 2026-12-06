@@ -1,3 +1,4 @@
+using System.Numerics;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Bodies;
@@ -449,6 +450,34 @@ public sealed class OverseerTests
         Assert.Equal((Slavery.SlaveGear.BuildCategory, 0, DeskRecords.Materials), (desk.Strings["building category"], desk.Ints["max operators"], desk.Ints["build materials"]));
         Assert.Equal(DeskRecords.Materials, desk.References["construction"][0].Value0);
         Assert.DoesNotContain(records, r => r.RecordType == FcsRecordType.Research);
+    }
+
+    [Fact]
+    public void Two_use_nodes_behind_the_desk_point_at_it_so_the_ghost_shows_where_the_overseer_stands()
+    {
+        var desk = DeskRecords.Build(Game()).Single(r => r.StringId == DeskRecords.Desk);
+
+        var nodes = desk.Instances.Where(i => i.Target == DeskRecords.UseNode).ToList();
+        Assert.Equal([new Vector3(-3, 0, -DeskSpot.Behind), new Vector3(3, 0, -DeskSpot.Behind)], nodes.Select(n => n.Position));
+        Assert.All(nodes, n => AssertNear(Vector3.UnitZ, Vector3.Transform(-Vector3.UnitX, n.Rotation)));
+    }
+
+    [Fact]
+    public void The_looks_own_use_nodes_give_way_and_a_scaled_look_keeps_the_spot_in_place()
+    {
+        var look = Rec(DeskRecords.DeskLook, FcsRecordType.Building, "Overseer Desk model");
+        look.Floats["scale"] = 2;
+        look.Instances.Add(new FcsInstance { Id = "front", Target = DeskRecords.UseNode, Position = new Vector3(0, 0, 10) });
+        var file = new FcsFile();
+        file.Records.Add(look);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+
+        var desk = DeskRecords.Build(db).Single(r => r.StringId == DeskRecords.Desk);
+
+        var nodes = desk.Instances.Where(i => i.Target == DeskRecords.UseNode).ToList();
+        Assert.Equal(2, nodes.Count);
+        Assert.All(nodes, n => Assert.Equal(-DeskSpot.Behind / 2, n.Position.Z, 3));
     }
 
     [Fact]

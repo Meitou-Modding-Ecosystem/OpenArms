@@ -188,6 +188,11 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN ARMS** build menu category for 10 building materials once the Overseer Desk research is done. Its look is `OpenArms/Structures/overseer-desk.glb` (the import's `900000-OpenArms.mod`, 1 m tall, the ledger at its flat back, the model's
 -Z side); without it, a copy of the game's first table.
 
+- **Placing:** the desk has two of the game's use nodes (`1183-gamedata.base`) at the overseer's spot (`DeskSpot`, below), 3 units either side,
+  turned +90 degrees so their marker points at the desk, in place of any the look had (positions divided by the look's `scale`). The build ghost
+  draws them as the green figures and arrows, and haulers stocking the drawer come to that side, since the game takes a building's position
+  marker from its use nodes once it has two.
+
 - **Overseer:** Work as: Overseer on the desk's menu, or Assign selected in its window, gives a player character job 5221 there. A desk keeps one
   overseer: another who takes the job loses it with the line `Lines.DeskHasOverseer`.
 - **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's within 100 m, each with a name, up to 2

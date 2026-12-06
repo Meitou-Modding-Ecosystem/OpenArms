@@ -778,5 +778,42 @@ public sealed class CaptivityTests
         Assert.True(Minder.Relieved(2, 2 + Minder.MissingHours));
     }
 
+
+    [Fact]
+    public void The_minder_wears_one_of_each_mercenary_plate_piece()
+    {
+        var armour = new[] { ("b", "Mercenary Plate"), ("a", "Mercenary Plate"), ("c", "Mercenary Plated Chausses"), ("d", "Samurai Armour") };
+        Assert.Equal(["a", "c"], Minder.Plate(armour));
+        Assert.Equal(80, Minder.PlateQuality);
+    }
+
+    [Fact]
+    public void A_downed_runaway_is_carried_back_and_put_in_only_when_the_carry_runs_out()
+    {
+        Assert.False(CaptivityCrew.ReturnOver(4, 4 + CaptivityCrew.ReturnHours / 2, carried: false));
+        Assert.True(CaptivityCrew.ReturnOver(4, 4 + CaptivityCrew.ReturnHours + 0.01, carried: false));
+        Assert.False(CaptivityCrew.ReturnOver(4, 4 + CaptivityCrew.ReturnHours, carried: true));
+        Assert.True(CaptivityCrew.ReturnOver(4, 4 + CaptivityCrew.ReturnHours * 2 + 0.01, carried: true));
+        Assert.True(CaptivityCrew.ReturnOver(4, 3.9, carried: true));
+    }
+
+    [Theory]
+    [InlineData(true, "Stoat", true)]
+    [InlineData(false, "Rebirth", true)]
+    [InlineData(false, "Stoat", false)]
+    [InlineData(false, null, false)]
+    public void The_holy_nation_keeps_its_own_and_everyone_held_at_rebirth(bool ownerHolyNation, string? town, bool keeps) =>
+        Assert.Equal(keeps, CaptivityRules.HolyNationKeeps(ownerHolyNation, town));
+
+    [Fact]
+    public void The_walk_back_talk_says_the_slaves_stay_where_they_are_at_their_last_stop()
+    {
+        Assert.Same(CaptivityLines.WalkBackRebirth, CaptivityLines.WalkBackFor(stays: true, holyNation: true));
+        Assert.Same(CaptivityLines.WalkBackBuyersHere, CaptivityLines.WalkBackFor(stays: true, holyNation: false));
+        Assert.Same(CaptivityLines.WalkBackHolyNation, CaptivityLines.WalkBackFor(stays: false, holyNation: true));
+        Assert.Same(CaptivityLines.WalkBack, CaptivityLines.WalkBackFor(stays: false, holyNation: false));
+        Assert.DoesNotContain(CaptivityLines.WalkBackRebirth.Concat(CaptivityLines.WalkBackBuyersHere), l => l.Contains("Eyesocket"));
+    }
+
     #endregion
 }

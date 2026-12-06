@@ -279,6 +279,8 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         }
 
         if (captive.Escaped) Recaptured(cw, held);
+        if (_crew.Returning(cw, held)) return;
+
         Standing(cw, held, hours);
         Stage(cw, held);
         Around(cw, held);

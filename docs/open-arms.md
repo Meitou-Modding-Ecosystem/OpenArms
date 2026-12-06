@@ -388,13 +388,14 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 2. **Breakfast:** a slave less than half full is fed a little.
 3. **The dig:** at the nearest iron, copper or stone deposit within 2 km, until 2 ore or 3 game hours, the ore handed to a guard. With no deposit,
    the guards walk them 25 m round the place picking up rubbish for 2 game hours.
-4. **The walk back:** two guards talk of the buyers coming, and the slaves are caged.
+4. **The walk back:** two guards talk of the road ahead, or, where the player is already at its last stop (Rebirth for the Holy Nation, the last
+   slave market for anyone else), of it staying there; the slaves are caged.
 
 ### Sold on
 
 - The morning after, a slaver escort of 4 comes to the cell, takes the gear and walks the player in irons town by town (legs up to 15 km) to
-  Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves. Where the player is already held at the last slave trading place, it is
-  bought there.
+  Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves (a player held at Rebirth is the Holy Nation's, whatever its owner's
+  faction is called). Where the player is already held at its last stop, it is bought or kept there.
 - From 14:00 the escort cages the player in the town it reaches (a free cell within 300 m of its centre, the gear locked by it); between towns at
   night, or with no free cell, it camps round the player. It sets out again at roll call.
 - At Eyesocket the town's slavers buy the player and standing starts again at 0. The Holy Nation keeps its own at Rebirth. The new owner's guards
@@ -407,6 +408,8 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
   caged again.
 - **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guards attack, and the downed player
   is caged again with standing at 0.
+- **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not
+  in after 0.8 game hours (1.6 while carried), or with no guard who can lift it, it is put straight in; up on its own feet, it is let be.
 
 ### The minder
 
@@ -414,7 +417,8 @@ The game's walk-away test measures from the slave's master squad leader: a move 
 it outdoors, makes the slave an escapee at a guard's first look. In a large camp such as Rebirth that leader can stand across the camp, so a step
 of a few feet tripped it. `Captivity/Minder.cs` gives each captive a minder, one guard of the owner's nearest squad (spawned 20 to 40 m away, saved,
 leaving an hour after it is no longer needed), everywhere but on the road. With none standing (after a load too) one is sent; a minder squad still
-unloaded, down or gone after 0.2 game hours (about 20 seconds) walks off and another is sent.
+unloaded, down or gone after 0.2 game hours (about 20 seconds) walks off and another is sent. A minder wears high quality mercenary plate (each
+ARMOUR record named from "Mercenary Plate", in place of what it wore in that slot).
 
 - Out of a cell the minder is the slave's master squad and keeps within 6 m of it, so a short step never walks away from its master.
 - Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.

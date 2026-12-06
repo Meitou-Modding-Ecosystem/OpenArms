@@ -466,10 +466,11 @@ The Holy Nation casts out a slave who isn't a Greenlander or Scorchlander.
 
 ### Scrounge
 
-A container verb: the slave walks over and searches it for about 10 seconds (a notice says when it starts), once per container per game day. Each search is the game's steal roll against the
-owner with the nearest guard within 40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in
-10 finds something (of those, percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`,
-value 50). Finds are tagged, so a search takes them back.
+A container verb, offered only while an enslaved player character is selected: the slave walks over and searches it for about 10 seconds (a
+notice says when it starts), once per container per game day. Each search is the game's steal roll against the owner with the nearest guard within
+40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in 10 finds something (of those,
+percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`, value 50). Finds are tagged, so a
+search takes them back.
 
 ### Bribable guards
 

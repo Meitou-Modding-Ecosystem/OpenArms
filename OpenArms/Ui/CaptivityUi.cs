@@ -124,12 +124,16 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     {
         if (context.Target is not { Kind: UiMenuTargetKind.Container, Id: { } container }) return [];
 
-        var captives = View.Captives;
-        var slave = context.Selected.FirstOrDefault(captives.ContainsKey);
-        if (slave.IsNone) return [];
+        if (SlaveAmong(context.Selected, View.Captives) is not { } slave) return [];
 
         return [new UiMenuVerb(CaptivityLines.ScroungeVerb, () => context.Enqueue(new ScroungeCommand(slave, container) { Tick = context.Tick }))];
     }
+
+    /// <summary>
+    /// The first selected character that is an enslaved player character, or null for none.
+    /// </summary>
+    public static CharacterId? SlaveAmong(IEnumerable<CharacterId> selected, IReadOnlyDictionary<CharacterId, CaptiveView> captives) =>
+        selected.Where(captives.ContainsKey).Cast<CharacterId?>().FirstOrDefault();
 
     /// <summary>
     /// The slave's standing with its owners on its panel.

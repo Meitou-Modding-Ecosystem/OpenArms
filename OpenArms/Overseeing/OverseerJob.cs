@@ -238,27 +238,49 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// The next leg: the first pen with something to do (feeding takes food the overseer carries, else a trip to a storage for it, else waits),
-    /// else the nearest cage of the player's in the desk's reach holding a body (<see cref="Corpses"/>), else watching from behind the desk
-    /// (<see cref="DeskSpot"/>).
+    /// The next leg: the first pen with something to do, else the nearest cage of the player's in the base holding a hungry captive
+    /// (<see cref="Captives"/>), else the nearest in the desk's reach holding a body (<see cref="Corpses"/>), else watching from behind the desk
+    /// (<see cref="DeskSpot"/>). Feeding takes food the overseer carries, else a trip to a storage in the base for it, else waits.
     /// </summary>
     Round Next(World world, int slot, Desk desk, int job)
     {
         var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        float bases = OverseerSystem.BaseReach(world, at);
+        bool carries = world.Characters.Cold(slot) is { } c && Food.Carries(c);
         foreach (var pen in pens(world, desk))
         {
             if (pen.Action == PenAction.None) continue;
-            if (pen.Action != PenAction.Feed || world.Characters.Cold(slot) is { } c && Food.Carries(c))
-                return new Round(job, pen.Pen.Cage, pen.Action, pen.At) { Looked = world.GameHours };
-            if (Food.Store(world, at, OverseerSystem.DeskReach) is { } store)
-                return new Round(job, null, PenAction.Fetch, store.At, store.Site) { Looked = world.GameHours };
+            if (pen.Action != PenAction.Feed || carries) return Leg(world, job, pen.Pen.Cage, pen.Action, pen.At);
+            if (Food.Store(world, at, bases) is { } store) return Fetch(world, job, store);
         }
 
-        if (Corpses.Near(world, at, OverseerSystem.DeskReach) is { } cage)
-            return new Round(job, cage.Id, PenAction.Corpse, cage.Position) { Looked = world.GameHours };
+        if (Captives.Near(world, at, bases, IsPen) is { } hungry)
+        {
+            if (carries) return Leg(world, job, hungry.Id, PenAction.FeedCaptive, hungry.Position);
+            if (Food.Store(world, at, bases) is { } store) return Fetch(world, job, store);
+        }
 
-        return new Round(job, null, PenAction.None, DeskSpot.Of(world, desk.Site)) { Looked = world.GameHours };
+        if (Corpses.Near(world, at, OverseerSystem.DeskReach) is { } cage) return Leg(world, job, cage.Id, PenAction.Corpse, cage.Position);
+
+        return Leg(world, job, null, PenAction.None, DeskSpot.Of(world, desk.Site));
     }
+
+    /// <summary>
+    /// A leg to <paramref name="point"/>, begun now.
+    /// </summary>
+    static Round Leg(World world, int job, string? cage, PenAction action, Vector3 point) =>
+        new(job, cage, action, point) { Looked = world.GameHours };
+
+    /// <summary>
+    /// A trip to a storage for food, begun now.
+    /// </summary>
+    static Round Fetch(World world, int job, (string Site, Vector3 At) store) =>
+        new(job, null, PenAction.Fetch, store.At, store.Site) { Looked = world.GameHours };
+
+    /// <summary>
+    /// Whether a cage is one of any desk's pens.
+    /// </summary>
+    bool IsPen(string cage) => board.PenOf(cage) is not null;
 
     /// <summary>
     /// Does the leg's work: takes food at the storage, or does the pen's work if it is still to do.
@@ -274,6 +296,12 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (round.Action == PenAction.Corpse)
         {
             TakeOut(world, world.Characters.IdOf(slot), round.Cage!);
+            return;
+        }
+
+        if (round.Action == PenAction.FeedCaptive)
+        {
+            FeedCaptive(world, slot, round.Cage!);
             return;
         }
 
@@ -295,6 +323,19 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (!Food.GiveOne(carried, into)) return;
 
         world.Bark(overseer, Pick(Lines.OverseerFeed, world.Tick));
+    }
+
+    /// <summary>
+    /// Gives the hungry captive still in the cage, prisoner or slave, a unit of the overseer's food; it eats it by itself.
+    /// </summary>
+    void FeedCaptive(World world, int slot, string cage)
+    {
+        if (world.Fixtures.Find(cage) is not { } fixture || Captives.In(world, fixture, IsPen(cage)) is not { } captive) return;
+        if (world.Characters.Cold(slot)?.Inventory is not { } carried) return;
+        if (!world.Characters.TryResolveNext(captive, out int fed) || world.Characters.Cold(fed)?.Inventory is not { } into) return;
+        if (!Food.GiveOne(carried, into)) return;
+
+        world.Bark(world.Characters.IdOf(slot), Pick(Lines.OverseerFeed, world.Tick));
     }
 
     /// <summary>

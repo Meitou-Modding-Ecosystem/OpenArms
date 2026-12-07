@@ -60,6 +60,16 @@ public sealed class DeskWindow
     string _desk = "";
 
     /// <summary>
+    /// The pen and work slot the work picker is open for, null while it is closed.
+    /// </summary>
+    (string Cage, int Slot)? _picking;
+
+    /// <summary>
+    /// The work picker's page.
+    /// </summary>
+    int _page;
+
+    /// <summary>
     /// The window over <paramref name="system"/>'s views.
     /// </summary>
     public DeskWindow(Func<OverseerSystem?> system, ModContext context)
@@ -76,7 +86,11 @@ public sealed class DeskWindow
     /// <summary>
     /// Closes the window.
     /// </summary>
-    public void Close() => _open = false;
+    public void Close()
+    {
+        _open = false;
+        _picking = null;
+    }
 
     /// <summary>
     /// Whether the window shows <paramref name="desk"/>.
@@ -91,6 +105,7 @@ public sealed class DeskWindow
         _open = !Shows(desk);
         _desk = desk;
         _names.Clear();
+        _picking = null;
     }
 
     /// <summary>
@@ -127,6 +142,7 @@ public sealed class DeskWindow
         if (view is null) window.Children.Add(kit.Label("Looking over the desk… (it is read once it is built)", Margin, BodyTop, 600, LineHeight));
         else Tiles(window, kit, view);
 
+        if (view is not null) Picker(window, kit, view);
         return window;
     }
 
@@ -257,16 +273,16 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// The workplace buttons: each press moves to the next workplace in reach, then to none.
+    /// The workplace buttons: each press opens the work picker for its slot.
     /// </summary>
     float Work(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float top, float width)
     {
-        const string tip = "Click for the next workplace within reach of the desk: a mine, farm, research bench, refinery, crafting bench or furnace.";
+        const string tip = "Click to pick a workplace within reach of the desk: a mine, farm, research bench, refinery, crafting bench or furnace.";
         for (int i = 0; i < pen.Work.Count; i++)
         {
             string caption = $"Work {i + 1}: " + (pen.Work[i]?.Name ?? "none");
             bool any = desk.Workplaces.Count > 0;
-            tile.Children.Add(kit.Button(caption, DeskKit.Args("work", pen.Cage, i.ToString()), 8, top, width, ButtonHeight, any, tip));
+            tile.Children.Add(kit.Button(caption, DeskKit.Args("pick-open", pen.Cage, i.ToString()), 8, top, width, ButtonHeight, any, tip));
             top += ButtonHeight + 4;
         }
 
@@ -381,6 +397,94 @@ public sealed class DeskWindow
 
     #endregion
 
+    #region Work picker
+
+    /// <summary>
+    /// The work picker's size, pixels, and the rows a column holds.
+    /// </summary>
+    const float PickerWidth = 820, PickerHeight = 560;
+
+    /// <summary>
+    /// The work picker's columns, and the rows each holds.
+    /// </summary>
+    const int PickerColumns = 2, PickerRows = 12;
+
+    /// <summary>
+    /// The work picker over the tiles while it is open for a pen the desk still has.
+    /// </summary>
+    void Picker(UiNode window, DeskKit kit, DeskView desk)
+    {
+        if (_picking is not { } picking || desk.Pens.FirstOrDefault(p => p.Cage == picking.Cage) is not { } pen) return;
+
+        float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
+        var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
+        string title = $"Work {picking.Slot + 1} for {pen.Name}" + (pen.Slave.Length > 0 ? $" ({pen.Slave})" : "");
+        box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
+        box.Children.Add(kit.Button("×", DeskKit.Args("pick-close"), PickerWidth - Margin - 34, 12, 34, 30));
+        PickerRowButtons(box, kit, desk, pen, picking.Slot);
+        PickerFooter(box, kit, desk, pen, picking.Slot);
+        window.Children.Add(box);
+    }
+
+    /// <summary>
+    /// The picker's page of workplaces, in columns; the one the slot has now is greyed.
+    /// </summary>
+    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen, int slot)
+    {
+        var rows = WorkPicker.Rows(desk.Workplaces, pen.Skills);
+        int perPage = PickerColumns * PickerRows;
+        _page = Math.Clamp(_page, 0, WorkPicker.Pages(rows.Count, perPage) - 1);
+        string? now = (uint)slot < (uint)pen.Work.Count ? pen.Work[slot]?.Id : null;
+        float column = (PickerWidth - Margin * 2 - Gap * (PickerColumns - 1)) / PickerColumns;
+        var page = rows.Skip(_page * perPage).Take(perPage).ToList();
+        for (int i = 0; i < page.Count; i++)
+        {
+            float left = Margin + i / PickerRows * (column + Gap), top = 52 + i % PickerRows * (ButtonHeight + 4);
+            var row = page[i];
+            box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, slot.ToString(), row.Id), left, top, column, ButtonHeight, row.Id != now));
+        }
+
+        if (rows.Count == 0) box.Children.Add(kit.Label("No workplace within 100 m of the desk", Margin, 52, column, LineHeight, _styles.Hint));
+    }
+
+    /// <summary>
+    /// The picker's foot: the button that clears the slot, and the page buttons when the workplaces fill more than one page.
+    /// </summary>
+    void PickerFooter(UiNode box, DeskKit kit, DeskView desk, PenView pen, int slot)
+    {
+        float top = PickerHeight - Margin - ButtonHeight;
+        bool any = (uint)slot < (uint)pen.Work.Count && pen.Work[slot] is not null;
+        box.Children.Add(kit.Button("No work in this slot", DeskKit.Args("pick", pen.Cage, slot.ToString()), Margin, top, 260, ButtonHeight, any));
+
+        int pages = WorkPicker.Pages(desk.Workplaces.Count, PickerColumns * PickerRows);
+        if (pages == 1) return;
+
+        float right = PickerWidth - Margin;
+        box.Children.Add(kit.Button("Next", DeskKit.Args("pick-page", "1"), right - 90, top, 90, ButtonHeight, _page < pages - 1));
+        box.Children.Add(kit.Label($"Page {_page + 1} of {pages}", right - 260, top, 160, ButtonHeight, _styles.Hint));
+        box.Children.Add(kit.Button("Previous", DeskKit.Args("pick-page", "-1"), right - 360, top, 90, ButtonHeight, _page > 0));
+    }
+
+    /// <summary>
+    /// Opens the picker for a pen's work slot, on its first page.
+    /// </summary>
+    void OpenPicker(string cage, int slot)
+    {
+        _picking = (cage, slot);
+        _page = 0;
+    }
+
+    /// <summary>
+    /// Sets a pen's work slot to the picked workplace (none: no site) and closes the picker.
+    /// </summary>
+    void Pick(DeskView desk, string cage, int slot, string? site)
+    {
+        Send(new SetWorkCommand(desk.Site, cage, slot, site) { Tick = 0 });
+        _picking = null;
+    }
+
+    #endregion
+
     #region Actions
 
     /// <summary>
@@ -391,7 +495,19 @@ public sealed class DeskWindow
         string[] parts = DeskKit.Parts(action.Argument);
         if (parts[0] == "close")
         {
-            _open = false;
+            Close();
+            return;
+        }
+
+        if (parts[0] == "pick-close")
+        {
+            _picking = null;
+            return;
+        }
+
+        if (parts[0] == "pick-page")
+        {
+            _page += int.TryParse(parts[1], out int by) ? by : 0;
             return;
         }
 
@@ -401,7 +517,7 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A verb on the shown desk: assign, add, remove, name, work, start, stop, ration or caravan.
+    /// A verb on the shown desk: assign, add, remove, name, pick-open, pick, start, stop, ration or caravan.
     /// </summary>
     void Act(string[] parts, string text, DeskView desk)
     {
@@ -413,7 +529,8 @@ public sealed class DeskWindow
             case "add": Send(new AddPenCommand(desk.Site, cage) { Tick = 0 }); break;
             case "remove": Send(new RemovePenCommand(desk.Site, cage) { Tick = 0 }); break;
             case "name" when pen is not null: Rename(desk, pen, text); break;
-            case "work" when pen is not null && int.TryParse(parts[2], out int index): Send(NextWork(desk, pen, index)); break;
+            case "pick-open" when pen is not null && int.TryParse(parts[2], out int slot): OpenPicker(cage, slot); break;
+            case "pick" when pen is not null && int.TryParse(parts[2], out int slot): Pick(desk, cage, slot, parts.Length > 3 ? parts[3] : null); break;
             case "start" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start + by, pen.Stop) { Tick = 0 }); break;
             case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
             case "caravan" when pen is not null: Send(new SetFollowsCommand(desk.Site, cage, !pen.Follows) { Tick = 0 }); break;
@@ -428,17 +545,6 @@ public sealed class DeskWindow
     {
         _names[pen.Cage] = text;
         Send(new RenamePenCommand(desk.Site, pen.Cage, text) { Tick = 0 });
-    }
-
-    /// <summary>
-    /// The command that moves a workplace slot to the next workplace in reach after the one it has, then to none.
-    /// </summary>
-    public static SetWorkCommand NextWork(DeskView desk, PenView pen, int index)
-    {
-        string? now = (uint)index < (uint)pen.Work.Count ? pen.Work[index]?.Id : null;
-        int at = now is null ? -1 : desk.Workplaces.ToList().FindIndex(w => w.Id == now);
-        string? next = at + 1 < desk.Workplaces.Count ? desk.Workplaces[at + 1].Id : null;
-        return new SetWorkCommand(desk.Site, pen.Cage, index, next) { Tick = 0 };
     }
 
     #endregion

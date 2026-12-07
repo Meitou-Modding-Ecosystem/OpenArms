@@ -1,9 +1,11 @@
+using Meitou.Data.Gameplay.Bodies;
+
 namespace OpenArms.Overseeing;
 
 /// <summary>
-/// Something a desk's window offers to pick: an id and its shown name.
+/// Something a desk's window offers to pick: an id, its shown name and, for a workplace, the skill its work uses (none: <see cref="StatsEnumerated.None"/>).
 /// </summary>
-public sealed record Choice(string Id, string Name);
+public sealed record Choice(string Id, string Name, StatsEnumerated Skill = StatsEnumerated.None);
 
 /// <summary>
 /// A pen as the desk's window shows it, made in the slow world (the window must not read the world).
@@ -26,10 +28,11 @@ public sealed record Choice(string Id, string Name);
 /// <param name="Ration">How well the slave is fed.</param>
 /// <param name="Hunger">The slave's hunger (0 to 3), if it has a slave.</param>
 /// <param name="Follows">Whether the slave goes with the overseer's caravan.</param>
+/// <param name="Skills">The slave's levels in the skills the desk's workplaces use, if the slave is in the world.</param>
 public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, bool Sloppy, string Slave,
     string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
     (double Volatility, double Resistance)? Average, IReadOnlyList<Choice?> Work, int Start, int Stop, Ration Ration = Ration.Meals,
-    float? Hunger = null, bool Follows = false);
+    float? Hunger = null, bool Follows = false, IReadOnlyDictionary<StatsEnumerated, float>? Skills = null);
 
 /// <summary>
 /// A desk as its window shows it.

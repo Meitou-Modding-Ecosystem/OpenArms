@@ -339,18 +339,50 @@ public sealed class OverseerTests
     }
 
     [Fact]
-    public void A_workplace_button_moves_through_the_workplaces_in_reach_then_to_none()
+    public void The_work_picker_lists_every_workplace_by_name_with_the_slaves_skill_where_the_work_uses_one()
     {
-        var (desk, none) = View(null, null);
-        var (_, mine) = View(new Choice("mine", "Mine"), null);
-        var (_, farm) = View(new Choice("farm", "Farm"), null);
-        var (_, gone) = View(new Choice("old", "Old"), null);
+        Choice[] work = [new("w1", "Weapon Smith", StatsEnumerated.SmithingWeapon), new("m1", "iron mine"), new("f1", "Farm", StatsEnumerated.Farming),
+            new("a1", "Weapon Smith", StatsEnumerated.SmithingWeapon)];
+        var skills = new Dictionary<StatsEnumerated, float> { [StatsEnumerated.SmithingWeapon] = 23.8f, [StatsEnumerated.Farming] = 4 };
 
-        Assert.Equal("mine", DeskWindow.NextWork(desk, none, 0).Site);
-        Assert.Equal("farm", DeskWindow.NextWork(desk, mine, 0).Site);
-        Assert.Null(DeskWindow.NextWork(desk, farm, 0).Site);
-        Assert.Equal("mine", DeskWindow.NextWork(desk, gone, 0).Site);
-        Assert.Equal(1, DeskWindow.NextWork(desk, none, 1).Index);
+        var rows = WorkPicker.Rows(work, skills);
+
+        Assert.Equal(["f1", "m1", "a1", "w1"], rows.Select(r => r.Id));
+        Assert.Equal(["Farm (Farming 4)", "iron mine", "Weapon Smith (Weapon Smithing 23)", "Weapon Smith (Weapon Smithing 23)"], rows.Select(r => r.Caption));
+    }
+
+    [Fact]
+    public void Without_a_slave_in_the_world_the_picker_names_the_skill_but_no_level()
+    {
+        var row = WorkPicker.Rows([new Choice("c1", "Cooking Stove", StatsEnumerated.Cooking)], null).Single();
+
+        Assert.Equal("Cooking Stove (Cooking)", row.Caption);
+        Assert.Equal(("Armour Smithing", "Crossbow Smithing", "Labouring"),
+            (WorkPicker.SkillName(StatsEnumerated.SmithingArmour), WorkPicker.SkillName(StatsEnumerated.SmithingBow), WorkPicker.SkillName(StatsEnumerated.Labouring)));
+    }
+
+    [Fact]
+    public void The_picker_pages_its_workplaces_and_always_has_one_page()
+    {
+        Assert.Equal((1, 1, 2), (WorkPicker.Pages(0, 24), WorkPicker.Pages(24, 24), WorkPicker.Pages(25, 24)));
+    }
+
+    [Fact]
+    public void A_workplaces_skill_is_the_stat_used_of_the_function_a_character_operates()
+    {
+        var bench = Rec("10-base", FcsRecordType.BuildingFunctionality, "weapon smithing");
+        bench.Ints["function"] = 4;
+        bench.Ints["stat used"] = (int)StatsEnumerated.SmithingWeapon;
+        var mine = Rec("11-base", FcsRecordType.BuildingFunctionality, "mine");
+        mine.Ints["function"] = 1;
+        var file = new FcsFile();
+        file.Records.AddRange([bench, mine, Building("20-base", "Weapon Smith", bench.StringId), Building("21-base", "Iron Mine", mine.StringId)]);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+
+        Assert.Equal(StatsEnumerated.SmithingWeapon, Workplaces.Skill(db, "20-base"));
+        Assert.Equal(StatsEnumerated.None, Workplaces.Skill(db, "21-base"));
+        Assert.Equal(StatsEnumerated.None, Workplaces.Skill(db, "missing"));
     }
 
     [Fact]

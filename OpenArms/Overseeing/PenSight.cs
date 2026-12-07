@@ -1,5 +1,6 @@
 using System.Numerics;
 using Meitou.Data;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Locks;
 using OpenArms.Slavery;
@@ -132,6 +133,20 @@ public static class Workplaces
     /// </summary>
     public static bool Operable(GameDatabase data, string record) => data.Find(record) is { } building && building.GetReferences("functionality")
         .Any(r => data.Find(r.TargetStringId) is { } f && Functions.Contains(f.GetInt("function")));
+
+    /// <summary>
+    /// The skill a building's work trains and uses: the <c>stat used</c> of its first function a character operates, none without one.
+    /// </summary>
+    public static StatsEnumerated Skill(GameDatabase data, string record)
+    {
+        if (data.Find(record) is not { } building) return StatsEnumerated.None;
+
+        var functions = building.GetReferences("functionality")
+            .Select(r => data.Find(r.TargetStringId))
+            .OfType<GameRecord>()
+            .Where(f => Functions.Contains(f.GetInt("function")));
+        return functions.Select(f => (StatsEnumerated)f.GetInt("stat used")).FirstOrDefault(s => s != StatsEnumerated.None);
+    }
 
     /// <summary>
     /// The workplaces within <paramref name="reach"/> of <paramref name="at"/>, nearest first.

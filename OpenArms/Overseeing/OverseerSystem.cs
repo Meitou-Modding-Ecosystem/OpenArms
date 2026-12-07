@@ -29,6 +29,18 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public const float DeskReach = 1000;
 
     /// <summary>
+    /// How far round <paramref name="at"/> the base reaches, where the overseer feeds captives and takes food from: the band of the player's
+    /// town holding it (<see cref="Capturing.CaptureRules.TownReach"/>, 375 m outside one), never less than <see cref="DeskReach"/>.
+    /// </summary>
+    public static float BaseReach(World world, Vector3 at) => BaseReach(at, world.Buildings.Towns.Select(t => (t.Position, t.Radius)));
+
+    /// <summary>
+    /// How far round <paramref name="at"/> the base reaches among the player's <paramref name="towns"/>.
+    /// </summary>
+    public static float BaseReach(Vector3 at, IEnumerable<(Vector3 Centre, float Radius)> towns) =>
+        MathF.Max(DeskReach, Capturing.CaptureRules.TownReach(at, towns));
+
+    /// <summary>
     /// Ticks between the windows' views.
     /// </summary>
     public const int ViewEveryTicks = 15;

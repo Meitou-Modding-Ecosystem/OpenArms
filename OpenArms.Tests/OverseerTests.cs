@@ -525,4 +525,24 @@ public sealed class OverseerTests
     [InlineData(false, true, false)]
     public void The_overseer_takes_out_only_a_body_the_cage_still_holds(bool held, bool dead, bool takesOut) =>
         Assert.Equal(takesOut, Corpses.TakesOut(held, dead));
+
+    [Theory]
+    [InlineData(true, false, 1.4f, false, true)]
+    [InlineData(true, false, 1.5f, false, false)]
+    [InlineData(true, false, 1.4f, true, false)]
+    [InlineData(true, true, 1.4f, false, false)]
+    [InlineData(false, false, 0.5f, false, false)]
+    public void The_overseer_feeds_any_held_captive_below_150_hunger_but_a_pens_slave_on_its_ration(bool held, bool rationed, float hunger,
+        bool carries, bool feeds) =>
+        Assert.Equal(feeds, Captives.Feeds(held, rationed, hunger, carries));
+
+    [Fact]
+    public void The_base_is_the_band_of_the_players_town_and_never_less_than_the_desks_reach()
+    {
+        var town = (new System.Numerics.Vector3(0, 0, 0), 2000f);
+
+        Assert.Equal(3000f, OverseerSystem.BaseReach(new System.Numerics.Vector3(500, 0, 0), [town]));
+        Assert.Equal(3750f, OverseerSystem.BaseReach(new System.Numerics.Vector3(9000, 0, 0), [town]));
+        Assert.Equal(OverseerSystem.DeskReach, OverseerSystem.BaseReach(new System.Numerics.Vector3(0, 0, 0), [(town.Item1, 100f)]));
+    }
 }

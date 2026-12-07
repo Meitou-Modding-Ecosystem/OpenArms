@@ -178,6 +178,11 @@ public enum PenAction : byte
     /// Take a body out of a cage and leave it in front of it (any of the player's cages in the desk's reach, not only a pen).
     /// </summary>
     Corpse,
+
+    /// <summary>
+    /// Give a hungry captive in any of the player's cages in the base something to eat, prisoner or slave (<see cref="Captives"/>).
+    /// </summary>
+    FeedCaptive,
 }
 
 /// <summary>

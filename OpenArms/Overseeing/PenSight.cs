@@ -177,6 +177,50 @@ public static class Corpses
 }
 
 /// <summary>
+/// Reads the hungry captives in the player's cages and poles, prisoners and slaves alike, which the overseer feeds (docs/open-arms.md "Overseer
+/// desk"). A pen's own slave goes by its pen's ration instead.
+/// </summary>
+public static class Captives
+{
+    /// <summary>
+    /// The hunger a captive outside a pen's ration is fed below: 1.5 (150 on the character panel).
+    /// </summary>
+    public const float FeedBelow = 1.5f;
+
+    /// <summary>
+    /// The player's nearest cage or pole within <paramref name="reach"/> of <paramref name="at"/> holding a hungry captive, or null.
+    /// <paramref name="isPen"/> names the cages that are some desk's pens.
+    /// </summary>
+    public static Fixture? Near(World world, Vector3 at, float reach, Func<string, bool> isPen) => Cages.Near(world, at, reach)
+        .Select(world.Fixtures.Find)
+        .FirstOrDefault(f => f is not null && In(world, f, isPen(f.Id)) is not null);
+
+    /// <summary>
+    /// The hungry captive a cage or pole holds, or null; in a pen, a slave of the player's is left to the pen's ration.
+    /// </summary>
+    public static CharacterId? In(World world, Fixture cage, bool pen)
+    {
+        var table = world.Characters;
+        foreach (var who in cage.Occupants)
+        {
+            if (!table.TryResolveNext(who, out int slot) || table.Cold(slot) is not { Medical: { } medical } c) continue;
+
+            bool held = FixtureRegistry.Holds(table, cage, who) && table.Next[slot].Alive && !medical.Dead;
+            bool rationed = pen && PenSight.IsPlayersSlave(world, c);
+            if (Feeds(held, rationed, medical.Hunger, Food.Carries(c))) return who;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the overseer feeds a cage's occupant: held there alive, not a pen's slave on its ration, hunger below <see cref="FeedBelow"/> and
+    /// nothing to eat on it (a captive eats what it carries by itself).
+    /// </summary>
+    public static bool Feeds(bool held, bool rationed, float hunger, bool carriesFood) => held && !rationed && hunger < FeedBelow && !carriesFood;
+}
+
+/// <summary>
 /// Reads which cages and poles a desk can take: the player's faction's within reach of the desk.
 /// </summary>
 public static class Cages

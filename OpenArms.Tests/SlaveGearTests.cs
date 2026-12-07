@@ -42,6 +42,7 @@ public sealed class SlaveGearTests
         bedFunction.Ints["function"] = 3;
 
         var file = new FcsFile();
+        file.Records.AddRange(Metals());
         file.Records.AddRange([shackles, faulty, cageFunction, bedFunction,
             Building(Cage, "Prisoner Cage", cageFunction.StringId), Building(Pole, "Prisoner Pole", cageFunction.StringId),
             Building(Locked, "Unique Cage", cageFunction.StringId), Building("13-base", "Bed", bedFunction.StringId),
@@ -50,6 +51,26 @@ public sealed class SlaveGearTests
         db.Apply(file, "base.mod");
         return db;
     }
+
+    /// <summary>
+    /// Iron plates under another mod's id, and copper and copper alloy plates under the game's; no steel.
+    /// </summary>
+    const string OtherIronPlates = "50-base";
+
+    /// <summary>
+    /// The metals of <see cref="Game"/>.
+    /// </summary>
+    static FcsRecord[] Metals() =>
+    [
+        Rec(OtherIronPlates, FcsRecordType.Item, "Iron Plates"),
+        Rec(SlaveGear.Copper, FcsRecordType.Item, "Copper"),
+        Rec(SlaveGear.CopperAlloyPlates, FcsRecordType.Item, "Copper Alloy Plates"),
+    ];
+
+    /// <summary>
+    /// A record's links in <paramref name="list"/> as (item, v0).
+    /// </summary>
+    static List<(string, int)> Links(GameRecord record, string list) => [.. record.GetReferences(list).Select(r => (r.TargetStringId, r.Values.Value0))];
 
     /// <summary>
     /// A BUILDING with a functionality, a lock bonus, hardness and a cost.
@@ -143,7 +164,44 @@ public sealed class SlaveGearTests
         Assert.All(cages, c => Assert.Equal((SlaveGear.BuildCategory, ""), (c.GetString("building category"), c.GetString("building group"))));
         Assert.Equal([10, 50, 65, 75], cages.Select(c => c.GetInt("lock level bonus")));
         Assert.Equal([10f, 20f, 30f, 50f], cages.Select(c => c.GetFloat("hardness")));
-        Assert.Equal([(5, 2), (10, 4), (15, 6), (25, 10)], cages.Select(c => (c.GetInt("build materials"), c.GetReferences("construction")[0].Values.Value0)));
+    }
+
+    [Fact]
+    public void The_crude_reinforced_and_iron_cages_cost_their_own_metals_and_the_plain_one_the_games()
+    {
+        var db = WithGear(Game());
+
+        var cages = SlaveGear.CageGrades.Select((_, i) => db.Find($"{SlaveGear.FirstCageId + i}-{PrisonerDialogue.FileName}")!).ToList();
+
+        Assert.Equal([1, 10, 1, 2], cages.Select(c => c.GetInt("build materials")));
+        Assert.Equal([(SlaveGear.Copper, 1)], Links(cages[0], "construction"));
+        Assert.Equal([("40-base", 4)], Links(cages[1], "construction"));
+        Assert.Equal([(OtherIronPlates, 1)], Links(cages[2], "construction"));
+        Assert.Equal([(OtherIronPlates, 2), (SlaveGear.CopperAlloyPlates, 1)], Links(cages[3], "construction"));
+    }
+
+    [Fact]
+    public void Each_grade_of_irons_has_its_own_recipe_and_the_hive_irons_the_same_leaving_out_a_metal_the_game_lacks()
+    {
+        var game = Game();
+        var hive = Rec("SHACKLES-BODY", FcsRecordType.Armour, "Hive Prisoner Shackles");
+        hive.Bools["is locked"] = true;
+        var file = new FcsFile();
+        file.Records.Add(hive);
+        game.Apply(file, "gamedata.base");
+
+        var db = WithGear(game);
+
+        var irons = Added(db, FcsRecordType.Armour);
+        List<(string, int)>[] recipes =
+        [
+            [(OtherIronPlates, 100)],
+            [(SlaveGear.Copper, 100), (OtherIronPlates, 100)],
+            [(SlaveGear.CopperAlloyPlates, 100), (OtherIronPlates, 100)],
+            [(SlaveGear.CopperAlloyPlates, 100)],
+        ];
+        Assert.Equal(8, irons.Count);
+        Assert.Equal([.. recipes, .. recipes], irons.Select(i => Links(i, "ingredients")));
     }
 
     [Fact]
@@ -226,6 +284,50 @@ public sealed class SlaveGearTests
     public void A_game_without_shackles_or_cages_gets_no_gear()
     {
         Assert.Empty(SlaveGear.Build(new GameDatabase()));
+    }
+
+    #endregion
+
+    #region Smithy
+
+    /// <summary>
+    /// The Weapon Smith with another mod's functionality, and the game's own one kept beside it.
+    /// </summary>
+    static GameDatabase WithSmith(GameDatabase db)
+    {
+        var mine = Rec("60-base", FcsRecordType.BuildingFunctionality, "better smithing");
+        var basic = Rec(IronsSmithy.WeaponSmithing, FcsRecordType.BuildingFunctionality, "weapon smith basic");
+        basic.References["weapon crafts"] = [new FcsReference("61-base", 0, 0, 0)];
+        var smith = Rec(IronsSmithy.WeaponSmith, FcsRecordType.Building, "Weapon Smith");
+        smith.References["functionality"] = [new FcsReference(mine.StringId, 0, 0, 0)];
+        var file = new FcsFile();
+        file.Records.AddRange([mine, basic, smith]);
+        db.Apply(file, "gamedata.base");
+        return db;
+    }
+
+    [Fact]
+    public void Every_Weapon_Smith_functionality_lists_the_graded_irons_and_keeps_its_weapons()
+    {
+        var db = WithSmith(Game());
+        var gear = SlaveGear.Build(db);
+        var irons = SlaveGear.Made(gear);
+
+        var file = new FcsFile();
+        file.Records.AddRange(gear);
+        file.Records.AddRange(IronsSmithy.Build(db, irons));
+        db.Apply(file, PrisonerDialogue.FileName);
+
+        Assert.Equal(4, irons.Count);
+        Assert.All(["60-base", IronsSmithy.WeaponSmithing], f => Assert.Equal(irons, db.Find(f)!.GetReferences("armour crafts").Select(r => r.TargetStringId)));
+        Assert.Equal(1, db.Find(IronsSmithy.WeaponSmithing)!.ReferenceCount("weapon crafts"));
+    }
+
+    [Fact]
+    public void No_smith_or_no_irons_changes_nothing()
+    {
+        Assert.Empty(IronsSmithy.Build(Game(), ["5000-OpenArms.mod"]));
+        Assert.Empty(IronsSmithy.Build(WithSmith(Game()), []));
     }
 
     #endregion

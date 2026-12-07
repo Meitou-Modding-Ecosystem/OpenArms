@@ -6,18 +6,26 @@ using OpenArms.Slavery;
 namespace OpenArms;
 
 /// <summary>
-/// The mod's research (docs/open-arms.md "Research"), made in the late data phase: the basic cages first, then one topic per better cage and one
-/// for the overseer desk, each unlocking only the mod's own buildings, so another mod moving or gating the game's cage changes nothing.
+/// The mod's research (docs/open-arms.md "Research"), made in the late data phase: the basic cages first, then one topic per better cage, one
+/// for the overseer desk and one per grade of irons, each unlocking only the mod's own buildings and irons, so another mod moving or gating the
+/// game's cage changes nothing.
 /// </summary>
 public static class OpenArmsResearch
 {
     #region Topics
 
     /// <summary>
-    /// One research topic: its number, name, bench level, hours, science books, text, the buildings it unlocks and the topic it needs first.
+    /// One research topic: its number, name, bench level, hours, science books, text, the buildings it unlocks, the topic it needs first and the
+    /// armour it lets the smith make.
     /// </summary>
-    public sealed record Topic(int Number, string Name, int Level, int Hours, int Books, string Description, string[] Buildings, int? After)
+    public sealed record Topic(int Number, string Name, int Level, int Hours, int Books, string Description, string[] Buildings, int? After,
+        string[]? Armour = null)
     {
+        /// <summary>
+        /// Everything the topic unlocks.
+        /// </summary>
+        public IEnumerable<string> Unlocks => Buildings.Concat(Armour ?? []);
+
         /// <summary>
         /// The topic's record id.
         /// </summary>
@@ -46,7 +54,17 @@ public static class OpenArmsResearch
         new(4922, "Iron Prisoner Cages", 3, 4, 4, "A cage of solid iron with a lock few hands could ever pick.", [Gear(SlaveGear.FirstCageId + 3)], 4921),
         new(4923, "Overseer Desk", 2, 5, 4, "A desk where an overseer keeps the slave rolls and sends slaves out to work, and a travel pole for the road.",
             [DeskRecords.Desk, SlaveGear.TravelPoleRecord], 4920),
+        new(4924, "Rusty Irons", 1, 2, 1, "Crude irons a smith can hammer out of a single iron plate. They hold a prisoner who has no tools and no patience.",
+            [], null, Irons(0)),
+        new(4925, "Leg Irons", 1, 3, 2, "Proper irons with a copper lock that takes more than a bent nail to open.", [], 4924, Irons(1)),
+        new(4926, "Heavy Irons", 2, 4, 4, "Thick irons with an alloy lock, heavy enough that a runaway will not get far.", [], 4925, Irons(2)),
+        new(4927, "Masterwork Irons", 3, 4, 4, "Steel irons with a fine alloy lock. Few thieves alive could pick one.", [], 4926, Irons(3)),
     ];
+
+    /// <summary>
+    /// One grade's leg irons and hive irons.
+    /// </summary>
+    static string[] Irons(int grade) => [Gear(5000 + grade), Gear(5004 + grade)];
 
     /// <summary>
     /// A record id of the mod's file.
@@ -58,11 +76,12 @@ public static class OpenArmsResearch
     #region Building
 
     /// <summary>
-    /// The topics that unlock a building <paramref name="built"/> holds, each unlocking only those; a topic needs another only when that one is made.
+    /// The topics that unlock a building or armour <paramref name="built"/> holds, each unlocking only those; a topic needs another only when that
+    /// one is made.
     /// </summary>
     public static List<FcsRecord> Build(GameDatabase db, IReadOnlySet<string> built)
     {
-        var made = Topics.Where(t => t.Buildings.Any(built.Contains)).ToList();
+        var made = Topics.Where(t => t.Unlocks.Any(built.Contains)).ToList();
         var numbers = made.Select(t => t.Number).ToHashSet();
         string? book = Science(db);
 
@@ -85,11 +104,21 @@ public static class OpenArmsResearch
         record.Strings["description"] = topic.Description;
         record.Ints["level"] = topic.Level;
         record.Ints["time"] = topic.Hours;
-        record.References["enable buildings"] = [.. topic.Buildings.Where(built.Contains).Select(b => new FcsReference(b, 0, 0, 0))];
+        Enable(record, "enable buildings", topic.Buildings, built);
+        Enable(record, "enable armour", topic.Armour ?? [], built);
 
         if (after is not null) record.References["requirements"] = [new FcsReference(after, 0, 0, 0)];
         if (book is not null) record.References["cost"] = [new FcsReference(book, topic.Books, 0, 0)];
         return record;
+    }
+
+    /// <summary>
+    /// Sets <paramref name="list"/> to the records of <paramref name="unlocks"/> that <paramref name="built"/> holds; none leaves the list out.
+    /// </summary>
+    static void Enable(FcsRecord record, string list, IEnumerable<string> unlocks, IReadOnlySet<string> built)
+    {
+        var present = unlocks.Where(built.Contains).ToList();
+        if (present.Count > 0) record.References[list] = [.. present.Select(u => new FcsReference(u, 0, 0, 0))];
     }
 
     #endregion

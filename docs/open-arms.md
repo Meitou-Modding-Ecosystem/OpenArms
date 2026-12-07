@@ -200,6 +200,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   workplaces (a finished building of the player's within 100 m with a mine, farm, research, refinery, crafting or furnace function, `function` 1,
   3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is earlier; none when both are equal). A cage belongs to
   one desk. Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and the three day average.
+  - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in reach sorted by name, 24 a page, with the slave's level in the
+    skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out of the world). The slot's current
+    workplace is greyed; "No work in this slot" clears it.
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
   stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
   looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.

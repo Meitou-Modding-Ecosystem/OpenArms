@@ -1,4 +1,5 @@
 using Meitou.Data;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using OpenArms.Slavery;
 
@@ -31,19 +32,40 @@ public static class DeskViews
     static DeskView Desk(World world, GameDatabase data, Desk desk, CaptiveLedger ledger, IReadOnlySet<string> taken, Func<ulong, string?>? unrest)
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
-        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest)).ToList();
+        var work = Workplaces.Near(world, data, at, OverseerSystem.DeskReach).Select(w => Workplace(world, data, w)).ToList();
+        var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
+        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
         var cages = Cages.Near(world, at, OverseerSystem.DeskReach)
             .Where(c => !taken.Contains(c))
             .Select(c => new Choice(c, CageName(world, data, c)))
             .ToList();
-        var work = Workplaces.Near(world, data, at, OverseerSystem.DeskReach).Select(w => new Choice(w, PenSight.SiteName(world, data, w))).ToList();
         return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work);
+    }
+
+    /// <summary>
+    /// A workplace as the window offers it: its name and the skill its work uses.
+    /// </summary>
+    static Choice Workplace(World world, GameDatabase data, string site)
+    {
+        var skill = world.Buildings.Find(site) is { } building ? Workplaces.Skill(data, building.Record) : StatsEnumerated.None;
+        return new Choice(site, PenSight.SiteName(world, data, site), skill);
+    }
+
+    /// <summary>
+    /// A character's levels in <paramref name="skills"/>, if it is in the world.
+    /// </summary>
+    static Dictionary<StatsEnumerated, float>? SkillsOf(World world, CharacterId who, IReadOnlyList<StatsEnumerated> skills)
+    {
+        if (who.IsNone || !world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot)?.Stats is not { } stats) return null;
+
+        return skills.ToDictionary(s => s, s => stats[s]);
     }
 
     /// <summary>
     /// One pen's view.
     /// </summary>
-    static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger, Func<ulong, string?>? unrest)
+    static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger, Func<ulong, string?>? unrest,
+        IReadOnlyList<StatsEnumerated> skills)
     {
         var pen = sight.Pen;
         var poled = sight.Slave.IsNone ? TravelPoles.Poled(world, pen) : CharacterId.None;
@@ -54,7 +76,7 @@ public static class DeskViews
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, slave), pen.Follows);
+            pen.Ration, HungerOf(world, slave), pen.Follows, SkillsOf(world, slave, skills));
     }
 
     /// <summary>

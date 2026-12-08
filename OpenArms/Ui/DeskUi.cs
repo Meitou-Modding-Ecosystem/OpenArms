@@ -60,7 +60,7 @@ public sealed class DeskUi : IUiExtension
         if (!building.Owned || building.Record != DeskRecords.Desk || building.SiteId is not { } site || _system() is null) return [];
 
         string caption = _window.Shows(site) ? "Close overseer desk" : "Manage overseer desk";
-        return [new UiBuildingAction(caption, "The desk's overseer, its cages and poles, each slave's workplaces and work hours.", () => _window.Toggle(site))];
+        return [new UiBuildingAction(caption, "The desk's overseer, its cages and poles, each slave's workplaces and work hours.", () => _window.Toggle(site)).At(PanelOrder.Own)];
     }
 
     /// <summary>
@@ -73,10 +73,10 @@ public sealed class DeskUi : IUiExtension
         var actions = new List<UiBuildingAction>();
         if (offer.CanPole)
             actions.Add(new UiBuildingAction(PoleCaption, "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.",
-                () => context.Enqueue(new PoleCommand(site) { Tick = context.Tick })));
+                () => context.Enqueue(new PoleCommand(site) { Tick = context.Tick })).At(PanelOrder.Own));
         if (offer.Holds)
             actions.Add(new UiBuildingAction(UnpoleCaption, "Takes the caravan's slave off this pole to follow the overseer again.",
-                () => context.Enqueue(new UnpoleCommand(site) { Tick = context.Tick })));
+                () => context.Enqueue(new UnpoleCommand(site) { Tick = context.Tick })).At(PanelOrder.Own));
         return actions;
     }
 

@@ -132,6 +132,9 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 - **Enslaving:** a prisoner in locked irons in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave`, each
   starting `[Enslave]` (`Lines.EnslaveMark`) so it never reads as talk. Its answer carries effect 5217, which makes it a slave of the
   player's faction (`FixtureRegistry.Enslave`, the game's own state 1). A player who never says it recruits by resistance alone.
+- **Lost locks** (`Slavery/ShackleLocks.cs`): every 60 ticks, worn lockable shackles (boots or body slot) with no lock get a locked one from
+  their record (`lock level`, `hardness`). The engine's item copy drops the lock, so shackles bought or taken from a bench came out lockless and
+  never counted as locked irons, and a save kept them that way. Picked, cut or broken locks are open locks, never missing ones, and stay as they are.
 - **Letting out** (`Slavery/SlaveRelease.cs`): a slave of the player's that leaves its cage or pole while it wears locked shackles stays a slave,
   let out to work. One that leaves without them, or with their lock broken or picked, goes free (`FixtureRegistry.FreeSlave`) with a head start of
   10 game seconds in which no fight starts with it on either side (`ICombatEngageFilter`). A slave running away is left to the game.

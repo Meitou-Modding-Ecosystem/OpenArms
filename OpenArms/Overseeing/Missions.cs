@@ -75,6 +75,27 @@ public enum TripLeg : byte
 }
 
 /// <summary>
+/// How an overseer on a leg keeps its caravan together.
+/// </summary>
+public enum Pace : byte
+{
+    /// <summary>
+    /// Walks on: every slave is close.
+    /// </summary>
+    Lead,
+
+    /// <summary>
+    /// Stands and waits for a slave that fell behind.
+    /// </summary>
+    Wait,
+
+    /// <summary>
+    /// Walks back to a slave that fell far behind.
+    /// </summary>
+    GoBack,
+}
+
+/// <summary>
 /// One desk's trip: its leg, what it walks to and when it set out on the leg.
 /// </summary>
 /// <param name="Leg">The leg.</param>
@@ -100,6 +121,11 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// The game hour it was last sent.
     /// </summary>
     public double SentAt { get; set; } = double.NegativeInfinity;
+
+    /// <summary>
+    /// How it keeps its caravan together now.
+    /// </summary>
+    public Pace Pace { get; set; }
 }
 
 /// <summary>
@@ -189,6 +215,32 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public const double RestHours = 24;
 
     /// <summary>
+    /// How far the farthest slave of its caravan may fall behind before a leading overseer stops and waits: 15 m.
+    /// </summary>
+    public const float WaitDistance = 150;
+
+    /// <summary>
+    /// How far behind a slave must fall before the waiting overseer walks back to it: 30 m.
+    /// </summary>
+    public const float BackDistance = 300;
+
+    /// <summary>
+    /// How close the farthest slave must come before the overseer walks on again: 8 m.
+    /// </summary>
+    public const float GatherDistance = 80;
+
+    /// <summary>
+    /// How an overseer keeps its caravan together, from how far behind its farthest slave is and how it kept it so far: it stops past
+    /// <see cref="WaitDistance"/>, walks back past <see cref="BackDistance"/>, and walks on once the slave is within <see cref="GatherDistance"/>.
+    /// </summary>
+    public static Pace PaceFor(float farthest, Pace was) => was switch
+    {
+        Pace.Lead => farthest > BackDistance ? Pace.GoBack : farthest > WaitDistance ? Pace.Wait : Pace.Lead,
+        Pace.Wait => farthest > BackDistance ? Pace.GoBack : farthest <= GatherDistance ? Pace.Lead : Pace.Wait,
+        _ => farthest <= GatherDistance ? Pace.Lead : Pace.GoBack,
+    };
+
+    /// <summary>
     /// Whether a desk with this mission should set out now: slaves on caravan duty to sell or lend, a loan to fetch, or work hours at the node.
     /// </summary>
     public static bool ShouldSetOut(Mission mission, int ready, int loansOver, bool workHours) => mission switch
@@ -274,6 +326,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
         if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning) trip = Leg(desk, TripLeg.Returning, world);
         if (trip.Leg == TripLeg.Going && !caravanOut) return;
+        if (trip.Leg != TripLeg.Working && Gathers(world, overseer, trip, sights)) return;
 
         switch (trip.Leg)
         {
@@ -442,6 +495,66 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         world.GiveOrder(overseer, TaskType.MoveCusOrdered, point: to);
         trip.SentTo = to;
+        trip.SentAt = world.GameHours;
+    }
+
+    /// <summary>
+    /// Keeps the caravan together on a leg (<see cref="PaceFor"/>): true while the overseer waits for, or walks back to, a slave that fell
+    /// behind, so the leg doesn't send it on.
+    /// </summary>
+    static bool Gathers(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
+    {
+        var straggler = Farthest(world, overseer, sights);
+        var was = trip.Pace;
+        trip.Pace = straggler is { } far ? PaceFor(far.Distance, was) : Pace.Lead;
+
+        switch (trip.Pace)
+        {
+            case Pace.Wait when was != Pace.Wait:
+                Hold(world, overseer, trip);
+                return true;
+            case Pace.Wait:
+                return true;
+            case Pace.GoBack:
+                Send(world, overseer, trip, straggler!.Value.At);
+                return true;
+        }
+
+        if (was != Pace.Lead) trip.SentAt = double.NegativeInfinity;
+        return false;
+    }
+
+    /// <summary>
+    /// The slave of the caravan farthest from the overseer, and where it stands; null with none out with it.
+    /// </summary>
+    static (float Distance, Vector3 At)? Farthest(World world, CharacterId overseer, List<PenSight> sights)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int lead)) return null;
+
+        var from = world.Characters.Next[lead].Position;
+        (float Distance, Vector3 At)? farthest = null;
+        foreach (var sight in sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone))
+        {
+            if (!world.Characters.TryResolveNext(sight.Out, out int slave) || !world.Characters.Next[slave].Alive) continue;
+
+            var at = world.Characters.Next[slave].Position;
+            float distance = Vector3.Distance(from, at);
+            if (farthest is null || distance > farthest.Value.Distance) farthest = (distance, at);
+        }
+
+        return farthest;
+    }
+
+    /// <summary>
+    /// Stops the overseer where it stands.
+    /// </summary>
+    static void Hold(World world, CharacterId overseer, Trip trip)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int slot)) return;
+
+        var here = world.Characters.Next[slot].Position;
+        world.GiveOrder(overseer, TaskType.MoveCusOrdered, point: here);
+        trip.SentTo = here;
         trip.SentAt = world.GameHours;
     }
 

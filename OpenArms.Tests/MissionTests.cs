@@ -59,6 +59,20 @@ public sealed class MissionTests
     }
 
     [Theory]
+    [InlineData(50, Pace.Lead, Pace.Lead)]
+    [InlineData(200, Pace.Lead, Pace.Wait)]
+    [InlineData(400, Pace.Lead, Pace.GoBack)]
+    [InlineData(100, Pace.Wait, Pace.Wait)]
+    [InlineData(60, Pace.Wait, Pace.Lead)]
+    [InlineData(400, Pace.Wait, Pace.GoBack)]
+    [InlineData(200, Pace.GoBack, Pace.GoBack)]
+    [InlineData(70, Pace.GoBack, Pace.Lead)]
+    public void An_overseer_waits_for_a_slave_that_fell_behind_and_walks_back_to_one_far_behind(float farthest, Pace was, Pace pace)
+    {
+        Assert.Equal(pace, Missions.PaceFor(farthest, was));
+    }
+
+    [Theory]
     [InlineData(Mission.MineCopper, "Copper", true)]
     [InlineData(Mission.MineIron, "Raw Iron", true)]
     [InlineData(Mission.MineStone, "Raw Stone", true)]

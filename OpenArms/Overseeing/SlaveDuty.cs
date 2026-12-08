@@ -17,13 +17,19 @@ namespace OpenArms.Overseeing;
 /// <param name="Working">Whether it is work time.</param>
 /// <param name="Leader">The overseer it follows with the caravan, or none.</param>
 /// <param name="Node">The site it works with the caravan while its overseer does, or null.</param>
+/// <param name="Far">Whether it fell so far behind its leader that it runs to catch up instead of following (<see cref="SlaveDuty.FallsBehind"/>).</param>
 public sealed record Duty(Pen Pen, Vector3 CageAt, Vector3 DeskAt, string? Workplace, bool Working, CharacterId? Leader = null,
-    string? Node = null)
+    string? Node = null, bool Far = false)
 {
     /// <summary>
-    /// What its act-out does: works with the caravan, follows its leader, works, or goes back; a change restarts it.
+    /// What its act-out does: works with the caravan, catches up with or follows its leader, works, or goes back; a change restarts it.
     /// </summary>
-    public (bool Working, CharacterId? Leader, string? Node) Mode => (Working, Leader, Node);
+    public (bool Working, CharacterId? Leader, string? Node, bool Far) Mode => (Working, Leader, Node, Far);
+
+    /// <summary>
+    /// The task its act-out runs with the caravan: operating the caravan's site, walking to catch up, or following; null away from the caravan.
+    /// </summary>
+    public CharacterTask? CaravanTask => Leader is null ? null : Node is not null ? CharacterTask.Operate : Far ? CharacterTask.GoTo : CharacterTask.Follow;
 
     /// <summary>
     /// The site it works now, if any: the caravan's while it is out, else its workplace in the work hours.
@@ -64,7 +70,34 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     /// <summary>
     /// Each slave's mode when its act-out started, to restart it when the hours turn or it joins or leaves the caravan.
     /// </summary>
-    readonly Dictionary<CharacterId, (bool Working, CharacterId? Leader, string? Node)> _started = [];
+    readonly Dictionary<CharacterId, (bool Working, CharacterId? Leader, string? Node, bool Far)> _started = [];
+
+    /// <summary>
+    /// How far behind its leader a caravan slave may fall before it stops following and runs to catch up: 12 m, short of the 15 m at which a
+    /// leading overseer stops to wait (<see cref="Missions.WaitDistance"/>).
+    /// </summary>
+    public const float CatchUpDistance = 120;
+
+    /// <summary>
+    /// How near its leader a slave running to catch up must come before it follows again: 5 m.
+    /// </summary>
+    public const float RejoinDistance = 50;
+
+    /// <summary>
+    /// How often, in ticks, a slave running to catch up is sent again to where its leader stands now (3 game seconds), and how long a caravan
+    /// slave's act-out may stand stopped before it is restarted.
+    /// </summary>
+    public const int RefreshTicks = 90;
+
+    /// <summary>
+    /// The caravan slaves running to catch up.
+    /// </summary>
+    readonly HashSet<CharacterId> _far = [];
+
+    /// <summary>
+    /// The tick each caravan slave's act-out was last restarted.
+    /// </summary>
+    readonly Dictionary<CharacterId, long> _kicked = [];
 
     /// <summary>
     /// The slaves on duty now.
@@ -94,8 +127,10 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     {
         if (duty.Leader is not null && duty.Node is not null)
             return TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Operate, Row, TaskSource.Goal) { Site = duty.Node });
-        if (duty.Leader is { } leader)
-            return TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Follow, Row, TaskSource.Goal) { Target = leader });
+        if (duty.Leader is { } leader && duty.Far && PositionOf(world, leader) is { } at)
+            return TaskStart.Walk(world, slot, at, SpeedMode.Run, Row, TaskSource.Goal);
+        if (duty.Leader is { } followed)
+            return TaskStart.Start(world, slot, new TaskRequest(CharacterTask.Follow, Row, TaskSource.Goal) { Target = followed });
         if (!duty.Working) return TaskStart.Walk(world, slot, duty.CageAt, SpeedMode.Walk, Row, TaskSource.Goal);
         if (duty.Workplace is null) return TaskStart.Walk(world, slot, duty.DeskAt, SpeedMode.Walk, Row, TaskSource.Goal);
 
@@ -115,6 +150,8 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     {
         _duties = DutiesOf(world, pens, leaders, nodes);
         foreach (var who in _started.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _started.Remove(who);
+        _far.IntersectWith(_duties.Where(d => d.Value.Far).Select(d => d.Key));
+        foreach (var who in _kicked.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _kicked.Remove(who);
 
         var working = new List<CharacterId>();
         foreach (var (who, duty) in _duties)
@@ -122,6 +159,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
             if (!world.Characters.TryResolveNext(who, out int slot) || !ModGoals.Holds(world, slot, Row)) continue;
 
             if (_started.TryGetValue(who, out var started) && started != duty.Mode) ModGoals.Done(world, slot, Row);
+            else if (Stalled(world, slot, who, duty)) ModGoals.Done(world, slot, Row);
             else if (Operating(world, slot, duty)) working.Add(who);
             else if (duty.Leader is null && !duty.Working) StepIn(world, slot, who, duty);
         }
@@ -144,11 +182,55 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
             CharacterId? leader = pen.Pen.OnLoan ? Loans.BorrowerOf(world, pen.Pen)
                 : pen.Pen.Away && leaders.TryGetValue(pen.Desk.Site, out var overseer) ? overseer : null;
             string? node = pen.Pen.OnLoan ? null : nodes.GetValueOrDefault(pen.Desk.Site);
-            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader, node);
+            bool far = leader is { } lead && node is null && Behind(world, pen.Out, lead);
+            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader, node, far);
         }
 
         return duties;
     }
+
+    /// <summary>
+    /// Whether a slave fell behind its leader, from how far it is and whether it was running to catch up: it runs past
+    /// <see cref="CatchUpDistance"/> and follows again within <see cref="RejoinDistance"/>.
+    /// </summary>
+    public static bool FallsBehind(float distance, bool wasFar) => distance > (wasFar ? RejoinDistance : CatchUpDistance);
+
+    /// <summary>
+    /// Whether a caravan slave runs to catch up with its leader now, remembered for the next step.
+    /// </summary>
+    bool Behind(World world, CharacterId slave, CharacterId leader)
+    {
+        if (PositionOf(world, slave) is not { } at || PositionOf(world, leader) is not { } lead) return false;
+
+        bool far = FallsBehind(Vector3.Distance(at, lead), _far.Contains(slave));
+        if (far) _far.Add(slave);
+        else _far.Remove(slave);
+        return far;
+    }
+
+    /// <summary>
+    /// Whether a caravan slave's act-out needs a restart: its follow or catch-up walk is not its task any more (something stopped it while the
+    /// goal held it), or it runs to catch up and its leader has walked on; at most once per <see cref="RefreshTicks"/>. Working a site is left to
+    /// its own walk there.
+    /// </summary>
+    bool Stalled(World world, int slot, CharacterId who, Duty duty)
+    {
+        if (duty.CaravanTask is not { } task || task == CharacterTask.Operate) return false;
+        if (_kicked.TryGetValue(who, out long last) && world.Tick - last < RefreshTicks) return false;
+
+        bool stopped = world.Characters.Next[slot].Task != (byte)task;
+        bool stale = duty.Far && world.Characters.Cold(slot)?.Running is { } run && world.Tick - run.Tick >= RefreshTicks;
+        if (!stopped && !stale) return false;
+
+        _kicked[who] = world.Tick;
+        return true;
+    }
+
+    /// <summary>
+    /// Where a character stands; null when it is not in the world.
+    /// </summary>
+    static Vector3? PositionOf(World world, CharacterId who) =>
+        world.Characters.TryResolveNext(who, out int slot) ? world.Characters.Next[slot].Position : null;
 
     /// <summary>
     /// A slave back at its cage steps in; the cage is left open for the overseer to lock.

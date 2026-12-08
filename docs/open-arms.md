@@ -288,7 +288,9 @@ its own.
 - **Leaving:** the overseer lets a slave that goes out of its cage whatever the hour, if it wears locked leg irons ("Needs locked leg irons to
   travel" without). Once every slave that goes is out, the overseer makes no rounds and is the player's to lead.
 - **On the road:** each slave out with the caravan follows the overseer in formation (the slave duty goal, `CharacterTask.Follow`), shown as "With
-  the caravan". The overseer hands a hungry one a unit of food from its own pack within 10 m, by the pen's ration.
+  the caravan". One more than 12 m behind runs to the overseer instead, sent again every 3 game seconds, and follows again within 5 m; a follow
+  or catch-up that something stopped while the duty still holds the slave starts again (`SlaveDuty.FallsBehind`). The overseer hands a hungry
+  one a unit of food from its own pack within 10 m, by the pen's ration.
 - **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole (known by its id, `4911-OpenArms.mod`) of the player's offers "Put a caravan slave on the pole" on its panel while a
   slave of a caravan is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
   slave stays with the caravan ("On a travel pole"); its own cage stays its home and the game doesn't take it for escaped (it is held by its owner).
@@ -316,6 +318,8 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
+- On every leg but work at a node the overseer keeps its caravan together (`Missions.PaceFor`): with a slave more than 15 m behind it stops and
+  waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m.
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
 - A desk on a trip is saved with the game.
@@ -332,7 +336,7 @@ desk's menu if Fiefdom's API changes.
 ## Selling slaves
 
 `Slavery/SlaverLines.cs`, `Slavery/SlaveSale.cs`: wherever any mod's dialogue lets the player choose to trade slaves with a character (a player's
-choice carrying DA 41 CHOOSE_SLAVES_SELLING or DA 42 CHOOSE_SLAVES_BUYING, or answered by a line carrying one), the late data pass adds the
+choice, a line spoken by 1 T_TARGET or 2 T_TARGET_IF_PLAYER as the game's slave traders' are, carrying DA 41 CHOOSE_SLAVES_SELLING or DA 42 CHOOSE_SLAVES_BUYING, or answered by a line carrying one), the late data pass adds the
 player's offer of their own slaves to the same choices (`Lines.SellSlaves`, records `4800-OpenArms.mod` onwards).
 
 - The slaver buys every slave of the player's (state 1, not escaping) within 50 m of it (`Lines.SlaverBuys`, 5218 above 0, effect 5219), a caged

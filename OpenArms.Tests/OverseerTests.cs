@@ -317,6 +317,31 @@ public sealed class OverseerTests
         Assert.NotEqual(new Duty(pen, default, default, "mine", true, leader).Mode, new Duty(pen, default, default, "mine", true, leader, "ore").Mode);
     }
 
+    [Theory]
+    [InlineData(100, false, false)]
+    [InlineData(130, false, true)]
+    [InlineData(60, true, true)]
+    [InlineData(40, true, false)]
+    public void A_caravan_slave_runs_to_catch_up_once_far_behind_and_follows_again_once_close(float distance, bool wasFar, bool far)
+    {
+        Assert.Equal(far, SlaveDuty.FallsBehind(distance, wasFar));
+    }
+
+    [Fact]
+    public void A_caravan_slave_follows_catches_up_or_works_and_a_change_restarts_it()
+    {
+        var pen = new Pen("cage");
+        var leader = new Meitou.Simulation.CharacterId(3, 1);
+        var follows = new Duty(pen, default, default, null, true, leader);
+        var catchesUp = follows with { Far = true };
+
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Follow, follows.CaravanTask);
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.GoTo, catchesUp.CaravanTask);
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Operate, (follows with { Node = "ore" }).CaravanTask);
+        Assert.Null(new Duty(pen, default, default, null, true).CaravanTask);
+        Assert.NotEqual(follows.Mode, catchesUp.Mode);
+    }
+
     [Fact]
     public void The_caravan_button_says_where_the_slave_goes()
     {

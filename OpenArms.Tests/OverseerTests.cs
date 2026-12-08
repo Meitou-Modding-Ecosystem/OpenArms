@@ -577,4 +577,16 @@ public sealed class OverseerTests
         Assert.Equal(3750f, OverseerSystem.BaseReach(new System.Numerics.Vector3(9000, 0, 0), [town]));
         Assert.Equal(OverseerSystem.DeskReach, OverseerSystem.BaseReach(new System.Numerics.Vector3(0, 0, 0), [(town.Item1, 100f)]));
     }
+
+    [Fact]
+    public void A_mine_out_on_its_deposit_but_in_the_base_is_a_workplace_nearest_first()
+    {
+        var desk = new Vector3(0, 0, 0);
+        (string, Vector3)[] sites = [("stone mine", new Vector3(2400, 0, 0)), ("bench", new Vector3(0, 0, 300)), ("copper mine", new Vector3(0, 0, -1800)),
+            ("far", new Vector3(5000, 0, 0))];
+        float reach = OverseerSystem.BaseReach(desk, [(desk, 2500f)]);
+
+        Assert.Equal(["bench", "copper mine", "stone mine"], Workplaces.Within(sites, desk, reach));
+        Assert.Equal(["bench"], Workplaces.Within(sites, desk, OverseerSystem.DeskReach));
+    }
 }

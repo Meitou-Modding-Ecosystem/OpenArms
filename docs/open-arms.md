@@ -320,10 +320,30 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   [Caravan](#caravan)); after the hours it walks them home.
 - On every leg but work at a node the overseer keeps its caravan together (`Missions.PaceFor`): with a slave more than 15 m behind it stops and
   waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m. A slave it could not gather in a
-  quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is left behind for the rest of the trip.
+  quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is fetched ([Carrying a slave](#carrying-a-slave)),
+  unless it is running away: that one is left behind for the rest of the trip.
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
 - A desk on a trip is saved with the game.
+
+### Carrying a slave
+
+`Overseeing/SlaveCarry.cs`: on a mission leg, an overseer that can carry (awake, left arm good, hands free) picks up a caravan slave that is
+knocked out or crawling at once, and one it could not gather (above), with the game's Pick Up order (225), which walks it there. The game lets a
+player's character pick up only a body that is down, so an awake slave is not lifted.
+
+- If it has not picked the slave up within 6 game minutes, or cannot, it moves the slave beside itself (half a metre towards where it stood, on
+  walkable ground) when the slave is within 20 m, and tries once more for 6 minutes; a slave farther away is left behind. A moved slave it cannot
+  pick up follows from there.
+- It carries the slave on with the caravan and puts it down once the slave can walk and is 5 m from where it was lifted: with the game's Put
+  Down when it regards the slave as friendly, else it lets go, since the game's Put Down knocks out a body its carrier does not regard as friendly.
+  A slave still on its shoulder at the end of the trip is put down at the desk.
+- A carried slave's duty is not restarted while it rides; one running away is not carried.
+
+## Slaves on the map
+
+`Ui/SlaveMap.cs`: the world map shows each of the player's slaves in the world as a yellow character dot (tooltip "Slave"), from the zoom levels
+the game shows its characters at. The game draws only the player's own characters, and a slave keeps its own faction.
 
 ## Caravan guards
 

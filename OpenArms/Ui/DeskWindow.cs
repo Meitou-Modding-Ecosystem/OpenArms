@@ -277,7 +277,7 @@ public sealed class DeskWindow
     /// </summary>
     float Work(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float top, float width)
     {
-        const string tip = "Click to pick a workplace within reach of the desk: a mine, farm, research bench, refinery, crafting bench or furnace.";
+        const string tip = "Click to pick a workplace in the desk's base: a mine, farm, research bench, refinery, crafting bench or furnace.";
         for (int i = 0; i < pen.Work.Count; i++)
         {
             string caption = $"Work {i + 1}: " + (pen.Work[i]?.Name ?? "none");
@@ -286,7 +286,7 @@ public sealed class DeskWindow
             top += ButtonHeight + 4;
         }
 
-        if (desk.Workplaces.Count == 0) top = Line(tile, kit, "No workplace within 100 m of the desk", top, width, _styles.Hint);
+        if (desk.Workplaces.Count == 0) top = Line(tile, kit, "No workplace in this base", top, width, _styles.Hint);
         return top;
     }
 
@@ -444,7 +444,7 @@ public sealed class DeskWindow
             box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, slot.ToString(), row.Id), left, top, column, ButtonHeight, row.Id != now));
         }
 
-        if (rows.Count == 0) box.Children.Add(kit.Label("No workplace within 100 m of the desk", Margin, 52, column, LineHeight, _styles.Hint));
+        if (rows.Count == 0) box.Children.Add(kit.Label("No workplace in this base", Margin, 52, column, LineHeight, _styles.Hint));
     }
 
     /// <summary>

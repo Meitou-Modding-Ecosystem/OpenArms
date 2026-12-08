@@ -314,12 +314,14 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     }
 
     /// <summary>
-    /// Sets a workplace, when it is one within the desk's reach (or none).
+    /// Sets a workplace, when it is one in the desk's base (<see cref="BaseReach(World, Vector3)"/>; or none).
     /// </summary>
     void SetWork(World world, string desk, Pen pen, int index, string? site)
     {
         if ((uint)index >= Pen.Workplaces) return;
-        if (site is not null && !Workplaces.Near(world, data, DeskAt(world, desk), DeskReach).Contains(site)) return;
+
+        var at = DeskAt(world, desk);
+        if (site is not null && !Workplaces.Near(world, data, at, BaseReach(world, at)).Contains(site)) return;
 
         pen.Work[index] = site;
     }

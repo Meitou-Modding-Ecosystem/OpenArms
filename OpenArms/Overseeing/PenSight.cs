@@ -151,11 +151,17 @@ public static class Workplaces
     /// <summary>
     /// The workplaces within <paramref name="reach"/> of <paramref name="at"/>, nearest first.
     /// </summary>
-    public static List<string> Near(World world, GameDatabase data, Vector3 at, float reach) => [.. world.Buildings.All
-        .Where(b => Vector3.Distance(b.Position, at) <= reach && Is(world, data, b.Id))
-        .OrderBy(b => Vector3.DistanceSquared(b.Position, at))
-        .ThenBy(b => b.Id, StringComparer.Ordinal)
-        .Select(b => b.Id)];
+    public static List<string> Near(World world, GameDatabase data, Vector3 at, float reach) =>
+        Within(world.Buildings.All.Where(b => Is(world, data, b.Id)).Select(b => (b.Id, b.Position)), at, reach);
+
+    /// <summary>
+    /// The <paramref name="sites"/> within <paramref name="reach"/> of <paramref name="at"/>, nearest first (then by id).
+    /// </summary>
+    public static List<string> Within(IEnumerable<(string Id, Vector3 At)> sites, Vector3 at, float reach) => [.. sites
+        .Where(s => Vector3.Distance(s.At, at) <= reach)
+        .OrderBy(s => Vector3.DistanceSquared(s.At, at))
+        .ThenBy(s => s.Id, StringComparer.Ordinal)
+        .Select(s => s.Id)];
 }
 
 /// <summary>

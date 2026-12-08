@@ -32,7 +32,7 @@ public static class DeskViews
     static DeskView Desk(World world, GameDatabase data, Desk desk, CaptiveLedger ledger, IReadOnlySet<string> taken, Func<ulong, string?>? unrest)
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
-        var work = Workplaces.Near(world, data, at, OverseerSystem.DeskReach).Select(w => Workplace(world, data, w)).ToList();
+        var work = Workplaces.Near(world, data, at, OverseerSystem.BaseReach(world, at)).Select(w => Workplace(world, data, w)).ToList();
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
         var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
         var cages = Cages.Near(world, at, OverseerSystem.DeskReach)

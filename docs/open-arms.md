@@ -237,6 +237,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   other mods' and Open Arms' irons, with room for 10 of the biggest (5 by 2). A "Hauling to" job on the desk keeps it stocked.
 - The desks and pens are saved with the game.
 
+## Panel order
+
+On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Ui/PanelOrder.cs`), Manage overseer desk and a travel pole's buttons show
+above other mods' building panel buttons (priority 10); Assign slaves keeps load order (0). Without it the buttons keep load order.
+
 ## Capturing
 
 `Capturing/`: jobs 5230 Capture and 5231 Capture in Town. A character has one of them at a time: giving one takes the other's place.

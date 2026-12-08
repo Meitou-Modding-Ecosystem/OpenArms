@@ -329,8 +329,8 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 ### Carrying a slave
 
 `Overseeing/SlaveCarry.cs`: on a mission leg, an overseer that can carry (awake, left arm good, hands free) picks up a caravan slave that is
-knocked out or crawling at once, and one it could not gather (above), with the game's Pick Up order (225), which walks it there. The game lets a
-player's character pick up only a body that is down, so an awake slave is not lifted.
+knocked out or crawling at once, and one it could not gather (above), with the game's Pick Up order (225), which walks it there. An awake slave is lifted
+too where the game has the lift filter ([Picking up slaves](#picking-up-slaves)).
 
 - If it has not picked the slave up within 6 game minutes, or cannot, it moves the slave beside itself (half a metre towards where it stood, on
   walkable ground) when the slave is within 20 m, and tries once more for 6 minutes; a slave farther away is left behind. A moved slave it cannot
@@ -339,6 +339,13 @@ player's character pick up only a body that is down, so an awake slave is not li
   Down when it regards the slave as friendly, else it lets go, since the game's Put Down knocks out a body its carrier does not regard as friendly.
   A slave still on its shoulder at the end of the trip is put down at the desk.
 - A carried slave's duty is not restarted while it rides; one running away is not carried.
+
+## Picking up slaves
+
+`Slavery/SlaveLifts.cs`: the game lets a player's character pick up only a body that is down or a standing friend. Where the running game has the
+lift filter (`ModContext.AddLiftFilter`, found by reflection), Open Arms lets any of the player's characters pick up a slave of the player's, awake
+or not, that is not caged, carried or carrying anyone: Pick Up shows on it and the order runs. Without it the log says so and slaves are picked up
+only when down.
 
 ## Slaves on the map
 

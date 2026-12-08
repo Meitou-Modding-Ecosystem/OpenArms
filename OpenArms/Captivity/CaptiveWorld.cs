@@ -38,6 +38,11 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     public const float UseReach = 40;
 
     /// <summary>
+    /// The player's cages kept for a pen's slave who is out (<see cref="Overseeing.Reservations"/>): never handed out as free.
+    /// </summary>
+    public IReadOnlySet<string> Reserved { get; init; } = new HashSet<string>();
+
+    /// <summary>
     /// The world.
     /// </summary>
     public World World { get; } = world;
@@ -228,7 +233,7 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     public Fixture? FreeCage(Vector3 at, float reach, CharacterId who, int owner = -1)
     {
         var spot = World.Fixtures.CageSpots(World.Characters)
-            .Where(c => c.Occupant.IsNone && Vector3.Distance(c.Position, at) <= reach && (owner < 0 || c.Owner == owner))
+            .Where(c => c.Occupant.IsNone && !Reserved.Contains(c.Id) && Vector3.Distance(c.Position, at) <= reach && (owner < 0 || c.Owner == owner))
             .OrderBy(c => Vector3.DistanceSquared(c.Position, at))
             .FirstOrDefault();
         return spot is null ? null : World.Fixtures.Find(spot.Id) is { } cage && FixtureRegistry.IsFreeFor(World.Characters, cage, who) ? cage : null;

@@ -82,33 +82,34 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         RebellionSystem? rebellion = null;
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
         Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
-        Captivity(context);
-        Capture(context, () => Settings.CaptureNeedsCage);
+        IReadOnlySet<string> Reserved() => overseers?.Reserved ?? new HashSet<string>();
+        Captivity(context, Reserved);
+        Capture(context, () => Settings.CaptureNeedsCage, Reserved);
     }
 
     /// <summary>
     /// The Capture job (docs/open-arms.md "Capturing"): the job type, its system and its menu row.
     /// </summary>
-    static void Capture(ModContext context, Func<bool> needsCage)
+    static void Capture(ModContext context, Func<bool> needsCage, Func<IReadOnlySet<string>> reserved)
     {
         context.AddJobType(CaptureRules.Type, CaptureRules.Name);
         context.AddJobType(CaptureRules.TownType, CaptureRules.TownName);
         var holding = CaptureCages.Records(context.Data);
         CaptureSystem? capture = null;
-        context.AddSystem("open arms capture", build => capture = new CaptureSystem(build.Data, holding, needsCage), SystemAnchor.End);
+        context.AddSystem("open arms capture", build => capture = new CaptureSystem(build.Data, holding, needsCage, reserved), SystemAnchor.End);
         context.AddUi(new CaptureUi(() => capture, holding));
     }
 
     /// <summary>
     /// Playing as a slave (docs/open-arms.md "Playing as a slave"): the system and its interface.
     /// </summary>
-    static void Captivity(ModContext context)
+    static void Captivity(ModContext context, Func<IReadOnlySet<string>> reserved)
     {
         if (context.Data.Find(CaptivityRecords.Irons) is null) context.Log("no shackles to copy: enslaved player characters keep the game's own");
 
         var finds = Finds.Of(context.Data);
         CaptivitySystem? captivity = null;
-        context.AddSystem("open arms captivity", build => captivity = new CaptivitySystem(context.Id, build.Data, finds), SystemAnchor.End);
+        context.AddSystem("open arms captivity", build => captivity = new CaptivitySystem(context.Id, build.Data, finds, reserved), SystemAnchor.End);
         context.AddUi(new CaptivityUi(() => captivity));
     }
 

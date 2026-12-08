@@ -19,7 +19,8 @@ namespace OpenArms.Capturing;
 /// </summary>
 /// <param name="data">The running world's population data, for faction standing and the look of a newly shackled captive.</param>
 /// <param name="holding">The cage and pole records captives go in (<see cref="CaptureCages.Records"/>).</param>
-public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> holding, Func<bool> needsCage) : IJobSource
+public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> holding, Func<bool> needsCage,
+    Func<IReadOnlySet<string>>? reserved = null) : IJobSource
 {
     #region State
 
@@ -178,12 +179,14 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
     }
 
     /// <summary>
-    /// The cages other capturers than <paramref name="me"/> are taking captives to.
+    /// The cages other capturers than <paramref name="me"/> are taking captives to, and those kept for a pen's slave who is out
+    /// (<see cref="Overseeing.Reservations"/>).
     /// </summary>
     HashSet<string> Taken(CharacterId me) =>
     [
         .. _work.Where(w => w.Key != me && w.Value.Step is { Kind: CaptureKind.Cage or CaptureKind.PutAway, Site: not null })
             .Select(w => w.Value.Step.Site!),
+        .. reserved?.Invoke() ?? new HashSet<string>(),
     ];
 
     /// <summary>

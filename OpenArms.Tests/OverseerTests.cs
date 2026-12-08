@@ -589,4 +589,13 @@ public sealed class OverseerTests
         Assert.Equal(["bench", "copper mine", "stone mine"], Workplaces.Within(sites, desk, reach));
         Assert.Equal(["bench"], Workplaces.Within(sites, desk, OverseerSystem.DeskReach));
     }
+
+    [Theory]
+    [InlineData(true, true, true, false, true)]
+    [InlineData(true, true, true, true, false)]
+    [InlineData(false, true, true, false, false)]
+    [InlineData(true, false, true, false, false)]
+    [InlineData(true, true, false, false, false)]
+    public void A_pen_keeps_its_cage_while_its_living_slave_is_out(bool assigned, bool alive, bool playersSlave, bool inItsCage, bool keeps) =>
+        Assert.Equal(keeps, Reservations.Keeps(assigned, alive, playersSlave, inItsCage));
 }

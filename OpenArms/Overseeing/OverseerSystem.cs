@@ -116,6 +116,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     volatile IReadOnlyDictionary<string, DeskView> _views = new Dictionary<string, DeskView>();
 
     /// <summary>
+    /// The cages kept for their pen's slave while it is out, as of the last views.
+    /// </summary>
+    volatile IReadOnlySet<string> _reserved = new HashSet<string>();
+
+    /// <summary>
     /// The overseers on their rounds after the last step.
     /// </summary>
     volatile IReadOnlyCollection<CharacterId> _overseers = [];
@@ -144,6 +149,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// What each travel pole of the player's offers now.
     /// </summary>
     public IReadOnlyDictionary<string, PoleOffer> Poles => _poles.Offers;
+
+    /// <summary>
+    /// The cages kept for their pen's slave while it is out (<see cref="Reservations"/>), as of the last views.
+    /// </summary>
+    public IReadOnlySet<string> Reserved => _reserved;
 
     /// <summary>
     /// The overseer job.
@@ -196,7 +206,8 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         if (world.Tick % ViewEveryTicks != 0) return;
 
         _views = DeskViews.Of(world, data, Board, ledger(), Taken(), unrest);
-        _poles.Publish(world, Board);
+        _reserved = Reservations.Of(world, Board);
+        _poles.Publish(world, Board, _reserved);
     }
 
     public void Write(Stream stream) => Board.Write(stream);
@@ -306,7 +317,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Index, w.Site); break;
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
-            case PoleCommand p: _poles.Pole(world, Board, p.Site); break;
+            case PoleCommand p: _poles.Pole(world, Board, p.Site, Reservations.Of(world, Board)); break;
             case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
             case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;

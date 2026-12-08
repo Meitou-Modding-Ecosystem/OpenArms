@@ -203,6 +203,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   workplaces (a finished building of the player's in the desk's base, `OverseerSystem.BaseReach` below, with a mine, farm, research, refinery, crafting or furnace function, `function` 1,
   3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is earlier; none when both are equal). A cage belongs to
   one desk. Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and the three day average.
+  - While its slave is out (alive, still the player's slave or escaping, not in the cage), the pen keeps its cage (`Reservations`): Capture,
+    Capture in Town, the travel poles and a captor of the player never put anyone else in it.
   - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a page, with the slave's level in the
     skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out of the world). The slot's current
     workplace is greyed; "No work in this slot" clears it.

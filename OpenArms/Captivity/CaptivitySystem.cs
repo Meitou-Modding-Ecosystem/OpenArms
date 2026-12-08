@@ -47,6 +47,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     readonly string _modId;
 
     /// <summary>
+    /// The player's cages kept for a pen's slave who is out.
+    /// </summary>
+    readonly Func<IReadOnlySet<string>> _reserved;
+
+    /// <summary>
     /// The population data.
     /// </summary>
     readonly PopulationData _population;
@@ -177,8 +182,10 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// <param name="modId">The mod's id, for platoon tags.</param>
     /// <param name="population">The population data.</param>
     /// <param name="finds">The records a search finds and a slave gives.</param>
-    public CaptivitySystem(string modId, PopulationData population, Finds finds)
+    /// <param name="reserved">The player's cages kept for a pen's slave who is out.</param>
+    public CaptivitySystem(string modId, PopulationData population, Finds finds, Func<IReadOnlySet<string>>? reserved = null)
     {
+        _reserved = reserved ?? (() => new HashSet<string>());
         _modId = modId;
         _population = population;
         _firstDay = new FirstDay(_crew);
@@ -214,7 +221,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// </summary>
     public void SlowWorld(World world)
     {
-        var cw = new CaptiveWorld(world, _population, _modId);
+        var cw = new CaptiveWorld(world, _population, _modId) { Reserved = _reserved() };
         _crew.Speak(cw);
         if (!double.IsNaN(_last) && world.GameHours - _last < StepHours) return;
 
@@ -512,7 +519,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// </summary>
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
-        var cw = new CaptiveWorld(world, _population, _modId);
+        var cw = new CaptiveWorld(world, _population, _modId) { Reserved = _reserved() };
         bool any = false;
         foreach (var command in commands)
         {

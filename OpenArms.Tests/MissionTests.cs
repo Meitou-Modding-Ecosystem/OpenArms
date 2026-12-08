@@ -73,6 +73,14 @@ public sealed class MissionTests
     }
 
     [Theory]
+    [InlineData(10.0, 10.2, false)]
+    [InlineData(10.0, 10.3, true)]
+    public void An_overseer_leaves_behind_a_slave_it_could_not_gather_in_a_quarter_hour(double since, double now, bool givesUp)
+    {
+        Assert.Equal(givesUp, Missions.GivesUp(since, now));
+    }
+
+    [Theory]
     [InlineData(Mission.MineCopper, "Copper", true)]
     [InlineData(Mission.MineIron, "Raw Iron", true)]
     [InlineData(Mission.MineStone, "Raw Stone", true)]

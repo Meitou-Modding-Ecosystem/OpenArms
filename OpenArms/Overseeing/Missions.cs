@@ -126,6 +126,16 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// How it keeps its caravan together now.
     /// </summary>
     public Pace Pace { get; set; }
+
+    /// <summary>
+    /// The game hour it began waiting for, or walking back to, a slave behind.
+    /// </summary>
+    public double GatherSince { get; set; }
+
+    /// <summary>
+    /// The slaves it gave up gathering on this trip: they could not catch up, nor could it reach them.
+    /// </summary>
+    public HashSet<CharacterId> LeftBehind { get; } = [];
 }
 
 /// <summary>
@@ -228,6 +238,17 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// How close the farthest slave must come before the overseer walks on again: 8 m.
     /// </summary>
     public const float GatherDistance = 80;
+
+    /// <summary>
+    /// How long an overseer waits for, or walks back to, a slave behind before it leaves that slave behind for the rest of the trip, in game
+    /// hours: a quarter of an hour. A slave on a spot no walk leaves, or one the overseer cannot reach, would hold the caravan for good.
+    /// </summary>
+    public const double GatherHours = 0.25;
+
+    /// <summary>
+    /// Whether an overseer that has waited for, or walked back to, a slave since <paramref name="since"/> gives up on it now.
+    /// </summary>
+    public static bool GivesUp(double since, double now) => now - since > GatherHours;
 
     /// <summary>
     /// How an overseer keeps its caravan together, from how far behind its farthest slave is and how it kept it so far: it stops past
@@ -357,6 +378,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     Trip Leg(Desk desk, TripLeg leg, World world, CharacterId? target = null, string? node = null)
     {
         var trip = new Trip(leg, world.GameHours) { Target = target, Node = node };
+        if (_trips.TryGetValue(desk.Site, out var last)) trip.LeftBehind.UnionWith(last.LeftBehind);
         _trips[desk.Site] = trip;
         return trip;
     }
@@ -504,9 +526,15 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     static bool Gathers(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
-        var straggler = Farthest(world, overseer, sights);
+        var straggler = Farthest(world, overseer, sights, trip.LeftBehind);
         var was = trip.Pace;
         trip.Pace = straggler is { } far ? PaceFor(far.Distance, was) : Pace.Lead;
+        if (trip.Pace != Pace.Lead && was == Pace.Lead) trip.GatherSince = world.GameHours;
+        if (trip.Pace != Pace.Lead && GivesUp(trip.GatherSince, world.GameHours))
+        {
+            trip.LeftBehind.Add(straggler!.Value.Id);
+            trip.Pace = Pace.Lead;
+        }
 
         switch (trip.Pace)
         {
@@ -525,21 +553,22 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
-    /// The slave of the caravan farthest from the overseer, and where it stands; null with none out with it.
+    /// The slave of the caravan farthest from the overseer, and where it stands; null with none out with it. Slaves left behind on this trip
+    /// don't count.
     /// </summary>
-    static (float Distance, Vector3 At)? Farthest(World world, CharacterId overseer, List<PenSight> sights)
+    static (CharacterId Id, float Distance, Vector3 At)? Farthest(World world, CharacterId overseer, List<PenSight> sights, HashSet<CharacterId> left)
     {
         if (!world.Characters.TryResolveNext(overseer, out int lead)) return null;
 
         var from = world.Characters.Next[lead].Position;
-        (float Distance, Vector3 At)? farthest = null;
-        foreach (var sight in sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone))
+        (CharacterId Id, float Distance, Vector3 At)? farthest = null;
+        foreach (var sight in sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone && !left.Contains(s.Out)))
         {
             if (!world.Characters.TryResolveNext(sight.Out, out int slave) || !world.Characters.Next[slave].Alive) continue;
 
             var at = world.Characters.Next[slave].Position;
             float distance = Vector3.Distance(from, at);
-            if (farthest is null || distance > farthest.Value.Distance) farthest = (distance, at);
+            if (farthest is null || distance > farthest.Value.Distance) farthest = (sight.Out, distance, at);
         }
 
         return farthest;

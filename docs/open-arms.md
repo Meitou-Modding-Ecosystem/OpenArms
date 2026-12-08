@@ -319,7 +319,8 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
 - On every leg but work at a node the overseer keeps its caravan together (`Missions.PaceFor`): with a slave more than 15 m behind it stops and
-  waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m.
+  waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m. A slave it could not gather in a
+  quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is left behind for the rest of the trip.
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
 - A desk on a trip is saved with the game.

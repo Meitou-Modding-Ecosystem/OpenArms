@@ -76,6 +76,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddUi(new SlaveMap(() => captives));
 
         Enslaving.Register(context);
+        if (!SlaveLifts.Register(context)) context.Log("no lift filter in this game: slaves are picked up only when down");
         SlaveSale.Register(context);
         context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
         context.AddSystem("open arms shackle locks", _ => new ShackleLocks(context.Data), SystemAnchor.End);

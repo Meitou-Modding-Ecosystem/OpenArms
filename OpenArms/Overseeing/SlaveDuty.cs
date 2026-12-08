@@ -211,11 +211,12 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     /// <summary>
     /// Whether a caravan slave's act-out needs a restart: its follow or catch-up walk is not its task any more (something stopped it while the
     /// goal held it), or it runs to catch up and its leader has walked on; at most once per <see cref="RefreshTicks"/>. Working a site is left to
-    /// its own walk there.
+    /// its own walk there, and a slave on its overseer's shoulder to the carry.
     /// </summary>
     bool Stalled(World world, int slot, CharacterId who, Duty duty)
     {
         if (duty.CaravanTask is not { } task || task == CharacterTask.Operate) return false;
+        if (world.Characters.Cold(slot) is { CarriedBy.IsNone: false }) return false;
         if (_kicked.TryGetValue(who, out long last) && world.Tick - last < RefreshTicks) return false;
 
         bool stopped = world.Characters.Next[slot].Task != (byte)task;

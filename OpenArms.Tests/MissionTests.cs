@@ -75,9 +75,34 @@ public sealed class MissionTests
     [Theory]
     [InlineData(10.0, 10.2, false)]
     [InlineData(10.0, 10.3, true)]
-    public void An_overseer_leaves_behind_a_slave_it_could_not_gather_in_a_quarter_hour(double since, double now, bool givesUp)
+    public void An_overseer_fetches_a_slave_it_could_not_gather_in_a_quarter_hour(double since, double now, bool givesUp)
     {
         Assert.Equal(givesUp, Missions.GivesUp(since, now));
+    }
+
+    [Theory]
+    [InlineData(0.05, 500f, false, CarryStep.Lift)]
+    [InlineData(0.1, 500f, false, CarryStep.Lift)]
+    [InlineData(0.15, 150f, false, CarryStep.Move)]
+    [InlineData(0.15, 200f, false, CarryStep.Move)]
+    [InlineData(0.15, 250f, false, CarryStep.Leave)]
+    [InlineData(0.05, 5f, true, CarryStep.Lift)]
+    [InlineData(0.15, 5f, true, CarryStep.End)]
+    [InlineData(double.PositiveInfinity, 100f, false, CarryStep.Move)]
+    public void An_overseer_picks_up_a_slave_moves_it_beside_itself_when_it_comes_no_nearer_or_leaves_one_too_far(double hours, float distance,
+        bool moved, CarryStep step)
+    {
+        Assert.Equal(step, SlaveCarry.StepFor(hours, distance, moved));
+    }
+
+    [Theory]
+    [InlineData(true, 60f, true)]
+    [InlineData(true, 50f, true)]
+    [InlineData(true, 40f, false)]
+    [InlineData(false, 500f, false)]
+    public void An_overseer_puts_a_carried_slave_down_once_it_can_walk_off_the_spot_it_was_lifted_from(bool canWalk, float carried, bool putsDown)
+    {
+        Assert.Equal(putsDown, SlaveCarry.PutsDown(canWalk, carried));
     }
 
     [Theory]

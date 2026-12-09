@@ -48,8 +48,9 @@ public sealed class OpenArmsSettings
     public int CodeLength { get; set; } = 6;
 
     /// <summary>
-    /// Whether the Capture jobs leave captives where they lie while no cage or pole is free, instead of carrying them.
+    /// Whether Capture (given on a body) leaves captives where they lie while no cage or pole is free, instead of carrying them. Capture in Town
+    /// always does (<see cref="Capturing.CaptureRules.NeedsCage"/>).
     /// </summary>
-    [Setting("Capture only into a free cage", Hint = "Capture workers pick nobody up while no cage or prisoner pole in reach is free.")]
-    public bool CaptureNeedsCage { get; set; } = true;
+    [Setting("Capture only into a free cage", Hint = "Capture given on a body picks nobody up while no cage or prisoner pole in reach is free. Capture in Town always waits for one.")]
+    public bool CaptureNeedsCage { get; set; }
 }

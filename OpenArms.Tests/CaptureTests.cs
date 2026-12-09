@@ -79,7 +79,17 @@ public sealed class CaptureTests
     }
 
     [Fact]
-    public void Captures_into_a_free_cage_only_by_default() => Assert.True(new OpenArmsSettings().CaptureNeedsCage);
+    public void Capture_on_a_body_carries_captives_by_default() => Assert.False(new OpenArmsSettings().CaptureNeedsCage);
+
+    [Theory]
+    [InlineData(CaptureMode.Town, false, true)]
+    [InlineData(CaptureMode.Town, true, true)]
+    [InlineData(CaptureMode.Field, false, false)]
+    [InlineData(CaptureMode.Field, true, true)]
+    public void Capture_in_town_always_waits_for_a_free_cage_and_capture_follows_the_setting(CaptureMode mode, bool setting, bool needsCage)
+    {
+        Assert.Equal(needsCage, CaptureRules.NeedsCage(mode, setting));
+    }
 
     [Fact]
     public void A_captive_carried_is_put_away_once_a_cage_is_free_and_carried_on_until_then()

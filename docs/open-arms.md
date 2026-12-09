@@ -261,8 +261,8 @@ above other mods' building panel buttons (priority 10); Assign slaves keeps load
 - **The work**, in this order:
   1. Carrying a captive, the capturer puts it in the nearest free cage or pole, or carries it on until one is free.
   2. A shackled captive on the ground (one the job shackled, or a hostile) is lifted and put in the free cage or pole nearest it (the game's
-     lift and put in cage orders), or carried when none is free (left where it lies with the setting "Capture only into a free cage", on by
-     default).
+     lift and put in cage orders). With none free, Capture in Town leaves it where it lies; Capture carries it, or leaves it with the setting
+     "Capture only into a free cage" (off by default).
   3. A downed hostile (out cold or crawling, free, in no shackles, of a faction hostile to the player's) the capturer carries a fitting pair for
      is shackled: it walks over and puts them on in about 5 seconds, locked. What the captive wore in that slot goes into its inventory.
   4. With no fitting pair, the capturer fetches up to 2 pairs from the nearest desk whose drawer holds one.
@@ -590,7 +590,7 @@ agrees at 50 percent plus half its trust.
 | --- | --- | --- |
 | Prisoner lines | Open Arms (default), Recruit Prisoners | whose lines a prisoner Recruit Prisoners covers hears |
 | Reboot code length | 3 to 8, default 6 | symbols in a robot's whole reboot code |
-| Capture only into a free cage | On (default), Off | Capture workers pick nobody up while no cage or pole in reach is free; off, they carry them until one is |
+| Capture only into a free cage | On, Off (default) | Capture given on a body picks nobody up while no cage or pole in reach is free; off, it carries them until one is. Capture in Town always waits for one |
 
 ## Dialogue codes
 

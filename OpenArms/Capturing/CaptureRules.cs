@@ -254,6 +254,12 @@ public static class CaptureRules
     public static CaptureMode ModeOf(TaskType type) => type == TownType ? CaptureMode.Town : CaptureMode.Field;
 
     /// <summary>
+    /// Whether a capturer lifts a captive only into a free cage or pole: always for Capture in Town, which has the town's cages to fill and no
+    /// reason to carry anyone about; for Capture, given on a body, as the setting "Capture only into a free cage" says.
+    /// </summary>
+    public static bool NeedsCage(CaptureMode mode, bool setting) => mode == CaptureMode.Town || setting;
+
+    /// <summary>
     /// How far round its centre a mode looks for captives and hurt prisoners.
     /// </summary>
     public static float Reach(CaptureMode mode) => mode == CaptureMode.Town ? TownRadius * TownReachShare : FieldReach;

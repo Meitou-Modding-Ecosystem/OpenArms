@@ -44,7 +44,17 @@ public sealed record PenView(string Cage, string Name, string Custom, string Cag
 /// <param name="Name">The desk's shown name.</param>
 /// <param name="Overseer">The overseer's name, empty for none.</param>
 /// <param name="Pens">Its pens.</param>
-/// <param name="Cages">The cages and poles within reach that no desk runs.</param>
+/// <param name="Cages">The player's cages and poles in the desk's base, nearest first, for the cage picker.</param>
 /// <param name="Workplaces">The workplaces within reach.</param>
-public sealed record DeskView(string Site, string Name, string Overseer, IReadOnlyList<PenView> Pens, IReadOnlyList<Choice> Cages,
+public sealed record DeskView(string Site, string Name, string Overseer, IReadOnlyList<PenView> Pens, IReadOnlyList<CageChoice> Cages,
     IReadOnlyList<Choice> Workplaces);
+
+/// <summary>
+/// A cage or pole as the desk's cage picker offers it.
+/// </summary>
+/// <param name="Id">The cage's fixture id.</param>
+/// <param name="Name">Its shown name: the player's name for its building, else the building's.</param>
+/// <param name="Occupant">Who is held in it, empty for nobody.</param>
+/// <param name="Desk">The name of the desk that runs it, empty for none.</param>
+/// <param name="Here">Whether the desk shown runs it.</param>
+public sealed record CageChoice(string Id, string Name, string Occupant, string Desk, bool Here);

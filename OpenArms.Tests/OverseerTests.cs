@@ -174,17 +174,17 @@ public sealed class OverseerTests
         Assert.True(System.Numerics.Vector3.Distance(expected, actual) < 0.01f, $"expected {expected}, got {actual}");
 
     [Fact]
-    public void A_desk_runs_five_cages_and_a_cage_belongs_to_one_desk()
+    public void A_desk_runs_five_cages_and_taking_one_pulls_it_off_its_desk()
     {
         var board = new OverseerBoard();
 
         for (int i = 0; i < Desk.MaxPens; i++) Assert.True(board.AddPen("desk", "cage" + i));
 
         Assert.False(board.AddPen("desk", "extra"));
-        Assert.False(board.AddPen("other", "cage0"));
-        Assert.Equal("desk", board.PenOf("cage0")!.Value.Desk.Site);
-        Assert.True(board.RemovePen("desk", "cage0"));
+        Assert.False(board.AddPen("desk", "cage0"));
         Assert.True(board.AddPen("other", "cage0"));
+        Assert.Equal("other", board.PenOf("cage0")!.Value.Desk.Site);
+        Assert.Equal(Desk.MaxPens - 1, board.Desks["desk"].Pens.Count);
     }
 
     [Fact]

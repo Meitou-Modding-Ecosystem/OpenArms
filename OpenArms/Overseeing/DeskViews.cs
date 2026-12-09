@@ -1,6 +1,7 @@
 using Meitou.Data;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
+using Meitou.Simulation.Locks;
 using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
@@ -13,14 +14,14 @@ public static class DeskViews
     /// <summary>
     /// The view of every desk of the player's that stands.
     /// </summary>
-    public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger, IReadOnlySet<string> taken,
+    public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
         Func<ulong, string?>? unrest = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
         foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && b.Owner == world.Player.Faction))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
-            views[site.Id] = Desk(world, data, desk, ledger, taken, unrest);
+            views[site.Id] = Desk(world, data, board, desk, ledger, unrest);
         }
 
         return views;
@@ -29,17 +30,27 @@ public static class DeskViews
     /// <summary>
     /// One desk's view.
     /// </summary>
-    static DeskView Desk(World world, GameDatabase data, Desk desk, CaptiveLedger ledger, IReadOnlySet<string> taken, Func<ulong, string?>? unrest)
+    static DeskView Desk(World world, GameDatabase data, OverseerBoard board, Desk desk, CaptiveLedger ledger, Func<ulong, string?>? unrest)
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
-        var work = Workplaces.Near(world, data, at, OverseerSystem.BaseReach(world, at)).Select(w => Workplace(world, data, w)).ToList();
+        float reach = OverseerSystem.BaseReach(world, at);
+        var work = Workplaces.Near(world, data, at, reach).Select(w => Workplace(world, data, w)).ToList();
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
         var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
-        var cages = Cages.Near(world, at, OverseerSystem.DeskReach)
-            .Where(c => !taken.Contains(c))
-            .Select(c => new Choice(c, CageName(world, data, c)))
-            .ToList();
+        var cages = Cages.Near(world, at, reach).Select(c => Cage(world, data, board, desk, c)).ToList();
         return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work);
+    }
+
+    /// <summary>
+    /// A cage as the cage picker offers it: its name, who is held in it and which desk runs it.
+    /// </summary>
+    static CageChoice Cage(World world, GameDatabase data, OverseerBoard board, Desk desk, string cage)
+    {
+        var runner = board.PenOf(cage)?.Desk;
+        string runs = runner is null ? "" : PenSight.SiteName(world, data, runner.Site);
+        var held = world.Fixtures.Find(cage) is { } f && FixtureRegistry.Holds(world.Characters, f, f.Occupant) ? f.Occupant : CharacterId.None;
+        string occupant = held.IsNone ? "" : world.Characters.NameOf(held);
+        return new CageChoice(cage, CageName(world, data, cage), occupant, runs, runner == desk);
     }
 
     /// <summary>
@@ -73,7 +84,7 @@ public static class DeskViews
         var record = Record(world, slave, ledger);
         string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled);
         var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
-        return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
+        return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), CustomName(world, sight.Cage), CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
             pen.Ration, HungerOf(world, slave), pen.Follows, SkillsOf(world, slave, skills), pen.Irons, pen.Rent);
@@ -173,6 +184,11 @@ public static class DeskViews
     /// </summary>
     static string CageName(World world, GameDatabase data, string cage) =>
         world.Fixtures.Find(cage) is { } f && PenSight.SiteName(world, data, f.Building) is { Length: > 0 } name ? name : "Cage";
+
+    /// <summary>
+    /// The player's name for a cage's building, empty for none.
+    /// </summary>
+    static string CustomName(World world, Fixture cage) => world.Buildings.Find(cage.Building)?.CustomName ?? "";
 
     /// <summary>
     /// The desk's overseer's name, empty for none.

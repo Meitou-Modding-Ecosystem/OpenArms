@@ -147,7 +147,8 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
 
         var id = world.Characters.IdOf(slot);
         var scene = CaptureScan.Of(world, population, slot, area, _cuffed, _first.GetValueOrDefault(id, CharacterId.None), Taken(id));
-        return CaptureRules.Plan(Unskipped(world, scene) with { NeedsCage = needsCage() });
+        bool caged = CaptureRules.NeedsCage(CaptureRules.ModeOf(c.Jobs[k].Type), needsCage());
+        return CaptureRules.Plan(Unskipped(world, scene) with { NeedsCage = caged });
     }
 
     /// <summary>

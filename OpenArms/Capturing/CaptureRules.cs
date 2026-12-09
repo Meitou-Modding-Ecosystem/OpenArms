@@ -110,6 +110,13 @@ public sealed record CaptureArea(Vector3 Centre, float Reach, float CageReach, I
 }
 
 /// <summary>
+/// The player's Capture settings, as the job reads them on each plan.
+/// </summary>
+/// <param name="NeedsCage">"Capture only into a free cage": Capture given on a body lifts nobody while no cage or pole is free.</param>
+/// <param name="ShacklesUncaged">"Shackle with no free cage": a capturer shackles a downed hostile while no cage or pole is free for it.</param>
+public sealed record CaptureSettings(bool NeedsCage = false, bool ShacklesUncaged = true);
+
+/// <summary>
 /// What a capturer sees: where it stands, the shackles it carries, whether it carries a first aid kit or a captive, the target the player pointed
 /// at, and the downed hostiles, shackled captives, hurt prisoners, stocked desks and free cages in its reach.
 /// </summary>
@@ -144,6 +151,12 @@ public sealed record CaptureScene
     /// Whether it lifts a captive only into a free cage or pole, never onto its shoulder (the setting "Capture only into a free cage").
     /// </summary>
     public bool NeedsCage { get; init; }
+
+    /// <summary>
+    /// Whether it shackles a downed hostile while no cage or pole is free for it (the setting "Shackle with no free cage"); false, it shackles,
+    /// fetches shackles for and lifts a downed hostile only while a free cage or pole is in reach.
+    /// </summary>
+    public bool ShacklesUncaged { get; init; } = true;
 
     /// <summary>
     /// The downed character the player chose Capture on, taken first while it can be.
@@ -295,21 +308,37 @@ public static class CaptureRules
     /// caged first (it may wake); then a downed hostile the capturer carries a fitting pair for, the one the player chose first; then shackles from
     /// the nearest desk that holds a pair for a downed hostile; then, with no pair to be had, a downed hostile is caged as it is; then first aid for
     /// a hurt prisoner; then, carrying no shackles at all, a stock from the nearest desk. A captive with no free cage is carried, or left where it
-    /// lies when the scene <see cref="CaptureScene.NeedsCage"/>. Null: nothing to do.
+    /// lies when the scene <see cref="CaptureScene.NeedsCage"/>. Without <see cref="CaptureScene.ShacklesUncaged"/>, the downed hostiles wait
+    /// while no cage or pole is free. Null: nothing to do.
     /// </summary>
     public static CaptureStep? Plan(CaptureScene scene)
     {
         if (scene.Carrying) return PutAway(scene);
         if (Nearest(scene.Shackled, scene.At) is { } captive && Lift(scene, captive) is { } caging) return caging;
-        if (ShackleNext(scene) is { } downed) return new CaptureStep(CaptureKind.Shackle, downed.Id, null, downed.At);
-        if (scene.Downed.Count > 0 && DeskFor(scene, d => scene.Downed.Any(t => t.NoShoes ? d.Body : d.Feet)) is { } desk)
-            return new CaptureStep(CaptureKind.Fetch, CharacterId.None, desk.Site, desk.At);
-        if (Chosen(scene, scene.Downed) is { } bare && Lift(scene, bare) is { } lift) return lift;
+        if (TakesDowned(scene) && Downed(scene) is { } step) return step;
         if (scene.Kit && Nearest(scene.Hurt, scene.At) is { } hurt) return new CaptureStep(CaptureKind.Aid, hurt.Id, null, hurt.At);
         if (!scene.Feet && !scene.Body && DeskFor(scene, _ => true) is { } stock)
             return new CaptureStep(CaptureKind.Fetch, CharacterId.None, stock.Site, stock.At);
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether the capturer takes on a downed hostile now: always, unless the scene shackles only for a free cage or pole and none is free.
+    /// </summary>
+    public static bool TakesDowned(CaptureScene scene) => scene.ShacklesUncaged || scene.Cages.Count > 0;
+
+    /// <summary>
+    /// The step for the downed hostiles: shackling one the capturer carries a fitting pair for, else fetching shackles from the nearest desk
+    /// that holds a pair for one, else lifting one as it is. Null: none of them.
+    /// </summary>
+    static CaptureStep? Downed(CaptureScene scene)
+    {
+        if (ShackleNext(scene) is { } downed) return new CaptureStep(CaptureKind.Shackle, downed.Id, null, downed.At);
+        if (scene.Downed.Count > 0 && DeskFor(scene, d => scene.Downed.Any(t => t.NoShoes ? d.Body : d.Feet)) is { } desk)
+            return new CaptureStep(CaptureKind.Fetch, CharacterId.None, desk.Site, desk.At);
+
+        return Chosen(scene, scene.Downed) is { } bare ? Lift(scene, bare) : null;
     }
 
     /// <summary>

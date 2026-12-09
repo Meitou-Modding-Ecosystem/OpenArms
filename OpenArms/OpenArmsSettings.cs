@@ -53,4 +53,16 @@ public sealed class OpenArmsSettings
     /// </summary>
     [Setting("Capture only into a free cage", Hint = "Capture given on a body picks nobody up while no cage or prisoner pole in reach is free. Capture in Town always waits for one.")]
     public bool CaptureNeedsCage { get; set; }
+
+    /// <summary>
+    /// Whether a capturer shackles a downed hostile while no cage or pole in reach is free for it (on by default); off, the downed hostiles wait
+    /// for a free one, so no pair goes on a captive left on the ground or carried.
+    /// </summary>
+    [Setting("Shackle with no free cage", Hint = "Capturers shackle downed hostiles even while no cage or prisoner pole in reach is free. Off, they wait for a free one and spend no shackles on captives left lying or carried.")]
+    public bool ShackleUncaged { get; set; } = true;
+
+    /// <summary>
+    /// The Capture settings as the job reads them.
+    /// </summary>
+    public Capturing.CaptureSettings Capture => new(CaptureNeedsCage, ShackleUncaged);
 }

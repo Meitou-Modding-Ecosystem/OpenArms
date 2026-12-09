@@ -19,7 +19,7 @@ namespace OpenArms.Capturing;
 /// </summary>
 /// <param name="data">The running world's population data, for faction standing and the look of a newly shackled captive.</param>
 /// <param name="holding">The cage and pole records captives go in (<see cref="CaptureCages.Records"/>).</param>
-public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> holding, Func<bool> needsCage,
+public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> holding, Func<CaptureSettings> settings,
     Func<IReadOnlySet<string>>? reserved = null) : IJobSource
 {
     #region State
@@ -147,8 +147,9 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
 
         var id = world.Characters.IdOf(slot);
         var scene = CaptureScan.Of(world, population, slot, area, _cuffed, _first.GetValueOrDefault(id, CharacterId.None), Taken(id));
-        bool caged = CaptureRules.NeedsCage(CaptureRules.ModeOf(c.Jobs[k].Type), needsCage());
-        return CaptureRules.Plan(Unskipped(world, scene) with { NeedsCage = caged });
+        var player = settings();
+        bool caged = CaptureRules.NeedsCage(CaptureRules.ModeOf(c.Jobs[k].Type), player.NeedsCage);
+        return CaptureRules.Plan(Unskipped(world, scene) with { NeedsCage = caged, ShacklesUncaged = player.ShacklesUncaged });
     }
 
     /// <summary>

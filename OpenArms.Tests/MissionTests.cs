@@ -3,8 +3,8 @@ using OpenArms.Overseeing;
 namespace OpenArms.Tests;
 
 /// <summary>
-/// Overseer missions (docs/open-arms.md "Missions"): the jobs the desk offers, when a desk sets out, which nodes a miner digs, which pens go, and
-/// saving a trip.
+/// Overseer missions (docs/open-arms.md "Missions"): the jobs the desk offers, when a desk sets out, which nodes a miner digs, which pens go,
+/// fighting back on a trip, and saving a trip.
 /// </summary>
 public sealed class MissionTests
 {
@@ -133,6 +133,28 @@ public sealed class MissionTests
     public void A_renting_overseer_looks_11_km_out()
     {
         Assert.Equal(110000, Missions.RentRange);
+    }
+
+    #endregion
+
+    #region Fighting
+
+    [Theory]
+    [InlineData(true, false, true, Defence.Stop)]
+    [InlineData(true, true, true, Defence.Stop)]
+    [InlineData(true, false, false, Defence.Wait)]
+    [InlineData(true, true, false, Defence.Wait)]
+    [InlineData(false, true, false, Defence.Resume)]
+    [InlineData(false, true, true, Defence.Resume)]
+    [InlineData(false, false, true, Defence.None)]
+    [InlineData(false, false, false, Defence.None)]
+    public void An_attacked_overseer_drops_the_trips_order_fights_and_then_goes_on(bool attacked, bool fighting, bool ordered, Defence expected) =>
+        Assert.Equal(expected, Missions.DefenceFor(attacked, fighting, ordered));
+
+    [Fact]
+    public void A_new_trip_is_not_fighting()
+    {
+        Assert.False(new Trip(TripLeg.Going, 0).Fighting);
     }
 
     #endregion

@@ -161,6 +161,11 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     public void Walk(CharacterId who, Vector3 to) => World.GiveOrder(who, TaskType.MoveCusOrdered, point: to);
 
     /// <summary>
+    /// Orders a character to stay close to another (row 31 Staying close, the game's follow); false when it can't.
+    /// </summary>
+    public bool Follow(CharacterId who, CharacterId target) => World.GiveOrder(who, TaskType.StayCloseToTarget, target).CanRun;
+
+    /// <summary>
     /// Orders a character to work a machine.
     /// </summary>
     public void Work(CharacterId who, string site) => World.GiveOrder(who, TaskType.OperateMachinery, site: site);

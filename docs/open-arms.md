@@ -442,7 +442,8 @@ first 2 game hours while it was never caged:
 
 - makes the owner's nearest squad its master at once, and undoes an escape the game tagged before that;
 - lets nobody start a fight with it unless the player orders it, until it strikes one of its owner's people;
-- has the nearest guard walk it to the owner's nearest free cell within 300 m (`CaptivityLines.ToTheCell`) and lock it in. The story goes on
+- has the nearest guard walk it to the owner's nearest free cell within 300 m (`CaptivityLines.ToTheCell`) and lock it in; that guard is its owner
+  character on the way, where the game has one. The story goes on
   from that cell. With no free cell it stays out, still its owner's and safe in town.
 
 ### Capture
@@ -497,7 +498,10 @@ leaving an hour after it is no longer needed), everywhere but on the road. With 
 unloaded, down or gone after 0.2 game hours (about 20 seconds) walks off and another is sent. A minder wears high quality mercenary plate (each
 ARMOUR record named from "Mercenary Plate", in place of what it wore in that slot).
 
-- Out of a cell the minder is the slave's master squad and keeps within 6 m of it, so a short step never walks away from its master.
+- Out of a cell the minder follows the slave (the game's Staying close, which keeps up as it moves) and is its owner character, so the game
+  measures a walk away from the minder and a short step never walks away from its owner. The master squad stays the place's guards, whose slave
+  goals the Obedient Slave job works through. On a game without owner characters (`FixtureRegistry.SetSlaveOwner`, found by reflection) the
+  minder's squad is the master instead.
 - Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.
 - Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) and
   not off on a search is warned (The warning). An obeying slave its job walked off is caught up with.

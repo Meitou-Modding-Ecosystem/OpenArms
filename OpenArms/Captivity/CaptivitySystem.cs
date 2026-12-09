@@ -8,6 +8,7 @@ using Meitou.Simulation.Combat;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
+using OpenArms.Slavery;
 
 namespace OpenArms.Captivity;
 
@@ -450,6 +451,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
 
         _minder.Step(cw, held, _warning, searching);
         _obedience.Step(cw, held, Obey(cw, held), chased: false);
+        SlaveOwners.Keep(cw.World, held.Who.Id, Minder.OwnerFor(cw, held));
         if (atPlace) Place(cw, held, outside);
         if (outside) _crew.Leash(cw, held);
 
@@ -483,15 +485,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     }
 
     /// <summary>
-    /// The squad the captive answers to: its escort on the road, else its minder out of a cell, else its place's guards; -1 for none.
+    /// The squad the captive answers to: its escort on the road, else its place's guards; -1 for none. Out of a cell the minder is its owner
+    /// character (<see cref="Minder.OwnerFor"/>); on a game without owner characters the minder's squad is its master instead.
     /// </summary>
-    static int Master(CaptiveWorld cw, Held held) => held.Captive.Stage switch
-    {
-        Captivity.Stage.Travelling => Guards.SquadOf(cw, Guards.EscortTag(held.Id)),
-        _ when Minder.SquadOf(cw, held) is >= 0 and var minder => minder,
-        Captivity.Stage.Captured => -1,
-        _ => Guards.SquadOf(cw, Guards.Tag(held.Captive.Place)),
-    };
+    static int Master(CaptiveWorld cw, Held held) => CaptivityRules.MasterOf(held.Captive.Stage, Guards.SquadOf(cw, Guards.EscortTag(held.Id)),
+        Minder.SquadOf(cw, held), Guards.SquadOf(cw, Guards.Tag(held.Captive.Place)), SlaveOwners.Available);
 
     /// <summary>
     /// The tags of the squads still needed: each place holding a player character, each escort on the road, and each captive's minder.

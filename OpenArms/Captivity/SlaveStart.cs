@@ -3,6 +3,7 @@ using System.Numerics;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Locks;
+using OpenArms.Slavery;
 
 namespace OpenArms.Captivity;
 
@@ -10,7 +11,7 @@ namespace OpenArms.Captivity;
 /// A player character that is a slave out of any cell without ever having been caged (a slave start such as The Slaves, or a mod's) (docs/open-arms.md
 /// "The start"). The game takes a slave with no master squad for escaped at its first look, and its owner's people beat it until it is caged, in
 /// the original too. Here the owner's nearest squad becomes its master at once, an escape the game tagged before that is undone, its owner's people
-/// start no fight with it, and a guard walks it to a free cell of the owner's and locks it in. The story then goes on from the cell.
+/// start no fight with it, and a guard, its owner character on the way where the game has one, walks it to a free cell of the owner's and locks it in. The story then goes on from the cell.
 /// </summary>
 public sealed class SlaveStart
 {
@@ -134,6 +135,7 @@ public sealed class SlaveStart
         if (!CaptivityCrew.Walking(held.Who)) cw.Walk(held.Who.Id, cell.Position);
         if (CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Who.At), held.Who.At) is not { } guard) return;
 
+        SlaveOwners.Keep(cw.World, held.Who.Id, guard.Id);
         if (!CaptivityCrew.Walking(guard)) cw.Walk(guard.Id, cell.Position + CaptivityCrew.Ring(0, 30));
         if (_spoken.Add(held.Id)) cw.Bark(guard.Id, CaptiveWorld.Pick(CaptivityLines.ToTheCell, held.Id));
     }

@@ -76,7 +76,7 @@ public static class DeskViews
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, slave), pen.Follows, SkillsOf(world, slave, skills));
+            pen.Ration, HungerOf(world, slave), pen.Follows, SkillsOf(world, slave, skills), pen.Irons);
     }
 
     /// <summary>
@@ -88,6 +88,11 @@ public static class DeskViews
 
         return slave == poled ? OnPole : RanAway;
     }
+
+    /// <summary>
+    /// The status of a captive in a pen set to irons that wears none yet.
+    /// </summary>
+    public const string WaitingForIrons = "Waiting for leg irons";
 
     /// <summary>
     /// The status of a caravan's slave on a travel pole.
@@ -131,7 +136,7 @@ public static class DeskViews
     /// </summary>
     public static string Status(World world, PenSight sight)
     {
-        if (sight.Slave.IsNone) return "No slave";
+        if (sight.Slave.IsNone) return sight.Unironed is null ? "No slave" : WaitingForIrons;
         if (!sight.Inside.IsNone) return InsideStatus(sight);
         if (sight.Pen.OnLoan) return Loans.Status(world.GameHours, sight.Pen.LoanUntil);
         if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
@@ -149,6 +154,7 @@ public static class DeskViews
         PenAction.LetOut => "Waiting to be let out",
         PenAction.Lock => "Waiting to be locked in",
         PenAction.Feed => "Waiting to be fed",
+        PenAction.Shackle => WaitingForIrons,
         _ when sight.Pen.Follows && !sight.LockedIrons => "Needs locked leg irons to travel",
         _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
         _ => "Locked in",

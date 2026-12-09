@@ -8,6 +8,7 @@ using Meitou.Simulation.Locks;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
+using OpenArms.Slavery;
 
 namespace OpenArms.Capturing;
 
@@ -339,7 +340,7 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
 
         _work.Remove(id);
         Disarm.From(world, population, c, captive, table.Next[slot].Position);
-        if (CaptureScan.Fitting(c, captive.Race?.NoShoes == true) is { } pair && Shackle(population, c, captive, pair)) _cuffed.Add(work.Step.Target);
+        if (CaptureScan.Fitting(c, captive.Race?.NoShoes == true) is { } pair && Shackling.Put(population, c, captive, pair)) _cuffed.Add(work.Step.Target);
         TaskStart.Stand(table, slot);
     }
 
@@ -383,44 +384,4 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
 
     #endregion
 
-    #region Shackling
-
-    /// <summary>
-    /// The pair goes from the capturer's inventory onto the captive, locked; what the captive wore in that slot goes into its own inventory first.
-    /// False, with the pair back in the capturer's inventory, when it could not go on.
-    /// </summary>
-    static bool Shackle(PopulationData data, CharacterCold capturer, CharacterCold captive, ItemInstance pair)
-    {
-        if (capturer.Inventory is not { } pack || captive.Inventory is not { } inventory || !pack.Remove(pair)) return false;
-
-        pair.Lock!.Locked = true;
-        Unwear(inventory, pair.EquipmentSection);
-        if (!InventoryCommands.TryEquip(inventory, pair, captive))
-        {
-            pair.Section = "main";
-            pack.Add(pair);
-            return false;
-        }
-
-        CharacterRefresh.Refresh(data, captive, CharacterRefreshKind.Equipment);
-        return true;
-    }
-
-    /// <summary>
-    /// Moves what is worn in <paramref name="section"/> into the inventory's grid, when it is not locked on and there is room.
-    /// </summary>
-    static void Unwear(Inventory inventory, string section)
-    {
-        if (inventory.Items.FirstOrDefault(i => i.Section == section) is not { LockedOn: false } worn) return;
-
-        var (place, x, y) = (worn.Section, worn.X, worn.Y);
-        inventory.Items.Remove(worn);
-        worn.Section = "main";
-        if (inventory.Add(worn)) return;
-
-        (worn.Section, worn.X, worn.Y) = (place, x, y);
-        inventory.Items.Add(worn);
-    }
-
-    #endregion
 }

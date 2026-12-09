@@ -17,7 +17,7 @@ public sealed class DeskWindow
     /// <summary>
     /// The window's size, pixels.
     /// </summary>
-    public const float Width = 1340, Height = 640;
+    public const float Width = 1340, Height = 680;
 
     /// <summary>
     /// Where the tiles start below the window's top, the margin around them and the gap between them.
@@ -189,7 +189,7 @@ public sealed class DeskWindow
     #region Pen tile
 
     /// <summary>
-    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, ration, caravan, remove.
+    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, ration, caravan, irons, remove.
     /// </summary>
     void PenTile(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float width)
     {
@@ -208,6 +208,7 @@ public sealed class DeskWindow
         top = Hours(tile, kit, pen, top + 6, width);
         top = Food(tile, kit, pen, top + 6, width);
         top = CaravanButton(tile, kit, pen, top + 6, width);
+        top = IronsButton(tile, kit, pen, top + 6, width);
         tile.Children.Add(kit.Button("Remove from desk", DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
             tooltip: "The desk stops running this cage. The slave stays where it is."));
     }
@@ -335,6 +336,22 @@ public sealed class DeskWindow
         tile.Children.Add(kit.Button(CaravanCaption(pen.Follows), DeskKit.Args("caravan", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
         return top + ButtonHeight;
     }
+
+    /// <summary>
+    /// The irons button: each press turns the overseer's shackling of the cage's captive on or off.
+    /// </summary>
+    float IronsButton(UiNode tile, DeskKit kit, PenView pen, float top, float width)
+    {
+        const string tip = "On: the overseer puts locked leg irons on whoever is held in this cage, prisoner or slave, when they wear none, and locks"
+            + " a pair left open. It uses a fitting pair it carries, else one from this desk's drawer.";
+        tile.Children.Add(kit.Button(IronsCaption(pen.Irons), DeskKit.Args("irons", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
+        return top + ButtonHeight;
+    }
+
+    /// <summary>
+    /// The irons button's caption.
+    /// </summary>
+    public static string IronsCaption(bool irons) => "Irons: " + (irons ? "overseer shackles" : "off");
 
     /// <summary>
     /// The caravan button's caption.
@@ -517,7 +534,7 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A verb on the shown desk: assign, add, remove, name, pick-open, pick, start, stop, ration or caravan.
+    /// A verb on the shown desk: assign, add, remove, name, pick-open, pick, start, stop, ration, caravan or irons.
     /// </summary>
     void Act(string[] parts, string text, DeskView desk)
     {
@@ -534,6 +551,7 @@ public sealed class DeskWindow
             case "start" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start + by, pen.Stop) { Tick = 0 }); break;
             case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
             case "caravan" when pen is not null: Send(new SetFollowsCommand(desk.Site, cage, !pen.Follows) { Tick = 0 }); break;
+            case "irons" when pen is not null: Send(new SetIronsCommand(desk.Site, cage, !pen.Irons) { Tick = 0 }); break;
             case "stop" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start, pen.Stop + by) { Tick = 0 }); break;
         }
     }

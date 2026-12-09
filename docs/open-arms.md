@@ -215,6 +215,10 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
     player's in the base that holds food; with none there, the slave waits. The base (`OverseerSystem.BaseReach`) is the band of the player's
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
+  - **Irons** (each pen, off by default, the Irons button on its tile): after feeding, it puts locked leg irons on the captive held in the
+    cage, prisoner or slave, that wears no locked shackles (`Lines.OverseerIrons`, "Waiting for leg irons" on the tile), through the bars with
+    the cage left locked. A worn pair whose lock is open is locked again; else it puts on a fitting pair it carries (body irons for a race with
+    no shoes), else first fetches up to 2 fitting pairs from its desk's drawer. With none to be had, the captive waits.
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own

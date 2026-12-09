@@ -166,6 +166,17 @@ public static class Lines
     ];
 
     /// <summary>
+    /// An overseer putting leg irons on a captive in its cage.
+    /// </summary>
+    public static readonly string[] OverseerIrons =
+    [
+        "Hold still. These are coming with you wherever you go.",
+        "Feet through the bars. I won't ask twice.",
+        "There. Now you'll walk slow like the rest of them.",
+        "I've locked better men than you in these.",
+    ];
+
+    /// <summary>
     /// An overseer dragging a body out of a cage.
     /// </summary>
     public static readonly string[] OverseerCorpse =

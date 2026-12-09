@@ -70,6 +70,11 @@ public sealed class Pen(string cage)
     public bool Follows { get; set; }
 
     /// <summary>
+    /// Whether the overseer puts locked leg irons on the captive in the cage, prisoner or slave, when it wears none (the player's choice).
+    /// </summary>
+    public bool Irons { get; set; }
+
+    /// <summary>
     /// Whether the slave is out with the caravan now: set once it is let out to follow, cleared once the caravan is back by the desk after the
     /// player called the slave home.
     /// </summary>
@@ -180,6 +185,16 @@ public enum PenAction : byte
     Corpse,
 
     /// <summary>
+    /// Put locked leg irons on the captive in the cage, or lock the open pair it wears (a pen set to <see cref="Pen.Irons"/>).
+    /// </summary>
+    Shackle,
+
+    /// <summary>
+    /// Take leg irons from the desk's drawer (a leg of the rounds, not a pen's).
+    /// </summary>
+    FetchIrons,
+
+    /// <summary>
     /// Give a hungry captive in any of the player's cages in the base something to eat, prisoner or slave (<see cref="Captives"/>).
     /// </summary>
     FeedCaptive,
@@ -204,6 +219,32 @@ public enum CaravanWork : byte
     /// The overseer works the site: so do its slaves.
     /// </summary>
     Working,
+}
+
+/// <summary>
+/// Where the irons for a pen's captive come from (docs/open-arms.md "Overseer desk").
+/// </summary>
+public enum IronsFrom : byte
+{
+    /// <summary>
+    /// Nowhere: the captive waits.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// The pair it wears, whose lock is open, is locked again.
+    /// </summary>
+    Relock,
+
+    /// <summary>
+    /// A fitting pair the overseer carries.
+    /// </summary>
+    Pack,
+
+    /// <summary>
+    /// A fitting pair in the desk's drawer, fetched first.
+    /// </summary>
+    Drawer,
 }
 
 /// <summary>
@@ -306,6 +347,18 @@ public sealed class OverseerBoard
     }
 
     /// <summary>
+    /// Whether a pen's captive needs irons from the overseer: the pen is set to <see cref="Pen.Irons"/> and a captive is held in its cage, alive,
+    /// not wearing locked shackles.
+    /// </summary>
+    public static bool IronsDue(bool irons, bool held, bool lockedIrons) => irons && held && !lockedIrons;
+
+    /// <summary>
+    /// Where a captive's irons come from: the open pair it wears, else a fitting pair the overseer carries, else one in the desk's drawer.
+    /// </summary>
+    public static IronsFrom IronsSource(bool relocks, bool carries, bool inDrawer) =>
+        relocks ? IronsFrom.Relock : carries ? IronsFrom.Pack : inDrawer ? IronsFrom.Drawer : IronsFrom.None;
+
+    /// <summary>
     /// Whether a pen's slave is out with the caravan after this look: it joins once it is out of its cage while it follows; it stays until it is
     /// called home and the overseer is back by the desk (or gone), so it never walks home alone; one back in its cage or gone is home.
     /// </summary>
@@ -343,13 +396,15 @@ public sealed class OverseerBoard
     #region Rounds
 
     /// <summary>
-    /// What an overseer does at a pen: feed a hungry slave inside; let out a slave inside during its work hours when it wears locked irons (else
-    /// letting it out frees it); lock a cage left open on a slave that stays in.
+    /// What an overseer does at a pen: feed a hungry slave inside; put irons on a captive in the cage that needs them (<paramref name="ironsDue"/>,
+    /// prisoner or slave); let out a slave inside during its work hours when it wears locked irons (else letting it out frees it); lock a cage left
+    /// open on a slave that stays in.
     /// </summary>
-    public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working, bool hungry = false)
+    public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working, bool hungry = false, bool ironsDue = false)
     {
+        if (inside && hungry) return PenAction.Feed;
+        if (ironsDue) return PenAction.Shackle;
         if (!inside) return PenAction.None;
-        if (hungry) return PenAction.Feed;
         if (working && lockedIrons) return PenAction.LetOut;
 
         return cageLocked ? PenAction.None : PenAction.Lock;
@@ -392,12 +447,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 5;
+    const int SaveVersion = 6;
 
     /// <summary>
-    /// The layouts before missions, before loans, before caravans and before rations, still read.
+    /// The layouts before irons, before missions, before loans, before caravans and before rations, still read.
     /// </summary>
-    const int NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
+    const int NoIronsVersion = 5, NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
 
     /// <summary>
     /// Writes every desk.
@@ -434,18 +489,19 @@ public sealed class OverseerBoard
         w.Write(pen.Away);
         w.Write(pen.LoanUntil);
         w.Write(pen.Borrower);
+        w.Write(pen.Irons);
     }
 
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
-    /// loan, one before missions has no desk on a trip); another layout reads as none.
+    /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off); another layout reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _desks.Clear();
         int version = r.ReadInt32();
-        if (version is not (SaveVersion or NoMissionVersion or NoLoanVersion or NoCaravanVersion or NoRationVersion)) return;
+        if (version is not (SaveVersion or NoIronsVersion or NoMissionVersion or NoLoanVersion or NoCaravanVersion or NoRationVersion)) return;
 
         int desks = r.ReadInt32();
         for (int i = 0; i < desks; i++)
@@ -453,7 +509,7 @@ public sealed class OverseerBoard
             var desk = Of(r.ReadString());
             int pens = r.ReadInt32();
             for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r, version));
-            if (version >= SaveVersion) desk.Trip = r.ReadBoolean();
+            if (version >= NoIronsVersion) desk.Trip = r.ReadBoolean();
         }
     }
 
@@ -481,6 +537,8 @@ public sealed class OverseerBoard
             pen.LoanUntil = r.ReadDouble();
             pen.Borrower = r.ReadUInt64();
         }
+
+        if (version >= SaveVersion) pen.Irons = r.ReadBoolean();
 
         return pen;
     }

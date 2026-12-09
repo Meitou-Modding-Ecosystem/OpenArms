@@ -96,6 +96,43 @@ public sealed class OverseerTests
     }
 
     [Fact]
+    public void A_captive_that_needs_irons_gets_them_after_feeding_and_before_being_let_out_or_locked_in()
+    {
+        Assert.Equal(PenAction.Feed, OverseerBoard.ActionAt(true, true, false, true, hungry: true, ironsDue: true));
+        Assert.Equal(PenAction.Shackle, OverseerBoard.ActionAt(true, false, false, true, ironsDue: true));
+        Assert.Equal(PenAction.Shackle, OverseerBoard.ActionAt(false, true, false, false, ironsDue: true));
+        Assert.Equal(PenAction.Shackle, OverseerBoard.ActionAt(false, true, false, false, hungry: true, ironsDue: true));
+    }
+
+    [Theory]
+    [InlineData(true, true, false, true)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, true, false)]
+    public void Irons_are_due_only_in_a_pen_set_to_irons_with_a_captive_held_in_no_locked_shackles(bool irons, bool held, bool locked, bool due)
+    {
+        Assert.Equal(due, OverseerBoard.IronsDue(irons, held, locked));
+    }
+
+    [Theory]
+    [InlineData(true, true, true, IronsFrom.Relock)]
+    [InlineData(false, true, true, IronsFrom.Pack)]
+    [InlineData(false, false, true, IronsFrom.Drawer)]
+    [InlineData(false, false, false, IronsFrom.None)]
+    public void The_overseer_locks_an_open_pair_first_then_uses_its_own_pair_then_the_drawers(bool relocks, bool carries, bool inDrawer, IronsFrom from)
+    {
+        Assert.Equal(from, OverseerBoard.IronsSource(relocks, carries, inDrawer));
+    }
+
+    [Fact]
+    public void A_new_pen_leaves_irons_to_the_player_and_the_button_says_which()
+    {
+        Assert.False(new Pen("cage").Irons);
+        Assert.Equal("Irons: off", DeskWindow.IronsCaption(false));
+        Assert.Equal("Irons: overseer shackles", DeskWindow.IronsCaption(true));
+    }
+
+    [Fact]
     public void A_ration_out_of_range_is_ignored()
     {
         var pen = new Pen("cage");
@@ -160,7 +197,7 @@ public sealed class OverseerTests
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
         (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (45, true, 99, Ration.Scraps, true, true);
-        (pen.LoanUntil, pen.Borrower) = (130.5, 42);
+        (pen.LoanUntil, pen.Borrower, pen.Irons) = (130.5, 42, true);
 
         using var stream = new MemoryStream();
         board.Write(stream);
@@ -173,6 +210,38 @@ public sealed class OverseerTests
         Assert.Equal((6, 20, 45, true, 99UL, Ration.Scraps), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave, back.Ration));
         Assert.Equal((true, true), (back.Follows, back.Away));
         Assert.Equal((130.5, 42UL, true), (back.LoanUntil, back.Borrower, back.OnLoan));
+        Assert.True(back.Irons);
+    }
+
+    [Fact]
+    public void Desks_saved_before_irons_load_with_irons_off()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(5);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+            w.Write((byte)Ration.Full);
+            w.Write(true);
+            w.Write(false);
+            w.Write(130.5);
+            w.Write(42UL);
+            w.Write(true);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var desk = board.Desks["desk"];
+        var pen = desk.Pens.Single();
+        Assert.Equal((false, true, 42UL, true), (pen.Irons, pen.Follows, pen.Borrower, desk.Trip));
     }
 
     [Fact]

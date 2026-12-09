@@ -326,8 +326,9 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   nearest slaver (a character of a faction not hostile to the player's whose dialogue carries the sale, 5219) and sells them there as the
   sale's dialogue does ([Selling slaves](#selling-slaves)), then walks home.
 - **Rent out slaves:** the same, to a borrower (dialogue carrying the loan, 5223) drawn at random among those within 11 km of the desk (the reach
-  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends them ([Loans](#loans)) and walks home. Once a
-  loan is over it walks to each slave and takes it back, then lends them again.
+  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends them ([Loans](#loans)) and walks home. Only
+  pens ticked "Rent out" on their tile (on for a new pen) are lent and count toward setting out; an unticked pen's slave still goes with the
+  caravan and comes home with the overseer. Once a loan is over it walks to each slave and takes it back, then lends them again.
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
@@ -352,6 +353,7 @@ too where the game has the lift filter ([Picking up slaves](#picking-up-slaves))
   Down when it regards the slave as friendly, else it lets go, since the game's Put Down knocks out a body its carrier does not regard as friendly.
   A slave still on its shoulder at the end of the trip is put down at the desk.
 - A carried slave's duty is not restarted while it rides; one running away is not carried.
+- A slave lent while the overseer fetches or carries it is put down and left with its borrower.
 
 ## Picking up slaves
 
@@ -395,7 +397,7 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 `4810-OpenArms.mod` onwards): merchants, police and barracks of any town and any mod.
 
 - The character, of a faction other than the player's, borrows every slave of a caravan (out of its cage, with the caravan, not on a pole or on
-  loan) within 50 m of it for 72 game hours (`Lines.BorrowerTakes`, 5222 above 0, effect 5223). With none there it says so
+  loan, its pen ticked "Rent out" on the desk) within 50 m of it for 72 game hours (`Lines.BorrowerTakes`, 5222 above 0, effect 5223). With none there it says so
   (`Lines.BorrowerSeesNone`).
 - Each slave pays the player 400 cats and raises the borrower's faction's relation toward the player's by 1.
 - A slave on loan stays the player's but obeys the borrower's squad, so it keeps by the borrower (the slave duty goal follows it) and the game

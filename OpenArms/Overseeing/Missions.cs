@@ -620,7 +620,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
     /// <summary>
     /// Steps the trip's carry, first starting one for a caravan slave that is down: true while the overseer fetches the slave, so the leg doesn't
-    /// send it on; false with no carry or while it carries the slave on with the caravan.
+    /// send it on; false with no carry or while it carries the slave on with the caravan. A slave lent meanwhile is put down and left to its borrower.
     /// </summary>
     static bool Carries(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
@@ -628,6 +628,12 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         trip.Carry ??= DownedSlave(world, lead, sights, trip.LeftBehind) is { } down ? new Carry(down, world.GameHours) : null;
         if (trip.Carry is not { } carry) return false;
+        if (Lent(sights, carry.Slave))
+        {
+            PutDown(world, overseer, trip);
+            return Ended(trip);
+        }
+
         if (!Carriable(world, carry.Slave, out int slave)) return Ended(trip);
         if (SlaveCarry.Holds(world, lead, carry.Slave))
         {
@@ -654,6 +660,16 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         return null;
     }
+
+    /// <summary>
+    /// Whether a slave was lent since the overseer started fetching or carrying it: it keeps by its borrower now, so the carry ends.
+    /// </summary>
+    static bool Lent(List<PenSight> sights, CharacterId slave) => Lent(sights.Select(s => (s.Out, s.Pen.OnLoan)), slave);
+
+    /// <summary>
+    /// Whether <paramref name="slave"/> is the let-out slave of a pen on loan.
+    /// </summary>
+    public static bool Lent(IEnumerable<(CharacterId Out, bool OnLoan)> pens, CharacterId slave) => pens.Any(p => p.OnLoan && p.Out == slave);
 
     /// <summary>
     /// Whether the slave of a carry is still one to carry: in the world, alive and not running away.
@@ -812,9 +828,15 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
-    /// How many pens on caravan duty hold a slave of the player's, not on loan.
+    /// How many pens on caravan duty hold a slave of the player's the mission can deal (<see cref="Readies"/>).
     /// </summary>
-    static int Ready(World world, Desk desk) => desk.Pens.Count(p => p.Follows && !p.OnLoan && PlayersSlave(world, p));
+    static int Ready(World world, Desk desk) => desk.Pens.Count(p => Readies(desk.Mission, p) && PlayersSlave(world, p));
+
+    /// <summary>
+    /// Whether a pen's slave counts toward setting out: it goes with the caravan and is not on loan, and for a rent mission it is ticked to rent
+    /// out.
+    /// </summary>
+    public static bool Readies(Mission mission, Pen pen) => pen.Follows && !pen.OnLoan && (mission != Mission.Rent || pen.Rent);
 
     /// <summary>
     /// How many of the desk's slaves on loan have a loan that is over.

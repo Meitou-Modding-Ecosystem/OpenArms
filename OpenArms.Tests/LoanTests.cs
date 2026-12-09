@@ -1,5 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Simulation;
 using OpenArms.Overseeing;
 using OpenArms.Slavery;
 
@@ -22,6 +23,40 @@ public sealed class LoanTests
     public void A_loan_is_taken_back_once_it_is_over_and_the_overseer_stands_by_the_slave(double now, double until, float distance, bool collectable)
     {
         Assert.Equal(collectable, Loans.Collectable(now, until, distance));
+    }
+
+    [Theory]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, false, true, false)]
+    [InlineData(true, true, true, false)]
+    public void Only_a_caravan_slave_ticked_to_rent_out_and_not_on_loan_is_lent(bool away, bool onLoan, bool rent, bool lends)
+    {
+        var pen = new Pen("cage") { Away = away, Rent = rent, LoanUntil = onLoan ? 100 : double.NaN };
+        Assert.Equal(lends, Loans.Lends(pen));
+    }
+
+    [Theory]
+    [InlineData(Mission.Rent, true, false, true, true)]
+    [InlineData(Mission.Rent, true, false, false, false)]
+    [InlineData(Mission.Market, true, false, false, true)]
+    [InlineData(Mission.Rent, false, false, true, false)]
+    [InlineData(Mission.Rent, true, true, true, false)]
+    public void A_rent_mission_sets_out_only_for_slaves_ticked_to_rent_out(Mission mission, bool follows, bool onLoan, bool rent, bool ready)
+    {
+        var pen = new Pen("cage") { Follows = follows, Rent = rent, LoanUntil = onLoan ? 100 : double.NaN };
+        Assert.Equal(ready, Missions.Readies(mission, pen));
+    }
+
+    [Fact]
+    public void A_carry_ends_once_its_slave_is_lent()
+    {
+        var slave = new CharacterId(3, 1);
+        var other = new CharacterId(4, 1);
+
+        Assert.True(Missions.Lent([(other, false), (slave, true)], slave));
+        Assert.False(Missions.Lent([(slave, false), (other, true)], slave));
+        Assert.False(Missions.Lent([], slave));
     }
 
     [Fact]

@@ -197,7 +197,7 @@ public sealed class OverseerTests
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
         (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (45, true, 99, Ration.Scraps, true, true);
-        (pen.LoanUntil, pen.Borrower, pen.Irons) = (130.5, 42, true);
+        (pen.LoanUntil, pen.Borrower, pen.Irons, pen.Rent) = (130.5, 42, true, false);
 
         using var stream = new MemoryStream();
         board.Write(stream);
@@ -211,6 +211,47 @@ public sealed class OverseerTests
         Assert.Equal((true, true), (back.Follows, back.Away));
         Assert.Equal((130.5, 42UL, true), (back.LoanUntil, back.Borrower, back.OnLoan));
         Assert.True(back.Irons);
+        Assert.False(back.Rent);
+    }
+
+    [Fact]
+    public void Desks_saved_before_the_rent_choice_lend_every_pen()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(6);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+            w.Write((byte)Ration.Full);
+            w.Write(true);
+            w.Write(false);
+            w.Write(130.5);
+            w.Write(42UL);
+            w.Write(true);
+            w.Write(true);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var desk = board.Desks["desk"];
+        var pen = desk.Pens.Single();
+        Assert.Equal((true, true, 42UL, true), (pen.Rent, pen.Irons, pen.Borrower, desk.Trip));
+    }
+
+    [Fact]
+    public void A_new_pen_is_rented_out_and_the_check_box_says_so()
+    {
+        Assert.True(new Pen("cage").Rent);
+        Assert.Equal("[x] Rent out", DeskWindow.RentCaption(true));
+        Assert.Equal("[ ] Rent out", DeskWindow.RentCaption(false));
     }
 
     [Fact]

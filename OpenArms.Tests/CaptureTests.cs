@@ -81,6 +81,43 @@ public sealed class CaptureTests
     [Fact]
     public void Capture_on_a_body_carries_captives_by_default() => Assert.False(new OpenArmsSettings().CaptureNeedsCage);
 
+    [Fact]
+    public void Capturers_shackle_with_no_free_cage_by_default()
+    {
+        var settings = new OpenArmsSettings();
+
+        Assert.True(settings.ShackleUncaged);
+        Assert.Equal(new CaptureSettings(NeedsCage: false, ShacklesUncaged: true), settings.Capture);
+        Assert.True(new CaptureScene().ShacklesUncaged);
+    }
+
+    [Fact]
+    public void With_shackling_for_a_free_cage_only_downed_hostiles_wait_while_none_is_free()
+    {
+        var scene = new CaptureScene { ShacklesUncaged = false, Feet = true, Downed = [At(Near, 10)], Desks = [Desk("desk", 100)] };
+
+        Assert.Null(CaptureRules.Plan(scene));
+        Assert.Null(CaptureRules.Plan(scene with { Body = true }));
+        Assert.Null(CaptureRules.Plan(scene with { Feet = false, Desks = [] }));
+
+        var free = scene with { Cages = [Cage("cage", 50)] };
+        Assert.Equal(new CaptureStep(CaptureKind.Shackle, Near, null, new Vector3(10, 0, 0)), CaptureRules.Plan(free));
+        Assert.Equal(CaptureKind.Fetch, CaptureRules.Plan(free with { Feet = false })!.Kind);
+    }
+
+    [Fact]
+    public void With_shackling_for_a_free_cage_only_shackled_captives_are_still_carried_and_other_work_goes_on()
+    {
+        var scene = new CaptureScene
+        {
+            ShacklesUncaged = false, Kit = true, Shackled = [At(Far, 900)], Downed = [At(Near, 10)], Hurt = [At(Prisoner, 20)],
+        };
+
+        Assert.Equal(CaptureKind.Carry, CaptureRules.Plan(scene)!.Kind);
+        Assert.Equal(new CaptureStep(CaptureKind.Aid, Prisoner, null, new Vector3(20, 0, 0)), CaptureRules.Plan(scene with { Shackled = [] }));
+        Assert.Equal(CaptureKind.Fetch, CaptureRules.Plan(new CaptureScene { ShacklesUncaged = false, Desks = [Desk("desk", 100)] })!.Kind);
+    }
+
     [Theory]
     [InlineData(CaptureMode.Town, false, true)]
     [InlineData(CaptureMode.Town, true, true)]

@@ -54,6 +54,14 @@ public sealed record SetFollowsCommand(string Desk, string Cage, bool Follows) :
 public sealed record SetIronsCommand(string Desk, string Cage, bool Irons) : SimCommand;
 
 /// <summary>
+/// The player sets whether a rent mission lends a pen's slave.
+/// </summary>
+/// <param name="Desk">The desk's site id.</param>
+/// <param name="Cage">The pen's cage.</param>
+/// <param name="Rent">Whether it does.</param>
+public sealed record SetRentCommand(string Desk, string Cage, bool Rent) : SimCommand;
+
+/// <summary>
 /// Puts the caravan's slave nearest a travel pole on it.
 /// </summary>
 public sealed record PoleCommand(string Site) : SimCommand;

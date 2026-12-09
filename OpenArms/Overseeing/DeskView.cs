@@ -30,10 +30,12 @@ public sealed record Choice(string Id, string Name, StatsEnumerated Skill = Stat
 /// <param name="Follows">Whether the slave goes with the overseer's caravan.</param>
 /// <param name="Skills">The slave's levels in the skills the desk's workplaces use, if the slave is in the world.</param>
 /// <param name="Irons">Whether the overseer puts leg irons on the captive in the cage.</param>
+/// <param name="Rent">Whether a rent mission lends the slave.</param>
 public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, bool Sloppy, string Slave,
     string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
     (double Volatility, double Resistance)? Average, IReadOnlyList<Choice?> Work, int Start, int Stop, Ration Ration = Ration.Meals,
-    float? Hunger = null, bool Follows = false, IReadOnlyDictionary<StatsEnumerated, float>? Skills = null, bool Irons = false);
+    float? Hunger = null, bool Follows = false, IReadOnlyDictionary<StatsEnumerated, float>? Skills = null, bool Irons = false,
+    bool Rent = true);
 
 /// <summary>
 /// A desk as its window shows it.

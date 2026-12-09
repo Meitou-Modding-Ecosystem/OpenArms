@@ -318,6 +318,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
             case SetIronsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Irons = c.Irons; break;
+            case SetRentCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Rent = c.Rent; break;
             case PoleCommand p: _poles.Pole(world, Board, p.Site, Reservations.Of(world, Board)); break;
             case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
             case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;

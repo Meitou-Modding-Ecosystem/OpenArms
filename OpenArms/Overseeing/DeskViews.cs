@@ -76,7 +76,7 @@ public static class DeskViews
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, slave), pen.Follows, SkillsOf(world, slave, skills), pen.Irons);
+            pen.Ration, HungerOf(world, slave), pen.Follows, SkillsOf(world, slave, skills), pen.Irons, pen.Rent);
     }
 
     /// <summary>

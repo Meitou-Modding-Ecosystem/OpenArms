@@ -17,7 +17,7 @@ public sealed class DeskWindow
     /// <summary>
     /// The window's size, pixels.
     /// </summary>
-    public const float Width = 1340, Height = 680;
+    public const float Width = 1340, Height = 716;
 
     /// <summary>
     /// Where the tiles start below the window's top, the margin around them and the gap between them.
@@ -209,6 +209,7 @@ public sealed class DeskWindow
         top = Food(tile, kit, pen, top + 6, width);
         top = CaravanButton(tile, kit, pen, top + 6, width);
         top = IronsButton(tile, kit, pen, top + 6, width);
+        top = RentButton(tile, kit, pen, top + 6, width);
         tile.Children.Add(kit.Button("Remove from desk", DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
             tooltip: "The desk stops running this cage. The slave stays where it is."));
     }
@@ -347,6 +348,22 @@ public sealed class DeskWindow
         tile.Children.Add(kit.Button(IronsCaption(pen.Irons), DeskKit.Args("irons", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
         return top + ButtonHeight;
     }
+
+    /// <summary>
+    /// The rent check box: each press ticks or unticks whether a rent mission lends the slave.
+    /// </summary>
+    float RentButton(UiNode tile, DeskKit kit, PenView pen, float top, float width)
+    {
+        const string tip = "Ticked: when the overseer's rent mission reaches a borrower, this slave is lent with the others for 72 hours. Unticked:"
+            + " it still goes with the caravan but stays with the overseer.";
+        tile.Children.Add(kit.Button(RentCaption(pen.Rent), DeskKit.Args("rent", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
+        return top + ButtonHeight;
+    }
+
+    /// <summary>
+    /// The rent check box's caption.
+    /// </summary>
+    public static string RentCaption(bool rent) => (rent ? "[x]" : "[ ]") + " Rent out";
 
     /// <summary>
     /// The irons button's caption.
@@ -552,6 +569,7 @@ public sealed class DeskWindow
             case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
             case "caravan" when pen is not null: Send(new SetFollowsCommand(desk.Site, cage, !pen.Follows) { Tick = 0 }); break;
             case "irons" when pen is not null: Send(new SetIronsCommand(desk.Site, cage, !pen.Irons) { Tick = 0 }); break;
+            case "rent" when pen is not null: Send(new SetRentCommand(desk.Site, cage, !pen.Rent) { Tick = 0 }); break;
             case "stop" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start, pen.Stop + by) { Tick = 0 }); break;
         }
     }

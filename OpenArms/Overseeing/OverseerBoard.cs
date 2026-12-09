@@ -75,6 +75,12 @@ public sealed class Pen(string cage)
     public bool Irons { get; set; }
 
     /// <summary>
+    /// Whether a rent mission lends the slave when it is out with the caravan (the player's choice, on for a new pen); one left off travels with the
+    /// caravan but stays the overseer's.
+    /// </summary>
+    public bool Rent { get; set; } = true;
+
+    /// <summary>
     /// Whether the slave is out with the caravan now: set once it is let out to follow, cleared once the caravan is back by the desk after the
     /// player called the slave home.
     /// </summary>
@@ -447,12 +453,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 6;
+    const int SaveVersion = 7;
 
     /// <summary>
-    /// The layouts before irons, before missions, before loans, before caravans and before rations, still read.
+    /// The layouts before the rent choice, before irons, before missions, before loans, before caravans and before rations, still read.
     /// </summary>
-    const int NoIronsVersion = 5, NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
+    const int NoRentVersion = 6, NoIronsVersion = 5, NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2, NoRationVersion = 1;
 
     /// <summary>
     /// Writes every desk.
@@ -490,18 +496,21 @@ public sealed class OverseerBoard
         w.Write(pen.LoanUntil);
         w.Write(pen.Borrower);
         w.Write(pen.Irons);
+        w.Write(pen.Rent);
     }
 
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
-    /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off); another layout reads as none.
+    /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before the rent choice lends every pen's
+    /// slave); another layout reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _desks.Clear();
         int version = r.ReadInt32();
-        if (version is not (SaveVersion or NoIronsVersion or NoMissionVersion or NoLoanVersion or NoCaravanVersion or NoRationVersion)) return;
+        if (version is not (SaveVersion or NoRentVersion or NoIronsVersion or NoMissionVersion or NoLoanVersion or NoCaravanVersion
+            or NoRationVersion)) return;
 
         int desks = r.ReadInt32();
         for (int i = 0; i < desks; i++)
@@ -538,7 +547,8 @@ public sealed class OverseerBoard
             pen.Borrower = r.ReadUInt64();
         }
 
-        if (version >= SaveVersion) pen.Irons = r.ReadBoolean();
+        if (version >= NoRentVersion) pen.Irons = r.ReadBoolean();
+        if (version >= SaveVersion) pen.Rent = r.ReadBoolean();
 
         return pen;
     }

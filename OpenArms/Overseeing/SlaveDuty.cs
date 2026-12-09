@@ -4,6 +4,7 @@ using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Movement;
+using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
 
@@ -149,6 +150,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         IReadOnlyDictionary<string, string> nodes)
     {
         _duties = DutiesOf(world, pens, leaders, nodes);
+        foreach (var (who, duty) in _duties) SlaveOwners.Keep(world, who, duty.Leader);
         foreach (var who in _started.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _started.Remove(who);
         _far.IntersectWith(_duties.Where(d => d.Value.Far).Select(d => d.Key));
         foreach (var who in _kicked.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _kicked.Remove(who);

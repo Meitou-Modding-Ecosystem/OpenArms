@@ -302,6 +302,13 @@ its own.
   walks home alone (the game takes a slave far from its master squad's leader for escaped). Then its duty takes it back to work or its cage, and
   the overseer's rounds start again.
 
+### Owner on the road
+
+`Slavery/SlaveOwners.cs`: the game takes a slave more than about 350 m from its owner outside a town for escaped, and without an owner character
+it measures from the master squad's leader, who may stay at the base while a caravan travels. Where the running game has the slave owner
+character (`FixtureRegistry.SetSlaveOwner`, found by reflection), a slave out with a caravan answers to its overseer and one on loan to its
+borrower; back home it answers to its master squad's leader again.
+
 ## Missions
 
 `Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228), on its menu as Work as: market, rental, copper, iron or

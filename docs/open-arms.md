@@ -347,6 +347,9 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m. A slave it could not gather in a
   quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is fetched ([Carrying a slave](#carrying-a-slave)),
   unless it is running away: that one is left behind for the rest of the trip.
+- **Fighting back** (`Missions.DefenceFor`): the game's move order makes a character ignore attackers, so an overseer attacked under melee
+  (`CharacterFacts.UnderMeleeAttack`) or in a fight while it walks, works a node or lifts a slave for the trip drops that order (and any slave it
+  carries) and fights back as the game's AI does. The trip gives it no order while it fights, and sends it on at once when the fight is over.
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
 - A desk on a trip is saved with the game.

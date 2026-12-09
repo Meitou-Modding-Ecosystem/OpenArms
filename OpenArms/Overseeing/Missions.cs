@@ -6,6 +6,8 @@ using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
 using OpenArms.Slavery;
@@ -141,6 +143,37 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// The slave it fetches or carries (<see cref="SlaveCarry"/>), if any.
     /// </summary>
     public Carry? Carry { get; set; }
+
+    /// <summary>
+    /// Whether the overseer is fighting off an attack, so the leg waits and sends it on once the fight is over.
+    /// </summary>
+    public bool Fighting { get; set; }
+}
+
+/// <summary>
+/// What a trip does about a fight its overseer is in (<see cref="Missions.DefenceFor"/>).
+/// </summary>
+public enum Defence : byte
+{
+    /// <summary>
+    /// No fight: the leg goes on.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Attacked while walking or working on the trip's order: the order is dropped, so the overseer fights back as the game's AI does.
+    /// </summary>
+    Stop,
+
+    /// <summary>
+    /// Fighting: the leg gives no order until the fight is over.
+    /// </summary>
+    Wait,
+
+    /// <summary>
+    /// The fight is over: the leg sends the overseer on at once.
+    /// </summary>
+    Resume,
 }
 
 /// <summary>
@@ -350,6 +383,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
+        if (Defends(world, overseer, trip)) return;
         if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning) trip = Leg(desk, TripLeg.Returning, world);
         if (trip.Leg == TripLeg.Going && !caravanOut) return;
         if (trip.Leg != TripLeg.Working && Gathers(world, overseer, trip, sights)) return;
@@ -387,6 +421,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         {
             trip.LeftBehind.UnionWith(last.LeftBehind);
             trip.Carry = last.Carry;
+            trip.Fighting = last.Fighting;
         }
 
         _trips[desk.Site] = trip;
@@ -599,6 +634,53 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         trip.SentTo = here;
         trip.SentAt = world.GameHours;
     }
+
+    #endregion
+
+    #region Fighting
+
+    /// <summary>
+    /// The trip's orders, which a fight takes over from: the walk of a leg, working a node, and lifting a slave.
+    /// </summary>
+    static readonly TaskType[] TripOrders = [TaskType.MoveCusOrdered, TaskType.OperateMachinery, TaskType.LiftPersonPlayerOrder];
+
+    /// <summary>
+    /// Lets the overseer fight back when attacked (<see cref="DefenceFor"/>): true while the leg must leave it alone. A player's move order makes
+    /// the game ignore attackers, so a trip that kept sending one walked its overseer on through a fight.
+    /// </summary>
+    static bool Defends(World world, CharacterId overseer, Trip trip)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int slot) || world.Characters.Cold(slot) is not { } cold) return false;
+
+        bool attacked = CharacterFacts.UnderMeleeAttack(world, slot) || cold.InCombat;
+        bool ordered = cold.OrderQueue.Front is { } front && Array.IndexOf(TripOrders, front.Row) >= 0;
+        switch (DefenceFor(attacked, trip.Fighting, ordered))
+        {
+            case Defence.Stop:
+                PutDown(world, overseer, trip);
+                PlayerOrders.Stop(world, slot, cold);
+                trip.Fighting = true;
+                return true;
+            case Defence.Wait:
+                trip.Fighting = true;
+                return true;
+            case Defence.Resume:
+                trip.Fighting = false;
+                trip.SentAt = double.NegativeInfinity;
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// What a trip does about a fight: an attacked overseer on one of the trip's orders drops it, one already fighting is left to fight, and once
+    /// the fight is over the leg sends it on at once.
+    /// </summary>
+    public static Defence DefenceFor(bool attacked, bool fighting, bool ordered) =>
+        attacked ? ordered ? Defence.Stop : Defence.Wait
+        : fighting ? Defence.Resume
+        : Defence.None;
 
     #endregion
 

@@ -199,10 +199,21 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 
 - **Overseer:** Work as: Overseer on the desk's menu, or Assign selected in its window, gives a player character job 5221 there. A desk keeps one
   overseer: another who takes the job loses it with the line `Lines.DeskHasOverseer`.
-- **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's within 100 m, each with a name, up to 2
-  workplaces (a finished building of the player's in the desk's base, `OverseerSystem.BaseReach` below, with a mine, farm, research, refinery, crafting or furnace function, `function` 1,
-  3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is earlier; none when both are equal). A cage belongs to
-  one desk. Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and the three day average.
+- **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
+  (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
+  refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
+  earlier; none when both are equal). Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and
+  the three day average. A pen's name is the cage's building name (engine `RenameSite`), so a rename there or on the desk shows in both; names
+  set on a desk before 0.4.44 are moved onto the building once, when it has none.
+  - **Choose cages** (the window's header, or an empty tile) lists every cage and pole of the player's in the base, 24 a page, each with who is
+    inside and which desk runs it ("on this desk", "on" and the desk's name, or "free"). Pressing a free cage adds it and one another desk runs is moved here, while this desk has room; one
+    on this desk is taken off. A cage belongs to one desk.
+  - **Settings belong to the cage** (`OverseerBoard.Kept`): work, hours, ration, irons, caravan and rent stay with it when it moves to another
+    desk, is taken off a desk, its desk is torn down, or its slave escapes or dies; a new captive put in it inherits them. A cage that is gone is
+    forgotten.
+  - **A cage owns its slave** (`OverseerBoard.Claim`): the overseer puts a slave back only into the cage that owns it. A player's slave found in
+    another of the player's cages (the player put it there) makes that cage its owner, and the old cage is left unused. A cage given a new slave
+    lets go of the last. Travel poles never take a slave.
   - While its slave is out (alive, still the player's slave or escaping, not in the cage), the pen keeps its cage (`Reservations`): Capture,
     Capture in Town, the travel poles and a captor of the player never put anyone else in it.
   - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a page, with the slave's level in the

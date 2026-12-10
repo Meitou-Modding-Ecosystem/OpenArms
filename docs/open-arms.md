@@ -358,7 +358,7 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 
 `Overseeing/SlaveCarry.cs`: on a mission leg, an overseer that can carry (awake, left arm good, hands free) picks up a caravan slave that is
 knocked out or crawling at once, and one it could not gather (above), with the game's Pick Up order (225), which walks it there. An awake slave is lifted
-too where the game has the lift filter ([Picking up slaves](#picking-up-slaves)).
+too ([Picking up slaves](#picking-up-slaves)).
 
 - If it has not picked the slave up within 6 game minutes, or cannot, it moves the slave beside itself (half a metre towards where it stood, on
   walkable ground) when the slave is within 20 m, and tries once more for 6 minutes; a slave farther away is left behind. A moved slave it cannot
@@ -371,10 +371,15 @@ too where the game has the lift filter ([Picking up slaves](#picking-up-slaves))
 
 ## Picking up slaves
 
-`Slavery/SlaveLifts.cs`: the game lets a player's character pick up only a body that is down or a standing friend. Where the running game has the
-lift filter (`ModContext.AddLiftFilter`, found by reflection), Open Arms lets any of the player's characters pick up a slave of the player's, awake
-or not, that is not caged, carried or carrying anyone: Pick Up shows on it and the order runs. Without it the log says so and slaves are picked up
-only when down.
+`Slavery/SlaveLifts.cs`: the game lets a player's character pick up only a body that is down or a standing friend. Open Arms lets any of the
+player's characters pick up a slave of the player's, awake or not, that is not caged, carried or carrying anyone, with two Harmony postfixes:
+
+- on the carry system's standing-friend check (`CarrySystem.AwakeFriend`), which the Pick Up order (225) and a lift's approach each tick ask for a
+  player's carrier. It is over 100 bytes of IL, so the JIT never inlines it and the postfix always runs;
+- on the context menu's verbs for a standing character (`ContextMenuWindow.StandingVerbs`), adding Pick Up on such a slave where the menu has none.
+
+A game without either method (renamed upstream) logs which is missing, and that part does nothing: slaves are then picked up only when down, or
+the menu shows no Pick Up on a standing slave.
 
 ## Slaves on the map
 

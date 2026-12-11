@@ -137,6 +137,25 @@ public sealed class MissionTests
 
     #endregion
 
+    #region Setting out
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, false)]
+    public void Only_a_slave_out_already_or_in_locked_irons_counts_toward_setting_out(bool outAlready, bool irons, bool leaves) =>
+        Assert.Equal(leaves, Missions.CanLeave(outAlready, irons));
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(750, false)]
+    public void A_deal_that_sold_or_lent_nobody_sends_the_overseer_home_to_rest(long dealt, bool rests) =>
+        Assert.Equal(rests, Missions.RestsAfter(dealt));
+
+    #endregion
+
     #region Fighting
 
     [Theory]

@@ -378,7 +378,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         if (!desk.Trip)
         {
             bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
-            if (!resting && ShouldSetOut(desk.Mission, Ready(world, desk), LoansOver(world, desk), workHours)) SetOut(world, desk);
+            if (!resting && ShouldSetOut(desk.Mission, Ready(world, desk, sights), LoansOver(world, desk), workHours)) SetOut(world, desk);
             return;
         }
 
@@ -392,7 +392,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         {
             case TripLeg.Going: Go(world, board, desk, overseer, trip); break;
             case TripLeg.Working: Work(world, desk, overseer, trip, workHours); break;
-            case TripLeg.Fetching: Fetch(world, desk, overseer, trip); break;
+            case TripLeg.Fetching: Fetch(world, desk, overseer, trip, sights); break;
             case TripLeg.Returning: Return(world, desk, overseer, trip); break;
         }
     }
@@ -467,9 +467,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
-        if (desk.Mission == Mission.Market) SlaveSale.SellTo(world, them);
-        else Loans.LendTo(world, board, them, population()?.Relations);
-        Leg(desk, TripLeg.Returning, world);
+        long dealt = desk.Mission == Mission.Market ? SlaveSale.SellTo(world, them) : Loans.LendTo(world, board, them, population()?.Relations);
+        if (RestsAfter(dealt)) Rest(world, desk);
+        else Leg(desk, TripLeg.Returning, world);
     }
 
     /// <summary>
@@ -516,17 +516,23 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// Walks to the first slave on loan whose loan is over; taking it back is <see cref="Loans.Collect"/>'s, within 10 m. With none left, goes on
     /// to deal with the slaves at hand, or heads home.
     /// </summary>
-    void Fetch(World world, Desk desk, CharacterId overseer, Trip trip)
+    void Fetch(World world, Desk desk, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
         var over = desk.Pens.FirstOrDefault(p => p.OnLoan && world.GameHours >= p.LoanUntil && Loans.SlaveSlot(world, p) is not null);
         if (over is null || Loans.SlaveSlot(world, over) is not { } slot)
         {
-            Leg(desk, Ready(world, desk) > 0 ? TripLeg.Going : TripLeg.Returning, world);
+            Leg(desk, Ready(world, desk, sights) > 0 ? TripLeg.Going : TripLeg.Returning, world);
             return;
         }
 
         Send(world, overseer, trip, world.Characters.Next[slot].Position);
     }
+
+    /// <summary>
+    /// Whether the overseer rests at home after a deal that sold or lent nobody (its slaves were not near the dealer, or the dealer could not
+    /// take them), rather than setting out to the same dealer again at once.
+    /// </summary>
+    public static bool RestsAfter(long dealt) => dealt <= 0;
 
     /// <summary>
     /// Walks home; once by the desk the trip ends and the slaves go back to their cages.
@@ -910,9 +916,17 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
-    /// How many pens on caravan duty hold a slave of the player's the mission can deal (<see cref="Readies"/>).
+    /// How many pens on caravan duty hold a slave of the player's the mission can deal (<see cref="Readies"/>) and that can come along
+    /// (<see cref="CanLeave"/>).
     /// </summary>
-    static int Ready(World world, Desk desk) => desk.Pens.Count(p => Readies(desk.Mission, p) && PlayersSlave(world, p));
+    static int Ready(World world, Desk desk, List<PenSight> sights) =>
+        sights.Count(s => Readies(desk.Mission, s.Pen) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
+
+    /// <summary>
+    /// Whether a pen's slave can come along on a trip: it is out of its cage already, or wears locked shackles, so the overseer lets it out
+    /// (<see cref="OverseerBoard.ActionAt"/>). A slave without them stays in, and a trip set out for it would wait for its caravan in vain.
+    /// </summary>
+    public static bool CanLeave(bool outAlready, bool lockedIrons) => outAlready || lockedIrons;
 
     /// <summary>
     /// Whether a pen's slave counts toward setting out: it goes with the caravan and is not on loan, and for a rent mission it is ticked to rent

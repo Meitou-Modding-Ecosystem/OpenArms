@@ -350,6 +350,10 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Fighting back** (`Missions.DefenceFor`): the game's move order makes a character ignore attackers, so an overseer attacked under melee
   (`CharacterFacts.UnderMeleeAttack`) or in a fight while it walks, works a node or lifts a slave for the trip drops that order (and any slave it
   carries) and fights back as the game's AI does. The trip gives it no order while it fights, and sends it on at once when the fight is over.
+- A pen's slave counts toward setting out only when it can come along: out of its cage already, or wearing locked shackles, so the overseer
+  lets it out (`Missions.CanLeave`). One without them stays in, so a trip for it would wait for a caravan that never forms.
+- A deal that sells or lends nobody (no caravan slave within 50 m of the dealer, or a dealer who cannot take them) sends the overseer home to rest
+  24 game hours, as a trip with nobody to go to does, instead of setting out to the same dealer again at once (`Missions.RestsAfter`).
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
 - A desk on a trip is saved with the game.

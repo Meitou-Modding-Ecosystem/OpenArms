@@ -132,9 +132,15 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 - **Enslaving:** a prisoner in locked irons in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave`, each
   starting `[Enslave]` (`Lines.EnslaveMark`) so it never reads as talk. Its answer carries effect 5217, which makes it a slave of the
   player's faction (`FixtureRegistry.Enslave`, the game's own state 1). A player who never says it recruits by resistance alone.
+- **Lost locks** (`Slavery/ShackleLocks.cs`): every 60 ticks, worn lockable shackles (boots or body slot) with no lock get a locked one from
+  their record (`lock level`, `hardness`). The engine's item copy drops the lock, so shackles bought or taken from a bench came out lockless and
+  never counted as locked irons, and a save kept them that way. Picked, cut or broken locks are open locks, never missing ones, and stay as they are.
 - **Letting out** (`Slavery/SlaveRelease.cs`): a slave of the player's that leaves its cage or pole while it wears locked shackles stays a slave,
   let out to work. One that leaves without them, or with their lock broken or picked, goes free (`FixtureRegistry.FreeSlave`) with a head start of
   10 game seconds in which no fight starts with it on either side (`ICombatEngageFilter`). A slave running away is left to the game.
+- **Recruits** (`Slavery/SlaveRelease.cs`): the game's recruit keeps a slave's slave state, so a recruited slave of the player's counts as a
+  player character enslaved by its own side (shackles relocked, put back in a cage, Obedient Slave job given back). Each slow look frees any player
+  character in slave state that the player's faction owns (`FixtureRegistry.FreeSlave`), recruits from older saves included.
 - **Master squad** (`Slavery/SlaveMasters.cs`): the game takes a slave with no master squad for escaped once it is out of an owned cage, and one
   more than about 350 m from its master squad's leader outside every town (engine `ArrestSystem.EscapeFarFromOwner`). A slave let out in irons
   therefore obeys the squad of the overseer who let it out, or of the player's nearest character, unless it already has a led master squad.
@@ -196,10 +202,29 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 
 - **Overseer:** Work as: Overseer on the desk's menu, or Assign selected in its window, gives a player character job 5221 there. A desk keeps one
   overseer: another who takes the job loses it with the line `Lines.DeskHasOverseer`.
-- **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's within 100 m, each with a name, up to 2
-  workplaces (a finished building of the player's within 100 m with a mine, farm, research, refinery, crafting or furnace function, `function` 1,
-  3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is earlier; none when both are equal). A cage belongs to
-  one desk. Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and the three day average.
+- **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
+  (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
+  refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
+  earlier; none when both are equal). Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
+  cage, "Prisoner:" and its name), whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers, yesterday's change
+  and the three day average, then its work, hours, ration, caravan and Remove from desk.
+  - **Help** (the window's header, between Choose cages and the close button) explains each row of a tile and the desk's jobs
+    (`DeskWindow.HelpText`). A pen's name is the cage's building name (engine `RenameSite`), so a rename there or on the desk shows in both; names
+  set on a desk before 0.4.44 are moved onto the building once, when it has none.
+  - **Choose cages** (the window's header, or an empty tile) lists every cage and pole of the player's in the base, 24 a page, each with who is
+    inside and which desk runs it ("on this desk", "on" and the desk's name, or "free"). Pressing a free cage adds it and one another desk runs is moved here, while this desk has room; one
+    on this desk is taken off. A cage belongs to one desk.
+  - **Settings belong to the cage** (`OverseerBoard.Kept`): work, hours, ration, auto-shackle and caravan stay with it when it moves to another
+    desk, is taken off a desk, its desk is torn down, or its slave escapes or dies; a new captive put in it inherits them. A cage that is gone is
+    forgotten.
+  - **A cage owns its slave** (`OverseerBoard.Claim`): the overseer puts a slave back only into the cage that owns it. A player's slave found in
+    another of the player's cages (the player put it there) makes that cage its owner, and the old cage is left unused. A cage given a new slave
+    lets go of the last. Travel poles never take a slave.
+  - While its slave is out (alive, still the player's slave or escaping, not in the cage), the pen keeps its cage (`Reservations`): Capture,
+    Capture in Town, the travel poles and a captor of the player never put anyone else in it.
+  - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a page, with the slave's level in the
+    skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out of the world). The slot's current
+    workplace is greyed; "No work in this slot" clears it.
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
   stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
   looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
@@ -207,6 +232,13 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
     player's in the base that holds food; with none there, the slave waits. The base (`OverseerSystem.BaseReach`) is the band of the player's
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
+  - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (not a player
+    character or an animal) that wears no locked shackles or is not yet the player's slave (`Lines.OverseerIrons`, "Waiting for leg irons" on
+    the tile; a prisoner left alone shows "Prisoner, not enslaved"), through the bars with the cage left locked. A prisoner first drops its boots,
+    body armour, helmet and weapons (hip and back) in front of the cage (`Shackling.Strip`). Its irons: a locked pair it wears stays, a worn pair
+    whose lock is open is locked again, else it puts on a fitting pair it carries (body irons for a race with no shoes), else first fetches up to
+    2 fitting pairs from its desk's drawer. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
+    slave (`FixtureRegistry.Enslave`).
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own
@@ -234,6 +266,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   other mods' and Open Arms' irons, with room for 10 of the biggest (5 by 2). A "Hauling to" job on the desk keeps it stocked.
 - The desks and pens are saved with the game.
 
+## Panel order
+
+On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Ui/PanelOrder.cs`), Manage overseer desk and a travel pole's buttons show
+above other mods' building panel buttons (priority 10); Assign slaves keeps load order (0). Without it the buttons keep load order.
+
 ## Capturing
 
 `Capturing/`: jobs 5230 Capture and 5231 Capture in Town. A character has one of them at a time: giving one takes the other's place.
@@ -248,14 +285,16 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **The work**, in this order:
   1. Carrying a captive, the capturer puts it in the nearest free cage or pole, or carries it on until one is free.
   2. A shackled captive on the ground (one the job shackled, or a hostile) is lifted and put in the free cage or pole nearest it (the game's
-     lift and put in cage orders), or carried when none is free (left where it lies with the setting "Capture only into a free cage", on by
-     default).
+     lift and put in cage orders). With none free, Capture in Town leaves it where it lies; Capture carries it, or leaves it with the setting
+     "Capture only into a free cage" (off by default).
   3. A downed hostile (out cold or crawling, free, in no shackles, of a faction hostile to the player's) the capturer carries a fitting pair for
      is shackled: it walks over and puts them on in about 5 seconds, locked. What the captive wore in that slot goes into its inventory.
   4. With no fitting pair, the capturer fetches up to 2 pairs from the nearest desk whose drawer holds one.
   5. With no pair to be had at all, a downed hostile is lifted and caged as it is, or carried (left, as in 2).
   6. With a first aid kit, a prisoner in one of the player's cages or poles who needs first aid gets it (the game's first aid order).
   7. Carrying no shackles at all, the capturer stocks up at the nearest desk with any.
+- With the setting "Shackle with no free cage" off, steps 3 to 5 wait while no cage or pole in reach is free, so no pair goes on a captive
+  left on the ground or carried. Captives already shackled are still caged or carried as in 2.
 - Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never
   take captives to the same cage at once.
 - A pair fits the feet, or the body for a race with no shoes (hive shackles and hive irons).
@@ -275,7 +314,9 @@ its own.
 - **Leaving:** the overseer lets a slave that goes out of its cage whatever the hour, if it wears locked leg irons ("Needs locked leg irons to
   travel" without). Once every slave that goes is out, the overseer makes no rounds and is the player's to lead.
 - **On the road:** each slave out with the caravan follows the overseer in formation (the slave duty goal, `CharacterTask.Follow`), shown as "With
-  the caravan". The overseer hands a hungry one a unit of food from its own pack within 10 m, by the pen's ration.
+  the caravan". One more than 12 m behind runs to the overseer instead, sent again every 3 game seconds, and follows again within 5 m; a follow
+  or catch-up that something stopped while the duty still holds the slave starts again (`SlaveDuty.FallsBehind`). The overseer hands a hungry
+  one a unit of food from its own pack within 10 m, by the pen's ration.
 - **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole (known by its id, `4911-OpenArms.mod`) of the player's offers "Put a caravan slave on the pole" on its panel while a
   slave of a caravan is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
   slave stays with the caravan ("On a travel pole"); its own cage stays its home and the game doesn't take it for escaped (it is held by its owner).
@@ -286,6 +327,13 @@ its own.
 - **Coming home:** a slave called home keeps following ("Coming home with the caravan") until the overseer is within 100 m of the desk, so it never
   walks home alone (the game takes a slave far from its master squad's leader for escaped). Then its duty takes it back to work or its cage, and
   the overseer's rounds start again.
+
+### Owner on the road
+
+`Slavery/SlaveOwners.cs`: the game takes a slave more than about 350 m from its owner outside a town for escaped, and without an owner character
+it measures from the master squad's leader, who may stay at the base while a caravan travels. Where the running game has the slave owner
+character (`FixtureRegistry.SetSlaveOwner`, found by reflection), a slave out with a caravan answers to its overseer and one on loan to its
+borrower; back home it answers to its master squad's leader again.
 
 ## Missions
 
@@ -298,14 +346,57 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   nearest slaver (a character of a faction not hostile to the player's whose dialogue carries the sale, 5219) and sells them there as the
   sale's dialogue does ([Selling slaves](#selling-slaves)), then walks home.
 - **Rent out slaves:** the same, to a borrower (dialogue carrying the loan, 5223) drawn at random among those within 11 km of the desk (the reach
-  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends them ([Loans](#loans)) and walks home. Once a
-  loan is over it walks to each slave and takes it back, then lends them again.
+  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends every caravan slave ([Loans](#loans)) and walks
+  home. Once a loan is over it walks to each slave and takes it back, then lends them again.
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
+- On every leg but work at a node the overseer keeps its caravan together (`Missions.PaceFor`): with a slave more than 15 m behind it stops and
+  waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m. A slave it could not gather in a
+  quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is fetched ([Carrying a slave](#carrying-a-slave)),
+  unless it is running away: that one is left behind for the rest of the trip.
+- **Fighting back** (`Missions.DefenceFor`): the game's move order makes a character ignore attackers, so an overseer attacked under melee
+  (`CharacterFacts.UnderMeleeAttack`) or in a fight while it walks, works a node or lifts a slave for the trip drops that order (and any slave it
+  carries) and fights back as the game's AI does. The trip gives it no order while it fights, and sends it on at once when the fight is over.
+- A pen's slave counts toward setting out only when it can come along: out of its cage already, or wearing locked shackles, so the overseer
+  lets it out (`Missions.CanLeave`). One without them stays in, so a trip for it would wait for a caravan that never forms.
+- A deal that sells or lends nobody (no caravan slave within 50 m of the dealer, or a dealer who cannot take them) sends the overseer home to rest
+  24 game hours, as a trip with nobody to go to does, instead of setting out to the same dealer again at once (`Missions.RestsAfter`).
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
 - A desk on a trip is saved with the game.
+
+### Carrying a slave
+
+`Overseeing/SlaveCarry.cs`: on a mission leg, an overseer that can carry (awake, left arm good, hands free) picks up a caravan slave that is
+knocked out or crawling at once, and one it could not gather (above), with the game's Pick Up order (225), which walks it there. An awake slave is lifted
+too ([Picking up slaves](#picking-up-slaves)).
+
+- If it has not picked the slave up within 6 game minutes, or cannot, it moves the slave beside itself (half a metre towards where it stood, on
+  walkable ground) when the slave is within 20 m, and tries once more for 6 minutes; a slave farther away is left behind. A moved slave it cannot
+  pick up follows from there.
+- It carries the slave on with the caravan and puts it down once the slave can walk and is 5 m from where it was lifted: with the game's Put
+  Down when it regards the slave as friendly, else it lets go, since the game's Put Down knocks out a body its carrier does not regard as friendly.
+  A slave still on its shoulder at the end of the trip is put down at the desk.
+- A carried slave's duty is not restarted while it rides; one running away is not carried.
+- A slave lent while the overseer fetches or carries it is put down and left with its borrower.
+
+## Picking up slaves
+
+`Slavery/SlaveLifts.cs`: the game lets a player's character pick up only a body that is down or a standing friend. Open Arms lets any of the
+player's characters pick up a slave of the player's, awake or not, that is not caged, carried or carrying anyone, with two Harmony postfixes:
+
+- on the carry system's standing-friend check (`CarrySystem.AwakeFriend`), which the Pick Up order (225) and a lift's approach each tick ask for a
+  player's carrier. It is over 100 bytes of IL, so the JIT never inlines it and the postfix always runs;
+- on the context menu's verbs for a standing character (`ContextMenuWindow.StandingVerbs`), adding Pick Up on such a slave where the menu has none.
+
+A game without either method (renamed upstream) logs which is missing, and that part does nothing: slaves are then picked up only when down, or
+the menu shows no Pick Up on a standing slave.
+
+## Slaves on the map
+
+`Ui/SlaveMap.cs`: the world map shows each of the player's slaves in the world as a yellow character dot (tooltip "Slave"), from the zoom levels
+the game shows its characters at. The game draws only the player's own characters, and a slave keeps its own faction.
 
 ## Caravan guards
 
@@ -319,7 +410,7 @@ desk's menu if Fiefdom's API changes.
 ## Selling slaves
 
 `Slavery/SlaverLines.cs`, `Slavery/SlaveSale.cs`: wherever any mod's dialogue lets the player choose to trade slaves with a character (a player's
-choice carrying DA 41 CHOOSE_SLAVES_SELLING or DA 42 CHOOSE_SLAVES_BUYING, or answered by a line carrying one), the late data pass adds the
+choice, a line spoken by 1 T_TARGET or 2 T_TARGET_IF_PLAYER as the game's slave traders' are, carrying DA 41 CHOOSE_SLAVES_SELLING or DA 42 CHOOSE_SLAVES_BUYING, or answered by a line carrying one), the late data pass adds the
 player's offer of their own slaves to the same choices (`Lines.SellSlaves`, records `4800-OpenArms.mod` onwards).
 
 - The slaver buys every slave of the player's (state 1, not escaping) within 50 m of it (`Lines.SlaverBuys`, 5218 above 0, effect 5219), a caged
@@ -388,7 +479,8 @@ first 2 game hours while it was never caged:
 
 - makes the owner's nearest squad its master at once, and undoes an escape the game tagged before that;
 - lets nobody start a fight with it unless the player orders it, until it strikes one of its owner's people;
-- has the nearest guard walk it to the owner's nearest free cell within 300 m (`CaptivityLines.ToTheCell`) and lock it in. The story goes on
+- has the nearest guard walk it to the owner's nearest free cell within 300 m (`CaptivityLines.ToTheCell`) and lock it in; that guard is its owner
+  character on the way, where the game has one. The story goes on
   from that cell. With no free cell it stays out, still its owner's and safe in town.
 
 ### Capture
@@ -443,7 +535,10 @@ leaving an hour after it is no longer needed), everywhere but on the road. With 
 unloaded, down or gone after 0.2 game hours (about 20 seconds) walks off and another is sent. A minder wears high quality mercenary plate (each
 ARMOUR record named from "Mercenary Plate", in place of what it wore in that slot).
 
-- Out of a cell the minder is the slave's master squad and keeps within 6 m of it, so a short step never walks away from its master.
+- Out of a cell the minder follows the slave (the game's Staying close, which keeps up as it moves) and is its owner character, so the game
+  measures a walk away from the minder and a short step never walks away from its owner. The master squad stays the place's guards, whose slave
+  goals the Obedient Slave job works through. On a game without owner characters (`FixtureRegistry.SetSlaveOwner`, found by reflection) the
+  minder's squad is the master instead.
 - Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.
 - Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) and
   not off on a search is warned (The warning). An obeying slave its job walked off is caught up with.
@@ -538,7 +633,8 @@ agrees at 50 percent plus half its trust.
 | --- | --- | --- |
 | Prisoner lines | Open Arms (default), Recruit Prisoners | whose lines a prisoner Recruit Prisoners covers hears |
 | Reboot code length | 3 to 8, default 6 | symbols in a robot's whole reboot code |
-| Capture only into a free cage | On (default), Off | Capture workers pick nobody up while no cage or pole in reach is free; off, they carry them until one is |
+| Capture only into a free cage | On, Off (default) | Capture given on a body picks nobody up while no cage or pole in reach is free; off, it carries them until one is. Capture in Town always waits for one |
+| Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
 
 ## Dialogue codes
 
@@ -578,3 +674,9 @@ records are known by an id ending `-RecruitPrisoners.mod`, the file that defined
 - Its own prisoner roots (talk roots needing DC 14 or 63) get condition 5206: they speak only while the setting is Recruit Prisoners. Then
   5205 keeps Open Arms quiet for those prisoners, and Open Arms still speaks for everyone Recruit Prisoners doesn't cover.
 - The log says how many of its roots follow the setting.
+
+## What's new
+
+Once a world runs, when the mod is newer than the version the player last saw, the shared What's new window (GutenStructure
+docs/whats-new.md) lists each release since from `OpenArms/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps
+the version in the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.

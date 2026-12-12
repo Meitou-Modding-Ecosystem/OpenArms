@@ -2,6 +2,8 @@ using System.Numerics;
 using Meitou.Data;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Construction;
+using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Ai;
 using OpenArms.Slavery;
@@ -116,6 +118,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     volatile IReadOnlyDictionary<string, DeskView> _views = new Dictionary<string, DeskView>();
 
     /// <summary>
+    /// The cages kept for their pen's slave while it is out, as of the last views.
+    /// </summary>
+    volatile IReadOnlySet<string> _reserved = new HashSet<string>();
+
+    /// <summary>
     /// The overseers on their rounds after the last step.
     /// </summary>
     volatile IReadOnlyCollection<CharacterId> _overseers = [];
@@ -146,9 +153,14 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public IReadOnlyDictionary<string, PoleOffer> Poles => _poles.Offers;
 
     /// <summary>
+    /// The cages kept for their pen's slave while it is out (<see cref="Reservations"/>), as of the last views.
+    /// </summary>
+    public IReadOnlySet<string> Reserved => _reserved;
+
+    /// <summary>
     /// The overseer job.
     /// </summary>
-    OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk));
+    OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk), population);
 
     #endregion
 
@@ -183,7 +195,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         Prune(world);
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
-        Remember(world, sights);
+        Remember(world, Board, sights);
         Loans.Collect(world, Board);
         Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
         _caravan.Step(world, Board, sights);
@@ -195,8 +207,9 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _overseers = [.. Job.Overseers];
         if (world.Tick % ViewEveryTicks != 0) return;
 
-        _views = DeskViews.Of(world, data, Board, ledger(), Taken(), unrest);
-        _poles.Publish(world, Board);
+        _views = DeskViews.Of(world, data, Board, ledger(), unrest);
+        _reserved = Reservations.Of(world, Board);
+        _poles.Publish(world, Board, _reserved);
     }
 
     public void Write(Stream stream) => Board.Write(stream);
@@ -204,25 +217,64 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public void Read(Stream stream) => Board.Read(stream);
 
     /// <summary>
-    /// Forgets desks that are gone and pens whose cage is gone.
+    /// Forgets desks that are gone (their cages keep their settings) and the settings of cages that are gone.
     /// </summary>
     void Prune(World world)
     {
         foreach (var site in Board.Desks.Keys.Where(s => world.Buildings.Find(s) is null or { Destroyed: true }).ToList()) Board.Remove(site);
-        foreach (var desk in Board.Desks.Values) desk.Pens.RemoveAll(p => world.Fixtures.Find(p.Cage) is null);
+        Board.Prune(cage => world.Fixtures.Find(cage) is null);
+        foreach (var pen in Board.AllPens.Where(p => p.Name.Length > 0)) NameOldPen(world, pen);
     }
 
     /// <summary>
-    /// Keeps each pen's slave and its cage's own lock level.
+    /// Moves a name given on the desk before cages took the game's building names into the cage's building, unless the player named the building
+    /// since.
     /// </summary>
-    static void Remember(World world, IEnumerable<PenSight> sights)
+    static void NameOldPen(World world, Pen pen)
+    {
+        if (world.Fixtures.Find(pen.Cage) is not { } cage || world.Buildings.Find(cage.Building) is not { } building) return;
+
+        if (building.CustomName is null) world.Commands.Enqueue(new RenameSite(cage.Building, pen.Name) { Tick = world.Tick });
+        pen.Name = "";
+    }
+
+    /// <summary>
+    /// Keeps each pen's cage's own lock level, and makes each cage holding a slave of the player's that slave's owner
+    /// (<see cref="OverseerBoard.Claim"/>).
+    /// </summary>
+    static void Remember(World world, OverseerBoard board, IEnumerable<PenSight> sights)
     {
         foreach (var sight in sights)
         {
-            if (!sight.Inside.IsNone) sight.Pen.Slave = world.LastingIds.GetOrGive(sight.Inside).Value;
             if (sight.Pen.BaseLevel < 0 && sight.Cage.Lock is { } l) sight.Pen.BaseLevel = l.Level;
         }
+
+        foreach (var (cage, slave) in HeldSlaves(world)) board.Claim(cage, world.LastingIds.GetOrGive(slave).Value);
     }
+
+    /// <summary>
+    /// The player's cages and poles holding a slave of the player's, and the slave; travel poles left out, since a caravan's stop on one leaves the
+    /// slave's own cage its home.
+    /// </summary>
+    static IEnumerable<(string Cage, CharacterId Slave)> HeldSlaves(World world)
+    {
+        if (world.Player.Faction < 0) yield break;
+
+        var table = world.Characters;
+        foreach (var spot in world.Fixtures.CageSpots(table))
+        {
+            if (!Owns(spot.Owner == world.Player.Faction, TravelPoles.IsTravelPole(spot.Record), spot.Occupant.IsNone)) continue;
+            if (world.Fixtures.Find(spot.Id) is not { } cage || !FixtureRegistry.Holds(table, cage, spot.Occupant)) continue;
+            if (!table.TryResolveNext(spot.Occupant, out int slot) || !PenSight.IsPlayersSlave(world, table.Cold(slot))) continue;
+
+            yield return (spot.Id, spot.Occupant);
+        }
+    }
+
+    /// <summary>
+    /// Whether a cage or pole takes ownership of the slave held in it: the player's, not a travel pole, and holding someone.
+    /// </summary>
+    public static bool Owns(bool players, bool travelPole, bool empty) => players && !travelPole && !empty;
 
     /// <summary>
     /// Runaways first, then the overseers on their rounds and on no chase look for slaves that misbehave.
@@ -283,11 +335,6 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     static bool CaravanOut(IReadOnlyList<PenSight> sights, Desk desk) =>
         OverseerBoard.CaravanOut(sights.Where(s => s.Desk == desk).Select(s => (s.Pen.Away, desk.Goes(s.Pen), s.Action)));
 
-    /// <summary>
-    /// The cages any desk runs.
-    /// </summary>
-    HashSet<string> Taken() => [.. Board.Desks.Values.SelectMany(d => d.Pens).Select(p => p.Cage)];
-
     #endregion
 
     #region Commands
@@ -301,12 +348,13 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         {
             case AddPenCommand a when IsDesk(world, a.Desk) && Reachable(world, a.Desk, a.Cage): Board.AddPen(a.Desk, a.Cage); break;
             case RemovePenCommand r: Board.RemovePen(r.Desk, r.Cage); break;
-            case RenamePenCommand n when PenOf(n.Desk, n.Cage) is { } pen: pen.Name = n.Name.Trim(); break;
+            case RenamePenCommand n when PenOf(n.Desk, n.Cage) is { } pen: NameCage(world, pen, n.Name); break;
             case SetHoursCommand h when PenOf(h.Desk, h.Cage) is { } pen: OverseerBoard.SetHours(pen, h.Start, h.Stop); break;
             case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Index, w.Site); break;
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
-            case PoleCommand p: _poles.Pole(world, Board, p.Site); break;
+            case SetIronsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Irons = c.Irons; break;
+            case PoleCommand p: _poles.Pole(world, Board, p.Site, Reservations.Of(world, Board)); break;
             case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
             case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
@@ -314,12 +362,25 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     }
 
     /// <summary>
-    /// Sets a workplace, when it is one within the desk's reach (or none).
+    /// Names a pen's cage: the game's own name of the cage's building (<see cref="RenameSite"/>), the one its panel, the desk and other mods show.
+    /// </summary>
+    static void NameCage(World world, Pen pen, string name)
+    {
+        if (world.Fixtures.Find(pen.Cage) is not { } cage) return;
+
+        world.Commands.Enqueue(new RenameSite(cage.Building, name) { Tick = world.Tick });
+        pen.Name = "";
+    }
+
+    /// <summary>
+    /// Sets a workplace, when it is one in the desk's base (<see cref="BaseReach(World, Vector3)"/>; or none).
     /// </summary>
     void SetWork(World world, string desk, Pen pen, int index, string? site)
     {
         if ((uint)index >= Pen.Workplaces) return;
-        if (site is not null && !Workplaces.Near(world, data, DeskAt(world, desk), DeskReach).Contains(site)) return;
+
+        var at = DeskAt(world, desk);
+        if (site is not null && !Workplaces.Near(world, data, at, BaseReach(world, at)).Contains(site)) return;
 
         pen.Work[index] = site;
     }
@@ -331,9 +392,13 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         world.Buildings.Find(site) is { Record: DeskRecords.Desk, Destroyed: false } b && b.Owner == world.Player.Faction;
 
     /// <summary>
-    /// Whether a cage is the player's and within the desk's reach.
+    /// Whether a cage is the player's and in the desk's base (<see cref="BaseReach(World, Vector3)"/>).
     /// </summary>
-    static bool Reachable(World world, string desk, string cage) => Cages.Near(world, DeskAt(world, desk), DeskReach).Contains(cage);
+    static bool Reachable(World world, string desk, string cage)
+    {
+        var at = DeskAt(world, desk);
+        return Cages.Near(world, at, BaseReach(world, at)).Contains(cage);
+    }
 
     /// <summary>
     /// Where a desk stands.

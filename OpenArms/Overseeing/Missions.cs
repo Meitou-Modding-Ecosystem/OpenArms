@@ -6,6 +6,8 @@ using Meitou.Data.Gameplay.Construction;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
 using OpenArms.Slavery;
@@ -75,6 +77,27 @@ public enum TripLeg : byte
 }
 
 /// <summary>
+/// How an overseer on a leg keeps its caravan together.
+/// </summary>
+public enum Pace : byte
+{
+    /// <summary>
+    /// Walks on: every slave is close.
+    /// </summary>
+    Lead,
+
+    /// <summary>
+    /// Stands and waits for a slave that fell behind.
+    /// </summary>
+    Wait,
+
+    /// <summary>
+    /// Walks back to a slave that fell far behind.
+    /// </summary>
+    GoBack,
+}
+
+/// <summary>
 /// One desk's trip: its leg, what it walks to and when it set out on the leg.
 /// </summary>
 /// <param name="Leg">The leg.</param>
@@ -100,6 +123,57 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// The game hour it was last sent.
     /// </summary>
     public double SentAt { get; set; } = double.NegativeInfinity;
+
+    /// <summary>
+    /// How it keeps its caravan together now.
+    /// </summary>
+    public Pace Pace { get; set; }
+
+    /// <summary>
+    /// The game hour it began waiting for, or walking back to, a slave behind.
+    /// </summary>
+    public double GatherSince { get; set; }
+
+    /// <summary>
+    /// The slaves it gave up gathering on this trip: they could not catch up, nor could it reach them.
+    /// </summary>
+    public HashSet<CharacterId> LeftBehind { get; } = [];
+
+    /// <summary>
+    /// The slave it fetches or carries (<see cref="SlaveCarry"/>), if any.
+    /// </summary>
+    public Carry? Carry { get; set; }
+
+    /// <summary>
+    /// Whether the overseer is fighting off an attack, so the leg waits and sends it on once the fight is over.
+    /// </summary>
+    public bool Fighting { get; set; }
+}
+
+/// <summary>
+/// What a trip does about a fight its overseer is in (<see cref="Missions.DefenceFor"/>).
+/// </summary>
+public enum Defence : byte
+{
+    /// <summary>
+    /// No fight: the leg goes on.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// Attacked while walking or working on the trip's order: the order is dropped, so the overseer fights back as the game's AI does.
+    /// </summary>
+    Stop,
+
+    /// <summary>
+    /// Fighting: the leg gives no order until the fight is over.
+    /// </summary>
+    Wait,
+
+    /// <summary>
+    /// The fight is over: the leg sends the overseer on at once.
+    /// </summary>
+    Resume,
 }
 
 /// <summary>
@@ -189,6 +263,43 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public const double RestHours = 24;
 
     /// <summary>
+    /// How far the farthest slave of its caravan may fall behind before a leading overseer stops and waits: 15 m.
+    /// </summary>
+    public const float WaitDistance = 150;
+
+    /// <summary>
+    /// How far behind a slave must fall before the waiting overseer walks back to it: 30 m.
+    /// </summary>
+    public const float BackDistance = 300;
+
+    /// <summary>
+    /// How close the farthest slave must come before the overseer walks on again: 8 m.
+    /// </summary>
+    public const float GatherDistance = 80;
+
+    /// <summary>
+    /// How long an overseer waits for, or walks back to, a slave behind before it leaves that slave behind for the rest of the trip, in game
+    /// hours: a quarter of an hour. A slave on a spot no walk leaves, or one the overseer cannot reach, would hold the caravan for good.
+    /// </summary>
+    public const double GatherHours = 0.25;
+
+    /// <summary>
+    /// Whether an overseer that has waited for, or walked back to, a slave since <paramref name="since"/> gives up on it now.
+    /// </summary>
+    public static bool GivesUp(double since, double now) => now - since > GatherHours;
+
+    /// <summary>
+    /// How an overseer keeps its caravan together, from how far behind its farthest slave is and how it kept it so far: it stops past
+    /// <see cref="WaitDistance"/>, walks back past <see cref="BackDistance"/>, and walks on once the slave is within <see cref="GatherDistance"/>.
+    /// </summary>
+    public static Pace PaceFor(float farthest, Pace was) => was switch
+    {
+        Pace.Lead => farthest > BackDistance ? Pace.GoBack : farthest > WaitDistance ? Pace.Wait : Pace.Lead,
+        Pace.Wait => farthest > BackDistance ? Pace.GoBack : farthest <= GatherDistance ? Pace.Lead : Pace.Wait,
+        _ => farthest <= GatherDistance ? Pace.Lead : Pace.GoBack,
+    };
+
+    /// <summary>
     /// Whether a desk with this mission should set out now: slaves on caravan duty to sell or lend, a loan to fetch, or work hours at the node.
     /// </summary>
     public static bool ShouldSetOut(Mission mission, int ready, int loansOver, bool workHours) => mission switch
@@ -267,19 +378,21 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         if (!desk.Trip)
         {
             bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
-            if (!resting && ShouldSetOut(desk.Mission, Ready(world, desk), LoansOver(world, desk), workHours)) SetOut(world, desk);
+            if (!resting && ShouldSetOut(desk.Mission, Ready(world, desk, sights), LoansOver(world, desk), workHours)) SetOut(world, desk);
             return;
         }
 
         var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
+        if (Defends(world, overseer, trip)) return;
         if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning) trip = Leg(desk, TripLeg.Returning, world);
         if (trip.Leg == TripLeg.Going && !caravanOut) return;
+        if (trip.Leg != TripLeg.Working && Gathers(world, overseer, trip, sights)) return;
 
         switch (trip.Leg)
         {
             case TripLeg.Going: Go(world, board, desk, overseer, trip); break;
             case TripLeg.Working: Work(world, desk, overseer, trip, workHours); break;
-            case TripLeg.Fetching: Fetch(world, desk, overseer, trip); break;
+            case TripLeg.Fetching: Fetch(world, desk, overseer, trip, sights); break;
             case TripLeg.Returning: Return(world, desk, overseer, trip); break;
         }
     }
@@ -304,6 +417,13 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     Trip Leg(Desk desk, TripLeg leg, World world, CharacterId? target = null, string? node = null)
     {
         var trip = new Trip(leg, world.GameHours) { Target = target, Node = node };
+        if (_trips.TryGetValue(desk.Site, out var last))
+        {
+            trip.LeftBehind.UnionWith(last.LeftBehind);
+            trip.Carry = last.Carry;
+            trip.Fighting = last.Fighting;
+        }
+
         _trips[desk.Site] = trip;
         return trip;
     }
@@ -347,9 +467,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
-        if (desk.Mission == Mission.Market) SlaveSale.SellTo(world, them);
-        else Loans.LendTo(world, board, them, population()?.Relations);
-        Leg(desk, TripLeg.Returning, world);
+        long dealt = desk.Mission == Mission.Market ? SlaveSale.SellTo(world, them) : Loans.LendTo(world, board, them, population()?.Relations);
+        if (RestsAfter(dealt)) Rest(world, desk);
+        else Leg(desk, TripLeg.Returning, world);
     }
 
     /// <summary>
@@ -396,17 +516,23 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// Walks to the first slave on loan whose loan is over; taking it back is <see cref="Loans.Collect"/>'s, within 10 m. With none left, goes on
     /// to deal with the slaves at hand, or heads home.
     /// </summary>
-    void Fetch(World world, Desk desk, CharacterId overseer, Trip trip)
+    void Fetch(World world, Desk desk, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
         var over = desk.Pens.FirstOrDefault(p => p.OnLoan && world.GameHours >= p.LoanUntil && Loans.SlaveSlot(world, p) is not null);
         if (over is null || Loans.SlaveSlot(world, over) is not { } slot)
         {
-            Leg(desk, Ready(world, desk) > 0 ? TripLeg.Going : TripLeg.Returning, world);
+            Leg(desk, Ready(world, desk, sights) > 0 ? TripLeg.Going : TripLeg.Returning, world);
             return;
         }
 
         Send(world, overseer, trip, world.Characters.Next[slot].Position);
     }
+
+    /// <summary>
+    /// Whether the overseer rests at home after a deal that sold or lent nobody (its slaves were not near the dealer, or the dealer could not
+    /// take them), rather than setting out to the same dealer again at once.
+    /// </summary>
+    public static bool RestsAfter(long dealt) => dealt <= 0;
 
     /// <summary>
     /// Walks home; once by the desk the trip ends and the slaves go back to their cages.
@@ -420,6 +546,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
+        PutDown(world, overseer, trip);
         EndTrip(desk);
     }
 
@@ -443,6 +570,265 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         world.GiveOrder(overseer, TaskType.MoveCusOrdered, point: to);
         trip.SentTo = to;
         trip.SentAt = world.GameHours;
+    }
+
+    /// <summary>
+    /// Keeps the caravan together on a leg (<see cref="PaceFor"/>): true while the overseer waits for, or walks back to, a slave that fell
+    /// behind, so the leg doesn't send it on.
+    /// </summary>
+    static bool Gathers(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
+    {
+        if (Carries(world, overseer, trip, sights)) return true;
+
+        var straggler = Farthest(world, overseer, sights, trip.LeftBehind);
+        var was = trip.Pace;
+        trip.Pace = straggler is { } far ? PaceFor(far.Distance, was) : Pace.Lead;
+        if (trip.Pace != Pace.Lead && was == Pace.Lead) trip.GatherSince = world.GameHours;
+        if (trip.Pace != Pace.Lead && GivesUp(trip.GatherSince, world.GameHours))
+        {
+            GiveUp(world, trip, straggler!.Value.Id);
+            return true;
+        }
+
+        switch (trip.Pace)
+        {
+            case Pace.Wait when was != Pace.Wait:
+                Hold(world, overseer, trip);
+                return true;
+            case Pace.Wait:
+                return true;
+            case Pace.GoBack:
+                Send(world, overseer, trip, straggler!.Value.At);
+                return true;
+        }
+
+        if (was != Pace.Lead) trip.SentAt = double.NegativeInfinity;
+        return false;
+    }
+
+    /// <summary>
+    /// The slave of the caravan farthest from the overseer, and where it stands; null with none out with it. Slaves left behind on this trip
+    /// don't count.
+    /// </summary>
+    static (CharacterId Id, float Distance, Vector3 At)? Farthest(World world, CharacterId overseer, List<PenSight> sights, HashSet<CharacterId> left)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int lead)) return null;
+
+        var from = world.Characters.Next[lead].Position;
+        (CharacterId Id, float Distance, Vector3 At)? farthest = null;
+        foreach (var sight in sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone && !left.Contains(s.Out)))
+        {
+            if (!world.Characters.TryResolveNext(sight.Out, out int slave) || !world.Characters.Next[slave].Alive) continue;
+
+            var at = world.Characters.Next[slave].Position;
+            float distance = Vector3.Distance(from, at);
+            if (farthest is null || distance > farthest.Value.Distance) farthest = (sight.Out, distance, at);
+        }
+
+        return farthest;
+    }
+
+    /// <summary>
+    /// Stops the overseer where it stands.
+    /// </summary>
+    static void Hold(World world, CharacterId overseer, Trip trip)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int slot)) return;
+
+        var here = world.Characters.Next[slot].Position;
+        world.GiveOrder(overseer, TaskType.MoveCusOrdered, point: here);
+        trip.SentTo = here;
+        trip.SentAt = world.GameHours;
+    }
+
+    #endregion
+
+    #region Fighting
+
+    /// <summary>
+    /// The trip's orders, which a fight takes over from: the walk of a leg, working a node, and lifting a slave.
+    /// </summary>
+    static readonly TaskType[] TripOrders = [TaskType.MoveCusOrdered, TaskType.OperateMachinery, TaskType.LiftPersonPlayerOrder];
+
+    /// <summary>
+    /// Lets the overseer fight back when attacked (<see cref="DefenceFor"/>): true while the leg must leave it alone. A player's move order makes
+    /// the game ignore attackers, so a trip that kept sending one walked its overseer on through a fight.
+    /// </summary>
+    static bool Defends(World world, CharacterId overseer, Trip trip)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int slot) || world.Characters.Cold(slot) is not { } cold) return false;
+
+        bool attacked = CharacterFacts.UnderMeleeAttack(world, slot) || cold.InCombat;
+        bool ordered = cold.OrderQueue.Front is { } front && Array.IndexOf(TripOrders, front.Row) >= 0;
+        switch (DefenceFor(attacked, trip.Fighting, ordered))
+        {
+            case Defence.Stop:
+                PutDown(world, overseer, trip);
+                PlayerOrders.Stop(world, slot, cold);
+                trip.Fighting = true;
+                return true;
+            case Defence.Wait:
+                trip.Fighting = true;
+                return true;
+            case Defence.Resume:
+                trip.Fighting = false;
+                trip.SentAt = double.NegativeInfinity;
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// What a trip does about a fight: an attacked overseer on one of the trip's orders drops it, one already fighting is left to fight, and once
+    /// the fight is over the leg sends it on at once.
+    /// </summary>
+    public static Defence DefenceFor(bool attacked, bool fighting, bool ordered) =>
+        attacked ? ordered ? Defence.Stop : Defence.Wait
+        : fighting ? Defence.Resume
+        : Defence.None;
+
+    #endregion
+
+    #region Carrying
+
+    /// <summary>
+    /// Stops gathering a slave it could not bring in a quarter of an hour: one running away is left behind, any other fetched
+    /// (<see cref="SlaveCarry"/>).
+    /// </summary>
+    static void GiveUp(World world, Trip trip, CharacterId slave)
+    {
+        bool runs = world.Characters.TryResolveNext(slave, out int slot) && SlaveCarry.Runs(world, slot);
+        if (runs || trip.Carry is not null) trip.LeftBehind.Add(slave);
+        else trip.Carry = new Carry(slave, world.GameHours);
+
+        trip.Pace = Pace.Lead;
+        trip.SentAt = double.NegativeInfinity;
+    }
+
+    /// <summary>
+    /// Steps the trip's carry, first starting one for a caravan slave that is down: true while the overseer fetches the slave, so the leg doesn't
+    /// send it on; false with no carry or while it carries the slave on with the caravan. A slave lent meanwhile is put down and left to its borrower.
+    /// </summary>
+    static bool Carries(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int lead)) return false;
+
+        trip.Carry ??= DownedSlave(world, lead, sights, trip.LeftBehind) is { } down ? new Carry(down, world.GameHours) : null;
+        if (trip.Carry is not { } carry) return false;
+        if (Lent(sights, carry.Slave))
+        {
+            PutDown(world, overseer, trip);
+            return Ended(trip);
+        }
+
+        if (!Carriable(world, carry.Slave, out int slave)) return Ended(trip);
+        if (SlaveCarry.Holds(world, lead, carry.Slave))
+        {
+            Carried(world, lead, slave, trip, carry);
+            return false;
+        }
+
+        return carry.LiftedAt is null ? Fetch(world, overseer, lead, slave, trip, carry) : Ended(trip);
+    }
+
+    /// <summary>
+    /// A caravan slave out with the overseer that is knocked out or crawling and nobody carries, while the overseer can carry; none otherwise.
+    /// </summary>
+    static CharacterId? DownedSlave(World world, int lead, List<PenSight> sights, HashSet<CharacterId> left)
+    {
+        if (!SlaveCarry.CanCarry(world, lead)) return null;
+
+        var table = world.Characters;
+        foreach (var sight in sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone && !left.Contains(s.Out)))
+        {
+            if (!table.TryResolveNext(sight.Out, out int slot) || !table.Next[slot].Alive) continue;
+            if (SlaveCarry.Downed(world, slot) && table.Cold(slot)?.CarriedBy.IsNone == true) return sight.Out;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Whether a slave was lent since the overseer started fetching or carrying it: it keeps by its borrower now, so the carry ends.
+    /// </summary>
+    static bool Lent(List<PenSight> sights, CharacterId slave) => Lent(sights.Select(s => (s.Out, s.Pen.OnLoan)), slave);
+
+    /// <summary>
+    /// Whether <paramref name="slave"/> is the let-out slave of a pen on loan.
+    /// </summary>
+    public static bool Lent(IEnumerable<(CharacterId Out, bool OnLoan)> pens, CharacterId slave) => pens.Any(p => p.OnLoan && p.Out == slave);
+
+    /// <summary>
+    /// Whether the slave of a carry is still one to carry: in the world, alive and not running away.
+    /// </summary>
+    static bool Carriable(World world, CharacterId who, out int slot) =>
+        world.Characters.TryResolveNext(who, out slot) && world.Characters.Next[slot].Alive && !SlaveCarry.Runs(world, slot);
+
+    /// <summary>
+    /// Walks to the slave and picks it up; when that does not happen in time, or cannot, moves the slave beside the overseer, or leaves it behind
+    /// when it is too far (<see cref="SlaveCarry.StepFor"/>).
+    /// </summary>
+    static bool Fetch(World world, CharacterId overseer, int lead, int slave, Trip trip, Carry carry)
+    {
+        if (SlaveCarry.Lifting(world, lead)) return true;
+
+        var next = world.Characters.Next;
+        float distance = Vector3.Distance(next[lead].Position, next[slave].Position);
+        double hours = SlaveCarry.CanCarry(world, lead) ? world.GameHours - carry.Since : double.PositiveInfinity;
+        var step = SlaveCarry.StepFor(hours, distance, carry.Moved);
+        if (step == CarryStep.Lift && SlaveCarry.Lift(world, overseer, carry.Slave)) return true;
+        if (step == CarryStep.Lift) step = SlaveCarry.StepFor(double.PositiveInfinity, distance, carry.Moved);
+
+        switch (step)
+        {
+            case CarryStep.Move:
+                SlaveCarry.Move(world, lead, slave);
+                trip.Carry = carry with { Since = world.GameHours, Moved = true };
+                return true;
+            case CarryStep.Leave:
+            case CarryStep.End when SlaveCarry.Downed(world, slave):
+                trip.LeftBehind.Add(carry.Slave);
+                break;
+        }
+
+        return Ended(trip);
+    }
+
+    /// <summary>
+    /// Carries the slave on, and puts it down once it can walk and is off the spot it was lifted from (<see cref="SlaveCarry.PutsDown"/>).
+    /// </summary>
+    static void Carried(World world, int lead, int slave, Trip trip, Carry carry)
+    {
+        var here = world.Characters.Next[lead].Position;
+        carry.LiftedAt ??= here;
+        if (!SlaveCarry.PutsDown(!SlaveCarry.Downed(world, slave), Vector3.Distance(here, carry.LiftedAt.Value))) return;
+
+        SlaveCarry.PutDown(world, lead, slave);
+        Ended(trip);
+    }
+
+    /// <summary>
+    /// Puts down the slave the overseer carries home at the end of a trip.
+    /// </summary>
+    static void PutDown(World world, CharacterId overseer, Trip trip)
+    {
+        if (trip.Carry is not { } carry || !world.Characters.TryResolveNext(overseer, out int lead)) return;
+        if (SlaveCarry.Holds(world, lead, carry.Slave) && world.Characters.TryResolveNext(carry.Slave, out int slave))
+            SlaveCarry.PutDown(world, lead, slave);
+
+        trip.Carry = null;
+    }
+
+    /// <summary>
+    /// Ends the trip's carry: the overseer leads on and the leg sends it again. False, so a step may return it.
+    /// </summary>
+    static bool Ended(Trip trip)
+    {
+        trip.Carry = null;
+        trip.Pace = Pace.Lead;
+        trip.SentAt = double.NegativeInfinity;
+        return false;
     }
 
     #endregion
@@ -530,9 +916,22 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
-    /// How many pens on caravan duty hold a slave of the player's, not on loan.
+    /// How many pens on caravan duty hold a slave of the player's the mission can deal (<see cref="Readies"/>) and that can come along
+    /// (<see cref="CanLeave"/>).
     /// </summary>
-    static int Ready(World world, Desk desk) => desk.Pens.Count(p => p.Follows && !p.OnLoan && PlayersSlave(world, p));
+    static int Ready(World world, Desk desk, List<PenSight> sights) =>
+        sights.Count(s => Readies(s.Pen) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
+
+    /// <summary>
+    /// Whether a pen's slave can come along on a trip: it is out of its cage already, or wears locked shackles, so the overseer lets it out
+    /// (<see cref="OverseerBoard.ActionAt"/>). A slave without them stays in, and a trip set out for it would wait for its caravan in vain.
+    /// </summary>
+    public static bool CanLeave(bool outAlready, bool lockedIrons) => outAlready || lockedIrons;
+
+    /// <summary>
+    /// Whether a pen's slave counts toward setting out: it goes with the caravan and is not on loan (a rental overseer lends every one of them).
+    /// </summary>
+    public static bool Readies(Pen pen) => pen.Follows && !pen.OnLoan;
 
     /// <summary>
     /// How many of the desk's slaves on loan have a loan that is over.

@@ -7,8 +7,9 @@ namespace OpenArms.Ui;
 
 /// <summary>
 /// The overseer desk's window (docs/open-arms.md "Overseer desk"): the desk's overseer and a large tile per pen, with the pen's name, cage, lock,
-/// slave, the slave's numbers and their change, its workplaces and work hours; an empty tile lists the cages and poles it can take. It reads only the
-/// system's published views and changes the world only through commands.
+/// captive, whether it is enslaved, its numbers and their change, its workplaces, work hours, ration and caravan; Choose cages opens the cage
+/// picker over every cage in the base and Help explains the window. It reads only the system's published views and changes the world only through
+/// commands.
 /// </summary>
 public sealed class DeskWindow
 {
@@ -17,7 +18,7 @@ public sealed class DeskWindow
     /// <summary>
     /// The window's size, pixels.
     /// </summary>
-    public const float Width = 1340, Height = 640;
+    public const float Width = 1340, Height = 716;
 
     /// <summary>
     /// Where the tiles start below the window's top, the margin around them and the gap between them.
@@ -60,6 +61,16 @@ public sealed class DeskWindow
     string _desk = "";
 
     /// <summary>
+    /// The pen and work slot the work picker is open for, null while it is closed.
+    /// </summary>
+    (string Cage, int Slot)? _picking;
+
+    /// <summary>
+    /// The work picker's page.
+    /// </summary>
+    int _page;
+
+    /// <summary>
     /// The window over <paramref name="system"/>'s views.
     /// </summary>
     public DeskWindow(Func<OverseerSystem?> system, ModContext context)
@@ -76,7 +87,13 @@ public sealed class DeskWindow
     /// <summary>
     /// Closes the window.
     /// </summary>
-    public void Close() => _open = false;
+    public void Close()
+    {
+        _open = false;
+        _picking = null;
+        _choosing = false;
+        _helping = false;
+    }
 
     /// <summary>
     /// Whether the window shows <paramref name="desk"/>.
@@ -91,6 +108,9 @@ public sealed class DeskWindow
         _open = !Shows(desk);
         _desk = desk;
         _names.Clear();
+        _picking = null;
+        _choosing = false;
+        _helping = false;
     }
 
     /// <summary>
@@ -127,6 +147,9 @@ public sealed class DeskWindow
         if (view is null) window.Children.Add(kit.Label("Looking over the desk… (it is read once it is built)", Margin, BodyTop, 600, LineHeight));
         else Tiles(window, kit, view);
 
+        if (view is not null) Picker(window, kit, view);
+        if (view is not null) CagePicker(window, kit, view);
+        Help(window, kit);
         return window;
     }
 
@@ -139,6 +162,9 @@ public sealed class DeskWindow
         if (view is { Overseer.Length: > 0 }) window.Children.Add(kit.Label("Overseer: " + view.Overseer, 520, 12, 560, 30, _styles.Head));
         else if (view is not null) Unstaffed(window, kit);
 
+        float help = Width - Margin - 34 - 8 - HelpWidth;
+        if (view is not null) window.Children.Add(kit.Button("Choose cages", DeskKit.Args("cages-open"), help - 8 - 170, 12, 170, 30, tooltip: ChooseTip));
+        window.Children.Add(kit.Button("Help", DeskKit.Args("help-open"), help, 12, HelpWidth, 30, tooltip: "What this window shows and the overseer jobs."));
         window.Children.Add(kit.Button("×", DeskKit.Args("close"), Width - Margin - 34, 12, 34, 30));
     }
 
@@ -149,7 +175,7 @@ public sealed class DeskWindow
     {
         const string tip = "Gives the first selected character of yours the Overseer job here. Work as: Overseer on the desk's menu does the same.";
         window.Children.Add(kit.Label("No overseer: nobody unlocks or locks the cages.", 520, 12, 420, 30, _styles.Bad));
-        window.Children.Add(kit.Button("Assign selected", DeskKit.Args("assign"), 950, 12, 180, 30, tooltip: tip));
+        window.Children.Add(kit.Button("Assign selected", DeskKit.Args("assign"), 950, 12, 156, 30, tooltip: tip));
     }
 
     /// <summary>
@@ -162,7 +188,7 @@ public sealed class DeskWindow
         {
             var tile = kit.Box(Margin + i * (width + Gap), BodyTop, width, height, _styles.Tile);
             if (i < view.Pens.Count) PenTile(tile, kit, view, view.Pens[i], width - 16);
-            else if (i == view.Pens.Count) AddTile(tile, kit, view, width - 16, height);
+            else if (i == view.Pens.Count) AddTile(tile, kit, width - 16);
 
             window.Children.Add(tile);
         }
@@ -173,7 +199,8 @@ public sealed class DeskWindow
     #region Pen tile
 
     /// <summary>
-    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, ration, caravan, remove.
+    /// One pen's tile, top to bottom: name, cage and lock, captive, enslaved with the auto-shackle box, status, numbers, workplaces, hours, ration,
+    /// caravan, remove.
     /// </summary>
     void PenTile(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float width)
     {
@@ -185,8 +212,9 @@ public sealed class DeskWindow
         top += ButtonHeight + 8;
         top = Line(tile, kit, pen.CageName, top, width, _styles.Head);
         top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint);
-        top = Line(tile, kit, pen.Slave.Length > 0 ? "Slave: " + pen.Slave : "No slave in this pen yet", top + 6, width);
-        top = Line(tile, kit, pen.Status, top, width, StatusStyle(pen.Status));
+        top = Line(tile, kit, CaptiveText(pen.Slave), top + 6, width, _styles.Head);
+        top = Enslaved(tile, kit, pen, top, width);
+        top = Line(tile, kit, pen.Status, top + 4, width, StatusStyle(pen.Status));
         top = Numbers(tile, kit, pen, top + 6, width);
         top = Work(tile, kit, desk, pen, top + 6, width);
         top = Hours(tile, kit, pen, top + 6, width);
@@ -257,20 +285,20 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// The workplace buttons: each press moves to the next workplace in reach, then to none.
+    /// The workplace buttons: each press opens the work picker for its slot.
     /// </summary>
     float Work(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float top, float width)
     {
-        const string tip = "Click for the next workplace within reach of the desk: a mine, farm, research bench, refinery, crafting bench or furnace.";
+        const string tip = "Click to pick a workplace in the desk's base: a mine, farm, research bench, refinery, crafting bench or furnace.";
         for (int i = 0; i < pen.Work.Count; i++)
         {
             string caption = $"Work {i + 1}: " + (pen.Work[i]?.Name ?? "none");
             bool any = desk.Workplaces.Count > 0;
-            tile.Children.Add(kit.Button(caption, DeskKit.Args("work", pen.Cage, i.ToString()), 8, top, width, ButtonHeight, any, tip));
+            tile.Children.Add(kit.Button(caption, DeskKit.Args("pick-open", pen.Cage, i.ToString()), 8, top, width, ButtonHeight, any, tip));
             top += ButtonHeight + 4;
         }
 
-        if (desk.Workplaces.Count == 0) top = Line(tile, kit, "No workplace within 100 m of the desk", top, width, _styles.Hint);
+        if (desk.Workplaces.Count == 0) top = Line(tile, kit, "No workplace in this base", top, width, _styles.Hint);
         return top;
     }
 
@@ -321,6 +349,36 @@ public sealed class DeskWindow
     }
 
     /// <summary>
+    /// Whether the captive is enslaved, and beside it the auto-shackle check box: each press turns it on or off.
+    /// </summary>
+    float Enslaved(UiNode tile, DeskKit kit, PenView pen, float top, float width)
+    {
+        const string tip = "Ticked: the overseer goes to whoever is held in this cage. A prisoner's boots, armour and weapons are dropped in front of"
+            + " the cage, then locked leg irons go on and it becomes your slave. A slave whose irons come off gets them locked on again. The irons"
+            + " come from the overseer's pack, else from this desk's drawer.";
+        float box = Math.Min(150, width / 2);
+        tile.Children.Add(kit.Label(EnslavedText(pen), 8, top, width - box - 4, ButtonHeight, pen.Enslaved ? _styles.Good : _styles.Text));
+        tile.Children.Add(kit.Button(AutoShackleCaption(pen.Irons), DeskKit.Args("irons", pen.Cage), 8 + width - box, top, box, ButtonHeight,
+            tooltip: tip));
+        return top + ButtonHeight;
+    }
+
+    /// <summary>
+    /// The captive's line: its name, or that the cage is empty.
+    /// </summary>
+    public static string CaptiveText(string captive) => captive.Length > 0 ? "Prisoner: " + captive : "Nobody in this cage";
+
+    /// <summary>
+    /// Whether the captive is enslaved, empty for an empty cage.
+    /// </summary>
+    public static string EnslavedText(PenView pen) => pen.Slave.Length == 0 ? "" : "Enslaved: " + (pen.Enslaved ? "yes" : "no");
+
+    /// <summary>
+    /// The auto-shackle check box's caption.
+    /// </summary>
+    public static string AutoShackleCaption(bool on) => (on ? "[x]" : "[ ]") + " Auto-shackle";
+
+    /// <summary>
     /// The caravan button's caption.
     /// </summary>
     public static string CaravanCaption(bool follows) => "Caravan: " + (follows ? "goes with the overseer" : "stays home");
@@ -359,24 +417,277 @@ public sealed class DeskWindow
     #region Add tile
 
     /// <summary>
-    /// The tile that adds a pen: a button per cage or pole within reach that no desk runs.
+    /// The tile where the desk has room: the button that opens the cage picker.
     /// </summary>
-    void AddTile(UiNode tile, DeskKit kit, DeskView desk, float width, float height)
+    void AddTile(UiNode tile, DeskKit kit, float width)
     {
         float top = Line(tile, kit, "Add a cage or pole", 8, width, _styles.Head);
-        if (desk.Cages.Count == 0)
+        top = Line(tile, kit, "Any of yours in this base,", top, width, _styles.Hint);
+        top = Line(tile, kit, "even one another desk runs", top, width, _styles.Hint);
+        tile.Children.Add(kit.Button("Choose cages", DeskKit.Args("cages-open"), 8, top + 8, width, ButtonHeight, tooltip: ChooseTip));
+    }
+
+    #endregion
+
+    #region Cage picker
+
+    /// <summary>
+    /// The cage picker buttons' tooltip.
+    /// </summary>
+    const string ChooseTip = "Lists every cage and pole of yours in this base. Pick up to 5 for this desk; one another desk runs moves here with its"
+        + " settings.";
+
+    /// <summary>
+    /// Whether the cage picker is open, and its page.
+    /// </summary>
+    bool _choosing;
+
+    /// <summary>
+    /// The cage picker's page.
+    /// </summary>
+    int _cagePage;
+
+    /// <summary>
+    /// The cage picker over the tiles while it is open: a button per cage in the base, saying who is in it and which desk runs it.
+    /// </summary>
+    void CagePicker(UiNode window, DeskKit kit, DeskView desk)
+    {
+        if (!_choosing) return;
+
+        float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
+        var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
+        string title = $"Cages for {desk.Name} ({desk.Pens.Count} of {Desk.MaxPens})";
+        box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
+        box.Children.Add(kit.Button("×", DeskKit.Args("cages-close"), PickerWidth - Margin - 34, 12, 34, 30));
+        CageButtons(box, kit, desk);
+        CageFooter(box, kit, desk);
+        window.Children.Add(box);
+    }
+
+    /// <summary>
+    /// The picker's page of cages, in columns: one of this desk's takes it off, any other adds it while the desk has room.
+    /// </summary>
+    void CageButtons(UiNode box, DeskKit kit, DeskView desk)
+    {
+        int perPage = PickerColumns * PickerRows;
+        _cagePage = Math.Clamp(_cagePage, 0, WorkPicker.Pages(desk.Cages.Count, perPage) - 1);
+        float column = (PickerWidth - Margin * 2 - Gap * (PickerColumns - 1)) / PickerColumns;
+        bool room = desk.Pens.Count < Desk.MaxPens;
+        var page = desk.Cages.Skip(_cagePage * perPage).Take(perPage).ToList();
+        for (int i = 0; i < page.Count; i++)
         {
-            Line(tile, kit, "No free cage or pole of yours", top, width, _styles.Hint);
-            Line(tile, kit, "within 100 m of the desk", top + LineHeight, width, _styles.Hint);
-            return;
+            float left = Margin + i / PickerRows * (column + Gap), top = 52 + i % PickerRows * (ButtonHeight + 4);
+            var cage = page[i];
+            string verb = cage.Here ? "cage-remove" : "cage-add";
+            box.Children.Add(kit.Button(CageCaption(cage), DeskKit.Args(verb, cage.Id), left, top, column, ButtonHeight, cage.Here || room,
+                CageTip(cage)));
         }
 
-        int fits = (int)((height - top - 16) / (ButtonHeight + 4));
-        foreach (var cage in desk.Cages.Take(fits))
+        if (desk.Cages.Count == 0) box.Children.Add(kit.Label("No cage or pole of yours in this base", Margin, 52, column, LineHeight, _styles.Hint));
+    }
+
+    /// <summary>
+    /// The picker's foot: the page buttons when the cages fill more than one page.
+    /// </summary>
+    void CageFooter(UiNode box, DeskKit kit, DeskView desk)
+    {
+        int pages = WorkPicker.Pages(desk.Cages.Count, PickerColumns * PickerRows);
+        if (pages == 1) return;
+
+        float top = PickerHeight - Margin - ButtonHeight, right = PickerWidth - Margin;
+        box.Children.Add(kit.Button("Next", DeskKit.Args("cages-page", "1"), right - 90, top, 90, ButtonHeight, _cagePage < pages - 1));
+        box.Children.Add(kit.Label($"Page {_cagePage + 1} of {pages}", right - 260, top, 160, ButtonHeight, _styles.Hint));
+        box.Children.Add(kit.Button("Previous", DeskKit.Args("cages-page", "-1"), right - 360, top, 90, ButtonHeight, _cagePage > 0));
+    }
+
+    /// <summary>
+    /// A cage's line in the picker: its name, who is in it and which desk runs it.
+    /// </summary>
+    public static string CageCaption(CageChoice cage)
+    {
+        string inside = cage.Occupant.Length > 0 ? cage.Occupant : "empty";
+        string runs = cage.Here ? "on this desk" : cage.Desk.Length > 0 ? "on " + cage.Desk : "free";
+        return (cage.Here ? "[x] " : "[ ] ") + $"{cage.Name}, {inside}, {runs}";
+    }
+
+    /// <summary>
+    /// What pressing a cage's line does.
+    /// </summary>
+    public static string CageTip(CageChoice cage) => cage.Here ? "Takes this cage off the desk. Its settings are kept for when a desk takes it again."
+        : cage.Desk.Length > 0 ? $"Moves this cage from {cage.Desk} to this desk, with its settings."
+        : "Runs this cage from this desk.";
+
+    #endregion
+
+    #region Help
+
+    /// <summary>
+    /// The Help button's width, and the help box's size, pixels.
+    /// </summary>
+    const float HelpWidth = 70, HelpBoxWidth = 1040, HelpBoxHeight = 660;
+
+    /// <summary>
+    /// A help line's height.
+    /// </summary>
+    const float HelpLine = 21;
+
+    /// <summary>
+    /// Whether the help is open.
+    /// </summary>
+    bool _helping;
+
+    /// <summary>
+    /// The help's text: a heading (no text) or a row's name and what it does, in the window's order, then the overseer jobs.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Name, string Text)> HelpText =
+    [
+        ("This window", ""),
+        ("Tiles", "Each tile is a cage or pole this desk runs, up to 5. Choose cages adds or removes one. A cage keeps its settings wherever it goes."),
+        ("Name", "Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy."),
+        ("Prisoner", "Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave."),
+        ("Auto-shackle", "Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks leg irons on them and enslaves"
+            + " them. A slave whose irons come off gets them locked on again. Irons come from the overseer's pack, else from the desk's drawer."),
+        ("Numbers", "Volatility and resistance, with yesterday's change and the average of the last 3 days."),
+        ("Work", "Work 1 and Work 2 pick where the slave works. Start and End move its work hours. Only a slave in locked leg irons is let out."),
+        ("Food", "Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk."),
+        ("Caravan", "The slave goes with the overseer when its job takes it out. A rental overseer rents out every caravan slave it takes."),
+        ("Remove from desk", "The desk stops running the cage. Whoever is inside stays there."),
+        ("Overseer jobs (Work as on the desk's menu)", ""),
+        ("Overseer", "Makes the rounds: feeds, shackles, lets slaves out to work, locks them in after and chases runaways. Every overseer job below"
+            + " makes these rounds too, and a desk keeps one overseer."),
+        ("Market overseer", "Takes the caravan slaves to the nearest slaver and sells them."),
+        ("Rental overseer", "Takes the caravan slaves to a borrower within 11 km and rents them all out for 72 hours, 400 cats each, then brings"
+            + " them back."),
+        ("Copper, iron or stone overseer", "In the work hours, takes the caravan slaves to the nearest node of that kind and mines it with them."),
+        ("Caravan guard", "Follows the overseer and the slaves while the caravan is out. Any number per desk."),
+    ];
+
+    /// <summary>
+    /// The help over the tiles while it is open.
+    /// </summary>
+    void Help(UiNode window, DeskKit kit)
+    {
+        if (!_helping) return;
+
+        var box = kit.Box((Width - HelpBoxWidth) / 2, (Height - HelpBoxHeight) / 2, HelpBoxWidth, HelpBoxHeight, _styles.Window);
+        box.Children.Add(kit.Label("Overseer desk help", Margin, 12, HelpBoxWidth - Margin * 3 - 34, 30, _styles.Title));
+        box.Children.Add(kit.Button("×", DeskKit.Args("help-close"), HelpBoxWidth - Margin - 34, 12, 34, 30));
+        float top = 52;
+        foreach (var (name, text) in HelpText) top = HelpRow(box, kit, name, text, top);
+        window.Children.Add(box);
+    }
+
+    /// <summary>
+    /// One help row: a heading, or a name with its text wrapped beside it; the top of the next.
+    /// </summary>
+    float HelpRow(UiNode box, DeskKit kit, string name, string text, float top)
+    {
+        const float nameWidth = 230;
+        if (text.Length == 0)
         {
-            tile.Children.Add(kit.Button(cage.Name, DeskKit.Args("add", cage.Id), 8, top, width, ButtonHeight, tooltip: "Run this cage from the desk."));
-            top += ButtonHeight + 4;
+            box.Children.Add(kit.Label(name, Margin, top + 6, HelpBoxWidth - Margin * 2, HelpLine + 4, _styles.Head));
+            return top + HelpLine + 12;
         }
+
+        float textWidth = HelpBoxWidth - Margin * 3 - nameWidth;
+        box.Children.Add(kit.Label(name, Margin, top, nameWidth, HelpLine, _styles.Good));
+        foreach (string line in DeskKit.Wrap(text, textWidth))
+        {
+            box.Children.Add(kit.Label(line, Margin * 2 + nameWidth, top, textWidth, HelpLine));
+            top += HelpLine;
+        }
+
+        return top + 4;
+    }
+
+    #endregion
+
+    #region Work picker
+
+    /// <summary>
+    /// The work picker's size, pixels, and the rows a column holds.
+    /// </summary>
+    const float PickerWidth = 820, PickerHeight = 560;
+
+    /// <summary>
+    /// The work picker's columns, and the rows each holds.
+    /// </summary>
+    const int PickerColumns = 2, PickerRows = 12;
+
+    /// <summary>
+    /// The work picker over the tiles while it is open for a pen the desk still has.
+    /// </summary>
+    void Picker(UiNode window, DeskKit kit, DeskView desk)
+    {
+        if (_picking is not { } picking || desk.Pens.FirstOrDefault(p => p.Cage == picking.Cage) is not { } pen) return;
+
+        float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
+        var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
+        string title = $"Work {picking.Slot + 1} for {pen.Name}" + (pen.Slave.Length > 0 ? $" ({pen.Slave})" : "");
+        box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
+        box.Children.Add(kit.Button("×", DeskKit.Args("pick-close"), PickerWidth - Margin - 34, 12, 34, 30));
+        PickerRowButtons(box, kit, desk, pen, picking.Slot);
+        PickerFooter(box, kit, desk, pen, picking.Slot);
+        window.Children.Add(box);
+    }
+
+    /// <summary>
+    /// The picker's page of workplaces, in columns; the one the slot has now is greyed.
+    /// </summary>
+    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen, int slot)
+    {
+        var rows = WorkPicker.Rows(desk.Workplaces, pen.Skills);
+        int perPage = PickerColumns * PickerRows;
+        _page = Math.Clamp(_page, 0, WorkPicker.Pages(rows.Count, perPage) - 1);
+        string? now = (uint)slot < (uint)pen.Work.Count ? pen.Work[slot]?.Id : null;
+        float column = (PickerWidth - Margin * 2 - Gap * (PickerColumns - 1)) / PickerColumns;
+        var page = rows.Skip(_page * perPage).Take(perPage).ToList();
+        for (int i = 0; i < page.Count; i++)
+        {
+            float left = Margin + i / PickerRows * (column + Gap), top = 52 + i % PickerRows * (ButtonHeight + 4);
+            var row = page[i];
+            box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, slot.ToString(), row.Id), left, top, column, ButtonHeight, row.Id != now));
+        }
+
+        if (rows.Count == 0) box.Children.Add(kit.Label("No workplace in this base", Margin, 52, column, LineHeight, _styles.Hint));
+    }
+
+    /// <summary>
+    /// The picker's foot: the button that clears the slot, and the page buttons when the workplaces fill more than one page.
+    /// </summary>
+    void PickerFooter(UiNode box, DeskKit kit, DeskView desk, PenView pen, int slot)
+    {
+        float top = PickerHeight - Margin - ButtonHeight;
+        bool any = (uint)slot < (uint)pen.Work.Count && pen.Work[slot] is not null;
+        box.Children.Add(kit.Button("No work in this slot", DeskKit.Args("pick", pen.Cage, slot.ToString()), Margin, top, 260, ButtonHeight, any));
+
+        int pages = WorkPicker.Pages(desk.Workplaces.Count, PickerColumns * PickerRows);
+        if (pages == 1) return;
+
+        float right = PickerWidth - Margin;
+        box.Children.Add(kit.Button("Next", DeskKit.Args("pick-page", "1"), right - 90, top, 90, ButtonHeight, _page < pages - 1));
+        box.Children.Add(kit.Label($"Page {_page + 1} of {pages}", right - 260, top, 160, ButtonHeight, _styles.Hint));
+        box.Children.Add(kit.Button("Previous", DeskKit.Args("pick-page", "-1"), right - 360, top, 90, ButtonHeight, _page > 0));
+    }
+
+    /// <summary>
+    /// Opens the picker for a pen's work slot, on its first page.
+    /// </summary>
+    void OpenPicker(string cage, int slot)
+    {
+        _choosing = false;
+        _helping = false;
+        _picking = (cage, slot);
+        _page = 0;
+    }
+
+    /// <summary>
+    /// Sets a pen's work slot to the picked workplace (none: no site) and closes the picker.
+    /// </summary>
+    void Pick(DeskView desk, string cage, int slot, string? site)
+    {
+        Send(new SetWorkCommand(desk.Site, cage, slot, site) { Tick = 0 });
+        _picking = null;
     }
 
     #endregion
@@ -391,9 +702,23 @@ public sealed class DeskWindow
         string[] parts = DeskKit.Parts(action.Argument);
         if (parts[0] == "close")
         {
-            _open = false;
+            Close();
             return;
         }
+
+        if (parts[0] == "pick-close")
+        {
+            _picking = null;
+            return;
+        }
+
+        if (parts[0] == "pick-page")
+        {
+            _page += int.TryParse(parts[1], out int by) ? by : 0;
+            return;
+        }
+
+        if (Choose(parts)) return;
 
         if (_system()?.Views.GetValueOrDefault(_desk) is not { } desk) return;
 
@@ -401,7 +726,7 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A verb on the shown desk: assign, add, remove, name, work, start, stop, ration or caravan.
+    /// A verb on the shown desk: assign, cage-add, remove or cage-remove, name, pick-open, pick, start, stop, ration, caravan or irons (auto-shackle).
     /// </summary>
     void Act(string[] parts, string text, DeskView desk)
     {
@@ -410,15 +735,44 @@ public sealed class DeskWindow
         switch (parts[0])
         {
             case "assign": Send(new AssignOverseerCommand(desk.Site) { Tick = 0 }); break;
-            case "add": Send(new AddPenCommand(desk.Site, cage) { Tick = 0 }); break;
-            case "remove": Send(new RemovePenCommand(desk.Site, cage) { Tick = 0 }); break;
+            case "cage-add": Send(new AddPenCommand(desk.Site, cage) { Tick = 0 }); break;
+            case "remove" or "cage-remove": Send(new RemovePenCommand(desk.Site, cage) { Tick = 0 }); break;
             case "name" when pen is not null: Rename(desk, pen, text); break;
-            case "work" when pen is not null && int.TryParse(parts[2], out int index): Send(NextWork(desk, pen, index)); break;
+            case "pick-open" when pen is not null && int.TryParse(parts[2], out int slot): OpenPicker(cage, slot); break;
+            case "pick" when pen is not null && int.TryParse(parts[2], out int slot): Pick(desk, cage, slot, parts.Length > 3 ? parts[3] : null); break;
             case "start" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start + by, pen.Stop) { Tick = 0 }); break;
             case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
             case "caravan" when pen is not null: Send(new SetFollowsCommand(desk.Site, cage, !pen.Follows) { Tick = 0 }); break;
+            case "irons" when pen is not null: Send(new SetIronsCommand(desk.Site, cage, !pen.Irons) { Tick = 0 }); break;
             case "stop" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start, pen.Stop + by) { Tick = 0 }); break;
         }
+    }
+
+    /// <summary>
+    /// The cage picker's and the help's own verbs, which need no desk view: open, close and turn the page. Answers whether it was one.
+    /// </summary>
+    bool Choose(string[] parts)
+    {
+        switch (parts[0])
+        {
+            case "cages-open":
+                (_choosing, _cagePage, _picking, _helping) = (true, 0, null, false);
+                return true;
+            case "help-open":
+                (_helping, _choosing, _picking) = (!_helping, false, null);
+                return true;
+            case "help-close":
+                _helping = false;
+                return true;
+            case "cages-close":
+                _choosing = false;
+                return true;
+            case "cages-page":
+                _cagePage += int.TryParse(parts[1], out int by) ? by : 0;
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -428,17 +782,6 @@ public sealed class DeskWindow
     {
         _names[pen.Cage] = text;
         Send(new RenamePenCommand(desk.Site, pen.Cage, text) { Tick = 0 });
-    }
-
-    /// <summary>
-    /// The command that moves a workplace slot to the next workplace in reach after the one it has, then to none.
-    /// </summary>
-    public static SetWorkCommand NextWork(DeskView desk, PenView pen, int index)
-    {
-        string? now = (uint)index < (uint)pen.Work.Count ? pen.Work[index]?.Id : null;
-        int at = now is null ? -1 : desk.Workplaces.ToList().FindIndex(w => w.Id == now);
-        string? next = at + 1 < desk.Workplaces.Count ? desk.Workplaces[at + 1].Id : null;
-        return new SetWorkCommand(desk.Site, pen.Cage, index, next) { Tick = 0 };
     }
 
     #endregion

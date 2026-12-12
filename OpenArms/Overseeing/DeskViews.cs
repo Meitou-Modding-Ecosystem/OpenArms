@@ -1,5 +1,7 @@
 using Meitou.Data;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
+using Meitou.Simulation.Locks;
 using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
@@ -12,14 +14,14 @@ public static class DeskViews
     /// <summary>
     /// The view of every desk of the player's that stands.
     /// </summary>
-    public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger, IReadOnlySet<string> taken,
+    public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
         Func<ulong, string?>? unrest = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
         foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && b.Owner == world.Player.Faction))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
-            views[site.Id] = Desk(world, data, desk, ledger, taken, unrest);
+            views[site.Id] = Desk(world, data, board, desk, ledger, unrest);
         }
 
         return views;
@@ -28,44 +30,87 @@ public static class DeskViews
     /// <summary>
     /// One desk's view.
     /// </summary>
-    static DeskView Desk(World world, GameDatabase data, Desk desk, CaptiveLedger ledger, IReadOnlySet<string> taken, Func<ulong, string?>? unrest)
+    static DeskView Desk(World world, GameDatabase data, OverseerBoard board, Desk desk, CaptiveLedger ledger, Func<ulong, string?>? unrest)
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
-        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest)).ToList();
-        var cages = Cages.Near(world, at, OverseerSystem.DeskReach)
-            .Where(c => !taken.Contains(c))
-            .Select(c => new Choice(c, CageName(world, data, c)))
-            .ToList();
-        var work = Workplaces.Near(world, data, at, OverseerSystem.DeskReach).Select(w => new Choice(w, PenSight.SiteName(world, data, w))).ToList();
+        float reach = OverseerSystem.BaseReach(world, at);
+        var work = Workplaces.Near(world, data, at, reach).Select(w => Workplace(world, data, w)).ToList();
+        var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
+        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
+        var cages = Cages.Near(world, at, reach).Select(c => Cage(world, data, board, desk, c)).ToList();
         return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work);
+    }
+
+    /// <summary>
+    /// A cage as the cage picker offers it: its name, who is held in it and which desk runs it.
+    /// </summary>
+    static CageChoice Cage(World world, GameDatabase data, OverseerBoard board, Desk desk, string cage)
+    {
+        var runner = board.PenOf(cage)?.Desk;
+        string runs = runner is null ? "" : PenSight.SiteName(world, data, runner.Site);
+        var held = world.Fixtures.Find(cage) is { } f && FixtureRegistry.Holds(world.Characters, f, f.Occupant) ? f.Occupant : CharacterId.None;
+        string occupant = held.IsNone ? "" : world.Characters.NameOf(held);
+        return new CageChoice(cage, CageName(world, data, cage), occupant, runs, runner == desk);
+    }
+
+    /// <summary>
+    /// A workplace as the window offers it: its name and the skill its work uses.
+    /// </summary>
+    static Choice Workplace(World world, GameDatabase data, string site)
+    {
+        var skill = world.Buildings.Find(site) is { } building ? Workplaces.Skill(data, building.Record) : StatsEnumerated.None;
+        return new Choice(site, PenSight.SiteName(world, data, site), skill);
+    }
+
+    /// <summary>
+    /// A character's levels in <paramref name="skills"/>, if it is in the world.
+    /// </summary>
+    static Dictionary<StatsEnumerated, float>? SkillsOf(World world, CharacterId who, IReadOnlyList<StatsEnumerated> skills)
+    {
+        if (who.IsNone || !world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot)?.Stats is not { } stats) return null;
+
+        return skills.ToDictionary(s => s, s => stats[s]);
     }
 
     /// <summary>
     /// One pen's view.
     /// </summary>
-    static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger, Func<ulong, string?>? unrest)
+    static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger, Func<ulong, string?>? unrest,
+        IReadOnlyList<StatsEnumerated> skills)
     {
         var pen = sight.Pen;
         var poled = sight.Slave.IsNone ? TravelPoles.Poled(world, pen) : CharacterId.None;
         var slave = !sight.Slave.IsNone ? sight.Slave : !poled.IsNone ? poled : Runaway(world, pen);
-        var record = Record(world, slave, ledger);
-        string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled);
+        var shown = slave.IsNone ? PenSight.HeldIn(world, sight.Cage) : slave;
+        var record = Record(world, shown, ledger);
+        string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled, shown);
         var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
-        return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), pen.Name, CageName(world, data, pen.Cage),
-            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
+        return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), CustomName(world, sight.Cage), CageName(world, data, pen.Cage),
+            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(shown), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, slave), pen.Follows);
+            pen.Ration, HungerOf(world, shown), pen.Follows, SkillsOf(world, shown, skills), pen.Irons, !slave.IsNone);
     }
 
     /// <summary>
-    /// The status of the pen's slave: in or out of its cage, on a travel pole, or run away.
+    /// The status of the pen's captive: a prisoner not yet enslaved, or the slave in or out of its cage, on a travel pole, or run away.
     /// </summary>
-    static string StatusOf(World world, PenSight sight, CharacterId slave, CharacterId poled)
+    static string StatusOf(World world, PenSight sight, CharacterId slave, CharacterId poled, CharacterId shown)
     {
+        if (slave.IsNone && !shown.IsNone && sight.Unironed is null) return NotEnslaved;
         if (slave == sight.Slave) return Status(world, sight);
 
         return slave == poled ? OnPole : RanAway;
     }
+
+    /// <summary>
+    /// The status of a captive in a pen set to irons that wears none yet.
+    /// </summary>
+    public const string WaitingForIrons = "Waiting for leg irons";
+
+    /// <summary>
+    /// The status of a prisoner in a pen that is not the player's slave and is not to be auto-shackled.
+    /// </summary>
+    public const string NotEnslaved = "Prisoner, not enslaved";
 
     /// <summary>
     /// The status of a caravan's slave on a travel pole.
@@ -109,7 +154,7 @@ public static class DeskViews
     /// </summary>
     public static string Status(World world, PenSight sight)
     {
-        if (sight.Slave.IsNone) return "No slave";
+        if (sight.Slave.IsNone) return sight.Unironed is null ? "No slave" : WaitingForIrons;
         if (!sight.Inside.IsNone) return InsideStatus(sight);
         if (sight.Pen.OnLoan) return Loans.Status(world.GameHours, sight.Pen.LoanUntil);
         if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
@@ -127,6 +172,7 @@ public static class DeskViews
         PenAction.LetOut => "Waiting to be let out",
         PenAction.Lock => "Waiting to be locked in",
         PenAction.Feed => "Waiting to be fed",
+        PenAction.Shackle => WaitingForIrons,
         _ when sight.Pen.Follows && !sight.LockedIrons => "Needs locked leg irons to travel",
         _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
         _ => "Locked in",
@@ -145,6 +191,11 @@ public static class DeskViews
     /// </summary>
     static string CageName(World world, GameDatabase data, string cage) =>
         world.Fixtures.Find(cage) is { } f && PenSight.SiteName(world, data, f.Building) is { Length: > 0 } name ? name : "Cage";
+
+    /// <summary>
+    /// The player's name for a cage's building, empty for none.
+    /// </summary>
+    static string CustomName(World world, Fixture cage) => world.Buildings.Find(cage.Building)?.CustomName ?? "";
 
     /// <summary>
     /// The desk's overseer's name, empty for none.

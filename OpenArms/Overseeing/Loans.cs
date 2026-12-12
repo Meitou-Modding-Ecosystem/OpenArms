@@ -50,6 +50,11 @@ public static class Loans
     /// </summary>
     public static bool Collectable(double now, double until, float overseerDistance) => now >= until && overseerDistance <= CollectReach;
 
+    /// <summary>
+    /// Whether a pen's slave can be lent now: out with the caravan and not on loan already.
+    /// </summary>
+    public static bool Lends(Pen pen) => pen.Away && !pen.OnLoan;
+
     #endregion
 
     #region Lending
@@ -110,7 +115,8 @@ public static class Loans
     }
 
     /// <summary>
-    /// The pens and slots of the caravan's slaves out of their cages within <see cref="Reach"/> of the borrower.
+    /// The pens and slots of the caravan's slaves ticked to rent out (<see cref="Lends"/>) out of their cages within <see cref="Reach"/> of the
+    /// borrower.
     /// </summary>
     static List<(Pen Pen, int Slot)> Loanable(World world, OverseerBoard board, CharacterId borrower)
     {
@@ -119,7 +125,7 @@ public static class Loans
 
         var at = table.Next[b].Position;
         var near = new List<(Pen, int)>();
-        foreach (var pen in board.Desks.Values.SelectMany(d => d.Pens).Where(p => p.Away && !p.OnLoan))
+        foreach (var pen in board.Desks.Values.SelectMany(d => d.Pens).Where(Lends))
         {
             if (SlaveSlot(world, pen) is not { } slot || table.Cold(slot) is not { IsImprisoned: false } c || !PenSight.IsPlayersSlave(world, c)) continue;
             if (Vector3.Distance(table.Next[slot].Position, at) <= Reach) near.Add((pen, slot));

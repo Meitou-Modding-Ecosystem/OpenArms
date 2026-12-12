@@ -62,8 +62,8 @@ public sealed record ChoiceOffer(int FirstId, int Count, int Effect, string[] Of
         {
             if (!line.GetReferences("effects").Any(e => acts.Contains(e.TargetStringId))) continue;
 
-            List<GameRecord> choices = line.GetInt("speaker") == PrisonerDialogue.Player ? [line] : parents.GetValueOrDefault(line.StringId, []);
-            foreach (var choice in choices.Where(c => c.GetInt("speaker") == PrisonerDialogue.Player))
+            List<GameRecord> choices = IsPlayerLine(line) ? [line] : parents.GetValueOrDefault(line.StringId, []);
+            foreach (var choice in choices.Where(IsPlayerLine))
             {
                 foreach (var menu in parents.GetValueOrDefault(choice.StringId, []).Where(IsNpcLine)) menus.TryAdd(menu.StringId, menu);
             }
@@ -123,9 +123,20 @@ public sealed record ChoiceOffer(int FirstId, int Count, int Effect, string[] Of
     }
 
     /// <summary>
+    /// The speakers of the player's choices: <c>TalkerEnum</c> 1 T_TARGET (the game's slave traders' and most merchants' choices) and 2
+    /// T_TARGET_IF_PLAYER.
+    /// </summary>
+    static readonly HashSet<int> PlayerSpeakers = [1, PrisonerDialogue.Player];
+
+    /// <summary>
+    /// Whether a line is one of the player's choices.
+    /// </summary>
+    public static bool IsPlayerLine(GameRecord record) => PlayerSpeakers.Contains(record.GetInt("speaker"));
+
+    /// <summary>
     /// Whether a record is a line the NPC says.
     /// </summary>
-    static bool IsNpcLine(GameRecord record) => record.Type == FcsRecordType.DialogueLine && record.GetInt("speaker") != PrisonerDialogue.Player;
+    static bool IsNpcLine(GameRecord record) => record.Type == FcsRecordType.DialogueLine && !IsPlayerLine(record);
 
     /// <summary>
     /// A DIALOG_ACTION condition on the NPC's count, compared with the reference's val0.

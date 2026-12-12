@@ -674,3 +674,9 @@ records are known by an id ending `-RecruitPrisoners.mod`, the file that defined
 - Its own prisoner roots (talk roots needing DC 14 or 63) get condition 5206: they speak only while the setting is Recruit Prisoners. Then
   5205 keeps Open Arms quiet for those prisoners, and Open Arms still speaks for everyone Recruit Prisoners doesn't cover.
 - The log says how many of its roots follow the setting.
+
+## What's new
+
+Once a world runs, when the mod is newer than the version the player last saw, the shared What's new window (GutenStructure
+docs/whats-new.md) lists each release since from `OpenArms/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps
+the version in the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.

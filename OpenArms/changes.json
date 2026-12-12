@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.51",
+    "lines": [
+      "The desk's Help no longer lists the caravan guard, which only Fiefdom's Work tab offers."
+    ]
+  },
+  {
     "version": "0.4.50",
     "lines": [
       "The overseer desk shows every caged prisoner and whether they are enslaved, with an Auto shackle box and a Help button.",

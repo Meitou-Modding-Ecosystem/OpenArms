@@ -920,7 +920,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// (<see cref="CanLeave"/>).
     /// </summary>
     static int Ready(World world, Desk desk, List<PenSight> sights) =>
-        sights.Count(s => Readies(desk.Mission, s.Pen) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
+        sights.Count(s => Readies(s.Pen) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
 
     /// <summary>
     /// Whether a pen's slave can come along on a trip: it is out of its cage already, or wears locked shackles, so the overseer lets it out
@@ -929,10 +929,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public static bool CanLeave(bool outAlready, bool lockedIrons) => outAlready || lockedIrons;
 
     /// <summary>
-    /// Whether a pen's slave counts toward setting out: it goes with the caravan and is not on loan, and for a rent mission it is ticked to rent
-    /// out.
+    /// Whether a pen's slave counts toward setting out: it goes with the caravan and is not on loan (a rental overseer lends every one of them).
     /// </summary>
-    public static bool Readies(Mission mission, Pen pen) => pen.Follows && !pen.OnLoan && (mission != Mission.Rent || pen.Rent);
+    public static bool Readies(Pen pen) => pen.Follows && !pen.OnLoan;
 
     /// <summary>
     /// How many of the desk's slaves on loan have a loan that is over.

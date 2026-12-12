@@ -46,20 +46,12 @@ public sealed record SetRationCommand(string Desk, string Cage, Ration Ration) :
 public sealed record SetFollowsCommand(string Desk, string Cage, bool Follows) : SimCommand;
 
 /// <summary>
-/// The player sets whether the overseer puts leg irons on the captive in a pen's cage.
+/// The player sets whether the overseer auto-shackles the captive in a pen's cage.
 /// </summary>
 /// <param name="Desk">The desk's site id.</param>
 /// <param name="Cage">The pen's cage.</param>
 /// <param name="Irons">Whether it does.</param>
 public sealed record SetIronsCommand(string Desk, string Cage, bool Irons) : SimCommand;
-
-/// <summary>
-/// The player sets whether a rent mission lends a pen's slave.
-/// </summary>
-/// <param name="Desk">The desk's site id.</param>
-/// <param name="Cage">The pen's cage.</param>
-/// <param name="Rent">Whether it does.</param>
-public sealed record SetRentCommand(string Desk, string Cage, bool Rent) : SimCommand;
 
 /// <summary>
 /// Puts the caravan's slave nearest a travel pole on it.

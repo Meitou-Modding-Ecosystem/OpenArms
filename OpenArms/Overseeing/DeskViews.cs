@@ -81,20 +81,22 @@ public static class DeskViews
         var pen = sight.Pen;
         var poled = sight.Slave.IsNone ? TravelPoles.Poled(world, pen) : CharacterId.None;
         var slave = !sight.Slave.IsNone ? sight.Slave : !poled.IsNone ? poled : Runaway(world, pen);
-        var record = Record(world, slave, ledger);
-        string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled);
+        var shown = slave.IsNone ? PenSight.HeldIn(world, sight.Cage) : slave;
+        var record = Record(world, shown, ledger);
+        string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled, shown);
         var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), CustomName(world, sight.Cage), CageName(world, data, pen.Cage),
-            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(slave), status,
+            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(shown), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, slave), pen.Follows, SkillsOf(world, slave, skills), pen.Irons, pen.Rent);
+            pen.Ration, HungerOf(world, shown), pen.Follows, SkillsOf(world, shown, skills), pen.Irons, !slave.IsNone);
     }
 
     /// <summary>
-    /// The status of the pen's slave: in or out of its cage, on a travel pole, or run away.
+    /// The status of the pen's captive: a prisoner not yet enslaved, or the slave in or out of its cage, on a travel pole, or run away.
     /// </summary>
-    static string StatusOf(World world, PenSight sight, CharacterId slave, CharacterId poled)
+    static string StatusOf(World world, PenSight sight, CharacterId slave, CharacterId poled, CharacterId shown)
     {
+        if (slave.IsNone && !shown.IsNone && sight.Unironed is null) return NotEnslaved;
         if (slave == sight.Slave) return Status(world, sight);
 
         return slave == poled ? OnPole : RanAway;
@@ -104,6 +106,11 @@ public static class DeskViews
     /// The status of a captive in a pen set to irons that wears none yet.
     /// </summary>
     public const string WaitingForIrons = "Waiting for leg irons";
+
+    /// <summary>
+    /// The status of a prisoner in a pen that is not the player's slave and is not to be auto-shackled.
+    /// </summary>
+    public const string NotEnslaved = "Prisoner, not enslaved";
 
     /// <summary>
     /// The status of a caravan's slave on a travel pole.

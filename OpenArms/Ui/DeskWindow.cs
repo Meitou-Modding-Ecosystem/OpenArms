@@ -7,8 +7,9 @@ namespace OpenArms.Ui;
 
 /// <summary>
 /// The overseer desk's window (docs/open-arms.md "Overseer desk"): the desk's overseer and a large tile per pen, with the pen's name, cage, lock,
-/// slave, the slave's numbers and their change, its workplaces and work hours; Choose cages opens the cage picker over every cage in the base. It reads only the
-/// system's published views and changes the world only through commands.
+/// captive, whether it is enslaved, its numbers and their change, its workplaces, work hours, ration and caravan; Choose cages opens the cage
+/// picker over every cage in the base and Help explains the window. It reads only the system's published views and changes the world only through
+/// commands.
 /// </summary>
 public sealed class DeskWindow
 {
@@ -91,6 +92,7 @@ public sealed class DeskWindow
         _open = false;
         _picking = null;
         _choosing = false;
+        _helping = false;
     }
 
     /// <summary>
@@ -108,6 +110,7 @@ public sealed class DeskWindow
         _names.Clear();
         _picking = null;
         _choosing = false;
+        _helping = false;
     }
 
     /// <summary>
@@ -146,6 +149,7 @@ public sealed class DeskWindow
 
         if (view is not null) Picker(window, kit, view);
         if (view is not null) CagePicker(window, kit, view);
+        Help(window, kit);
         return window;
     }
 
@@ -158,8 +162,9 @@ public sealed class DeskWindow
         if (view is { Overseer.Length: > 0 }) window.Children.Add(kit.Label("Overseer: " + view.Overseer, 520, 12, 560, 30, _styles.Head));
         else if (view is not null) Unstaffed(window, kit);
 
-        if (view is not null) window.Children.Add(kit.Button("Choose cages", DeskKit.Args("cages-open"), Width - Margin - 34 - 8 - 170, 12, 170, 30,
-            tooltip: ChooseTip));
+        float help = Width - Margin - 34 - 8 - HelpWidth;
+        if (view is not null) window.Children.Add(kit.Button("Choose cages", DeskKit.Args("cages-open"), help - 8 - 170, 12, 170, 30, tooltip: ChooseTip));
+        window.Children.Add(kit.Button("Help", DeskKit.Args("help-open"), help, 12, HelpWidth, 30, tooltip: "What this window shows and the overseer jobs."));
         window.Children.Add(kit.Button("×", DeskKit.Args("close"), Width - Margin - 34, 12, 34, 30));
     }
 
@@ -194,7 +199,8 @@ public sealed class DeskWindow
     #region Pen tile
 
     /// <summary>
-    /// One pen's tile, top to bottom: name, cage and lock, slave and status, numbers, workplaces, hours, ration, caravan, irons, remove.
+    /// One pen's tile, top to bottom: name, cage and lock, captive, enslaved with the auto-shackle box, status, numbers, workplaces, hours, ration,
+    /// caravan, remove.
     /// </summary>
     void PenTile(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float width)
     {
@@ -206,15 +212,14 @@ public sealed class DeskWindow
         top += ButtonHeight + 8;
         top = Line(tile, kit, pen.CageName, top, width, _styles.Head);
         top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint);
-        top = Line(tile, kit, pen.Slave.Length > 0 ? "Slave: " + pen.Slave : "No slave in this pen yet", top + 6, width);
-        top = Line(tile, kit, pen.Status, top, width, StatusStyle(pen.Status));
+        top = Line(tile, kit, CaptiveText(pen.Slave), top + 6, width, _styles.Head);
+        top = Enslaved(tile, kit, pen, top, width);
+        top = Line(tile, kit, pen.Status, top + 4, width, StatusStyle(pen.Status));
         top = Numbers(tile, kit, pen, top + 6, width);
         top = Work(tile, kit, desk, pen, top + 6, width);
         top = Hours(tile, kit, pen, top + 6, width);
         top = Food(tile, kit, pen, top + 6, width);
         top = CaravanButton(tile, kit, pen, top + 6, width);
-        top = IronsButton(tile, kit, pen, top + 6, width);
-        top = RentButton(tile, kit, pen, top + 6, width);
         tile.Children.Add(kit.Button("Remove from desk", DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
             tooltip: "The desk stops running this cage. The slave stays where it is."));
     }
@@ -344,36 +349,34 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// The irons button: each press turns the overseer's shackling of the cage's captive on or off.
+    /// Whether the captive is enslaved, and beside it the auto-shackle check box: each press turns it on or off.
     /// </summary>
-    float IronsButton(UiNode tile, DeskKit kit, PenView pen, float top, float width)
+    float Enslaved(UiNode tile, DeskKit kit, PenView pen, float top, float width)
     {
-        const string tip = "On: the overseer puts locked leg irons on whoever is held in this cage, prisoner or slave, when they wear none, and locks"
-            + " a pair left open. It uses a fitting pair it carries, else one from this desk's drawer.";
-        tile.Children.Add(kit.Button(IronsCaption(pen.Irons), DeskKit.Args("irons", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
+        const string tip = "Ticked: the overseer goes to whoever is held in this cage. A prisoner's boots, armour and weapons are dropped in front of"
+            + " the cage, then locked leg irons go on and it becomes your slave. A slave whose irons come off gets them locked on again. The irons"
+            + " come from the overseer's pack, else from this desk's drawer.";
+        float box = Math.Min(150, width / 2);
+        tile.Children.Add(kit.Label(EnslavedText(pen), 8, top, width - box - 4, ButtonHeight, pen.Enslaved ? _styles.Good : _styles.Text));
+        tile.Children.Add(kit.Button(AutoShackleCaption(pen.Irons), DeskKit.Args("irons", pen.Cage), 8 + width - box, top, box, ButtonHeight,
+            tooltip: tip));
         return top + ButtonHeight;
     }
 
     /// <summary>
-    /// The rent check box: each press ticks or unticks whether a rent mission lends the slave.
+    /// The captive's line: its name, or that the cage is empty.
     /// </summary>
-    float RentButton(UiNode tile, DeskKit kit, PenView pen, float top, float width)
-    {
-        const string tip = "Ticked: when the overseer's rent mission reaches a borrower, this slave is lent with the others for 72 hours. Unticked:"
-            + " it still goes with the caravan but stays with the overseer.";
-        tile.Children.Add(kit.Button(RentCaption(pen.Rent), DeskKit.Args("rent", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
-        return top + ButtonHeight;
-    }
+    public static string CaptiveText(string captive) => captive.Length > 0 ? "Prisoner: " + captive : "Nobody in this cage";
 
     /// <summary>
-    /// The rent check box's caption.
+    /// Whether the captive is enslaved, empty for an empty cage.
     /// </summary>
-    public static string RentCaption(bool rent) => (rent ? "[x]" : "[ ]") + " Rent out";
+    public static string EnslavedText(PenView pen) => pen.Slave.Length == 0 ? "" : "Enslaved: " + (pen.Enslaved ? "yes" : "no");
 
     /// <summary>
-    /// The irons button's caption.
+    /// The auto-shackle check box's caption.
     /// </summary>
-    public static string IronsCaption(bool irons) => "Irons: " + (irons ? "overseer shackles" : "off");
+    public static string AutoShackleCaption(bool on) => (on ? "[x]" : "[ ]") + " Auto-shackle";
 
     /// <summary>
     /// The caravan button's caption.
@@ -516,6 +519,89 @@ public sealed class DeskWindow
 
     #endregion
 
+    #region Help
+
+    /// <summary>
+    /// The Help button's width, and the help box's size, pixels.
+    /// </summary>
+    const float HelpWidth = 70, HelpBoxWidth = 1040, HelpBoxHeight = 660;
+
+    /// <summary>
+    /// A help line's height.
+    /// </summary>
+    const float HelpLine = 21;
+
+    /// <summary>
+    /// Whether the help is open.
+    /// </summary>
+    bool _helping;
+
+    /// <summary>
+    /// The help's text: a heading (no text) or a row's name and what it does, in the window's order, then the overseer jobs.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Name, string Text)> HelpText =
+    [
+        ("This window", ""),
+        ("Tiles", "Each tile is a cage or pole this desk runs, up to 5. Choose cages adds or removes one. A cage keeps its settings wherever it goes."),
+        ("Name", "Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy."),
+        ("Prisoner", "Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave."),
+        ("Auto-shackle", "Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks leg irons on them and enslaves"
+            + " them. A slave whose irons come off gets them locked on again. Irons come from the overseer's pack, else from the desk's drawer."),
+        ("Numbers", "Volatility and resistance, with yesterday's change and the average of the last 3 days."),
+        ("Work", "Work 1 and Work 2 pick where the slave works. Start and End move its work hours. Only a slave in locked leg irons is let out."),
+        ("Food", "Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk."),
+        ("Caravan", "The slave goes with the overseer when its job takes it out. A rental overseer rents out every caravan slave it takes."),
+        ("Remove from desk", "The desk stops running the cage. Whoever is inside stays there."),
+        ("Overseer jobs (Work as on the desk's menu)", ""),
+        ("Overseer", "Makes the rounds: feeds, shackles, lets slaves out to work, locks them in after and chases runaways. Every overseer job below"
+            + " makes these rounds too, and a desk keeps one overseer."),
+        ("Market overseer", "Takes the caravan slaves to the nearest slaver and sells them."),
+        ("Rental overseer", "Takes the caravan slaves to a borrower within 11 km and rents them all out for 72 hours, 400 cats each, then brings"
+            + " them back."),
+        ("Copper, iron or stone overseer", "In the work hours, takes the caravan slaves to the nearest node of that kind and mines it with them."),
+        ("Caravan guard", "Follows the overseer and the slaves while the caravan is out. Any number per desk."),
+    ];
+
+    /// <summary>
+    /// The help over the tiles while it is open.
+    /// </summary>
+    void Help(UiNode window, DeskKit kit)
+    {
+        if (!_helping) return;
+
+        var box = kit.Box((Width - HelpBoxWidth) / 2, (Height - HelpBoxHeight) / 2, HelpBoxWidth, HelpBoxHeight, _styles.Window);
+        box.Children.Add(kit.Label("Overseer desk help", Margin, 12, HelpBoxWidth - Margin * 3 - 34, 30, _styles.Title));
+        box.Children.Add(kit.Button("×", DeskKit.Args("help-close"), HelpBoxWidth - Margin - 34, 12, 34, 30));
+        float top = 52;
+        foreach (var (name, text) in HelpText) top = HelpRow(box, kit, name, text, top);
+        window.Children.Add(box);
+    }
+
+    /// <summary>
+    /// One help row: a heading, or a name with its text wrapped beside it; the top of the next.
+    /// </summary>
+    float HelpRow(UiNode box, DeskKit kit, string name, string text, float top)
+    {
+        const float nameWidth = 230;
+        if (text.Length == 0)
+        {
+            box.Children.Add(kit.Label(name, Margin, top + 6, HelpBoxWidth - Margin * 2, HelpLine + 4, _styles.Head));
+            return top + HelpLine + 12;
+        }
+
+        float textWidth = HelpBoxWidth - Margin * 3 - nameWidth;
+        box.Children.Add(kit.Label(name, Margin, top, nameWidth, HelpLine, _styles.Good));
+        foreach (string line in DeskKit.Wrap(text, textWidth))
+        {
+            box.Children.Add(kit.Label(line, Margin * 2 + nameWidth, top, textWidth, HelpLine));
+            top += HelpLine;
+        }
+
+        return top + 4;
+    }
+
+    #endregion
+
     #region Work picker
 
     /// <summary>
@@ -590,6 +676,7 @@ public sealed class DeskWindow
     void OpenPicker(string cage, int slot)
     {
         _choosing = false;
+        _helping = false;
         _picking = (cage, slot);
         _page = 0;
     }
@@ -639,7 +726,7 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A verb on the shown desk: assign, cage-add, remove or cage-remove, name, pick-open, pick, start, stop, ration, caravan or irons.
+    /// A verb on the shown desk: assign, cage-add, remove or cage-remove, name, pick-open, pick, start, stop, ration, caravan or irons (auto-shackle).
     /// </summary>
     void Act(string[] parts, string text, DeskView desk)
     {
@@ -657,20 +744,25 @@ public sealed class DeskWindow
             case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
             case "caravan" when pen is not null: Send(new SetFollowsCommand(desk.Site, cage, !pen.Follows) { Tick = 0 }); break;
             case "irons" when pen is not null: Send(new SetIronsCommand(desk.Site, cage, !pen.Irons) { Tick = 0 }); break;
-            case "rent" when pen is not null: Send(new SetRentCommand(desk.Site, cage, !pen.Rent) { Tick = 0 }); break;
             case "stop" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start, pen.Stop + by) { Tick = 0 }); break;
         }
     }
 
     /// <summary>
-    /// The cage picker's own verbs, which need no desk view: open, close and turn the page. Answers whether it was one.
+    /// The cage picker's and the help's own verbs, which need no desk view: open, close and turn the page. Answers whether it was one.
     /// </summary>
     bool Choose(string[] parts)
     {
         switch (parts[0])
         {
             case "cages-open":
-                (_choosing, _cagePage, _picking) = (true, 0, null);
+                (_choosing, _cagePage, _picking, _helping) = (true, 0, null, false);
+                return true;
+            case "help-open":
+                (_helping, _choosing, _picking) = (!_helping, false, null);
+                return true;
+            case "help-close":
+                _helping = false;
                 return true;
             case "cages-close":
                 _choosing = false;

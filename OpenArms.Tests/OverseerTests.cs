@@ -105,31 +105,74 @@ public sealed class OverseerTests
     }
 
     [Theory]
-    [InlineData(true, true, false, true)]
-    [InlineData(false, true, false, false)]
-    [InlineData(true, false, false, false)]
-    [InlineData(true, true, true, false)]
-    public void Irons_are_due_only_in_a_pen_set_to_irons_with_a_captive_held_in_no_locked_shackles(bool irons, bool held, bool locked, bool due)
+    [InlineData(true, true, false, true, true)]
+    [InlineData(false, true, false, true, false)]
+    [InlineData(true, false, false, true, false)]
+    [InlineData(true, true, true, true, false)]
+    [InlineData(true, true, true, false, true)]
+    [InlineData(false, true, true, false, false)]
+    public void Auto_shackling_is_due_in_a_ticked_pen_for_a_captive_without_locked_irons_or_not_yet_enslaved(bool irons, bool held, bool locked,
+        bool enslaved, bool due)
     {
-        Assert.Equal(due, OverseerBoard.IronsDue(irons, held, locked));
+        Assert.Equal(due, OverseerBoard.IronsDue(irons, held, locked, enslaved));
     }
 
     [Theory]
-    [InlineData(true, true, true, IronsFrom.Relock)]
-    [InlineData(false, true, true, IronsFrom.Pack)]
-    [InlineData(false, false, true, IronsFrom.Drawer)]
-    [InlineData(false, false, false, IronsFrom.None)]
-    public void The_overseer_locks_an_open_pair_first_then_uses_its_own_pair_then_the_drawers(bool relocks, bool carries, bool inDrawer, IronsFrom from)
+    [InlineData(true, true, true, false, IronsFrom.Relock)]
+    [InlineData(false, true, true, false, IronsFrom.Pack)]
+    [InlineData(false, false, true, false, IronsFrom.Drawer)]
+    [InlineData(false, false, false, false, IronsFrom.None)]
+    [InlineData(false, false, false, true, IronsFrom.Worn)]
+    public void The_overseer_uses_a_locked_pair_worn_then_locks_an_open_one_then_its_own_pair_then_the_drawers(bool relocks, bool carries,
+        bool inDrawer, bool worn, IronsFrom from)
     {
-        Assert.Equal(from, OverseerBoard.IronsSource(relocks, carries, inDrawer));
+        Assert.Equal(from, OverseerBoard.IronsSource(relocks, carries, inDrawer, worn));
     }
 
     [Fact]
-    public void A_new_pen_leaves_irons_to_the_player_and_the_button_says_which()
+    public void A_new_pen_leaves_auto_shackling_to_the_player_and_the_check_box_says_which()
     {
         Assert.False(new Pen("cage").Irons);
-        Assert.Equal("Irons: off", DeskWindow.IronsCaption(false));
-        Assert.Equal("Irons: overseer shackles", DeskWindow.IronsCaption(true));
+        Assert.Equal("[ ] Auto-shackle", DeskWindow.AutoShackleCaption(false));
+        Assert.Equal("[x] Auto-shackle", DeskWindow.AutoShackleCaption(true));
+    }
+
+    [Fact]
+    public void The_tile_names_the_prisoner_and_says_whether_it_is_enslaved()
+    {
+        var prisoner = Tile("Hungry Bandit", enslaved: false);
+        Assert.Equal("Prisoner: Hungry Bandit", DeskWindow.CaptiveText(prisoner.Slave));
+        Assert.Equal("Enslaved: no", DeskWindow.EnslavedText(prisoner));
+        Assert.Equal("Enslaved: yes", DeskWindow.EnslavedText(Tile("Hungry Bandit", enslaved: true)));
+        Assert.Equal("Nobody in this cage", DeskWindow.CaptiveText(""));
+        Assert.Equal("", DeskWindow.EnslavedText(Tile("", enslaved: false)));
+    }
+
+    /// <summary>
+    /// A pen's view holding <paramref name="captive"/>.
+    /// </summary>
+    static PenView Tile(string captive, bool enslaved) => new("cage", "Pen", "", "Cage", 1, true, false, captive, "", null, null, null, [], 7, 19,
+        Enslaved: enslaved);
+
+    [Fact]
+    public void The_help_explains_every_row_of_the_tile_and_every_overseer_job()
+    {
+        var names = DeskWindow.HelpText.Select(h => h.Name).ToList();
+        foreach (string row in (string[])["Prisoner", "Auto-shackle", "Work", "Food", "Caravan", "Remove from desk"]) Assert.Contains(row, names);
+        foreach (string job in (string[])["Overseer", "Market overseer", "Rental overseer", "Copper, iron or stone overseer", "Caravan guard"])
+        {
+            Assert.Contains(job, names);
+        }
+
+        Assert.DoesNotContain(DeskWindow.HelpText, h => h.Text.Contains("Rent out", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Help_text_wraps_at_spaces_within_the_width()
+    {
+        var lines = DeskKit.Wrap("one two three four five six seven", 7.2f * 10);
+        Assert.Equal(["one two", "three four", "five six", "seven"], lines);
+        Assert.All(DeskWindow.HelpText.SelectMany(h => DeskKit.Wrap(h.Text, 770)), line => Assert.True(line.Length * 7.2f <= 770));
     }
 
     [Fact]
@@ -197,7 +240,7 @@ public sealed class OverseerTests
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
         (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (45, true, 99, Ration.Scraps, true, true);
-        (pen.LoanUntil, pen.Borrower, pen.Irons, pen.Rent) = (130.5, 42, true, false);
+        (pen.LoanUntil, pen.Borrower, pen.Irons) = (130.5, 42, true);
 
         using var stream = new MemoryStream();
         board.Write(stream);
@@ -211,11 +254,10 @@ public sealed class OverseerTests
         Assert.Equal((true, true), (back.Follows, back.Away));
         Assert.Equal((130.5, 42UL, true), (back.LoanUntil, back.Borrower, back.OnLoan));
         Assert.True(back.Irons);
-        Assert.False(back.Rent);
     }
 
     [Fact]
-    public void Desks_saved_before_the_rent_choice_lend_every_pen()
+    public void Desks_saved_before_the_rent_choice_still_read()
     {
         using var stream = new MemoryStream();
         using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
@@ -243,15 +285,49 @@ public sealed class OverseerTests
 
         var desk = board.Desks["desk"];
         var pen = desk.Pens.Single();
-        Assert.Equal((true, true, 42UL, true), (pen.Rent, pen.Irons, pen.Borrower, desk.Trip));
+        Assert.Equal((true, 42UL, true), (pen.Irons, pen.Borrower, desk.Trip));
     }
 
     [Fact]
-    public void A_new_pen_is_rented_out_and_the_check_box_says_so()
+    public void Desks_saved_with_the_rent_choice_skip_it_and_read_the_cages_no_desk_runs()
     {
-        Assert.True(new Pen("cage").Rent);
-        Assert.Equal("[x] Rent out", DeskWindow.RentCaption(true));
-        Assert.Equal("[ ] Rent out", DeskWindow.RentCaption(false));
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(8);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            WriteOldPen(w, "cage", irons: true);
+            w.Write(true);
+            w.Write(1);
+            WriteOldPen(w, "loose", irons: false);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        Assert.Equal(("cage", true, true), (board.Desks["desk"].Pens.Single().Cage, board.Desks["desk"].Pens[0].Irons, board.Desks["desk"].Trip));
+        Assert.Equal(("loose", false, 5UL), (board.Loose["loose"].Cage, board.Loose["loose"].Irons, board.Loose["loose"].Slave));
+    }
+
+    /// <summary>
+    /// A pen as layout 8 wrote it, with its rent choice unticked.
+    /// </summary>
+    static void WriteOldPen(BinaryWriter w, string cage, bool irons)
+    {
+        foreach (string text in (string[])[cage, "Pen", "mine", ""]) w.Write(text);
+        foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+        w.Write(false);
+        w.Write(5UL);
+        w.Write((byte)Ration.Full);
+        w.Write(true);
+        w.Write(false);
+        w.Write(130.5);
+        w.Write(42UL);
+        w.Write(irons);
+        w.Write(false);
     }
 
     [Fact]

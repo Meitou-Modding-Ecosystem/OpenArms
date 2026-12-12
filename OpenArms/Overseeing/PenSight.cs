@@ -2,6 +2,7 @@ using System.Numerics;
 using Meitou.Data;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
+using Meitou.Simulation.Factions;
 using Meitou.Simulation.Locks;
 using OpenArms.Slavery;
 
@@ -19,7 +20,7 @@ namespace OpenArms.Overseeing;
 /// <param name="LockedIrons">Whether the slave (inside or out) wears locked shackles.</param>
 /// <param name="Working">Whether it is the pen's work time.</param>
 /// <param name="Hungry">Whether the slave needs feeding by its ration (<see cref="OverseerBoard.Hungry"/>).</param>
-/// <param name="Unironed">The captive in the cage (prisoner or slave) the overseer is to put irons on (<see cref="OverseerBoard.IronsDue"/>), or
+/// <param name="Unironed">The captive in the cage (prisoner or slave) the overseer is to auto-shackle (<see cref="OverseerBoard.IronsDue"/>), or
 /// null.</param>
 public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
     bool Hungry = false, CharacterId? Unironed = null)
@@ -68,20 +69,37 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     }
 
     /// <summary>
-    /// The first captive the cage holds alive, not a player character, that wears no locked shackles, or null.
+    /// The first captive the cage holds alive, not a player character nor an animal, that wears no locked shackles or is not yet the player's
+    /// slave, or null.
     /// </summary>
     static CharacterId? UnironedIn(World world, Fixture cage)
     {
         var table = world.Characters;
         foreach (var who in cage.Occupants)
         {
-            if (!FixtureRegistry.Holds(table, cage, who) || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) continue;
-            if (table.Cold(slot) is not { IsPlayer: false, Medical.Dead: false } c) continue;
+            if (Held(world, cage, who) is not { } c || SquadRegistry.IsAnimal(c)) continue;
 
-            if (OverseerBoard.IronsDue(true, true, LockSystem.WornShackles(c) is not null)) return who;
+            if (OverseerBoard.IronsDue(true, true, LockSystem.WornShackles(c) is not null, IsPlayersSlave(world, c))) return who;
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The first captive the cage holds alive and not a player character, prisoner or slave, or none: whoever the desk's tile shows.
+    /// </summary>
+    public static CharacterId HeldIn(World world, Fixture cage) =>
+        cage.Occupants.FirstOrDefault(who => Held(world, cage, who) is not null, CharacterId.None);
+
+    /// <summary>
+    /// A captive the cage holds alive and not a player character, or null.
+    /// </summary>
+    static CharacterCold? Held(World world, Fixture cage, CharacterId who)
+    {
+        var table = world.Characters;
+        if (!FixtureRegistry.Holds(table, cage, who) || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) return null;
+
+        return table.Cold(slot) is { IsPlayer: false, Medical.Dead: false } c ? c : null;
     }
 
     /// <summary>

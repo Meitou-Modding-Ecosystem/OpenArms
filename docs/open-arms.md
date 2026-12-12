@@ -205,13 +205,16 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
   (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
-  earlier; none when both are equal). Each pen's tile shows the cage's lock, the slave and what it is doing, its numbers, yesterday's change and
-  the three day average. A pen's name is the cage's building name (engine `RenameSite`), so a rename there or on the desk shows in both; names
+  earlier; none when both are equal). Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
+  cage, "Prisoner:" and its name), whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers, yesterday's change
+  and the three day average, then its work, hours, ration, caravan and Remove from desk.
+  - **Help** (the window's header, between Choose cages and the close button) explains each row of a tile and the desk's jobs
+    (`DeskWindow.HelpText`). A pen's name is the cage's building name (engine `RenameSite`), so a rename there or on the desk shows in both; names
   set on a desk before 0.4.44 are moved onto the building once, when it has none.
   - **Choose cages** (the window's header, or an empty tile) lists every cage and pole of the player's in the base, 24 a page, each with who is
     inside and which desk runs it ("on this desk", "on" and the desk's name, or "free"). Pressing a free cage adds it and one another desk runs is moved here, while this desk has room; one
     on this desk is taken off. A cage belongs to one desk.
-  - **Settings belong to the cage** (`OverseerBoard.Kept`): work, hours, ration, irons, caravan and rent stay with it when it moves to another
+  - **Settings belong to the cage** (`OverseerBoard.Kept`): work, hours, ration, auto-shackle and caravan stay with it when it moves to another
     desk, is taken off a desk, its desk is torn down, or its slave escapes or dies; a new captive put in it inherits them. A cage that is gone is
     forgotten.
   - **A cage owns its slave** (`OverseerBoard.Claim`): the overseer puts a slave back only into the cage that owns it. A player's slave found in
@@ -229,10 +232,13 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
     player's in the base that holds food; with none there, the slave waits. The base (`OverseerSystem.BaseReach`) is the band of the player's
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
-  - **Irons** (each pen, off by default, the Irons button on its tile): after feeding, it puts locked leg irons on the captive held in the
-    cage, prisoner or slave, that wears no locked shackles (`Lines.OverseerIrons`, "Waiting for leg irons" on the tile), through the bars with
-    the cage left locked. A worn pair whose lock is open is locked again; else it puts on a fitting pair it carries (body irons for a race with
-    no shoes), else first fetches up to 2 fitting pairs from its desk's drawer. With none to be had, the captive waits.
+  - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (not a player
+    character or an animal) that wears no locked shackles or is not yet the player's slave (`Lines.OverseerIrons`, "Waiting for leg irons" on
+    the tile; a prisoner left alone shows "Prisoner, not enslaved"), through the bars with the cage left locked. A prisoner first drops its boots,
+    body armour, helmet and weapons (hip and back) in front of the cage (`Shackling.Strip`). Its irons: a locked pair it wears stays, a worn pair
+    whose lock is open is locked again, else it puts on a fitting pair it carries (body irons for a race with no shoes), else first fetches up to
+    2 fitting pairs from its desk's drawer. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
+    slave (`FixtureRegistry.Enslave`).
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own
@@ -340,9 +346,8 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   nearest slaver (a character of a faction not hostile to the player's whose dialogue carries the sale, 5219) and sells them there as the
   sale's dialogue does ([Selling slaves](#selling-slaves)), then walks home.
 - **Rent out slaves:** the same, to a borrower (dialogue carrying the loan, 5223) drawn at random among those within 11 km of the desk (the reach
-  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends them ([Loans](#loans)) and walks home. Only
-  pens ticked "Rent out" on their tile (on for a new pen) are lent and count toward setting out; an unticked pen's slave still goes with the
-  caravan and comes home with the overseer. Once a loan is over it walks to each slave and takes it back, then lends them again.
+  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends every caravan slave ([Loans](#loans)) and walks
+  home. Once a loan is over it walks to each slave and takes it back, then lends them again.
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
@@ -423,7 +428,7 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 `4810-OpenArms.mod` onwards): merchants, police and barracks of any town and any mod.
 
 - The character, of a faction other than the player's, borrows every slave of a caravan (out of its cage, with the caravan, not on a pole or on
-  loan, its pen ticked "Rent out" on the desk) within 50 m of it for 72 game hours (`Lines.BorrowerTakes`, 5222 above 0, effect 5223). With none there it says so
+  loan) within 50 m of it for 72 game hours (`Lines.BorrowerTakes`, 5222 above 0, effect 5223). With none there it says so
   (`Lines.BorrowerSeesNone`).
 - Each slave pays the player 400 cats and raises the borrower's faction's relation toward the player's by 1.
 - A slave on loan stays the player's but obeys the borrower's squad, so it keeps by the borrower (the slave duty goal follows it) and the game

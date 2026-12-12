@@ -287,10 +287,11 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         bool noShoes = captive.Race?.NoShoes == true;
         bool inDrawer = CaptureScan.Drawer(world, desk.Site) is { } drawer && Fitting(drawer, noShoes) is not null;
-        var from = OverseerBoard.IronsSource(Relocks(captive), CaptureScan.Fitting(overseer, noShoes) is not null, inDrawer);
+        bool worn = LockSystem.WornShackles(captive) is not null;
+        var from = OverseerBoard.IronsSource(Relocks(captive), CaptureScan.Fitting(overseer, noShoes) is not null, inDrawer, worn);
         return from switch
         {
-            IronsFrom.Relock or IronsFrom.Pack => Leg(world, job, pen.Pen.Cage, PenAction.Shackle, pen.At),
+            IronsFrom.Worn or IronsFrom.Relock or IronsFrom.Pack => Leg(world, job, pen.Pen.Cage, PenAction.Shackle, pen.At),
             IronsFrom.Drawer => new Round(job, null, PenAction.FetchIrons, DeskSpot.Of(world, desk.Site), desk.Site) { Looked = world.GameHours },
             _ => null,
         };
@@ -387,16 +388,32 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// Puts locked irons on the pen's captive through the bars: locks the open pair it wears, else puts on a fitting pair the overseer carries.
+    /// Auto-shackles the pen's captive through the bars: a prisoner's boots, armour and weapons drop in front of the cage first
+    /// (<see cref="Shackling.Strip"/>); then its irons are locked on and a prisoner becomes the player's slave.
     /// </summary>
     void Shackle(World world, int slot, CharacterId overseer, PenSight sight)
     {
         if (sight.Unironed is not { } who || Captive(world, who) is not { } captive || world.Characters.Cold(slot) is not { } c) return;
 
-        bool done = Shackling.Relock(captive)
-            || population?.Invoke() is { } data && CaptureScan.Fitting(c, captive.Race?.NoShoes == true) is { } pair
-            && Shackling.Put(data, c, captive, pair);
-        if (done) world.Bark(overseer, Pick(Lines.OverseerIrons, world.Tick));
+        var data = population?.Invoke();
+        bool enslaved = PenSight.IsPlayersSlave(world, captive);
+        if (!enslaved) Shackling.Strip(world, data, captive, sight.At);
+
+        if (!LockIrons(data, c, captive)) return;
+
+        if (!enslaved && world.Player.Faction >= 0) FixtureRegistry.Enslave(world, captive, world.Player.Faction);
+        world.Bark(overseer, Pick(Lines.OverseerIrons, world.Tick));
+    }
+
+    /// <summary>
+    /// Whether the captive wears locked irons once the overseer is done: a locked pair already, the open pair it wears locked again, else a fitting
+    /// pair the overseer carries put on.
+    /// </summary>
+    static bool LockIrons(PopulationData? data, CharacterCold overseer, CharacterCold captive)
+    {
+        if (LockSystem.WornShackles(captive) is not null || Shackling.Relock(captive)) return true;
+
+        return data is not null && CaptureScan.Fitting(overseer, captive.Race?.NoShoes == true) is { } pair && Shackling.Put(data, overseer, captive, pair);
     }
 
     /// <summary>

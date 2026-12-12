@@ -1,3 +1,4 @@
+using System.Numerics;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Items;
@@ -29,6 +30,37 @@ public static class Shackling
 
         CharacterRefresh.Refresh(data, captive, CharacterRefreshKind.Equipment);
         return true;
+    }
+
+    /// <summary>
+    /// The worn slots an auto-shackled prisoner loses: boots, body armour and helmet.
+    /// </summary>
+    public static readonly string[] StrippedSections = ["boots", "armour", "head"];
+
+    /// <summary>
+    /// What a prisoner loses before its irons go on: what it wears in <see cref="StrippedSections"/> and its weapons (hip and back slots), anything
+    /// locked on aside.
+    /// </summary>
+    public static List<ItemInstance> Gear(Inventory inventory) =>
+        [.. inventory.Items.Where(i => !i.LockedOn && (StrippedSections.Contains(i.Section) || i.Section is "hip" or "back"))];
+
+    /// <summary>
+    /// Drops the prisoner's <see cref="Gear"/> on the ground at <paramref name="at"/>; returns how many items it lost.
+    /// </summary>
+    public static int Strip(World world, PopulationData? data, CharacterCold captive, Vector3 at)
+    {
+        if (captive.Inventory is not { } inventory) return 0;
+
+        var gear = Gear(inventory);
+        foreach (var item in gear)
+        {
+            inventory.Items.Remove(item);
+            item.Section = "main";
+            world.GroundItems.Drop(item, at, 0);
+        }
+
+        if (gear.Count > 0 && data is not null) CharacterRefresh.Refresh(data, captive, CharacterRefreshKind.Equipment);
+        return gear.Count;
     }
 
     /// <summary>

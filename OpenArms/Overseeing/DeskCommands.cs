@@ -46,6 +46,14 @@ public sealed record SetRationCommand(string Desk, string Cage, Ration Ration) :
 public sealed record SetFollowsCommand(string Desk, string Cage, bool Follows) : SimCommand;
 
 /// <summary>
+/// The player sets whether the overseer auto-shackles the captive in a pen's cage.
+/// </summary>
+/// <param name="Desk">The desk's site id.</param>
+/// <param name="Cage">The pen's cage.</param>
+/// <param name="Irons">Whether it does.</param>
+public sealed record SetIronsCommand(string Desk, string Cage, bool Irons) : SimCommand;
+
+/// <summary>
 /// Puts the caravan's slave nearest a travel pole on it.
 /// </summary>
 public sealed record PoleCommand(string Site) : SimCommand;
@@ -59,3 +67,9 @@ public sealed record UnpoleCommand(string Site) : SimCommand;
 /// Sends an overseer leading a caravan to work a site with its slaves.
 /// </summary>
 public sealed record AssignSlavesCommand(string Site, CharacterId Overseer) : SimCommand;
+
+/// <summary>
+/// The F10 row asks an overseer with a mission to set out now (<see cref="TripDebug"/>).
+/// </summary>
+/// <param name="Overseer">The overseer.</param>
+public sealed record StartTripCommand(CharacterId Overseer) : SimCommand;

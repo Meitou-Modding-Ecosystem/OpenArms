@@ -166,6 +166,34 @@ public static class Lines
     ];
 
     /// <summary>
+    /// An overseer treating a slave who can't walk differently: keeping it caged, carrying it, bandaging it, or leaving others behind.
+    /// </summary>
+    public static readonly string[] OverseerCrippled =
+    [
+        "You're no use at the bench if you can't even stand.",
+        "Stay put. Nobody works a mine on one leg.",
+        "Up on my shoulder, and don't wriggle.",
+        "Hold still while this leg gets bound, then up you go.",
+        "You can't walk, but you'll still fetch a price. Up you come.",
+        "You'll stay in here until that leg mends.",
+        "I've hauled sacks of grain heavier than you.",
+        "Crawling won't get you far. The cage will do for now.",
+        "Bleeding all over the road helps nobody. Let's bind that up.",
+        "I can only carry one of you. The rest wait here.",
+    ];
+
+    /// <summary>
+    /// An overseer putting leg irons on a captive in its cage.
+    /// </summary>
+    public static readonly string[] OverseerIrons =
+    [
+        "Hold still. These are coming with you wherever you go.",
+        "Feet through the bars. I won't ask twice.",
+        "There. Now you'll walk slow like the rest of them.",
+        "I've locked better men than you in these.",
+    ];
+
+    /// <summary>
     /// An overseer dragging a body out of a cage.
     /// </summary>
     public static readonly string[] OverseerCorpse =

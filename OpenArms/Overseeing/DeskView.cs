@@ -1,9 +1,11 @@
+using Meitou.Data.Gameplay.Bodies;
+
 namespace OpenArms.Overseeing;
 
 /// <summary>
-/// Something a desk's window offers to pick: an id and its shown name.
+/// Something a desk's window offers to pick: an id, its shown name and, for a workplace, the skill its work uses (none: <see cref="StatsEnumerated.None"/>).
 /// </summary>
-public sealed record Choice(string Id, string Name);
+public sealed record Choice(string Id, string Name, StatsEnumerated Skill = StatsEnumerated.None);
 
 /// <summary>
 /// A pen as the desk's window shows it, made in the slow world (the window must not read the world).
@@ -15,9 +17,9 @@ public sealed record Choice(string Id, string Name);
 /// <param name="LockLevel">The cage's lock level now.</param>
 /// <param name="Locked">Whether the cage is locked.</param>
 /// <param name="Sloppy">Whether the last lock was sloppy.</param>
-/// <param name="Slave">The slave's name, empty for none.</param>
+/// <param name="Slave">The name of the captive the tile shows, empty for none: the pen's slave, else the prisoner held in its cage.</param>
 /// <param name="Status">What the slave is doing, for the window.</param>
-/// <param name="Numbers">The slave's volatility and resistance, if the ledger knows it.</param>
+/// <param name="Numbers">The captive's volatility and resistance, if the ledger knows it.</param>
 /// <param name="Yesterday">Yesterday's change of both, if a day has passed.</param>
 /// <param name="Average">The average daily change over the last three days, if a day has passed.</param>
 /// <param name="Work">The workplaces (none: null).</param>
@@ -26,10 +28,14 @@ public sealed record Choice(string Id, string Name);
 /// <param name="Ration">How well the slave is fed.</param>
 /// <param name="Hunger">The slave's hunger (0 to 3), if it has a slave.</param>
 /// <param name="Follows">Whether the slave goes with the overseer's caravan.</param>
+/// <param name="Skills">The slave's levels in the skills the desk's workplaces use, if the slave is in the world.</param>
+/// <param name="Irons">Whether the overseer auto-shackles the captive in the cage.</param>
+/// <param name="Enslaved">Whether the captive shown is the player's slave (not a prisoner).</param>
 public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, bool Sloppy, string Slave,
     string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
     (double Volatility, double Resistance)? Average, IReadOnlyList<Choice?> Work, int Start, int Stop, Ration Ration = Ration.Meals,
-    float? Hunger = null, bool Follows = false);
+    float? Hunger = null, bool Follows = false, IReadOnlyDictionary<StatsEnumerated, float>? Skills = null, bool Irons = false,
+    bool Enslaved = false);
 
 /// <summary>
 /// A desk as its window shows it.
@@ -38,7 +44,17 @@ public sealed record PenView(string Cage, string Name, string Custom, string Cag
 /// <param name="Name">The desk's shown name.</param>
 /// <param name="Overseer">The overseer's name, empty for none.</param>
 /// <param name="Pens">Its pens.</param>
-/// <param name="Cages">The cages and poles within reach that no desk runs.</param>
+/// <param name="Cages">The player's cages and poles in the desk's base, nearest first, for the cage picker.</param>
 /// <param name="Workplaces">The workplaces within reach.</param>
-public sealed record DeskView(string Site, string Name, string Overseer, IReadOnlyList<PenView> Pens, IReadOnlyList<Choice> Cages,
+public sealed record DeskView(string Site, string Name, string Overseer, IReadOnlyList<PenView> Pens, IReadOnlyList<CageChoice> Cages,
     IReadOnlyList<Choice> Workplaces);
+
+/// <summary>
+/// A cage or pole as the desk's cage picker offers it.
+/// </summary>
+/// <param name="Id">The cage's fixture id.</param>
+/// <param name="Name">Its shown name: the player's name for its building, else the building's.</param>
+/// <param name="Occupant">Who is held in it, empty for nobody.</param>
+/// <param name="Desk">The name of the desk that runs it, empty for none.</param>
+/// <param name="Here">Whether the desk shown runs it.</param>
+public sealed record CageChoice(string Id, string Name, string Occupant, string Desk, bool Here);

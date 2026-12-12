@@ -103,6 +103,30 @@ public sealed class DeskKit(DeskStyles styles)
     }
 
     /// <summary>
+    /// <paramref name="text"/> broken into lines at spaces, each fitting <paramref name="width"/> at scale 1 (a single word too long keeps a line of
+    /// its own).
+    /// </summary>
+    public static List<string> Wrap(string text, float width)
+    {
+        int most = Math.Max(1, (int)(width / CharWidth));
+        var lines = new List<string>();
+        string line = "";
+        foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.Length > 0 && line.Length + 1 + word.Length > most)
+            {
+                lines.Add(line);
+                line = "";
+            }
+
+            line = line.Length == 0 ? word : line + " " + word;
+        }
+
+        if (line.Length > 0) lines.Add(line);
+        return lines;
+    }
+
+    /// <summary>
     /// A unique node id.
     /// </summary>
     public string Id(string kind) => $"openarms-desk-{kind}-{_made++}";

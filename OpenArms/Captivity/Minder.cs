@@ -1,5 +1,6 @@
 using System.Numerics;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
@@ -10,8 +11,8 @@ using Meitou.Simulation.Population;
 namespace OpenArms.Captivity;
 
 /// <summary>
-/// A captive's minder (docs/open-arms.md "The minder"): one of the owner's guards who keeps by the slave whenever it is out of a cell and is its
-/// master squad, so the game measures a walk away from it and not from a squad leader across the camp. Now and then it steps away for a moment,
+/// A captive's minder (docs/open-arms.md "The minder"): one of the owner's guards who follows the slave whenever it is out of a cell and is its
+/// owner character (its master squad on a game without one), so the game measures a walk away from it and not from a squad leader across the camp. Now and then it steps away for a moment,
 /// the slave's chance to slip off; a slave it finds far off and not obeying is escaping, and its guards go for it.
 /// </summary>
 public sealed class Minder
@@ -135,6 +136,7 @@ public sealed class Minder
         if (held.Who.Cold.IsImprisoned)
         {
             watch.Arrived = false;
+            if (Follows(minder, held.Who.Id)) cw.Walk(minder.Id, minder.At + CaptivityCrew.Ring((int)(held.Id % 8), Beside));
             return;
         }
 
@@ -149,6 +151,12 @@ public sealed class Minder
 
         Keep(cw, held, minder, watch, apart);
     }
+
+    /// <summary>
+    /// The character the slave answers to (<see cref="Slavery.SlaveOwners"/>): its minder while the slave is out of a cell and the minder stands,
+    /// else null (its master squad's leader).
+    /// </summary>
+    public static CharacterId? OwnerFor(CaptiveWorld cw, Held held) => SquadOf(cw, held) >= 0 ? Standing(cw, held.Id)?.Id : null;
 
     /// <summary>
     /// The captive's minder that stands, or null: none while its squad is unloaded, down or gone.
@@ -216,18 +224,26 @@ public sealed class Minder
     }
 
     /// <summary>
-    /// The minder walks back to the slave when it is more than <see cref="Follow"/> away.
+    /// The minder follows the slave (the game's Staying close, which keeps up with it as it moves); where the game won't give the follow it walks
+    /// back to the slave once more than <see cref="Follow"/> away. Within <see cref="Follow"/> it has arrived.
     /// </summary>
     static void Keep(CaptiveWorld cw, Held held, Found minder, Watch watch, float apart)
     {
-        if (apart <= Follow)
-        {
-            watch.Arrived = true;
-            return;
-        }
+        if (apart <= Follow) watch.Arrived = true;
+        if (Follows(minder, held.Who.Id) || cw.Follow(minder.Id, held.Who.Id) || apart <= Follow) return;
 
         if (!CaptivityCrew.Walking(minder) || apart > Reach / 2) cw.Walk(minder.Id, held.Who.At + CaptivityCrew.Ring((int)(held.Id % 8), Beside));
     }
+
+    /// <summary>
+    /// Whether the minder is following the slave.
+    /// </summary>
+    static bool Follows(Found minder, CharacterId slave) => Following(minder.Cold.Running, slave);
+
+    /// <summary>
+    /// Whether a running task is a follow (row 31 Staying close) of <paramref name="slave"/>.
+    /// </summary>
+    public static bool Following(RunningTask? running, CharacterId slave) => running is { Row: TaskType.StayCloseToTarget } r && r.Target == slave;
 
     /// <summary>
     /// The break: when one is due the minder says so and walks off; true while it is away. Back, it walks over to find the slave.

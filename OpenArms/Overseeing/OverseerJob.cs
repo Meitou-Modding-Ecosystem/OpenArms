@@ -6,6 +6,10 @@ using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Production;
+using Meitou.Simulation.Items;
+using Meitou.Simulation.Locks;
+using Meitou.Simulation.Population;
+using OpenArms.Capturing;
 using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
@@ -40,7 +44,9 @@ public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Poin
 /// <param name="board">The desks.</param>
 /// <param name="pens">The pens of a desk as the world has them now.</param>
 /// <param name="leads">Whether a mission leads the desk's overseer now, so it makes no rounds (<see cref="Missions"/>).</param>
-public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens, Func<Desk, bool> leads) : IJobSource
+/// <param name="population">The running world's population data, to dress a captive in irons.</param>
+public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens, Func<Desk, bool> leads,
+    Func<PopulationData?>? population = null) : IJobSource
 {
     #region State
 
@@ -250,6 +256,12 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         foreach (var pen in pens(world, desk))
         {
             if (pen.Action == PenAction.None) continue;
+            if (pen.Action == PenAction.Shackle)
+            {
+                if (IronsLeg(world, slot, desk, job, pen) is { } irons) return irons;
+                continue;
+            }
+
             if (pen.Action != PenAction.Feed || carries) return Leg(world, job, pen.Pen.Cage, pen.Action, pen.At);
             if (Food.Store(world, at, bases) is { } store) return Fetch(world, job, store);
         }
@@ -264,6 +276,42 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         return Leg(world, job, null, PenAction.None, DeskSpot.Of(world, desk.Site));
     }
+
+    /// <summary>
+    /// The leg for a pen's captive that needs irons: to the cage with an open pair to lock or a fitting pair carried, else to the desk's drawer for
+    /// one; null while there is none to be had.
+    /// </summary>
+    static Round? IronsLeg(World world, int slot, Desk desk, int job, PenSight pen)
+    {
+        if (pen.Unironed is not { } who || Captive(world, who) is not { } captive || world.Characters.Cold(slot) is not { } overseer) return null;
+
+        bool noShoes = captive.Race?.NoShoes == true;
+        bool inDrawer = CaptureScan.Drawer(world, desk.Site) is { } drawer && Fitting(drawer, noShoes) is not null;
+        bool worn = LockSystem.WornShackles(captive) is not null;
+        var from = OverseerBoard.IronsSource(Relocks(captive), CaptureScan.Fitting(overseer, noShoes) is not null, inDrawer, worn);
+        return from switch
+        {
+            IronsFrom.Worn or IronsFrom.Relock or IronsFrom.Pack => Leg(world, job, pen.Pen.Cage, PenAction.Shackle, pen.At),
+            IronsFrom.Drawer => new Round(job, null, PenAction.FetchIrons, DeskSpot.Of(world, desk.Site), desk.Site) { Looked = world.GameHours },
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// A captive by id, or null.
+    /// </summary>
+    static CharacterCold? Captive(World world, CharacterId who) => world.Characters.TryResolveNext(who, out int s) ? world.Characters.Cold(s) : null;
+
+    /// <summary>
+    /// Whether a captive wears shackles whose lock is open and whole, which only need locking.
+    /// </summary>
+    static bool Relocks(CharacterCold captive) => LockSystem.ShackleSlot(captive) is { Lock: { Broken: false, Locked: false } };
+
+    /// <summary>
+    /// A pair in a drawer that fits a race with or without shoes, or null.
+    /// </summary>
+    static ItemInstance? Fitting(Inventory drawer, bool noShoes) =>
+        CaptureScan.Pairs(drawer).FirstOrDefault(i => CaptureRules.Fits(noShoes, i.EquipmentSection));
 
     /// <summary>
     /// A leg to <paramref name="point"/>, begun now.
@@ -287,6 +335,12 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// </summary>
     void Act(World world, int slot, Desk desk, Round round)
     {
+        if (round.Action == PenAction.FetchIrons)
+        {
+            TakeIrons(world, slot, desk);
+            return;
+        }
+
         if (round.Store is { } store)
         {
             if (world.Characters.Cold(slot)?.Inventory is { } carried) Food.Take(world, store, carried);
@@ -308,9 +362,58 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (desk.PenOf(round.Cage!) is not { } pen || PenSight.Of(world, desk, pen) is not { } sight || sight.Action != round.Action) return;
 
         var who = world.Characters.IdOf(slot);
-        if (round.Action == PenAction.LetOut) LetOut(world, who, sight);
+        if (round.Action == PenAction.Shackle) Shackle(world, slot, who, sight);
+        else if (round.Action == PenAction.LetOut) LetOut(world, who, sight);
         else if (round.Action == PenAction.Feed) Feed(world, slot, who, sight);
         else Lock(world, slot, who, sight);
+    }
+
+    /// <summary>
+    /// Takes from the desk's drawer a pair for each captive of its pens that needs irons, up to <see cref="CaptureRules.TakeAtOnce"/>.
+    /// </summary>
+    void TakeIrons(World world, int slot, Desk desk)
+    {
+        if (CaptureScan.Drawer(world, desk.Site) is not { } drawer || world.Characters.Cold(slot)?.Inventory is not { } pack) return;
+
+        var wanted = pens(world, desk)
+            .Where(p => p.Action == PenAction.Shackle && p.Unironed is not null)
+            .Select(p => Captive(world, p.Unironed!.Value)?.Race?.NoShoes == true)
+            .Take(CaptureRules.TakeAtOnce);
+        foreach (bool noShoes in wanted)
+        {
+            if (Fitting(drawer, noShoes) is { } pair) InventoryCommands.MoveUnits(drawer, pair, 1, pack);
+        }
+
+        world.Machines.Touch();
+    }
+
+    /// <summary>
+    /// Auto-shackles the pen's captive through the bars: a prisoner's boots, armour and weapons drop in front of the cage first
+    /// (<see cref="Shackling.Strip"/>); then its irons are locked on and a prisoner becomes the player's slave.
+    /// </summary>
+    void Shackle(World world, int slot, CharacterId overseer, PenSight sight)
+    {
+        if (sight.Unironed is not { } who || Captive(world, who) is not { } captive || world.Characters.Cold(slot) is not { } c) return;
+
+        var data = population?.Invoke();
+        bool enslaved = PenSight.IsPlayersSlave(world, captive);
+        if (!enslaved) Shackling.Strip(world, data, captive, sight.At);
+
+        if (!LockIrons(data, c, captive)) return;
+
+        if (!enslaved && world.Player.Faction >= 0) FixtureRegistry.Enslave(world, captive, world.Player.Faction);
+        world.Bark(overseer, Pick(Lines.OverseerIrons, world.Tick));
+    }
+
+    /// <summary>
+    /// Whether the captive wears locked irons once the overseer is done: a locked pair already, the open pair it wears locked again, else a fitting
+    /// pair the overseer carries put on.
+    /// </summary>
+    static bool LockIrons(PopulationData? data, CharacterCold overseer, CharacterCold captive)
+    {
+        if (LockSystem.WornShackles(captive) is not null || Shackling.Relock(captive)) return true;
+
+        return data is not null && CaptureScan.Fitting(overseer, captive.Race?.NoShoes == true) is { } pair && Shackling.Put(data, overseer, captive, pair);
     }
 
     /// <summary>

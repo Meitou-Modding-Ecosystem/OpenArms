@@ -1,3 +1,4 @@
+using GutenStructure.WhatsNew;
 using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -56,7 +57,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     {
         if (context.Data.Find(PrisonerDialogue.Package) is null) context.LogError("The prisoner conversation is missing: the late data pass did not run (see the log).");
 
-        context.AddSettings(Settings);
+        WhatsNewWindow.Add(context, context.AddSettings(Settings));
         var classifier = new Classifier(context.Data);
         PrisonerChecks.Register(context, Settings, classifier);
         context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));
@@ -73,41 +74,45 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
             SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
         context.AddUi(new CaptivePanel(() => captives));
+        context.AddUi(new SlaveMap(() => captives));
 
         Enslaving.Register(context);
+        SlaveLifts.Register(context, () => captives?.Slaves ?? new HashSet<CharacterId>());
         SlaveSale.Register(context);
         context.AddSystem("open arms slave release", _ => new SlaveRelease(), SystemAnchor.End);
+        context.AddSystem("open arms shackle locks", _ => new ShackleLocks(context.Data), SystemAnchor.End);
         context.AddSystem("open arms captive loot guard", _ => new CaptiveLootGuard(), SystemAnchor.End);
         RebellionSystem? rebellion = null;
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
         Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
-        Captivity(context);
-        Capture(context, () => Settings.CaptureNeedsCage);
+        IReadOnlySet<string> Reserved() => overseers?.Reserved ?? new HashSet<string>();
+        Captivity(context, Reserved);
+        Capture(context, () => Settings.Capture, Reserved);
     }
 
     /// <summary>
     /// The Capture job (docs/open-arms.md "Capturing"): the job type, its system and its menu row.
     /// </summary>
-    static void Capture(ModContext context, Func<bool> needsCage)
+    static void Capture(ModContext context, Func<CaptureSettings> settings, Func<IReadOnlySet<string>> reserved)
     {
         context.AddJobType(CaptureRules.Type, CaptureRules.Name);
         context.AddJobType(CaptureRules.TownType, CaptureRules.TownName);
         var holding = CaptureCages.Records(context.Data);
         CaptureSystem? capture = null;
-        context.AddSystem("open arms capture", build => capture = new CaptureSystem(build.Data, holding, needsCage), SystemAnchor.End);
+        context.AddSystem("open arms capture", build => capture = new CaptureSystem(build.Data, holding, settings, reserved), SystemAnchor.End);
         context.AddUi(new CaptureUi(() => capture, holding));
     }
 
     /// <summary>
     /// Playing as a slave (docs/open-arms.md "Playing as a slave"): the system and its interface.
     /// </summary>
-    static void Captivity(ModContext context)
+    static void Captivity(ModContext context, Func<IReadOnlySet<string>> reserved)
     {
         if (context.Data.Find(CaptivityRecords.Irons) is null) context.Log("no shackles to copy: enslaved player characters keep the game's own");
 
         var finds = Finds.Of(context.Data);
         CaptivitySystem? captivity = null;
-        context.AddSystem("open arms captivity", build => captivity = new CaptivitySystem(context.Id, build.Data, finds), SystemAnchor.End);
+        context.AddSystem("open arms captivity", build => captivity = new CaptivitySystem(context.Id, build.Data, finds, reserved), SystemAnchor.End);
         context.AddUi(new CaptivityUi(() => captivity));
     }
 
@@ -140,6 +145,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         }, SystemAnchor.End);
         Loans.Register(context, () => current()?.Board, () => relations);
         context.AddUi(new DeskUi(current, context));
+        context.AddDebugCommand(TripDebug.Label, run => TripDebug.Run(run, current()?.Trips));
     }
 
     /// <summary>

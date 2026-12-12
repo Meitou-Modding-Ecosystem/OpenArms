@@ -47,7 +47,7 @@ public sealed class TravelPoles
     /// <summary>
     /// Works out what each travel pole offers.
     /// </summary>
-    public void Publish(World world, OverseerBoard board)
+    public void Publish(World world, OverseerBoard board, IReadOnlySet<string> reserved)
     {
         var offers = new Dictionary<string, PoleOffer>();
         var pens = board.Desks.Values.SelectMany(d => d.Pens).ToList();
@@ -55,7 +55,7 @@ public sealed class TravelPoles
         foreach (var pole in Poles(world))
         {
             bool holds = Held(world, pole, pens) is not null;
-            bool can = away.Count > 0 && FixtureRegistry.IsFree(world.Characters, pole) && Nearest(world, pole, away) is not null;
+            bool can = away.Count > 0 && Open(world, pole, reserved) && Nearest(world, pole, away) is not null;
             if (holds || can) offers[pole.Building] = new PoleOffer(can, holds);
         }
 
@@ -63,16 +63,22 @@ public sealed class TravelPoles
     }
 
     /// <summary>
-    /// Puts the caravan's slave nearest the pole on it.
+    /// Puts the caravan's slave nearest the pole on it, unless a pen keeps the pole for its slave.
     /// </summary>
-    public void Pole(World world, OverseerBoard board, string site)
+    public void Pole(World world, OverseerBoard board, string site, IReadOnlySet<string> reserved)
     {
         var away = board.Desks.Values.SelectMany(d => d.Pens).Where(p => p.Away).ToList();
-        if (Poles(world).FirstOrDefault(p => p.Building == site && FixtureRegistry.IsFree(world.Characters, p)) is not { } pole) return;
+        if (Poles(world).FirstOrDefault(p => p.Building == site && Open(world, p, reserved)) is not { } pole) return;
         if (Nearest(world, pole, away) is not { } who) return;
 
         world.Fixtures.Imprison(world, who, pole);
     }
+
+    /// <summary>
+    /// Whether a pole can take a slave: free, and no pen keeps it for its slave who is out.
+    /// </summary>
+    static bool Open(World world, Fixture pole, IReadOnlySet<string> reserved) =>
+        FixtureRegistry.IsFree(world.Characters, pole) && !reserved.Contains(pole.Id);
 
     /// <summary>
     /// Takes the caravan's slave off the pole, to follow on.

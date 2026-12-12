@@ -273,6 +273,19 @@ public static class CaptivityRules
         return (CaptivityLines.LoyalAnswers[question][wording], question > 0);
     }
 
+    /// <summary>
+    /// The squad a captive in <paramref name="stage"/> answers to: its <paramref name="escort"/> on the road, else its <paramref name="place"/>'s
+    /// guards (none while only captured). Where the game has no owner characters (<paramref name="ownerCharacters"/> false) the
+    /// <paramref name="minder"/>'s squad, when there is one, is its master off the road instead, so the game measures from the minder. -1 for none.
+    /// </summary>
+    public static int MasterOf(Stage stage, int escort, int minder, int place, bool ownerCharacters) => stage switch
+    {
+        Stage.Travelling => escort,
+        _ when !ownerCharacters && minder >= 0 => minder,
+        Stage.Captured => -1,
+        _ => place,
+    };
+
     #endregion
 
     #region Fellow slaves

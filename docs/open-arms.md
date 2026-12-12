@@ -138,6 +138,9 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 - **Letting out** (`Slavery/SlaveRelease.cs`): a slave of the player's that leaves its cage or pole while it wears locked shackles stays a slave,
   let out to work. One that leaves without them, or with their lock broken or picked, goes free (`FixtureRegistry.FreeSlave`) with a head start of
   10 game seconds in which no fight starts with it on either side (`ICombatEngageFilter`). A slave running away is left to the game.
+- **Recruits** (`Slavery/SlaveRelease.cs`): the game's recruit keeps a slave's slave state, so a recruited slave of the player's counts as a
+  player character enslaved by its own side (shackles relocked, put back in a cage, Obedient Slave job given back). Each slow look frees any player
+  character in slave state that the player's faction owns (`FixtureRegistry.FreeSlave`), recruits from older saves included.
 - **Master squad** (`Slavery/SlaveMasters.cs`): the game takes a slave with no master squad for escaped once it is out of an owned cage, and one
   more than about 350 m from its master squad's leader outside every town (engine `ArrestSystem.EscapeFarFromOwner`). A slave let out in irons
   therefore obeys the squad of the overseer who let it out, or of the player's nearest character, unless it already has a led master squad.

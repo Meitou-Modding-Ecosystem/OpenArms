@@ -347,6 +347,15 @@ public sealed class SlaveGearTests
         Assert.Equal(outcome, SlaveRelease.Decide(player, state, owned, irons));
     }
 
+    [Theory]
+    [InlineData(true, 1, true, true)]
+    [InlineData(true, 2, true, true)]
+    [InlineData(true, 0, false, false)]
+    [InlineData(true, 1, false, false)]
+    [InlineData(false, 1, true, false)]
+    public void A_slave_the_player_recruits_is_freed_and_one_enslaved_elsewhere_is_not(bool player, byte state, bool owned, bool freed) =>
+        Assert.Equal(freed, SlaveRelease.FreedOnJoining(player, state, owned));
+
     [Fact]
     public void A_freed_slave_has_ten_game_seconds_before_anyone_fights_it()
     {

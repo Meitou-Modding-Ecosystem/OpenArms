@@ -63,13 +63,38 @@ public sealed class SlaveRelease : ITickSystem, IHeldStateObserver, ICombatEngag
     }
 
     /// <summary>
-    /// Gives the slaves let out in locked irons a master, frees the ones let out without, and forgets head starts that ran out.
+    /// Gives the slaves let out in locked irons a master, frees the ones let out without, frees recruits, and forgets head starts that ran out.
     /// </summary>
     public void SlowWorld(World world)
     {
         HeadStarts.Expire(world.GameHours);
         foreach (var character in _left) Release(world, character);
         _left.Clear();
+        FreeRecruits(world);
+    }
+
+    /// <summary>
+    /// Whether a character is a recruit to free: one of the player's characters still in slave state (slave or escaping) with the player's own
+    /// faction as its owner. The game's recruit keeps the slave state, so a slave the player recruited stayed a slave of its own side: its
+    /// shackles were locked again, it was put back in its cage and it got the Obedient Slave job back, as a player character enslaved elsewhere.
+    /// </summary>
+    public static bool FreedOnJoining(bool isPlayer, byte slaveState, bool ownedByPlayer) => isPlayer && slaveState != 0 && ownedByPlayer;
+
+    /// <summary>
+    /// Frees every recruit still a slave of the player's (<see cref="FreedOnJoining"/>) as the game's "remove slave status" does: its slave state
+    /// and Obedient Slave job go and its shackles' lock breaks, so they come off. A recruit made before this fix is freed on its first look.
+    /// </summary>
+    static void FreeRecruits(World world)
+    {
+        int player = world.Player.Faction;
+        if (player < 0) return;
+
+        var table = world.Characters;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (!table.Next[slot].Alive || table.Cold(slot) is not { } c) continue;
+            if (FreedOnJoining(c.IsPlayer, c.SlaveState, c.SlaveOwner == player)) FixtureRegistry.FreeSlave(world, slot, c);
+        }
     }
 
     /// <summary>

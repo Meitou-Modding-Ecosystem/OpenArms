@@ -96,6 +96,88 @@ public sealed class OverseerTests
     }
 
     [Fact]
+    public void A_captive_that_needs_irons_gets_them_after_feeding_and_before_being_let_out_or_locked_in()
+    {
+        Assert.Equal(PenAction.Feed, OverseerBoard.ActionAt(true, true, false, true, hungry: true, ironsDue: true));
+        Assert.Equal(PenAction.Shackle, OverseerBoard.ActionAt(true, false, false, true, ironsDue: true));
+        Assert.Equal(PenAction.Shackle, OverseerBoard.ActionAt(false, true, false, false, ironsDue: true));
+        Assert.Equal(PenAction.Shackle, OverseerBoard.ActionAt(false, true, false, false, hungry: true, ironsDue: true));
+    }
+
+    [Theory]
+    [InlineData(true, true, false, true, true)]
+    [InlineData(false, true, false, true, false)]
+    [InlineData(true, false, false, true, false)]
+    [InlineData(true, true, true, true, false)]
+    [InlineData(true, true, true, false, true)]
+    [InlineData(false, true, true, false, false)]
+    public void Auto_shackling_is_due_in_a_ticked_pen_for_a_captive_without_locked_irons_or_not_yet_enslaved(bool irons, bool held, bool locked,
+        bool enslaved, bool due)
+    {
+        Assert.Equal(due, OverseerBoard.IronsDue(irons, held, locked, enslaved));
+    }
+
+    [Theory]
+    [InlineData(true, true, true, false, IronsFrom.Relock)]
+    [InlineData(false, true, true, false, IronsFrom.Pack)]
+    [InlineData(false, false, true, false, IronsFrom.Drawer)]
+    [InlineData(false, false, false, false, IronsFrom.None)]
+    [InlineData(false, false, false, true, IronsFrom.Worn)]
+    public void The_overseer_uses_a_locked_pair_worn_then_locks_an_open_one_then_its_own_pair_then_the_drawers(bool relocks, bool carries,
+        bool inDrawer, bool worn, IronsFrom from)
+    {
+        Assert.Equal(from, OverseerBoard.IronsSource(relocks, carries, inDrawer, worn));
+    }
+
+    [Fact]
+    public void A_new_pen_leaves_auto_shackling_to_the_player_and_the_check_box_says_which()
+    {
+        Assert.False(new Pen("cage").Irons);
+        Assert.Equal("[ ] Auto-shackle", DeskWindow.AutoShackleCaption(false));
+        Assert.Equal("[x] Auto-shackle", DeskWindow.AutoShackleCaption(true));
+    }
+
+    [Fact]
+    public void The_tile_names_the_prisoner_and_says_whether_it_is_enslaved()
+    {
+        var prisoner = Tile("Hungry Bandit", enslaved: false);
+        Assert.Equal("Prisoner: Hungry Bandit", DeskWindow.CaptiveText(prisoner.Slave));
+        Assert.Equal("Enslaved: no", DeskWindow.EnslavedText(prisoner));
+        Assert.Equal("Enslaved: yes", DeskWindow.EnslavedText(Tile("Hungry Bandit", enslaved: true)));
+        Assert.Equal("Nobody in this cage", DeskWindow.CaptiveText(""));
+        Assert.Equal("", DeskWindow.EnslavedText(Tile("", enslaved: false)));
+    }
+
+    /// <summary>
+    /// A pen's view holding <paramref name="captive"/>.
+    /// </summary>
+    static PenView Tile(string captive, bool enslaved) => new("cage", "Pen", "", "Cage", 1, true, false, captive, "", null, null, null, [], 7, 19,
+        Enslaved: enslaved);
+
+    [Fact]
+    public void The_help_explains_every_row_of_the_tile_and_every_overseer_job_on_the_desk_menu()
+    {
+        var names = DeskWindow.HelpText.Select(h => h.Name).ToList();
+        foreach (string row in (string[])["Prisoner", "Auto-shackle", "Work", "Food", "Caravan", "Remove from desk"]) Assert.Contains(row, names);
+        foreach (string job in (string[])["Overseer", "Market overseer", "Rental overseer", "Copper, iron or stone overseer"])
+        {
+            Assert.Contains(job, names);
+        }
+
+        Assert.DoesNotContain("Caravan guard", names);
+
+        Assert.DoesNotContain(DeskWindow.HelpText, h => h.Text.Contains("Rent out", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Help_text_wraps_at_spaces_within_the_width()
+    {
+        var lines = DeskKit.Wrap("one two three four five six seven", 7.2f * 10);
+        Assert.Equal(["one two", "three four", "five six", "seven"], lines);
+        Assert.All(DeskWindow.HelpText.SelectMany(h => DeskKit.Wrap(h.Text, 770)), line => Assert.True(line.Length * 7.2f <= 770));
+    }
+
+    [Fact]
     public void A_ration_out_of_range_is_ignored()
     {
         var pen = new Pen("cage");
@@ -137,17 +219,17 @@ public sealed class OverseerTests
         Assert.True(System.Numerics.Vector3.Distance(expected, actual) < 0.01f, $"expected {expected}, got {actual}");
 
     [Fact]
-    public void A_desk_runs_five_cages_and_a_cage_belongs_to_one_desk()
+    public void A_desk_runs_five_cages_and_taking_one_pulls_it_off_its_desk()
     {
         var board = new OverseerBoard();
 
         for (int i = 0; i < Desk.MaxPens; i++) Assert.True(board.AddPen("desk", "cage" + i));
 
         Assert.False(board.AddPen("desk", "extra"));
-        Assert.False(board.AddPen("other", "cage0"));
-        Assert.Equal("desk", board.PenOf("cage0")!.Value.Desk.Site);
-        Assert.True(board.RemovePen("desk", "cage0"));
+        Assert.False(board.AddPen("desk", "cage0"));
         Assert.True(board.AddPen("other", "cage0"));
+        Assert.Equal("other", board.PenOf("cage0")!.Value.Desk.Site);
+        Assert.Equal(Desk.MaxPens - 1, board.Desks["desk"].Pens.Count);
     }
 
     [Fact]
@@ -160,7 +242,7 @@ public sealed class OverseerTests
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
         (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (45, true, 99, Ration.Scraps, true, true);
-        (pen.LoanUntil, pen.Borrower) = (130.5, 42);
+        (pen.LoanUntil, pen.Borrower, pen.Irons) = (130.5, 42, true);
 
         using var stream = new MemoryStream();
         board.Write(stream);
@@ -173,6 +255,112 @@ public sealed class OverseerTests
         Assert.Equal((6, 20, 45, true, 99UL, Ration.Scraps), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave, back.Ration));
         Assert.Equal((true, true), (back.Follows, back.Away));
         Assert.Equal((130.5, 42UL, true), (back.LoanUntil, back.Borrower, back.OnLoan));
+        Assert.True(back.Irons);
+    }
+
+    [Fact]
+    public void Desks_saved_before_the_rent_choice_still_read()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(6);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+            w.Write((byte)Ration.Full);
+            w.Write(true);
+            w.Write(false);
+            w.Write(130.5);
+            w.Write(42UL);
+            w.Write(true);
+            w.Write(true);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var desk = board.Desks["desk"];
+        var pen = desk.Pens.Single();
+        Assert.Equal((true, 42UL, true), (pen.Irons, pen.Borrower, desk.Trip));
+    }
+
+    [Fact]
+    public void Desks_saved_with_the_rent_choice_skip_it_and_read_the_cages_no_desk_runs()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(8);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            WriteOldPen(w, "cage", irons: true);
+            w.Write(true);
+            w.Write(1);
+            WriteOldPen(w, "loose", irons: false);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        Assert.Equal(("cage", true, true), (board.Desks["desk"].Pens.Single().Cage, board.Desks["desk"].Pens[0].Irons, board.Desks["desk"].Trip));
+        Assert.Equal(("loose", false, 5UL), (board.Loose["loose"].Cage, board.Loose["loose"].Irons, board.Loose["loose"].Slave));
+    }
+
+    /// <summary>
+    /// A pen as layout 8 wrote it, with its rent choice unticked.
+    /// </summary>
+    static void WriteOldPen(BinaryWriter w, string cage, bool irons)
+    {
+        foreach (string text in (string[])[cage, "Pen", "mine", ""]) w.Write(text);
+        foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+        w.Write(false);
+        w.Write(5UL);
+        w.Write((byte)Ration.Full);
+        w.Write(true);
+        w.Write(false);
+        w.Write(130.5);
+        w.Write(42UL);
+        w.Write(irons);
+        w.Write(false);
+    }
+
+    [Fact]
+    public void Desks_saved_before_irons_load_with_irons_off()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(5);
+            w.Write(1);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", "mine", ""]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+            w.Write((byte)Ration.Full);
+            w.Write(true);
+            w.Write(false);
+            w.Write(130.5);
+            w.Write(42UL);
+            w.Write(true);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var desk = board.Desks["desk"];
+        var pen = desk.Pens.Single();
+        Assert.Equal((false, true, 42UL, true), (pen.Irons, pen.Follows, pen.Borrower, desk.Trip));
     }
 
     [Fact]
@@ -317,6 +505,31 @@ public sealed class OverseerTests
         Assert.NotEqual(new Duty(pen, default, default, "mine", true, leader).Mode, new Duty(pen, default, default, "mine", true, leader, "ore").Mode);
     }
 
+    [Theory]
+    [InlineData(100, false, false)]
+    [InlineData(130, false, true)]
+    [InlineData(60, true, true)]
+    [InlineData(40, true, false)]
+    public void A_caravan_slave_runs_to_catch_up_once_far_behind_and_follows_again_once_close(float distance, bool wasFar, bool far)
+    {
+        Assert.Equal(far, SlaveDuty.FallsBehind(distance, wasFar));
+    }
+
+    [Fact]
+    public void A_caravan_slave_follows_catches_up_or_works_and_a_change_restarts_it()
+    {
+        var pen = new Pen("cage");
+        var leader = new Meitou.Simulation.CharacterId(3, 1);
+        var follows = new Duty(pen, default, default, null, true, leader);
+        var catchesUp = follows with { Far = true };
+
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Follow, follows.CaravanTask);
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.GoTo, catchesUp.CaravanTask);
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Operate, (follows with { Node = "ore" }).CaravanTask);
+        Assert.Null(new Duty(pen, default, default, null, true).CaravanTask);
+        Assert.NotEqual(follows.Mode, catchesUp.Mode);
+    }
+
     [Fact]
     public void The_caravan_button_says_where_the_slave_goes()
     {
@@ -339,18 +552,50 @@ public sealed class OverseerTests
     }
 
     [Fact]
-    public void A_workplace_button_moves_through_the_workplaces_in_reach_then_to_none()
+    public void The_work_picker_lists_every_workplace_by_name_with_the_slaves_skill_where_the_work_uses_one()
     {
-        var (desk, none) = View(null, null);
-        var (_, mine) = View(new Choice("mine", "Mine"), null);
-        var (_, farm) = View(new Choice("farm", "Farm"), null);
-        var (_, gone) = View(new Choice("old", "Old"), null);
+        Choice[] work = [new("w1", "Weapon Smith", StatsEnumerated.SmithingWeapon), new("m1", "iron mine"), new("f1", "Farm", StatsEnumerated.Farming),
+            new("a1", "Weapon Smith", StatsEnumerated.SmithingWeapon)];
+        var skills = new Dictionary<StatsEnumerated, float> { [StatsEnumerated.SmithingWeapon] = 23.8f, [StatsEnumerated.Farming] = 4 };
 
-        Assert.Equal("mine", DeskWindow.NextWork(desk, none, 0).Site);
-        Assert.Equal("farm", DeskWindow.NextWork(desk, mine, 0).Site);
-        Assert.Null(DeskWindow.NextWork(desk, farm, 0).Site);
-        Assert.Equal("mine", DeskWindow.NextWork(desk, gone, 0).Site);
-        Assert.Equal(1, DeskWindow.NextWork(desk, none, 1).Index);
+        var rows = WorkPicker.Rows(work, skills);
+
+        Assert.Equal(["f1", "m1", "a1", "w1"], rows.Select(r => r.Id));
+        Assert.Equal(["Farm (Farming 4)", "iron mine", "Weapon Smith (Weapon Smithing 23)", "Weapon Smith (Weapon Smithing 23)"], rows.Select(r => r.Caption));
+    }
+
+    [Fact]
+    public void Without_a_slave_in_the_world_the_picker_names_the_skill_but_no_level()
+    {
+        var row = WorkPicker.Rows([new Choice("c1", "Cooking Stove", StatsEnumerated.Cooking)], null).Single();
+
+        Assert.Equal("Cooking Stove (Cooking)", row.Caption);
+        Assert.Equal(("Armour Smithing", "Crossbow Smithing", "Labouring"),
+            (WorkPicker.SkillName(StatsEnumerated.SmithingArmour), WorkPicker.SkillName(StatsEnumerated.SmithingBow), WorkPicker.SkillName(StatsEnumerated.Labouring)));
+    }
+
+    [Fact]
+    public void The_picker_pages_its_workplaces_and_always_has_one_page()
+    {
+        Assert.Equal((1, 1, 2), (WorkPicker.Pages(0, 24), WorkPicker.Pages(24, 24), WorkPicker.Pages(25, 24)));
+    }
+
+    [Fact]
+    public void A_workplaces_skill_is_the_stat_used_of_the_function_a_character_operates()
+    {
+        var bench = Rec("10-base", FcsRecordType.BuildingFunctionality, "weapon smithing");
+        bench.Ints["function"] = 4;
+        bench.Ints["stat used"] = (int)StatsEnumerated.SmithingWeapon;
+        var mine = Rec("11-base", FcsRecordType.BuildingFunctionality, "mine");
+        mine.Ints["function"] = 1;
+        var file = new FcsFile();
+        file.Records.AddRange([bench, mine, Building("20-base", "Weapon Smith", bench.StringId), Building("21-base", "Iron Mine", mine.StringId)]);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+
+        Assert.Equal(StatsEnumerated.SmithingWeapon, Workplaces.Skill(db, "20-base"));
+        Assert.Equal(StatsEnumerated.None, Workplaces.Skill(db, "21-base"));
+        Assert.Equal(StatsEnumerated.None, Workplaces.Skill(db, "missing"));
     }
 
     [Fact]
@@ -545,4 +790,25 @@ public sealed class OverseerTests
         Assert.Equal(3750f, OverseerSystem.BaseReach(new System.Numerics.Vector3(9000, 0, 0), [town]));
         Assert.Equal(OverseerSystem.DeskReach, OverseerSystem.BaseReach(new System.Numerics.Vector3(0, 0, 0), [(town.Item1, 100f)]));
     }
+
+    [Fact]
+    public void A_mine_out_on_its_deposit_but_in_the_base_is_a_workplace_nearest_first()
+    {
+        var desk = new Vector3(0, 0, 0);
+        (string, Vector3)[] sites = [("stone mine", new Vector3(2400, 0, 0)), ("bench", new Vector3(0, 0, 300)), ("copper mine", new Vector3(0, 0, -1800)),
+            ("far", new Vector3(5000, 0, 0))];
+        float reach = OverseerSystem.BaseReach(desk, [(desk, 2500f)]);
+
+        Assert.Equal(["bench", "copper mine", "stone mine"], Workplaces.Within(sites, desk, reach));
+        Assert.Equal(["bench"], Workplaces.Within(sites, desk, OverseerSystem.DeskReach));
+    }
+
+    [Theory]
+    [InlineData(true, true, true, false, true)]
+    [InlineData(true, true, true, true, false)]
+    [InlineData(false, true, true, false, false)]
+    [InlineData(true, false, true, false, false)]
+    [InlineData(true, true, false, false, false)]
+    public void A_pen_keeps_its_cage_while_its_living_slave_is_out(bool assigned, bool alive, bool playersSlave, bool inItsCage, bool keeps) =>
+        Assert.Equal(keeps, Reservations.Keeps(assigned, alive, playersSlave, inItsCage));
 }

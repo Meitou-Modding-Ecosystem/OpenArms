@@ -79,7 +79,54 @@ public sealed class CaptureTests
     }
 
     [Fact]
-    public void Captures_into_a_free_cage_only_by_default() => Assert.True(new OpenArmsSettings().CaptureNeedsCage);
+    public void Capture_on_a_body_carries_captives_by_default() => Assert.False(new OpenArmsSettings().CaptureNeedsCage);
+
+    [Fact]
+    public void Capturers_shackle_with_no_free_cage_by_default()
+    {
+        var settings = new OpenArmsSettings();
+
+        Assert.True(settings.ShackleUncaged);
+        Assert.Equal(new CaptureSettings(NeedsCage: false, ShacklesUncaged: true), settings.Capture);
+        Assert.True(new CaptureScene().ShacklesUncaged);
+    }
+
+    [Fact]
+    public void With_shackling_for_a_free_cage_only_downed_hostiles_wait_while_none_is_free()
+    {
+        var scene = new CaptureScene { ShacklesUncaged = false, Feet = true, Downed = [At(Near, 10)], Desks = [Desk("desk", 100)] };
+
+        Assert.Null(CaptureRules.Plan(scene));
+        Assert.Null(CaptureRules.Plan(scene with { Body = true }));
+        Assert.Null(CaptureRules.Plan(scene with { Feet = false, Desks = [] }));
+
+        var free = scene with { Cages = [Cage("cage", 50)] };
+        Assert.Equal(new CaptureStep(CaptureKind.Shackle, Near, null, new Vector3(10, 0, 0)), CaptureRules.Plan(free));
+        Assert.Equal(CaptureKind.Fetch, CaptureRules.Plan(free with { Feet = false })!.Kind);
+    }
+
+    [Fact]
+    public void With_shackling_for_a_free_cage_only_shackled_captives_are_still_carried_and_other_work_goes_on()
+    {
+        var scene = new CaptureScene
+        {
+            ShacklesUncaged = false, Kit = true, Shackled = [At(Far, 900)], Downed = [At(Near, 10)], Hurt = [At(Prisoner, 20)],
+        };
+
+        Assert.Equal(CaptureKind.Carry, CaptureRules.Plan(scene)!.Kind);
+        Assert.Equal(new CaptureStep(CaptureKind.Aid, Prisoner, null, new Vector3(20, 0, 0)), CaptureRules.Plan(scene with { Shackled = [] }));
+        Assert.Equal(CaptureKind.Fetch, CaptureRules.Plan(new CaptureScene { ShacklesUncaged = false, Desks = [Desk("desk", 100)] })!.Kind);
+    }
+
+    [Theory]
+    [InlineData(CaptureMode.Town, false, true)]
+    [InlineData(CaptureMode.Town, true, true)]
+    [InlineData(CaptureMode.Field, false, false)]
+    [InlineData(CaptureMode.Field, true, true)]
+    public void Capture_in_town_always_waits_for_a_free_cage_and_capture_follows_the_setting(CaptureMode mode, bool setting, bool needsCage)
+    {
+        Assert.Equal(needsCage, CaptureRules.NeedsCage(mode, setting));
+    }
 
     [Fact]
     public void A_captive_carried_is_put_away_once_a_cage_is_free_and_carried_on_until_then()
@@ -369,6 +416,17 @@ public sealed class CaptureTests
     /// </summary>
     static ItemInstance Item(string record, string section, FcsRecordType type) =>
         new() { Record = record, Section = section, Type = type, Width = 2, Height = 3 };
+
+    [Fact]
+    public void An_auto_shackled_prisoner_loses_its_boots_armour_helmet_and_weapons_but_keeps_its_clothes_and_pack()
+    {
+        var inventory = Armed();
+        inventory.Items.Add(Item("boots", "boots", FcsRecordType.Armour));
+        inventory.Items.Add(Item("plate", "armour", FcsRecordType.Armour));
+        inventory.Items.Add(Item("helmet", "head", FcsRecordType.Armour));
+        inventory.Items.Add(Item("pants", "legs", FcsRecordType.Armour));
+        Assert.Equal(["sword", "bow", "boots", "plate", "helmet"], Shackling.Gear(inventory).Select(i => i.Record));
+    }
 
     [Fact]
     public void A_captive_loses_what_it_wears_on_hip_and_back_only()

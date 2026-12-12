@@ -4,7 +4,9 @@ using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Movement;
 using OpenArms.Captivity;
 using OpenArms.Ui;
 
@@ -733,6 +735,38 @@ public sealed class CaptivityTests
     {
         Assert.Equal(obeying, Minder.Obeys(obeysState, hasJob, ordered));
         Assert.Equal(apart > Minder.Reach && !obeying, Minder.Escaping(apart, Minder.Obeys(obeysState, hasJob, ordered)));
+    }
+
+    [Fact]
+    public void A_minder_counts_as_following_only_while_it_stays_close_to_its_own_slave()
+    {
+        CharacterId slave = new(7, 1), other = new(8, 1);
+        RunningTask Run(TaskType row, CharacterId target) => new(CharacterTask.Follow, row, TaskSource.Order, -1, target, null, 0);
+
+        Assert.True(Minder.Following(Run(TaskType.StayCloseToTarget, slave), slave));
+        Assert.False(Minder.Following(Run(TaskType.StayCloseToTarget, other), slave));
+        Assert.False(Minder.Following(Run(TaskType.MoveCusOrdered, slave), slave));
+        Assert.False(Minder.Following(null, slave));
+    }
+
+    [Theory]
+    [InlineData(Stage.Travelling, true, 1)]
+    [InlineData(Stage.Travelling, false, 1)]
+    [InlineData(Stage.Working, true, 3)]
+    [InlineData(Stage.Working, false, 2)]
+    [InlineData(Stage.Caged, true, 3)]
+    [InlineData(Stage.Captured, true, -1)]
+    [InlineData(Stage.Captured, false, 2)]
+    public void With_owner_characters_the_master_squad_stays_the_place_guards_and_the_minder_is_owner_instead(Stage stage, bool owners, int master)
+    {
+        Assert.Equal(master, CaptivityRules.MasterOf(stage, escort: 1, minder: 2, place: 3, ownerCharacters: owners));
+    }
+
+    [Fact]
+    public void Without_a_minder_the_master_squad_is_the_place_guards_on_any_game()
+    {
+        Assert.Equal(3, CaptivityRules.MasterOf(Stage.Working, escort: 1, minder: -1, place: 3, ownerCharacters: false));
+        Assert.Equal(-1, CaptivityRules.MasterOf(Stage.Captured, escort: 1, minder: -1, place: 3, ownerCharacters: false));
     }
 
 

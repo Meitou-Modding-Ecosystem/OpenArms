@@ -3,8 +3,8 @@ using OpenArms.Overseeing;
 namespace OpenArms.Tests;
 
 /// <summary>
-/// Overseer missions (docs/open-arms.md "Missions"): the jobs the desk offers, when a desk sets out, which nodes a miner digs, which pens go, and
-/// saving a trip.
+/// Overseer missions (docs/open-arms.md "Missions"): the jobs the desk offers, when a desk sets out, which nodes a miner digs, which pens go,
+/// fighting back on a trip, and saving a trip.
 /// </summary>
 public sealed class MissionTests
 {
@@ -59,6 +59,53 @@ public sealed class MissionTests
     }
 
     [Theory]
+    [InlineData(50, Pace.Lead, Pace.Lead)]
+    [InlineData(200, Pace.Lead, Pace.Wait)]
+    [InlineData(400, Pace.Lead, Pace.GoBack)]
+    [InlineData(100, Pace.Wait, Pace.Wait)]
+    [InlineData(60, Pace.Wait, Pace.Lead)]
+    [InlineData(400, Pace.Wait, Pace.GoBack)]
+    [InlineData(200, Pace.GoBack, Pace.GoBack)]
+    [InlineData(70, Pace.GoBack, Pace.Lead)]
+    public void An_overseer_waits_for_a_slave_that_fell_behind_and_walks_back_to_one_far_behind(float farthest, Pace was, Pace pace)
+    {
+        Assert.Equal(pace, Missions.PaceFor(farthest, was));
+    }
+
+    [Theory]
+    [InlineData(10.0, 10.2, false)]
+    [InlineData(10.0, 10.3, true)]
+    public void An_overseer_fetches_a_slave_it_could_not_gather_in_a_quarter_hour(double since, double now, bool givesUp)
+    {
+        Assert.Equal(givesUp, Missions.GivesUp(since, now));
+    }
+
+    [Theory]
+    [InlineData(0.05, 500f, false, CarryStep.Lift)]
+    [InlineData(0.1, 500f, false, CarryStep.Lift)]
+    [InlineData(0.15, 150f, false, CarryStep.Move)]
+    [InlineData(0.15, 200f, false, CarryStep.Move)]
+    [InlineData(0.15, 250f, false, CarryStep.Leave)]
+    [InlineData(0.05, 5f, true, CarryStep.Lift)]
+    [InlineData(0.15, 5f, true, CarryStep.End)]
+    [InlineData(double.PositiveInfinity, 100f, false, CarryStep.Move)]
+    public void An_overseer_picks_up_a_slave_moves_it_beside_itself_when_it_comes_no_nearer_or_leaves_one_too_far(double hours, float distance,
+        bool moved, CarryStep step)
+    {
+        Assert.Equal(step, SlaveCarry.StepFor(hours, distance, moved));
+    }
+
+    [Theory]
+    [InlineData(true, 60f, true)]
+    [InlineData(true, 50f, true)]
+    [InlineData(true, 40f, false)]
+    [InlineData(false, 500f, false)]
+    public void An_overseer_puts_a_carried_slave_down_once_it_can_walk_off_the_spot_it_was_lifted_from(bool canWalk, float carried, bool putsDown)
+    {
+        Assert.Equal(putsDown, SlaveCarry.PutsDown(canWalk, carried));
+    }
+
+    [Theory]
     [InlineData(Mission.MineCopper, "Copper", true)]
     [InlineData(Mission.MineIron, "Raw Iron", true)]
     [InlineData(Mission.MineStone, "Raw Stone", true)]
@@ -86,6 +133,47 @@ public sealed class MissionTests
     public void A_renting_overseer_looks_11_km_out()
     {
         Assert.Equal(110000, Missions.RentRange);
+    }
+
+    #endregion
+
+    #region Setting out
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, false)]
+    public void Only_a_slave_out_already_or_in_locked_irons_counts_toward_setting_out(bool outAlready, bool irons, bool leaves) =>
+        Assert.Equal(leaves, Missions.CanLeave(outAlready, irons));
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(750, false)]
+    public void A_deal_that_sold_or_lent_nobody_sends_the_overseer_home_to_rest(long dealt, bool rests) =>
+        Assert.Equal(rests, Missions.RestsAfter(dealt));
+
+    #endregion
+
+    #region Fighting
+
+    [Theory]
+    [InlineData(true, false, true, Defence.Stop)]
+    [InlineData(true, true, true, Defence.Stop)]
+    [InlineData(true, false, false, Defence.Wait)]
+    [InlineData(true, true, false, Defence.Wait)]
+    [InlineData(false, true, false, Defence.Resume)]
+    [InlineData(false, true, true, Defence.Resume)]
+    [InlineData(false, false, true, Defence.None)]
+    [InlineData(false, false, false, Defence.None)]
+    public void An_attacked_overseer_drops_the_trips_order_fights_and_then_goes_on(bool attacked, bool fighting, bool ordered, Defence expected) =>
+        Assert.Equal(expected, Missions.DefenceFor(attacked, fighting, ordered));
+
+    [Fact]
+    public void A_new_trip_is_not_fighting()
+    {
+        Assert.False(new Trip(TripLeg.Going, 0).Fighting);
     }
 
     #endregion

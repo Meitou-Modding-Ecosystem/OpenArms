@@ -77,6 +77,20 @@ public sealed class SlaveSaleTests
     }
 
     [Fact]
+    public void A_slave_traders_choice_spoken_as_the_target_counts_as_the_players()
+    {
+        var sellAction = Action("10-base", SlaverLines.ChooseSlavesSelling);
+        var sell = Line("20-base", 1, effect: sellAction.StringId);
+        var greeting = Line("21-base", PrisonerDialogue.Me, children: [sell.StringId]);
+        var file = new FcsFile();
+        file.Records.AddRange([sellAction, sell, greeting]);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+
+        Assert.Equal(["21-base"], SlaverLines.Menus(db).Select(m => m.StringId));
+    }
+
+    [Fact]
     public void No_slave_trade_adds_nothing()
     {
         Assert.Empty(SlaverLines.Build(Game(slavers: false)));

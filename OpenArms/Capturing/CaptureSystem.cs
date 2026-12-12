@@ -44,7 +44,9 @@ public sealed record CaptureView(IReadOnlySet<CharacterId> Armed, IReadOnlySet<C
 /// </summary>
 /// <param name="data">The running world's population data.</param>
 /// <param name="holding">The cage and pole records captives go in (<see cref="CaptureCages.Records"/>).</param>
-public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> holding, Func<bool> needsCage) : ITickSystem, IPausedCommandHandler, IChooserOwner
+public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> holding, Func<CaptureSettings> settings,
+    Func<IReadOnlySet<string>>? reserved = null)
+    : ITickSystem, IPausedCommandHandler, IChooserOwner
 {
     #region State
 
@@ -56,7 +58,7 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
     /// <summary>
     /// The job.
     /// </summary>
-    readonly CaptureJob _job = new(() => data, holding, needsCage);
+    readonly CaptureJob _job = new(() => data, holding, settings, reserved);
 
     /// <summary>
     /// Take Out.

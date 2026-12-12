@@ -347,6 +347,15 @@ public sealed class SlaveGearTests
         Assert.Equal(outcome, SlaveRelease.Decide(player, state, owned, irons));
     }
 
+    [Theory]
+    [InlineData(true, 1, true, true)]
+    [InlineData(true, 2, true, true)]
+    [InlineData(true, 0, false, false)]
+    [InlineData(true, 1, false, false)]
+    [InlineData(false, 1, true, false)]
+    public void A_slave_the_player_recruits_is_freed_and_one_enslaved_elsewhere_is_not(bool player, byte state, bool owned, bool freed) =>
+        Assert.Equal(freed, SlaveRelease.FreedOnJoining(player, state, owned));
+
     [Fact]
     public void A_freed_slave_has_ten_game_seconds_before_anyone_fights_it()
     {
@@ -370,6 +379,44 @@ public sealed class SlaveGearTests
     public void A_let_out_slave_keeps_a_led_master_or_takes_the_one_who_let_it_out(int current, bool led, int fallback, int master)
     {
         Assert.Equal(master, SlaveMasters.Pick(current, led, fallback));
+    }
+
+    #endregion
+
+    #region Shackle locks
+
+    [Fact]
+    public void Only_worn_lockable_shackles_without_a_lock_get_a_new_one()
+    {
+        static Meitou.Simulation.Items.ItemInstance Piece(string section, bool lockable, bool hasLock) => new()
+        {
+            Record = "irons", Section = section, Type = FcsRecordType.Armour, IsLocked = lockable,
+            Lock = hasLock ? new Meitou.Simulation.Locks.LockState { Level = 10, Locked = false } : null,
+        };
+
+        Assert.True(ShackleLocks.Lost(Piece("boots", lockable: true, hasLock: false)));
+        Assert.True(ShackleLocks.Lost(Piece("armour", lockable: true, hasLock: false)));
+        Assert.False(ShackleLocks.Lost(Piece("boots", lockable: true, hasLock: true)));
+        Assert.False(ShackleLocks.Lost(Piece("boots", lockable: false, hasLock: false)));
+        Assert.False(ShackleLocks.Lost(Piece("main", lockable: true, hasLock: false)));
+    }
+
+    [Fact]
+    public void A_new_lock_is_locked_at_the_records_level_and_hardness()
+    {
+        var irons = new FcsRecord { StringId = "5000-OpenArms.mod", RecordType = FcsRecordType.Armour, Name = "Rusty Leg Irons", Flags = 0x10 };
+        irons.Ints["lock level"] = 10;
+        irons.Floats["hardness"] = 10;
+        irons.Bools["is locked"] = true;
+        var file = new FcsFile();
+        file.Records.Add(irons);
+        var db = new GameDatabase();
+        db.Apply(file, "OpenArms.mod");
+
+        var fresh = ShackleLocks.Fresh(db.Find(irons.StringId));
+
+        Assert.Equal((10, 10f, true), (fresh.Level, fresh.Hardness, fresh.EffectivelyLocked));
+        Assert.Equal(0, ShackleLocks.Fresh(null).Level);
     }
 
     #endregion

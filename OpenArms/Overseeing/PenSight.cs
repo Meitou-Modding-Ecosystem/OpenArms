@@ -1,6 +1,8 @@
 using System.Numerics;
 using Meitou.Data;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
+using Meitou.Simulation.Factions;
 using Meitou.Simulation.Locks;
 using OpenArms.Slavery;
 
@@ -18,8 +20,13 @@ namespace OpenArms.Overseeing;
 /// <param name="LockedIrons">Whether the slave (inside or out) wears locked shackles.</param>
 /// <param name="Working">Whether it is the pen's work time.</param>
 /// <param name="Hungry">Whether the slave needs feeding by its ration (<see cref="OverseerBoard.Hungry"/>).</param>
+/// <param name="Unironed">The captive in the cage (prisoner or slave) the overseer is to auto-shackle (<see cref="OverseerBoard.IronsDue"/>), or
+/// null.</param>
+/// <param name="Crippled">Whether the slave can't walk on its own (<see cref="Cripples.Crippled(Meitou.Simulation.Bodies.MedicalState)"/>).</param>
+/// <param name="Carried">Whether the slave who can't walk is the one the desk's market or rental trip carries (<see cref="PenSight.CarriedCage"/>).</param>
+/// <param name="HeldBack">Whether a slave who can't walk is kept in its cage when it would have been let out (work hours or the caravan).</param>
 public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
-    bool Hungry = false)
+    bool Hungry = false, CharacterId? Unironed = null, bool Crippled = false, bool Carried = false, bool HeldBack = false)
 {
     /// <summary>
     /// Whether the cage's lock holds.
@@ -29,7 +36,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     /// <summary>
     /// What the overseer does here next.
     /// </summary>
-    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, Hungry);
+    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, Hungry, Unironed is not null);
 
     /// <summary>
     /// The slave, inside or out, or none.
@@ -60,7 +67,69 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         var cold = world.Characters.TryResolveNext(slave, out int slot) ? world.Characters.Cold(slot) : null;
         bool irons = cold is not null && LockSystem.WornShackles(cold) is not null;
         bool hungry = cold is { Medical: { } medical } && OverseerBoard.Hungry(pen.Ration, medical.Hunger, Food.Carries(cold));
-        return new PenSight(desk, pen, cage, inside, outside, irons, pen.Working(world.GameHours) || desk.Goes(pen), hungry);
+        bool crippled = cold?.Medical is { } body && Cripples.Crippled(body);
+        bool carried = crippled && Cripples.Carries(desk.Mission) && CarriedCage(world, desk) == pen.Cage;
+        bool hours = pen.Working(world.GameHours), goes = desk.Goes(pen);
+        bool working = Cripples.LetsOut(hours, goes, crippled, carried);
+        bool heldBack = crippled && !working && (hours || goes);
+        return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, pen.Irons ? UnironedIn(world, cage) : null, crippled, carried,
+            heldBack);
+    }
+
+    /// <summary>
+    /// The caravan pen whose slave who can't walk a market or rental trip carries: one already out with the caravan, else the first in the desk's
+    /// order still in its cage; null when no caravan slave is crippled. The others stay in their cages.
+    /// </summary>
+    public static string? CarriedCage(World world, Desk desk)
+    {
+        string? first = null;
+        foreach (var pen in desk.Pens.Where(p => p.Follows && !p.OnLoan))
+        {
+            if (world.Fixtures.Find(pen.Cage) is not { Kind: FixtureKind.Cage } cage) continue;
+
+            var inside = InsideOf(world, cage);
+            var slave = inside.IsNone ? OutsideOf(world, pen) : inside;
+            if (slave.IsNone || !Cripples.Crippled(world, slave)) continue;
+            if (inside.IsNone) return pen.Cage;
+
+            first ??= pen.Cage;
+        }
+
+        return first;
+    }
+
+    /// <summary>
+    /// The first captive the cage holds alive, not a player character nor an animal, that wears no locked shackles or is not yet the player's
+    /// slave, or null.
+    /// </summary>
+    static CharacterId? UnironedIn(World world, Fixture cage)
+    {
+        var table = world.Characters;
+        foreach (var who in cage.Occupants)
+        {
+            if (Held(world, cage, who) is not { } c || SquadRegistry.IsAnimal(c)) continue;
+
+            if (OverseerBoard.IronsDue(true, true, LockSystem.WornShackles(c) is not null, IsPlayersSlave(world, c))) return who;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The first captive the cage holds alive and not a player character, prisoner or slave, or none: whoever the desk's tile shows.
+    /// </summary>
+    public static CharacterId HeldIn(World world, Fixture cage) =>
+        cage.Occupants.FirstOrDefault(who => Held(world, cage, who) is not null, CharacterId.None);
+
+    /// <summary>
+    /// A captive the cage holds alive and not a player character, or null.
+    /// </summary>
+    static CharacterCold? Held(World world, Fixture cage, CharacterId who)
+    {
+        var table = world.Characters;
+        if (!FixtureRegistry.Holds(table, cage, who) || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) return null;
+
+        return table.Cold(slot) is { IsPlayer: false, Medical.Dead: false } c ? c : null;
     }
 
     /// <summary>
@@ -134,13 +203,33 @@ public static class Workplaces
         .Any(r => data.Find(r.TargetStringId) is { } f && Functions.Contains(f.GetInt("function")));
 
     /// <summary>
+    /// The skill a building's work trains and uses: the <c>stat used</c> of its first function a character operates, none without one.
+    /// </summary>
+    public static StatsEnumerated Skill(GameDatabase data, string record)
+    {
+        if (data.Find(record) is not { } building) return StatsEnumerated.None;
+
+        var functions = building.GetReferences("functionality")
+            .Select(r => data.Find(r.TargetStringId))
+            .OfType<GameRecord>()
+            .Where(f => Functions.Contains(f.GetInt("function")));
+        return functions.Select(f => (StatsEnumerated)f.GetInt("stat used")).FirstOrDefault(s => s != StatsEnumerated.None);
+    }
+
+    /// <summary>
     /// The workplaces within <paramref name="reach"/> of <paramref name="at"/>, nearest first.
     /// </summary>
-    public static List<string> Near(World world, GameDatabase data, Vector3 at, float reach) => [.. world.Buildings.All
-        .Where(b => Vector3.Distance(b.Position, at) <= reach && Is(world, data, b.Id))
-        .OrderBy(b => Vector3.DistanceSquared(b.Position, at))
-        .ThenBy(b => b.Id, StringComparer.Ordinal)
-        .Select(b => b.Id)];
+    public static List<string> Near(World world, GameDatabase data, Vector3 at, float reach) =>
+        Within(world.Buildings.All.Where(b => Is(world, data, b.Id)).Select(b => (b.Id, b.Position)), at, reach);
+
+    /// <summary>
+    /// The <paramref name="sites"/> within <paramref name="reach"/> of <paramref name="at"/>, nearest first (then by id).
+    /// </summary>
+    public static List<string> Within(IEnumerable<(string Id, Vector3 At)> sites, Vector3 at, float reach) => [.. sites
+        .Where(s => Vector3.Distance(s.At, at) <= reach)
+        .OrderBy(s => Vector3.DistanceSquared(s.At, at))
+        .ThenBy(s => s.Id, StringComparer.Ordinal)
+        .Select(s => s.Id)];
 }
 
 /// <summary>

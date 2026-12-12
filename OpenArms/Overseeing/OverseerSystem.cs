@@ -208,6 +208,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         Remember(world, Board, sights);
         Loans.Collect(world, Board);
         Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
+        Missions.Cripples.Kept(world, sights);
         _caravan.Step(world, Board, sights);
         foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);
 

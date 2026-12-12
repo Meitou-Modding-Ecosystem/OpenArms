@@ -7,6 +7,7 @@ using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
+using Meitou.Simulation.FirstAid;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
@@ -346,6 +347,11 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     readonly Dictionary<(DialogueSet, int), bool> _deals = [];
 
     /// <summary>
+    /// The barks about slaves who can't walk.
+    /// </summary>
+    public Cripples Cripples { get; } = new();
+
+    /// <summary>
     /// The game hour until which a desk whose last trip found nothing to go to stays home, by site id.
     /// </summary>
     readonly Dictionary<string, double> _resting = [];
@@ -561,14 +567,26 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     void Fetch(World world, Desk desk, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
-        var over = desk.Pens.FirstOrDefault(p => p.OnLoan && world.GameHours >= p.LoanUntil && Loans.SlaveSlot(world, p) is not null);
+        var over = NextLoan(world, desk, trip);
         if (over is null || Loans.SlaveSlot(world, over) is not { } slot)
         {
             Leg(desk, Ready(world, desk, sights) > 0 ? TripLeg.Going : TripLeg.Returning, world);
             return;
         }
 
+        if (Crippled(world, over)) Cripples.Say(world, overseer, world.Characters.IdOf(slot));
         Send(world, overseer, trip, world.Characters.Next[slot].Position);
+    }
+
+    /// <summary>
+    /// The next loan over to fetch: one whose slave can walk, else one who can't while the overseer can carry it and carries nobody yet.
+    /// </summary>
+    static Pen? NextLoan(World world, Desk desk, Trip trip)
+    {
+        var over = Over(world, desk).Where(p => Loans.SlaveSlot(world, p) is not null).ToList();
+        if (over.FirstOrDefault(p => !Crippled(world, p)) is { } walks) return walks;
+
+        return trip.Carry is null && OverseerCarries(world, desk) ? over.FirstOrDefault() : null;
     }
 
     /// <summary>
@@ -619,7 +637,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// Keeps the caravan together on a leg (<see cref="PaceFor"/>): true while the overseer waits for, or walks back to, a slave that fell
     /// behind, so the leg doesn't send it on.
     /// </summary>
-    static bool Gathers(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
+    bool Gathers(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
         if (Carries(world, overseer, trip, sights)) return true;
 
@@ -691,7 +709,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// <summary>
     /// The trip's orders, which a fight takes over from: the walk of a leg, working a node, and lifting a slave.
     /// </summary>
-    static readonly TaskType[] TripOrders = [TaskType.MoveCusOrdered, TaskType.OperateMachinery, TaskType.LiftPersonPlayerOrder];
+    static readonly TaskType[] TripOrders = [TaskType.MoveCusOrdered, TaskType.OperateMachinery, TaskType.LiftPersonPlayerOrder, TaskType.FirstAidOrder];
 
     /// <summary>
     /// Lets the overseer fight back when attacked (<see cref="DefenceFor"/>): true while the leg must leave it alone. A player's move order makes
@@ -753,12 +771,13 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// Steps the trip's carry, first starting one for a caravan slave that is down: true while the overseer fetches the slave, so the leg doesn't
     /// send it on; false with no carry or while it carries the slave on with the caravan. A slave lent meanwhile is put down and left to its borrower.
     /// </summary>
-    static bool Carries(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
+    bool Carries(World world, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
         if (!world.Characters.TryResolveNext(overseer, out int lead)) return false;
 
         trip.Carry ??= DownedSlave(world, lead, sights, trip.LeftBehind) is { } down ? new Carry(down, world.GameHours) : null;
         if (trip.Carry is not { } carry) return false;
+        if (carry.LiftedAt is null && Cripples.Crippled(world, carry.Slave)) Cripples.Say(world, overseer, carry.Slave);
         if (Lent(sights, carry.Slave))
         {
             PutDown(world, overseer, trip);
@@ -815,6 +834,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     static bool Fetch(World world, CharacterId overseer, int lead, int slave, Trip trip, Carry carry)
     {
         if (SlaveCarry.Lifting(world, lead)) return true;
+        if (Bandages(world, overseer, lead, slave, trip, ref carry)) return true;
 
         var next = world.Characters.Next;
         float distance = Vector3.Distance(next[lead].Position, next[slave].Position);
@@ -836,6 +856,31 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         return Ended(trip);
+    }
+
+    /// <summary>
+    /// Bandages a slave who can't walk before lifting it (<see cref="SlaveCarry.BandageFor"/>): true while the overseer bandages it. Without a
+    /// first aid kit the order is refused and the overseer lifts it at once.
+    /// </summary>
+    static bool Bandages(World world, CharacterId overseer, int lead, int slave, Trip trip, ref Carry carry)
+    {
+        var cold = world.Characters.Cold(slave);
+        bool needsAid = cold is not null && FirstAidSystem.NeedsFirstAid(world, cold);
+        bool treats = world.Characters.Cold(lead)?.OrderQueue.Front is { Row: TaskType.FirstAidOrder } front && front.Target == carry.Slave;
+        bool crippled = cold?.Medical is { } medical && Cripples.Crippled(medical);
+        switch (SlaveCarry.BandageFor(carry.Bandaged, carry.Treating, world.GameHours, crippled, needsAid, treats))
+        {
+            case BandageStep.Start when world.GiveOrder(overseer, TaskType.FirstAidOrder, carry.Slave).CanRun:
+                trip.Carry = carry with { Treating = world.GameHours };
+                return true;
+            case BandageStep.Wait:
+                return true;
+            case BandageStep.Start or BandageStep.Done:
+                trip.Carry = carry = carry with { Bandaged = true, Since = world.GameHours };
+                return false;
+            default:
+                return false;
+        }
     }
 
     /// <summary>
@@ -960,10 +1005,10 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
     /// <summary>
     /// How many pens on caravan duty hold a slave of the player's the mission can deal (<see cref="Readies"/>) and that can come along
-    /// (<see cref="CanLeave"/>).
+    /// (<see cref="CanLeave"/>; of the slaves who can't walk, only the one the trip carries, <see cref="Cripples"/>).
     /// </summary>
     static int Ready(World world, Desk desk, List<PenSight> sights) =>
-        sights.Count(s => Readies(s.Pen) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
+        sights.Count(s => Readies(s.Pen) && (!s.Crippled || s.Carried) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
 
     /// <summary>
     /// Whether a pen's slave can come along on a trip: it is out of its cage already, or wears locked shackles, so the overseer lets it out
@@ -979,7 +1024,24 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// <summary>
     /// How many of the desk's slaves on loan have a loan that is over.
     /// </summary>
-    static int LoansOver(World world, Desk desk) => desk.Pens.Count(p => p.OnLoan && world.GameHours >= p.LoanUntil && PlayersSlave(world, p));
+    static int LoansOver(World world, Desk desk) => Cripples.Fetchable(Over(world, desk).Select(p => Crippled(world, p)), OverseerCarries(world, desk));
+
+    /// <summary>
+    /// The desk's pens whose loan is over, their slave alive and the player's.
+    /// </summary>
+    static IEnumerable<Pen> Over(World world, Desk desk) => desk.Pens.Where(p => p.OnLoan && world.GameHours >= p.LoanUntil && PlayersSlave(world, p));
+
+    /// <summary>
+    /// Whether a pen's slave out of its cage can't walk.
+    /// </summary>
+    static bool Crippled(World world, Pen pen) => Loans.SlaveSlot(world, pen) is { } slot && world.Characters.Cold(slot)?.Medical is { } medical
+        && Cripples.Crippled(medical);
+
+    /// <summary>
+    /// Whether the desk's overseer can pick up and carry someone now.
+    /// </summary>
+    static bool OverseerCarries(World world, Desk desk) =>
+        world.Characters.TryResolveNext(Caravan.OverseerOf(world, desk.Site), out int slot) && SlaveCarry.CanCarry(world, slot);
 
     /// <summary>
     /// Whether a pen's slave lives and is the player's.

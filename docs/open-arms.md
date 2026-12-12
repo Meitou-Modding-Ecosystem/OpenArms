@@ -382,6 +382,19 @@ too ([Picking up slaves](#picking-up-slaves)).
   Down when it regards the slave as friendly, else it lets go, since the game's Put Down knocks out a body its carrier does not regard as friendly.
   A slave still on its shoulder at the end of the trip is put down at the desk.
 - A carried slave's duty is not restarted while it rides; one running away is not carried.
+
+### Slaves who can't walk
+
+`Overseeing/Cripples.cs`: a slave who can't walk on its own is one the game makes crawl (awake, a leg down or gone, `MedicalState.Crawling`).
+
+- **Work:** it is not let out in its work hours, nor with a mining caravan: it stays in its cage ("Can't walk, kept in the cage" on the tile).
+- **Selling and renting:** of the caravan pens' slaves who can't walk, one goes (one already out with the caravan, else the first in the desk's
+  order, `PenSight.CarriedCage`) and the overseer carries it as above; the others stay in their cages and don't count toward setting out.
+- **Loans:** a rental trip sets out for a loan over whose slave can't walk only while its overseer can carry (`SlaveCarry.CanCarry`), and
+  fetches one such slave per trip (`Cripples.Fetchable`); one who can walk is fetched first.
+- **On the road:** before lifting a caravan slave who can't walk and needs first aid, the overseer bandages it with the game's First Aid order
+  (25), for up to half a game hour (`SlaveCarry.BandageFor`). Without a first aid kit the game refuses the order and it lifts the slave at once.
+- Each time, the overseer says one of `Lines.OverseerCrippled`, at most once a game hour per slave.
 - A slave lent while the overseer fetches or carries it is put down and left with its borrower.
 
 ## Picking up slaves

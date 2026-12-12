@@ -25,6 +25,42 @@ public sealed record Carry(CharacterId Slave, double Since)
     /// Where the overseer stood when it had the slave on its shoulder; null before.
     /// </summary>
     public Vector3? LiftedAt { get; set; }
+
+    /// <summary>
+    /// The bandaging before the lift is over: done, or none was needed or possible.
+    /// </summary>
+    public bool Bandaged { get; init; }
+
+    /// <summary>
+    /// The game hour the overseer began bandaging the slave, null while it hasn't.
+    /// </summary>
+    public double? Treating { get; init; }
+}
+
+/// <summary>
+/// The bandaging before a lift (<see cref="SlaveCarry.BandageFor"/>).
+/// </summary>
+public enum BandageStep : byte
+{
+    /// <summary>
+    /// Already over: lift.
+    /// </summary>
+    Lift,
+
+    /// <summary>
+    /// Give the first aid order.
+    /// </summary>
+    Start,
+
+    /// <summary>
+    /// The overseer is bandaging: wait.
+    /// </summary>
+    Wait,
+
+    /// <summary>
+    /// Bandaging is over, or none is needed: mark it so and lift.
+    /// </summary>
+    Done,
 }
 
 /// <summary>
@@ -106,6 +142,23 @@ public static class SlaveCarry
     /// Whether the overseer puts a carried slave down: it can walk again and is <see cref="PutDownDistance"/> from where it was lifted.
     /// </summary>
     public static bool PutsDown(bool canWalk, float carried) => canWalk && carried >= PutDownDistance;
+
+    /// <summary>
+    /// How long the overseer may spend bandaging a slave who can't walk before it lifts it anyway, in game hours.
+    /// </summary>
+    public const double BandageHours = 0.5;
+
+    /// <summary>
+    /// What the overseer does before lifting a slave: bandage one who can't walk and needs it, until it is done or
+    /// <see cref="BandageHours"/> pass.
+    /// </summary>
+    public static BandageStep BandageFor(bool bandaged, double? treatingSince, double now, bool crippled, bool needsAid, bool treats)
+    {
+        if (bandaged) return BandageStep.Lift;
+        if (treatingSince is { } since) return treats && needsAid && now - since < BandageHours ? BandageStep.Wait : BandageStep.Done;
+
+        return crippled && needsAid ? BandageStep.Start : BandageStep.Done;
+    }
 
     #endregion
 

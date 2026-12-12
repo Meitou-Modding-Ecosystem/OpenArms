@@ -439,6 +439,49 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
     #endregion
 
+    #region Debug
+
+    /// <summary>
+    /// Sets out at once the trip of the desk <paramref name="overseer"/> runs with a mission, cutting short a rest, when it has slaves to take or
+    /// a loan to fetch (<see cref="TripDebug.Starts"/>); the work hours and the 24 hour rest are skipped. Asked by the F10 row.
+    /// </summary>
+    public void StartNow(World world, OverseerBoard board, CharacterId overseer)
+    {
+        var desk = board.Desks.Values.FirstOrDefault(d => d.Mission != Mission.None && !d.Trip && Caravan.OverseerOf(world, d.Site) == overseer);
+        if (desk is null || !TripDebug.Starts(desk.Mission, desk.Trip, ReadyAt(world, desk), LoansOver(world, desk))) return;
+
+        _resting.Remove(desk.Site);
+        SetOut(world, desk);
+    }
+
+    /// <summary>
+    /// Each desk with an overseer: its mission, whether it is on a trip or resting, and what a trip would take.
+    /// </summary>
+    public List<MissionDebug> Debug(World world, OverseerBoard board, IReadOnlyList<PenSight> sights)
+    {
+        var list = new List<MissionDebug>();
+        foreach (var desk in board.Desks.Values)
+        {
+            var overseer = Caravan.OverseerOf(world, desk.Site);
+            if (overseer.IsNone) continue;
+
+            var own = sights.Where(s => s.Desk == desk).ToList();
+            bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
+            bool workHours = own.Any(s => s.Pen.Follows && s.Pen.Working(world.GameHours));
+            list.Add(new MissionDebug(overseer, world.Characters.NameOf(overseer), PenSight.SiteName(world, data, desk.Site), desk.Mission, desk.Trip,
+                resting, Ready(world, desk, own), LoansOver(world, desk), workHours));
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// <see cref="Ready"/> for a desk from the world now.
+    /// </summary>
+    static int ReadyAt(World world, Desk desk) => Ready(world, desk, PenSight.Of(world, desk));
+
+    #endregion
+
     #region Legs
 
     /// <summary>

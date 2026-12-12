@@ -364,6 +364,9 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   24 game hours, as a trip with nobody to go to does, instead of setting out to the same dealer again at once (`Missions.RestsAfter`).
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
+- **Debug (F10):** the row "Open Arms: start selected overseer's trip" (`TripDebug`) sets out each selected character's trip at once when its desk
+  has a mission, no trip under way, and caravan slaves ready (or, for a rental, a loan over to fetch): it cuts short a 24 hour rest and skips the
+  wait for work hours (a mining trip outside them walks home at the node). The status line says what each selected character does, or why not.
 - A desk on a trip is saved with the game.
 
 ### Carrying a slave

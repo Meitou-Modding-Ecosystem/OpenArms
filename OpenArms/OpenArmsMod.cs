@@ -1,3 +1,4 @@
+using GutenStructure.WhatsNew;
 using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -56,7 +57,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     {
         if (context.Data.Find(PrisonerDialogue.Package) is null) context.LogError("The prisoner conversation is missing: the late data pass did not run (see the log).");
 
-        context.AddSettings(Settings);
+        WhatsNewWindow.Add(context, context.AddSettings(Settings));
         var classifier = new Classifier(context.Data);
         PrisonerChecks.Register(context, Settings, classifier);
         context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));

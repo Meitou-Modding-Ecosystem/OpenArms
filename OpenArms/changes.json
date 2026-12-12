@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.52",
+    "lines": [
+      "A debug row (F10) sends the selected overseer on its market, rental or mining trip at once."
+    ]
+  },
+  {
     "version": "0.4.51",
     "lines": [
       "The desk's Help no longer lists the caravan guard, which only Fiefdom's Work tab offers."

@@ -143,6 +143,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public IReadOnlyCollection<CharacterId> Overseers => _overseers;
 
     /// <summary>
+    /// Each desk overseer's mission and what its next trip has, for the F10 row (<see cref="TripDebug"/>), published with the views.
+    /// </summary>
+    public IReadOnlyList<MissionDebug> Trips => _trips;
+
+    /// <summary>
+    /// The published <see cref="Trips"/>.
+    /// </summary>
+    volatile IReadOnlyList<MissionDebug> _trips = [];
+
+    /// <summary>
     /// The overseers leading a caravan now.
     /// </summary>
     public IEnumerable<CharacterId> CaravanLeaders => _caravan.Leaders.Values;
@@ -208,6 +218,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         if (world.Tick % ViewEveryTicks != 0) return;
 
         _views = DeskViews.Of(world, data, Board, ledger(), unrest);
+        _trips = Missions.Debug(world, Board, sights);
         _reserved = Reservations.Of(world, Board);
         _poles.Publish(world, Board, _reserved);
     }
@@ -358,6 +369,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
             case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
+            case StartTripCommand t: Missions.StartNow(world, Board, t.Overseer); break;
         }
     }
 

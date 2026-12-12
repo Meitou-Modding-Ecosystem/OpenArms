@@ -559,7 +559,6 @@ public sealed class DeskWindow
         ("Rental overseer", "Takes the caravan slaves to a borrower within 11 km and rents them all out for 72 hours, 400 cats each, then brings"
             + " them back."),
         ("Copper, iron or stone overseer", "In the work hours, takes the caravan slaves to the nearest node of that kind and mines it with them."),
-        ("Caravan guard", "Follows the overseer and the slaves while the caravan is out. Any number per desk."),
     ];
 
     /// <summary>

@@ -145,6 +145,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         }, SystemAnchor.End);
         Loans.Register(context, () => current()?.Board, () => relations);
         context.AddUi(new DeskUi(current, context));
+        context.AddDebugCommand(TripDebug.Label, run => TripDebug.Run(run, current()?.Trips));
     }
 
     /// <summary>

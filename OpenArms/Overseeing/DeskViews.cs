@@ -113,6 +113,11 @@ public static class DeskViews
     public const string NotEnslaved = "Prisoner, not enslaved";
 
     /// <summary>
+    /// The status of a slave kept in its cage because it can't walk (<see cref="Cripples"/>).
+    /// </summary>
+    public const string CantWalk = "Can't walk, kept in the cage";
+
+    /// <summary>
     /// The status of a caravan's slave on a travel pole.
     /// </summary>
     public const string OnPole = "On a travel pole";
@@ -173,6 +178,7 @@ public static class DeskViews
         PenAction.Lock => "Waiting to be locked in",
         PenAction.Feed => "Waiting to be fed",
         PenAction.Shackle => WaitingForIrons,
+        _ when sight.HeldBack => CantWalk,
         _ when sight.Pen.Follows && !sight.LockedIrons => "Needs locked leg irons to travel",
         _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
         _ => "Locked in",

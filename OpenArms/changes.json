@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.4.53",
+    "lines": [
+      "A slave who can't walk stays in its cage instead of going to work. A market or rental trip carries one such slave and leaves the rest caged.",
+      "An overseer fetches a lent slave who can't walk only when he can carry it, and bandages a caravan slave hurt on the road before carrying it."
+    ]
+  },
+  {
+    "version": "0.4.52",
+    "lines": [
+      "A debug row (F10) sends the selected overseer on its market, rental or mining trip at once."
+    ]
+  },
+  {
+    "version": "0.4.51",
+    "lines": [
+      "The desk's Help no longer lists the caravan guard, which only Fiefdom's Work tab offers."
+    ]
+  },
+  {
     "version": "0.4.50",
     "lines": [
       "The overseer desk shows every caged prisoner and whether they are enslaved, with an Auto shackle box and a Help button.",

@@ -22,8 +22,11 @@ namespace OpenArms.Overseeing;
 /// <param name="Hungry">Whether the slave needs feeding by its ration (<see cref="OverseerBoard.Hungry"/>).</param>
 /// <param name="Unironed">The captive in the cage (prisoner or slave) the overseer is to auto-shackle (<see cref="OverseerBoard.IronsDue"/>), or
 /// null.</param>
+/// <param name="Crippled">Whether the slave can't walk on its own (<see cref="Cripples.Crippled(Meitou.Simulation.Bodies.MedicalState)"/>).</param>
+/// <param name="Carried">Whether the slave who can't walk is the one the desk's market or rental trip carries (<see cref="PenSight.CarriedCage"/>).</param>
+/// <param name="HeldBack">Whether a slave who can't walk is kept in its cage when it would have been let out (work hours or the caravan).</param>
 public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
-    bool Hungry = false, CharacterId? Unironed = null)
+    bool Hungry = false, CharacterId? Unironed = null, bool Crippled = false, bool Carried = false, bool HeldBack = false)
 {
     /// <summary>
     /// Whether the cage's lock holds.
@@ -64,8 +67,35 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         var cold = world.Characters.TryResolveNext(slave, out int slot) ? world.Characters.Cold(slot) : null;
         bool irons = cold is not null && LockSystem.WornShackles(cold) is not null;
         bool hungry = cold is { Medical: { } medical } && OverseerBoard.Hungry(pen.Ration, medical.Hunger, Food.Carries(cold));
-        bool working = pen.Working(world.GameHours) || desk.Goes(pen);
-        return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, pen.Irons ? UnironedIn(world, cage) : null);
+        bool crippled = cold?.Medical is { } body && Cripples.Crippled(body);
+        bool carried = crippled && Cripples.Carries(desk.Mission) && CarriedCage(world, desk) == pen.Cage;
+        bool hours = pen.Working(world.GameHours), goes = desk.Goes(pen);
+        bool working = Cripples.LetsOut(hours, goes, crippled, carried);
+        bool heldBack = crippled && !working && (hours || goes);
+        return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, pen.Irons ? UnironedIn(world, cage) : null, crippled, carried,
+            heldBack);
+    }
+
+    /// <summary>
+    /// The caravan pen whose slave who can't walk a market or rental trip carries: one already out with the caravan, else the first in the desk's
+    /// order still in its cage; null when no caravan slave is crippled. The others stay in their cages.
+    /// </summary>
+    public static string? CarriedCage(World world, Desk desk)
+    {
+        string? first = null;
+        foreach (var pen in desk.Pens.Where(p => p.Follows && !p.OnLoan))
+        {
+            if (world.Fixtures.Find(pen.Cage) is not { Kind: FixtureKind.Cage } cage) continue;
+
+            var inside = InsideOf(world, cage);
+            var slave = inside.IsNone ? OutsideOf(world, pen) : inside;
+            if (slave.IsNone || !Cripples.Crippled(world, slave)) continue;
+            if (inside.IsNone) return pen.Cage;
+
+            first ??= pen.Cage;
+        }
+
+        return first;
     }
 
     /// <summary>

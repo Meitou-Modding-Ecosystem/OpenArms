@@ -155,14 +155,16 @@ public sealed class OverseerTests
         Enslaved: enslaved);
 
     [Fact]
-    public void The_help_explains_every_row_of_the_tile_and_every_overseer_job()
+    public void The_help_explains_every_row_of_the_tile_and_every_overseer_job_on_the_desk_menu()
     {
         var names = DeskWindow.HelpText.Select(h => h.Name).ToList();
         foreach (string row in (string[])["Prisoner", "Auto-shackle", "Work", "Food", "Caravan", "Remove from desk"]) Assert.Contains(row, names);
-        foreach (string job in (string[])["Overseer", "Market overseer", "Rental overseer", "Copper, iron or stone overseer", "Caravan guard"])
+        foreach (string job in (string[])["Overseer", "Market overseer", "Rental overseer", "Copper, iron or stone overseer"])
         {
             Assert.Contains(job, names);
         }
+
+        Assert.DoesNotContain("Caravan guard", names);
 
         Assert.DoesNotContain(DeskWindow.HelpText, h => h.Text.Contains("Rent out", StringComparison.Ordinal));
     }

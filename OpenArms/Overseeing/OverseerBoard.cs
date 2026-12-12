@@ -70,15 +70,10 @@ public sealed class Pen(string cage)
     public bool Follows { get; set; }
 
     /// <summary>
-    /// Whether the overseer puts locked leg irons on the captive in the cage, prisoner or slave, when it wears none (the player's choice).
+    /// Whether the overseer auto-shackles the captive in the cage (the player's choice): strips a prisoner's boots, armour and weapons, puts locked
+    /// leg irons on it and enslaves it, and keeps a slave's irons locked.
     /// </summary>
     public bool Irons { get; set; }
-
-    /// <summary>
-    /// Whether a rent mission lends the slave when it is out with the caravan (the player's choice, on for a new pen); one left off travels with the
-    /// caravan but stays the overseer's.
-    /// </summary>
-    public bool Rent { get; set; } = true;
 
     /// <summary>
     /// Whether the slave is out with the caravan now: set once it is let out to follow, cleared once the caravan is back by the desk after the
@@ -191,7 +186,7 @@ public enum PenAction : byte
     Corpse,
 
     /// <summary>
-    /// Put locked leg irons on the captive in the cage, or lock the open pair it wears (a pen set to <see cref="Pen.Irons"/>).
+    /// Auto-shackle the captive in the cage (a pen set to <see cref="Pen.Irons"/>): strip a prisoner's gear, lock irons on it and enslave it.
     /// </summary>
     Shackle,
 
@@ -241,6 +236,11 @@ public enum IronsFrom : byte
     /// The pair it wears, whose lock is open, is locked again.
     /// </summary>
     Relock,
+
+    /// <summary>
+    /// The pair it wears is locked already: only the gear and the enslaving are left.
+    /// </summary>
+    Worn,
 
     /// <summary>
     /// A fitting pair the overseer carries.
@@ -387,16 +387,17 @@ public sealed class OverseerBoard
     }
 
     /// <summary>
-    /// Whether a pen's captive needs irons from the overseer: the pen is set to <see cref="Pen.Irons"/> and a captive is held in its cage, alive,
-    /// not wearing locked shackles.
+    /// Whether a pen's captive needs the overseer to shackle it: the pen is set to <see cref="Pen.Irons"/> and a captive is held in its cage, alive,
+    /// not wearing locked shackles or not yet the player's slave.
     /// </summary>
-    public static bool IronsDue(bool irons, bool held, bool lockedIrons) => irons && held && !lockedIrons;
+    public static bool IronsDue(bool irons, bool held, bool lockedIrons, bool enslaved = true) => irons && held && (!lockedIrons || !enslaved);
 
     /// <summary>
-    /// Where a captive's irons come from: the open pair it wears, else a fitting pair the overseer carries, else one in the desk's drawer.
+    /// Where a captive's irons come from: the locked pair it wears, else the open pair it wears, else a fitting pair the overseer carries, else one
+    /// in the desk's drawer.
     /// </summary>
-    public static IronsFrom IronsSource(bool relocks, bool carries, bool inDrawer) =>
-        relocks ? IronsFrom.Relock : carries ? IronsFrom.Pack : inDrawer ? IronsFrom.Drawer : IronsFrom.None;
+    public static IronsFrom IronsSource(bool relocks, bool carries, bool inDrawer, bool worn = false) =>
+        worn ? IronsFrom.Worn : relocks ? IronsFrom.Relock : carries ? IronsFrom.Pack : inDrawer ? IronsFrom.Drawer : IronsFrom.None;
 
     /// <summary>
     /// Whether a pen's slave is out with the caravan after this look: it joins once it is out of its cage while it follows; it stays until it is
@@ -531,7 +532,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 8;
+    const int SaveVersion = 9;
+
+    /// <summary>
+    /// The last layout with the rent choice (now gone: every caravan slave of a rental overseer is lent).
+    /// </summary>
+    const int RentVersion = 8;
 
     /// <summary>
     /// The layouts before kept cage settings, before the rent choice, before irons, before missions, before loans, before caravans and before
@@ -579,13 +585,12 @@ public sealed class OverseerBoard
         w.Write(pen.LoanUntil);
         w.Write(pen.Borrower);
         w.Write(pen.Irons);
-        w.Write(pen.Rent);
     }
 
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
-    /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before the rent choice lends every pen's
-    /// slave, one before kept cage settings keeps none for cages off a desk); another layout reads as none.
+    /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before kept cage settings keeps none for
+    /// cages off a desk, and one with the rent choice skips it); another layout reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
@@ -604,7 +609,7 @@ public sealed class OverseerBoard
             if (version >= NoIronsVersion) desk.Trip = r.ReadBoolean();
         }
 
-        if (version < SaveVersion) return;
+        if (version <= NoLooseVersion) return;
 
         int loose = r.ReadInt32();
         for (int i = 0; i < loose; i++)
@@ -640,7 +645,7 @@ public sealed class OverseerBoard
         }
 
         if (version >= NoRentVersion) pen.Irons = r.ReadBoolean();
-        if (version >= NoLooseVersion) pen.Rent = r.ReadBoolean();
+        if (version is >= NoLooseVersion and <= RentVersion) r.ReadBoolean();
 
         return pen;
     }

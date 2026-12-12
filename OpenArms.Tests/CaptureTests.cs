@@ -418,6 +418,17 @@ public sealed class CaptureTests
         new() { Record = record, Section = section, Type = type, Width = 2, Height = 3 };
 
     [Fact]
+    public void An_auto_shackled_prisoner_loses_its_boots_armour_helmet_and_weapons_but_keeps_its_clothes_and_pack()
+    {
+        var inventory = Armed();
+        inventory.Items.Add(Item("boots", "boots", FcsRecordType.Armour));
+        inventory.Items.Add(Item("plate", "armour", FcsRecordType.Armour));
+        inventory.Items.Add(Item("helmet", "head", FcsRecordType.Armour));
+        inventory.Items.Add(Item("pants", "legs", FcsRecordType.Armour));
+        Assert.Equal(["sword", "bow", "boots", "plate", "helmet"], Shackling.Gear(inventory).Select(i => i.Record));
+    }
+
+    [Fact]
     public void A_captive_loses_what_it_wears_on_hip_and_back_only()
     {
         Assert.Equal(["sword", "bow"], Disarm.Weapons(Armed()).Select(i => i.Record));

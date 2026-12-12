@@ -26,26 +26,23 @@ public sealed class LoanTests
     }
 
     [Theory]
-    [InlineData(true, false, true, true)]
-    [InlineData(true, false, false, false)]
-    [InlineData(false, false, true, false)]
-    [InlineData(true, true, true, false)]
-    public void Only_a_caravan_slave_ticked_to_rent_out_and_not_on_loan_is_lent(bool away, bool onLoan, bool rent, bool lends)
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public void Every_caravan_slave_not_on_loan_is_lent(bool away, bool onLoan, bool lends)
     {
-        var pen = new Pen("cage") { Away = away, Rent = rent, LoanUntil = onLoan ? 100 : double.NaN };
+        var pen = new Pen("cage") { Away = away, LoanUntil = onLoan ? 100 : double.NaN };
         Assert.Equal(lends, Loans.Lends(pen));
     }
 
     [Theory]
-    [InlineData(Mission.Rent, true, false, true, true)]
-    [InlineData(Mission.Rent, true, false, false, false)]
-    [InlineData(Mission.Market, true, false, false, true)]
-    [InlineData(Mission.Rent, false, false, true, false)]
-    [InlineData(Mission.Rent, true, true, true, false)]
-    public void A_rent_mission_sets_out_only_for_slaves_ticked_to_rent_out(Mission mission, bool follows, bool onLoan, bool rent, bool ready)
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public void A_mission_sets_out_for_every_caravan_slave_not_on_loan(bool follows, bool onLoan, bool ready)
     {
-        var pen = new Pen("cage") { Follows = follows, Rent = rent, LoanUntil = onLoan ? 100 : double.NaN };
-        Assert.Equal(ready, Missions.Readies(mission, pen));
+        var pen = new Pen("cage") { Follows = follows, LoanUntil = onLoan ? 100 : double.NaN };
+        Assert.Equal(ready, Missions.Readies(pen));
     }
 
     [Fact]

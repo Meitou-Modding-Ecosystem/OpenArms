@@ -51,9 +51,9 @@ public static class Loans
     public static bool Collectable(double now, double until, float overseerDistance) => now >= until && overseerDistance <= CollectReach;
 
     /// <summary>
-    /// Whether a pen's slave can be lent now: out with the caravan, not on loan already, and ticked to rent out.
+    /// Whether a pen's slave can be lent now: out with the caravan and not on loan already.
     /// </summary>
-    public static bool Lends(Pen pen) => pen.Away && !pen.OnLoan && pen.Rent;
+    public static bool Lends(Pen pen) => pen.Away && !pen.OnLoan;
 
     #endregion
 

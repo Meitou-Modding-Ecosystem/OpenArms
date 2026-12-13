@@ -262,6 +262,12 @@ public static class CaptureRules
     public static bool IsJob(TaskType type) => type == Type || type == TownType;
 
     /// <summary>
+    /// Whether the job takes a character as a captive, from whether its faction is hostile to the player's and whether it is the player's slave:
+    /// the player's slaves keep their old faction, and they are the overseers' to carry and cage, never the capturers'.
+    /// </summary>
+    public static bool Takes(bool hostileFaction, bool playersSlave) => hostileFaction && !playersSlave;
+
+    /// <summary>
     /// The mode of a Capture job type.
     /// </summary>
     public static CaptureMode ModeOf(TaskType type) => type == TownType ? CaptureMode.Town : CaptureMode.Field;

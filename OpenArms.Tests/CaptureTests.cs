@@ -239,6 +239,14 @@ public sealed class CaptureTests
         Assert.Equal((1875f, 1875f), (area.Reach, area.CageReach));
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    public void The_players_own_slaves_are_never_captives_whatever_their_old_faction(bool hostileFaction, bool playersSlave, bool takes) =>
+        Assert.Equal(takes, CaptureRules.Takes(hostileFaction, playersSlave));
+
     [Fact]
     public void Captives_go_only_in_the_cages_and_poles_listed()
     {

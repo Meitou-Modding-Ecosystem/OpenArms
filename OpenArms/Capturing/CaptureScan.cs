@@ -80,7 +80,8 @@ public static class CaptureScan
             && LockSystem.WornShackles(c) is not null && (cuffed || Hostile(world, data, c));
 
     /// <summary>
-    /// Whether a capturer carries a captive: someone not the player's, shackled by the job or hostile.
+    /// Whether a capturer carries a captive: someone not the player's, shackled by the job or hostile. An overseer carrying a slave of the
+    /// player's on a trip carries no captive, whatever the slave's old faction.
     /// </summary>
     static bool CarriesCaptive(World world, PopulationData data, CharacterCold me, IReadOnlySet<CharacterId> cuffed)
     {
@@ -91,9 +92,16 @@ public static class CaptureScan
     }
 
     /// <summary>
-    /// Whether a character is of a faction hostile to the player's.
+    /// Whether a character is a hostile the job takes: of a faction hostile to the player's, and not one of the player's slaves, who keep their old
+    /// faction (<see cref="CaptureRules.Takes"/>).
     /// </summary>
     static bool Hostile(World world, PopulationData data, CharacterCold c) =>
+        CaptureRules.Takes(HostileFaction(world, data, c), PenSight.IsPlayersSlave(world, c));
+
+    /// <summary>
+    /// Whether a character is of a faction hostile to the player's.
+    /// </summary>
+    static bool HostileFaction(World world, PopulationData data, CharacterCold c) =>
         world.Player.Faction >= 0 && c.Faction >= 0 && c.Faction != world.Player.Faction && data.Relations.IsHostile(world.Player.Faction, c.Faction);
 
     /// <summary>

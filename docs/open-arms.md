@@ -293,6 +293,8 @@ above other mods' building panel buttons (priority 10); Assign slaves keeps load
   5. With no pair to be had at all, a downed hostile is lifted and caged as it is, or carried (left, as in 2).
   6. With a first aid kit, a prisoner in one of the player's cages or poles who needs first aid gets it (the game's first aid order).
   7. Carrying no shackles at all, the capturer stocks up at the nearest desk with any.
+- The player's own slaves are never captives, whatever faction they came from: the job leaves them alone downed, shackled or carried, so an
+  overseer with Capture carrying a slave on a trip keeps it.
 - With the setting "Shackle with no free cage" off, steps 3 to 5 wait while no cage or pole in reach is free, so no pair goes on a captive
   left on the ground or carried. Captives already shackled are still caged or carried as in 2.
 - Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never

@@ -162,7 +162,8 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 
 - The irons are sold on every vendor list that sells the shackles they copy, in the same list and on the same terms; their ids are
   `5000-OpenArms.mod` to `5003-OpenArms.mod`, the hive irons' `5004` to `5007`. A race with `no shoes` (hivers) has no boots slot, so it wears
-  the hive irons, as the game puts its hive shackles on such a race.
+  only the hive irons, as the game puts its hive shackles on such a race. The hive irons have no race limit (`races` and `races exclude`
+  dropped), so they go on anyone else too when no leg irons are at hand.
 - **Metals:** Copper `42158-gamedata.base`, Iron Plates `42159`, Copper Alloy Plates `42160` and Steel bars `579`, else the first ITEM of that
   name; one the game lacks is left out of a recipe or cost (a cost with none left keeps no `construction`). A cage's cost replaces the original's
   `build materials` and `construction`.
@@ -237,11 +238,12 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
   - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (not a player
     character or an animal) that wears no locked shackles or is not yet the player's slave (`Lines.OverseerIrons`, "Waiting for leg irons" on
-    the tile, or "Needs leg irons" / "Needs hive irons: the overseer and the drawer have none" when no pair at hand fits it; a prisoner left alone
+    the tile, or "Needs leg or hive irons" / "Needs hive irons: none on the overseer, in the drawer or in storage" when no pair at hand fits it; a prisoner left alone
     shows "Prisoner, not enslaved"), through the bars with the cage left locked. A prisoner first drops its boots,
     body armour, helmet and weapons (hip and back) in front of the cage (`Shackling.Strip`). Its irons: a locked pair it wears stays, a worn pair
-    whose lock is open is locked again, else it puts on a fitting pair it carries (body irons for a race with no shoes), else first fetches up to
-    2 fitting pairs from its desk's drawer. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
+    whose lock is open is locked again, else it puts on a fitting pair it carries (leg irons first, else hive irons; only hive irons on a race with no
+    shoes), else first fetches up to 2 fitting pairs from its desk's drawer, else from the nearest storage of the player's in the base holding
+    one. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
     slave (`FixtureRegistry.Enslave`).
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
@@ -303,7 +305,8 @@ above other mods' building panel buttons (priority 10); Assign slaves keeps load
   left on the ground or carried. Captives already shackled are still caged or carried as in 2.
 - Cages and poles are the player's free buildings with a cage functionality, from any mod, but the peeler (`CaptureCages`). Two capturers never
   take captives to the same cage at once.
-- A pair fits the feet, or the body for a race with no shoes (hive shackles and hive irons).
+- Body irons (hive shackles and hive irons) fit anyone; leg irons fit only a race with shoes. Of the pairs at hand, leg irons go on first
+  (`CaptureRules.Preference`, `CaptureScan.Best`).
 - **Take Out** (`TakeOut`): with characters selected, right-click a prisoner in one of the player's cages or poles, or that cage or pole, for
   Take Out. The nearest selected character that can carry walks there, unlocks it once within 4 m and lifts the prisoner out with the game's
   lift order, awake or not, to put it in another cage. It gives up when the walk stops short or takes over a game hour; the cage is locked again

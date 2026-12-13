@@ -251,6 +251,11 @@ public enum IronsFrom : byte
     /// A fitting pair in the desk's drawer, fetched first.
     /// </summary>
     Drawer,
+
+    /// <summary>
+    /// A fitting pair in another storage of the player's in the base, fetched first.
+    /// </summary>
+    Store,
 }
 
 /// <summary>
@@ -394,10 +399,11 @@ public sealed class OverseerBoard
 
     /// <summary>
     /// Where a captive's irons come from: the locked pair it wears, else the open pair it wears, else a fitting pair the overseer carries, else one
-    /// in the desk's drawer.
+    /// in the desk's drawer, else one in another storage of the player's in the base.
     /// </summary>
-    public static IronsFrom IronsSource(bool relocks, bool carries, bool inDrawer, bool worn = false) =>
-        worn ? IronsFrom.Worn : relocks ? IronsFrom.Relock : carries ? IronsFrom.Pack : inDrawer ? IronsFrom.Drawer : IronsFrom.None;
+    public static IronsFrom IronsSource(bool relocks, bool carries, bool inDrawer, bool worn = false, bool inStore = false) =>
+        worn ? IronsFrom.Worn : relocks ? IronsFrom.Relock : carries ? IronsFrom.Pack : inDrawer ? IronsFrom.Drawer
+        : inStore ? IronsFrom.Store : IronsFrom.None;
 
     /// <summary>
     /// Whether a pen's slave is out with the caravan after this look: it joins once it is out of its cage while it follows; it stays until it is

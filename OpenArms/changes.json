@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.56",
+    "lines": [
+      "Hive irons now go on any prisoner. Overseers and capturers still use leg irons first and fall back to hive irons when those are all they have.",
+      "An overseer with no irons on him or in his desk's drawer fetches them from the nearest storage in your base."
+    ]
+  },
+  {
     "version": "0.4.55",
     "lines": [
       "Nobody can put a captive in a cage kept for a slave who is out with the caravan or at work, not even a Fiefdom guard or your own Put in.",

@@ -289,6 +289,8 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         {
             IronsFrom.Worn or IronsFrom.Relock or IronsFrom.Pack => Leg(world, job, pen.Pen.Cage, PenAction.Shackle, pen.At),
             IronsFrom.Drawer => new Round(job, null, PenAction.FetchIrons, DeskSpot.Of(world, desk.Site), desk.Site) { Looked = world.GameHours },
+            IronsFrom.Store when IronsStore(world, desk, NoShoes(captive)) is { } store =>
+                new Round(job, null, PenAction.FetchIrons, store.At, store.Site) { Looked = world.GameHours },
             _ => null,
         };
     }
@@ -299,12 +301,28 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// </summary>
     public static IronsFrom IronsFor(World world, Desk desk, CharacterCold? overseer, CharacterCold captive)
     {
-        bool noShoes = captive.Race?.NoShoes == true;
+        bool noShoes = NoShoes(captive);
         bool inDrawer = CaptureScan.Drawer(world, desk.Site) is { } drawer && Fitting(drawer, noShoes) is not null;
         bool worn = LockSystem.WornShackles(captive) is not null;
         bool carries = overseer is not null && CaptureScan.Fitting(overseer, noShoes) is not null;
-        return OverseerBoard.IronsSource(Relocks(captive), carries, inDrawer, worn);
+        bool inStore = !inDrawer && IronsStore(world, desk, noShoes) is not null;
+        return OverseerBoard.IronsSource(Relocks(captive), carries, inDrawer, worn, inStore);
     }
+
+    /// <summary>
+    /// The nearest storage of the player's in the base (<see cref="OverseerSystem.BaseReach"/> round the desk) holding a pair that fits a race with
+    /// or without shoes, and where it stands; null for none.
+    /// </summary>
+    static (string Site, Vector3 At)? IronsStore(World world, Desk desk, bool noShoes)
+    {
+        var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        return Food.Nearest(world, at, OverseerSystem.BaseReach(world, at), grid => Fitting(grid, noShoes) is not null);
+    }
+
+    /// <summary>
+    /// Whether a captive's race wears no shoes, so only body irons fit it.
+    /// </summary>
+    static bool NoShoes(CharacterCold captive) => captive.Race?.NoShoes == true;
 
     /// <summary>
     /// A captive by id, or null.
@@ -319,8 +337,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// <summary>
     /// A pair in a drawer that fits a race with or without shoes, or null.
     /// </summary>
-    static ItemInstance? Fitting(Inventory drawer, bool noShoes) =>
-        CaptureScan.Pairs(drawer).FirstOrDefault(i => CaptureRules.Fits(noShoes, i.EquipmentSection));
+    static ItemInstance? Fitting(Inventory drawer, bool noShoes) => CaptureScan.Best(CaptureScan.Pairs(drawer), noShoes);
 
     /// <summary>
     /// A leg to <paramref name="point"/>, begun now.
@@ -346,7 +363,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     {
         if (round.Action == PenAction.FetchIrons)
         {
-            TakeIrons(world, slot, desk);
+            TakeIrons(world, slot, desk, round.Store ?? desk.Site);
             return;
         }
 
@@ -378,15 +395,16 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// Takes from the desk's drawer a pair for each captive of its pens that needs irons, up to <see cref="CaptureRules.TakeAtOnce"/>.
+    /// Takes from the desk's drawer, or the storage <paramref name="site"/>, a pair for each captive of its pens that needs irons, up to
+    /// <see cref="CaptureRules.TakeAtOnce"/>.
     /// </summary>
-    void TakeIrons(World world, int slot, Desk desk)
+    void TakeIrons(World world, int slot, Desk desk, string site)
     {
-        if (CaptureScan.Drawer(world, desk.Site) is not { } drawer || world.Characters.Cold(slot)?.Inventory is not { } pack) return;
+        if (CaptureScan.Drawer(world, site) is not { } drawer || world.Characters.Cold(slot)?.Inventory is not { } pack) return;
 
         var wanted = pens(world, desk)
             .Where(p => p.Action == PenAction.Shackle && p.Unironed is not null)
-            .Select(p => Captive(world, p.Unironed!.Value)?.Race?.NoShoes == true)
+            .Select(p => Captive(world, p.Unironed!.Value) is { } c && NoShoes(c))
             .Take(CaptureRules.TakeAtOnce);
         foreach (bool noShoes in wanted)
         {

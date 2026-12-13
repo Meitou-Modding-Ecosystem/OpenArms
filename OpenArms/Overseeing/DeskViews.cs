@@ -108,14 +108,15 @@ public static class DeskViews
     public const string WaitingForIrons = "Waiting for leg irons";
 
     /// <summary>
-    /// The status of a captive in a pen set to irons when neither the overseer nor the desk's drawer has a pair that fits it.
+    /// The status of a captive in a pen set to irons when no pair that fits it is at hand: not on the overseer, in the desk's drawer or in a storage
+    /// of the player's in the base.
     /// </summary>
-    public const string NoLegIrons = "Needs leg irons: the overseer and the drawer have none", NoHiveIrons =
-        "Needs hive irons: the overseer and the drawer have none";
+    public const string NoLegIrons = "Needs leg or hive irons: none on the overseer, in the drawer or in storage", NoHiveIrons =
+        "Needs hive irons: none on the overseer, in the drawer or in storage";
 
     /// <summary>
-    /// The status of a captive waiting for irons: none at hand fit it (hive irons for a race that wears no shoes, leg irons for any other), or the
-    /// overseer is on its way with a pair.
+    /// The status of a captive waiting for irons: none at hand fit it (only hive irons for a race that wears no shoes, leg or hive irons for any
+    /// other), or the overseer is on its way with a pair.
     /// </summary>
     public static string IronsStatus(bool atHand, bool noShoes) => atHand ? WaitingForIrons : noShoes ? NoHiveIrons : NoLegIrons;
 

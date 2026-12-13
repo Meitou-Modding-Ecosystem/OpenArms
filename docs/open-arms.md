@@ -391,6 +391,17 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   24 game hours, as a trip with nobody to go to does, instead of setting out to the same dealer again at once (`Missions.RestsAfter`).
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
+- **Where it goes** (`CaravanErrands`): an overseer on a trip has the status "Caravan" in its character panel (the bounty panel's status box,
+  shown for a character with no game status), its value what it does: "Taking slaves to market in <town>", "Renting slaves out in <town>"
+  (the town it seeks, or the one its slaver or borrower stands in, else the dealer's name), "Gathering slaves for market" while it waits at
+  home, "Taking slaves to mine iron", "Mining iron with the slaves", "Fetching slaves back from a loan", "Heading home with the caravan". The
+  game's Goal line shows the walk, not the job, since the trip walks the overseer with a move order. On the way to a town a market or rental
+  overseer calls it out in a bark (`Lines.OverseerToMarket`, `OverseerToRent`, 24 lines each) when it first heads there and every game hour
+  after (`Missions.Announces`).
+- **A caravan slave's talk:** talked to on a trip, a slave of a pen that goes with it opens with what it is taken to do (condition 5233, its
+  errand: 1 market, 2 rent or fetching a loan, 3 mining, 4 home; `Lines.CaravanOpening`), then offers the talk. Each errand's root scores one
+  over the captive root, and a Hiver's (category Hive, "this one") one more. Its lines name the town with the token `/OPENARMS_TOWN/`, which
+  reads "town" without one. The roots are made after every other record, so the other records keep their ids.
 - **Trip log:** each decision of a trip is one line in the game's log, `trip: <overseer> ...`: setting out and how many slaves are ready, the
   dealer it heads for and how far, waiting at home for its caravan and why (slaves still to be let out, none out of its cage), leading the caravan
   out, a deal, a rest and its reason, and the end of the trip.

@@ -164,6 +164,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     volatile IReadOnlyList<MissionDebug> _trips = [];
 
     /// <summary>
+    /// The desks out on trips, for the overseer's status and its caravan's talk (<see cref="CaravanErrands"/>), as of the last step.
+    /// </summary>
+    public CaravanErrands Errands => _errands;
+
+    /// <summary>
+    /// The published <see cref="Errands"/>.
+    /// </summary>
+    volatile CaravanErrands _errands = CaravanErrands.Empty;
+
+    /// <summary>
     /// The overseers leading a caravan now.
     /// </summary>
     public IEnumerable<CharacterId> CaravanLeaders => _caravan.Leaders.Values;
@@ -231,6 +241,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         Remember(world, Board, sights);
         Loans.Collect(world, Board);
         Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
+        _errands = Missions.Errands(world, Board);
         Missions.Cripples.Kept(world, sights);
         _caravan.Step(world, Board, sights);
         foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);

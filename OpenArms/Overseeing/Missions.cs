@@ -11,6 +11,7 @@ using Meitou.Simulation.FirstAid;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
+using OpenArms.Captivity;
 using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
@@ -164,6 +165,22 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// Why the leg last waited at home for its caravan, as logged; null while the caravan is out.
     /// </summary>
     public string? Waiting { get; set; }
+
+    /// <summary>
+    /// The town the leg heads for, as shown on the overseer's status and in its caravan's talk (<see cref="CaravanErrands"/>): the town it seeks,
+    /// or the town its slaver or borrower stands in; null when there is none.
+    /// </summary>
+    public string? Place { get; init; }
+
+    /// <summary>
+    /// The town the overseer last called out on the road (<see cref="Missions.AnnounceHours"/>), kept from leg to leg.
+    /// </summary>
+    public string? Announced { get; set; }
+
+    /// <summary>
+    /// The game hour it last called out where it heads.
+    /// </summary>
+    public double AnnouncedAt { get; set; } = double.NegativeInfinity;
 }
 
 /// <summary>
@@ -504,14 +521,16 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// <summary>
     /// Begins a leg.
     /// </summary>
-    Trip Leg(Desk desk, TripLeg leg, World world, CharacterId? target = null, string? node = null, DealerTown? town = null)
+    Trip Leg(Desk desk, TripLeg leg, World world, CharacterId? target = null, string? node = null, DealerTown? town = null, string? place = null)
     {
-        var trip = new Trip(leg, world.GameHours) { Target = target, Node = node, Town = town };
+        var trip = new Trip(leg, world.GameHours) { Target = target, Node = node, Town = town, Place = place ?? town?.Name };
         if (_trips.TryGetValue(desk.Site, out var last))
         {
             trip.LeftBehind.UnionWith(last.LeftBehind);
             trip.Carry = last.Carry;
             trip.Fighting = last.Fighting;
+            trip.Announced = last.Announced;
+            trip.AnnouncedAt = last.AnnouncedAt;
         }
 
         _trips[desk.Site] = trip;
@@ -525,6 +544,32 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     {
         desk.Trip = false;
         _trips.Remove(desk.Site);
+    }
+
+    #endregion
+
+    #region Shown
+
+    /// <summary>
+    /// Each desk out on a trip, as the overseer's status and its caravan's talk show it (<see cref="CaravanErrands"/>): by overseer, and by the
+    /// lasting id of each slave that goes with it and is not on loan.
+    /// </summary>
+    public CaravanErrands Errands(World world, OverseerBoard board)
+    {
+        var overseers = new Dictionary<CharacterId, CaravanTrip>();
+        var slaves = new Dictionary<ulong, CaravanTrip>();
+        foreach (var desk in board.Desks.Values)
+        {
+            if (!desk.Trip || !_trips.TryGetValue(desk.Site, out var trip)) continue;
+
+            var dealer = trip.Target is { } target ? world.Characters.NameOf(target) : null;
+            var shown = new CaravanTrip(desk.Mission, trip.Leg, trip.Place, dealer, trip.Waiting is not null);
+            var overseer = Caravan.OverseerOf(world, desk.Site);
+            if (!overseer.IsNone) overseers[overseer] = shown;
+            foreach (var pen in desk.Pens.Where(p => desk.Goes(p) && p.Slave != 0 && !p.OnLoan)) slaves[pen.Slave] = shown;
+        }
+
+        return new CaravanErrands(overseers, slaves);
     }
 
     #endregion
@@ -595,12 +640,13 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         var at = PositionOf(world, them);
         if (trip.Target != them)
         {
-            trip = Leg(desk, TripLeg.Going, world, them);
+            trip = Leg(desk, TripLeg.Going, world, them, place: TownAt(at) ?? trip.Place);
             Note(world, overseer, $"heads for {world.Characters.NameOf(them)}, {Metres(Distance(world, overseer, at))} away");
         }
 
         if (Distance(world, overseer, at) > DealReach)
         {
+            Announce(world, desk, overseer, trip);
             Send(world, overseer, trip, at);
             return;
         }
@@ -650,7 +696,11 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             Note(world, overseer, $"heads for {town.Name} to find a {dealer}, {Metres(Distance(world, overseer, town.At))} away");
         }
 
-        if (Distance(world, overseer, town.At) > town.Reach) Send(world, overseer, trip, town.At);
+        if (Distance(world, overseer, town.At) > town.Reach)
+        {
+            Announce(world, desk, overseer, trip);
+            Send(world, overseer, trip, town.At);
+        }
         else Rest(world, desk, overseer, $"reached {town.Name} and found no {dealer} of a faction not hostile to you there");
     }
 
@@ -667,6 +717,37 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         var from = market ? PositionOf(world, overseer) : world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
         return DealerTowns.Choose(towns, from, market ? null : RentRange, _random);
     }
+
+    /// <summary>
+    /// The name of the town standing at <paramref name="at"/> (<see cref="DealerTowns.At"/>), or null.
+    /// </summary>
+    string? TownAt(Vector3 at) => population() is { } pop ? DealerTowns.At(DealerTowns.All(pop), at) : null;
+
+    /// <summary>
+    /// How often an overseer on its way to a town calls out where it heads, in game hours.
+    /// </summary>
+    public const double AnnounceHours = 1;
+
+    /// <summary>
+    /// The overseer calls out the town it walks its caravan to (<see cref="Lines.OverseerToMarket"/>, <see cref="Lines.OverseerToRent"/>) when it
+    /// first heads there and again every <see cref="AnnounceHours"/> on the road.
+    /// </summary>
+    static void Announce(World world, Desk desk, CharacterId overseer, Trip trip)
+    {
+        if (!Announces(trip.Place, trip.Announced, world.GameHours - trip.AnnouncedAt)) return;
+
+        trip.Announced = trip.Place;
+        trip.AnnouncedAt = world.GameHours;
+        var lines = desk.Mission == Mission.Market ? Lines.OverseerToMarket : Lines.OverseerToRent;
+        world.Bark(overseer, string.Format(CaptiveWorld.Pick(lines, (ulong)world.Tick), trip.Place));
+    }
+
+    /// <summary>
+    /// Whether an overseer heading for <paramref name="place"/> calls it out now: it has a town to name, and it named another or none, or named
+    /// this one <see cref="AnnounceHours"/> or more ago.
+    /// </summary>
+    public static bool Announces(string? place, string? announced, double since) =>
+        place is not null && (place != announced || since >= AnnounceHours);
 
     /// <summary>
     /// Sells or lends the caravan's slaves to the dealer it reached, then heads home; rests when the dealer took nobody.

@@ -72,6 +72,20 @@ public sealed class DealerTowns
         return near.Count > 0 ? near[random.Next(near.Count)] : byDistance[0];
     }
 
+    /// <summary>
+    /// Every placed town, whoever holds it.
+    /// </summary>
+    public static IEnumerable<DealerTown> All(PopulationData pop) =>
+        pop.Sites.Select(site => new DealerTown(site.Town.ShownName(), site.Position, Math.Max(MinReach, site.Town.Radius)));
+
+    /// <summary>
+    /// The name of the nearest of <paramref name="towns"/> whose reach holds <paramref name="at"/>, or null when it stands in none.
+    /// </summary>
+    public static string? At(IEnumerable<DealerTown> towns, Vector3 at) => towns
+        .Where(t => Vector3.Distance(t.At, at) <= t.Reach)
+        .OrderBy(t => Vector3.Distance(t.At, at))
+        .FirstOrDefault()?.Name;
+
     #endregion
 
     #region Reading

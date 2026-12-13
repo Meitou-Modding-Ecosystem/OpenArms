@@ -456,6 +456,15 @@ the menu shows no Pick Up on a standing slave.
 `Ui/SlaveMap.cs`: the world map shows each of the player's slaves in the world as a yellow character dot (tooltip "Slave"), from the zoom levels
 the game shows its characters at. The game draws only the player's own characters, and a slave keeps its own faction.
 
+## First aid comes first
+
+`Patients`: the game's first aid asks its patient, or the patient's carrier while it is carried, to stand still (62 Standing still, urgent
+tier), and any order wins over that ask. So while a medic treats, or walks to treat, a character (any other than itself), the mod's tasks hold
+off: a mission's trip drops its walk, lift or work order and waits (`Missions.Tends`; the slave on the overseer's shoulder stays there), then
+sends the overseer on at once; Capture drops its lift or put in cage order and plans no step until the medic is done, then puts the carried
+captive away (`CaptureJob.Tend`); a slave's duty yields while it is treated (`SlaveDuty`). A carrier treating the one it carries keeps its own
+first aid order. The trip log says "stands still for first aid" and "is done with first aid and goes on".
+
 ## Caravan guards
 
 `Overseeing/GuardJob.cs`: Work as: Caravan guard on the desk's menu gives a player character job 5229 there, any number per desk. While the desk's

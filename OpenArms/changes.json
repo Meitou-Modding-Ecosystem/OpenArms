@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.62",
+    "lines": [
+      "Overseers on a trip, capturers and slaves on duty now stand still when someone comes to bandage them or the captive they carry, then carry on."
+    ]
+  },
+  {
     "version": "0.4.61",
     "lines": [
       "An overseer on a market or rental trip shows where he is headed in his character panel, and calls out the town on the road every hour, including when he goes to fetch rented slaves back.",

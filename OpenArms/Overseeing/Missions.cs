@@ -162,6 +162,11 @@ public sealed record Trip(TripLeg Leg, double Since)
     public bool Fighting { get; set; }
 
     /// <summary>
+    /// Whether the overseer stands still for a medic treating it or the slave it carries (<see cref="Missions.Tends"/>), so the leg waits.
+    /// </summary>
+    public bool Tended { get; set; }
+
+    /// <summary>
     /// Why the leg last waited at home for its caravan, as logged; null while the caravan is out.
     /// </summary>
     public string? Waiting { get; set; }
@@ -452,6 +457,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
         if (Defends(world, overseer, trip)) return;
+        if (Tends(world, overseer, trip)) return;
         if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning)
         {
             Note(world, overseer, $"has been on its {trip.Leg} leg over {LegHours} h and heads home");
@@ -529,6 +535,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             trip.LeftBehind.UnionWith(last.LeftBehind);
             trip.Carry = last.Carry;
             trip.Fighting = last.Fighting;
+            trip.Tended = last.Tended;
             trip.Announced = last.Announced;
             trip.AnnouncedAt = last.AnnouncedAt;
         }
@@ -1008,6 +1015,47 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             case Defence.Resume:
                 trip.Fighting = false;
                 trip.SentAt = double.NegativeInfinity;
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// The characters medics are treating now, and their carriers.
+    /// </summary>
+    readonly Patients _patients = new();
+
+    /// <summary>
+    /// The trip's orders a medic's treatment stops: all but the overseer's own first aid, which stands it still anyway.
+    /// </summary>
+    static readonly TaskType[] WalkOrders = [TaskType.MoveCusOrdered, TaskType.OperateMachinery, TaskType.LiftPersonPlayerOrder];
+
+    /// <summary>
+    /// Lets a medic treat the overseer or the slave it carries (docs/open-arms.md "First aid comes first"): the game asks the overseer to stand
+    /// still, but the trip's order wins over that, so the order is dropped (the slave stays on its shoulder) and the leg waits; once no medic is
+    /// at it, the leg sends it on at once. True while the leg must leave it alone.
+    /// </summary>
+    bool Tends(World world, CharacterId overseer, Trip trip)
+    {
+        if (!world.Characters.TryResolveNext(overseer, out int slot) || world.Characters.Cold(slot) is not { } cold) return false;
+
+        bool sought = _patients.Sought(world, overseer);
+        bool ordered = cold.OrderQueue.Front is { } front && Array.IndexOf(WalkOrders, front.Row) >= 0;
+        switch (DefenceFor(sought, trip.Tended, ordered))
+        {
+            case Defence.Stop:
+                PlayerOrders.Stop(world, slot, cold);
+                if (!trip.Tended) Note(world, overseer, "stands still for first aid");
+                trip.Tended = true;
+                return true;
+            case Defence.Wait:
+                trip.Tended = true;
+                return true;
+            case Defence.Resume:
+                trip.Tended = false;
+                trip.SentAt = double.NegativeInfinity;
+                Note(world, overseer, "is done with first aid and goes on");
                 return false;
             default:
                 return false;

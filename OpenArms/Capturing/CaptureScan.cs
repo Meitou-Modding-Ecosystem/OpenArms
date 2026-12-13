@@ -122,10 +122,18 @@ public static class CaptureScan
         .Where(i => i.IsLocked && !InventoryCommands.IsEquipmentSection(i.Section) && i.Lock is { Broken: false } && i.Quantity == 1) ?? [];
 
     /// <summary>
-    /// A pair a character carries that fits a race with or without shoes, or null.
+    /// A pair a character carries that fits a race with or without shoes, leg irons first (<see cref="Best"/>), or null.
     /// </summary>
-    public static ItemInstance? Fitting(CharacterCold c, bool noShoes) =>
-        Pairs(c.Inventory).FirstOrDefault(i => CaptureRules.Fits(noShoes, i.EquipmentSection));
+    public static ItemInstance? Fitting(CharacterCold c, bool noShoes) => Best(Pairs(c.Inventory), noShoes);
+
+    /// <summary>
+    /// The pair of <paramref name="pairs"/> to use on a race with or without shoes: one that fits it (<see cref="CaptureRules.Fits"/>), leg irons
+    /// before body irons (<see cref="CaptureRules.Preference"/>); null when none fits.
+    /// </summary>
+    public static ItemInstance? Best(IEnumerable<ItemInstance> pairs, bool noShoes) => pairs
+        .Where(i => CaptureRules.Fits(noShoes, i.EquipmentSection))
+        .OrderBy(i => CaptureRules.Preference(i.EquipmentSection))
+        .FirstOrDefault();
 
     /// <summary>
     /// Whether a character carries a pair fitting a race with or without shoes.

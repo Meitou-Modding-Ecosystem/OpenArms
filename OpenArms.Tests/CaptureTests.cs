@@ -197,13 +197,18 @@ public sealed class CaptureTests
     public void With_nothing_around_there_is_nothing_to_do() => Assert.Null(CaptureRules.Plan(new CaptureScene { Feet = true, Kit = true }));
 
     [Fact]
-    public void Shackles_fit_the_feet_or_for_a_race_without_shoes_the_body()
+    public void Body_irons_fit_anyone_and_leg_irons_only_a_race_with_shoes()
     {
         Assert.True(CaptureRules.Fits(false, "boots"));
-        Assert.False(CaptureRules.Fits(false, "armour"));
+        Assert.True(CaptureRules.Fits(false, "armour"));
         Assert.True(CaptureRules.Fits(true, "armour"));
         Assert.False(CaptureRules.Fits(true, "boots"));
+        Assert.False(CaptureRules.Fits(false, "head"));
     }
+
+    [Fact]
+    public void Leg_irons_are_used_before_body_irons() =>
+        Assert.True(CaptureRules.Preference("boots") < CaptureRules.Preference("armour"));
 
     [Fact]
     public void Steps_are_the_same_work_wherever_the_target_lies_now()
@@ -281,6 +286,7 @@ public sealed class CaptureTests
         hive.Bools["is locked"] = true;
         hive.Ints["inventory footprint width"] = 3;
         hive.Ints["inventory footprint height"] = 2;
+        hive.References["races"] = [new FcsReference("hive-race", 0, 0, 0)];
         var storage = Rec("2-base", FcsRecordType.BuildingFunctionality, "Resource storage");
         storage.Ints["function"] = 2;
         var tableFunction = Rec("3-base", FcsRecordType.BuildingFunctionality, "table");
@@ -308,6 +314,15 @@ public sealed class CaptureTests
         Assert.Equal(SlaveGear.HiveIrons, hive.Select(r => r.Name));
         Assert.Equal([5004, 5005, 5006, 5007], hive.Select(r => r.Id));
         Assert.All(hive, r => Assert.True(r.Bools["is locked"]));
+    }
+
+    [Fact]
+    public void Hive_irons_go_on_any_race_whatever_the_hive_shackles_allow()
+    {
+        var hive = SlaveGear.Build(Game()).Where(r => r.Name.Contains("Hive", StringComparison.Ordinal)).ToList();
+
+        Assert.All(hive, r => Assert.False(r.References.ContainsKey("races")));
+        Assert.All(hive, r => Assert.False(r.References.ContainsKey("races exclude")));
     }
 
     [Fact]

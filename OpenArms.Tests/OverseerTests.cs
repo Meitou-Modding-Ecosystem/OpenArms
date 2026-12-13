@@ -129,6 +129,15 @@ public sealed class OverseerTests
         Assert.Equal(from, OverseerBoard.IronsSource(relocks, carries, inDrawer, worn));
     }
 
+    [Theory]
+    [InlineData(false, false, true, IronsFrom.Store)]
+    [InlineData(false, true, true, IronsFrom.Drawer)]
+    [InlineData(true, false, true, IronsFrom.Pack)]
+    [InlineData(false, false, false, IronsFrom.None)]
+    public void With_none_on_it_or_in_the_drawer_the_overseer_fetches_irons_from_storage_in_the_base(bool carries, bool inDrawer, bool inStore,
+        IronsFrom from) =>
+        Assert.Equal(from, OverseerBoard.IronsSource(false, carries, inDrawer, worn: false, inStore));
+
     [Fact]
     public void A_new_pen_leaves_auto_shackling_to_the_player_and_the_check_box_says_which()
     {

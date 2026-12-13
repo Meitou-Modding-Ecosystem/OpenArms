@@ -305,9 +305,14 @@ public static class CaptureRules
     }
 
     /// <summary>
-    /// Whether shackles worn in <paramref name="section"/> fit a race: on the body for one that wears no shoes, else on the feet.
+    /// Whether shackles worn in <paramref name="section"/> fit a race: body irons (hive irons) fit anyone, leg irons only a race that wears shoes.
     /// </summary>
-    public static bool Fits(bool noShoes, string section) => section == (noShoes ? "armour" : "boots");
+    public static bool Fits(bool noShoes, string section) => section == "armour" || !noShoes && section == "boots";
+
+    /// <summary>
+    /// The order fitting pairs are used in: leg irons first, body irons (hive irons) only when no leg irons are at hand.
+    /// </summary>
+    public static int Preference(string section) => section == "boots" ? 0 : 1;
 
     /// <summary>
     /// The next step. Carrying a captive, the capturer puts it in the nearest free cage or pole, or keeps carrying it. Else a shackled captive is

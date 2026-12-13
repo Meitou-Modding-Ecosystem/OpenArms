@@ -58,6 +58,7 @@ Block 5200-5299
 | 5230 | Task type | Job: Capture (the Capture row on a downed hostile) |
 | 5231 | Task type | Job: Capture in Town (the Capture in Town row on a cage, pole or Overseer Desk) |
 | 5232 | Dialogue condition | the subject is the player's captive: a prisoner held or a slave owned, by the ledger or by its cage now |
+| 5233 | Dialogue condition | the subject is a slave on a caravan trip, its errand (0 none, 1 market, 2 rent, 3 mining, 4 home) compared with the value |
 
 ## Layout
 

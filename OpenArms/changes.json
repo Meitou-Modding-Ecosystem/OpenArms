@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.61",
+    "lines": [
+      "An overseer on a market or rental trip shows where he is headed in his character panel, and calls out the town on the road every hour, including when he goes to fetch rented slaves back.",
+      "Talk to a slave out with a caravan and it tells you what it is being taken to do: sold, rented out, put to the mines or walked home."
+    ]
+  },
+  {
     "version": "0.4.60",
     "lines": [
       "An overseer you give another order while on a trip picks the trip up again as soon as that order is done. Only turning his jobs off or cancelling the job ends it."

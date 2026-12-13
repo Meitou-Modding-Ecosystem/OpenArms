@@ -19,7 +19,7 @@ namespace OpenArms.Overseeing;
 /// <param name="Inside">The player's slave inside, or none.</param>
 /// <param name="Out">The pen's slave let out (alive, still the player's slave, not caged anywhere), or none.</param>
 /// <param name="LockedIrons">Whether the slave (inside or out) wears locked shackles.</param>
-/// <param name="Working">Whether it is the pen's work time.</param>
+/// <param name="Working">Whether its slave is let out: the pen's work time with a workplace that stands, or its caravan going.</param>
 /// <param name="Hungry">Whether the slave needs feeding by its ration (<see cref="OverseerBoard.Hungry"/>).</param>
 /// <param name="Unironed">The captive in the cage (prisoner or slave) the overseer is to auto-shackle (<see cref="OverseerBoard.IronsDue"/>), or
 /// null.</param>
@@ -84,7 +84,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         bool hungry = cold is { Medical: { } medical } && OverseerBoard.Hungry(pen.Ration, medical.Hunger, Food.Carries(cold));
         bool crippled = cold?.Medical is { } body && Cripples.Crippled(body);
         bool carried = crippled && Cripples.Carries(desk.Mission) && CarriedCage(world, desk) == pen.Cage;
-        bool hours = pen.Working(world.GameHours), goes = desk.Goes(pen);
+        bool hours = pen.Working(world.GameHours) && Workplaces.Has(world, pen), goes = desk.Goes(pen);
         bool working = Cripples.LetsOut(hours, goes, crippled, carried);
         bool heldBack = crippled && !working && (hours || goes);
         return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, pen.Irons ? UnironedIn(world, cage) : null, crippled, carried,
@@ -208,8 +208,19 @@ public static class Workplaces
     /// Whether a site can be a workplace now.
     /// </summary>
     public static bool Is(World world, GameDatabase data, string site) =>
+        Stands(world, site) && Operable(data, world.Buildings.Find(site)!.Record);
+
+    /// <summary>
+    /// Whether a site stands as a workplace can: built, whole and the player's.
+    /// </summary>
+    public static bool Stands(World world, string site) =>
         world.Buildings.Find(site) is { Complete: true, Destroyed: false, Ruined: false, Dismantling: false } b
-        && world.Player.Faction >= 0 && b.Owner == world.Player.Faction && Operable(data, b.Record);
+        && world.Player.Faction >= 0 && b.Owner == world.Player.Faction;
+
+    /// <summary>
+    /// Whether a pen has a workplace that stands (<see cref="Stands"/>), so its slave is let out in its work hours; one without stays caged.
+    /// </summary>
+    public static bool Has(World world, Pen pen) => pen.Work.Any(w => w is not null && Stands(world, w));
 
     /// <summary>
     /// Whether a building record has a function a character operates.

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.55",
+    "lines": [
+      "Nobody can put a captive in a cage kept for a slave who is out with the caravan or at work, not even a Fiefdom guard or your own Put in.",
+      "A captive waiting for irons now says when neither the overseer nor the desk's drawer has a pair that fits it.",
+      "Market, rental and mining trips write each decision to the game's log, so a trip that turns back shows why."
+    ]
+  },
+  {
     "version": "0.4.54",
     "lines": [
       "An overseer who also has the Capture job no longer puts the slave he carries on a trip into the nearest cage. Capture leaves your own slaves alone."

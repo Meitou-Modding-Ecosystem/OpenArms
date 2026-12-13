@@ -19,8 +19,9 @@ namespace OpenArms.Overseeing;
 /// <param name="unrest">What a slave in unrest is doing, by lasting id (<see cref="Rebellion.RebellionSystem.Unrest"/>), or null.</param>
 /// <param name="population">The running world's population data, for the missions (<see cref="Missions"/>); null runs none.</param>
 /// <param name="quell">Ends a slave's plot, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when an overseer overhears it.</param>
+/// <param name="log">Where the missions' trip decisions are written (<see cref="Missions.Log"/>), or null.</param>
 public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null,
-    Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null) : ITickSystem, IModSaveData,
+    Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null, Action<string>? log = null) : ITickSystem, IModSaveData,
     IChooserOwner
 {
     #region State
@@ -95,7 +96,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// <summary>
     /// The overseers' missions, made on first use.
     /// </summary>
-    Missions Missions => _missions ??= new Missions(data, population ?? (() => null), _caravan);
+    Missions Missions => _missions ??= new Missions(data, population ?? (() => null), _caravan) { Log = log };
 
     /// <summary>
     /// The travel poles on the road.
@@ -121,6 +122,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// The cages kept for their pen's slave while it is out, as of the last views.
     /// </summary>
     volatile IReadOnlySet<string> _reserved = new HashSet<string>();
+
+    /// <summary>
+    /// The cages kept for their pen's slave while it is out, each with that slave, as of the last views.
+    /// </summary>
+    volatile IReadOnlyDictionary<string, CharacterId> _kept = new Dictionary<string, CharacterId>();
 
     /// <summary>
     /// The overseers on their rounds after the last step.
@@ -166,6 +172,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// The cages kept for their pen's slave while it is out (<see cref="Reservations"/>), as of the last views.
     /// </summary>
     public IReadOnlySet<string> Reserved => _reserved;
+
+    /// <summary>
+    /// The cages kept for their pen's slave while it is out, each with that slave, as of the last views.
+    /// </summary>
+    public IReadOnlyDictionary<string, CharacterId> Kept => _kept;
 
     /// <summary>
     /// The overseer job.
@@ -220,7 +231,9 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         _views = DeskViews.Of(world, data, Board, ledger(), unrest);
         _trips = Missions.Debug(world, Board, sights);
-        _reserved = Reservations.Of(world, Board);
+        var kept = Reservations.For(world, Board);
+        _kept = kept;
+        _reserved = new HashSet<string>(kept.Keys, StringComparer.Ordinal);
         _poles.Publish(world, Board, _reserved);
     }
 

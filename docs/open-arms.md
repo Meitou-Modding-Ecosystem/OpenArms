@@ -375,6 +375,9 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
+- A trip goes on through any other order: an overseer on a leg found with no walk under way 0.02 game hours after its last send (the
+  player's move order done, a walk cut short) is sent on at once, else every game hour or when its goal moves 10 m (`Missions.Resends`). Only
+  turning the overseer's jobs off (`CharacterOrders.Jobs`) or taking its mission job away ends the trip.
 - On every leg but work at a node the overseer keeps its caravan together (`Missions.PaceFor`): with a slave more than 15 m behind it stops and
   waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m. A slave it could not gather in a
   quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is fetched ([Carrying a slave](#carrying-a-slave)),

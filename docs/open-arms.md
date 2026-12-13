@@ -262,8 +262,10 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   - With no pen work and nobody to feed, it takes a body out of the nearest of the player's cages and poles within 100 m of the desk (a pen's or not) and leaves it
     in front of the cage for others to deal with (`Lines.OverseerCorpse`).
 - **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
-  race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands (by the desk with none); after them it
+  race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands; after them it
   walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work.
+- A pen with no workplace that stands (built, whole and the player's, `Workplaces.Has`) keeps its slave locked in through the work hours; only
+  its caravan going lets it out.
 - **Rations** (each pen, Food on its tile): Scraps, the overseer gives nothing and the game keeps the slave at hunger 1 (malnourished); Meals
   (default), fed when hunger is below 2 and it carries no food; Full, below 2.5.
 - **Runaways** (`OverseerChase`): a pen's slave the game tags escaping (state 2, still owned by the player) within 150 m of the desk is attacked by
@@ -365,6 +367,11 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Rent out slaves:** the same, to a borrower (dialogue carrying the loan, 5223) drawn at random among those within 11 km of the desk (the reach
   of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends every caravan slave ([Loans](#loans)) and walks
   home. Once a loan is over it walks to each slave and takes it back, then lends them again.
+- Only characters near the player's are loaded, so a slaver or borrower in a far town is not found. With none loaded, the overseer walks its
+  caravan to a town that keeps one (`DealerTowns`): a placed town of a faction other than the player's and not hostile to it, one of whose
+  housed squads (residents, bar squads, default residents) has a member whose dialogue carries the sale (or loan). A sale takes the nearest to
+  the overseer, a loan one drawn within 11 km of the desk (else the nearest). On the way it looks again every 0.1 game hours and heads for the
+  first dealer loaded; reaching the town (its radius, at least 50 m) with none, or finding no such town, it rests 24 h at home.
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.

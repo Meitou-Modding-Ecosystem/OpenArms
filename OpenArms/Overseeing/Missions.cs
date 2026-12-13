@@ -116,6 +116,16 @@ public sealed record Trip(TripLeg Leg, double Since)
     public string? Node { get; init; }
 
     /// <summary>
+    /// The town it walks to for a slaver or borrower, with none loaded near enough to choose (<see cref="DealerTowns"/>), if any.
+    /// </summary>
+    public DealerTown? Town { get; init; }
+
+    /// <summary>
+    /// The game hour it last looked for a slaver or borrower on the way to <see cref="Town"/>.
+    /// </summary>
+    public double Looked { get; set; } = double.NegativeInfinity;
+
+    /// <summary>
     /// Where it was last sent, to send it again once its target moves.
     /// </summary>
     public Vector3 SentTo { get; set; }
@@ -488,9 +498,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// <summary>
     /// Begins a leg.
     /// </summary>
-    Trip Leg(Desk desk, TripLeg leg, World world, CharacterId? target = null, string? node = null)
+    Trip Leg(Desk desk, TripLeg leg, World world, CharacterId? target = null, string? node = null, DealerTown? town = null)
     {
-        var trip = new Trip(leg, world.GameHours) { Target = target, Node = node };
+        var trip = new Trip(leg, world.GameHours) { Target = target, Node = node, Town = town };
         if (_trips.TryGetValue(desk.Site, out var last))
         {
             trip.LeftBehind.UnionWith(last.LeftBehind);
@@ -569,10 +579,10 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
-        var target = trip.Target is { } chosen && Alive(world, chosen) ? chosen : Choose(world, desk, overseer);
+        var target = trip.Target is { } chosen && Alive(world, chosen) ? chosen : Looks(world, trip) ? Choose(world, desk, overseer) : null;
         if (target is not { } them)
         {
-            Rest(world, desk, overseer, desk.Mission == Mission.Market ? "no slaver of a faction not hostile to you" : "no borrower");
+            Seek(world, desk, overseer, trip);
             return;
         }
 
@@ -590,6 +600,66 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         Deal(world, board, desk, overseer, them);
+    }
+
+    /// <summary>
+    /// How often a trip on its way to a town looks again for a slaver or borrower loaded near enough, in game hours.
+    /// </summary>
+    public const double LookHours = 0.1;
+
+    /// <summary>
+    /// The towns that keep slavers or borrowers.
+    /// </summary>
+    readonly DealerTowns _towns = new();
+
+    /// <summary>
+    /// Whether the trip looks for a loaded slaver or borrower now: always before it heads for a town, then every <see cref="LookHours"/>.
+    /// </summary>
+    static bool Looks(World world, Trip trip)
+    {
+        if (trip.Town is null) return true;
+        if (world.GameHours - trip.Looked < LookHours) return false;
+
+        trip.Looked = world.GameHours;
+        return true;
+    }
+
+    /// <summary>
+    /// With no slaver or borrower loaded near enough, walks to the town that keeps one (<see cref="DealerTowns"/>), where its people load; rests
+    /// when there is none, or once there and still none.
+    /// </summary>
+    void Seek(World world, Desk desk, CharacterId overseer, Trip trip)
+    {
+        string dealer = desk.Mission == Mission.Market ? "slaver" : "borrower";
+        var town = trip.Town ?? Town(world, desk, overseer);
+        if (town is null)
+        {
+            Rest(world, desk, overseer, $"no {dealer} is near, and no town of a faction not hostile to you keeps one");
+            return;
+        }
+
+        if (trip.Town is null)
+        {
+            trip = Leg(desk, TripLeg.Going, world, town: town);
+            Note(world, overseer, $"heads for {town.Name} to find a {dealer}, {Metres(Distance(world, overseer, town.At))} away");
+        }
+
+        if (Distance(world, overseer, town.At) > town.Reach) Send(world, overseer, trip, town.At);
+        else Rest(world, desk, overseer, $"reached {town.Name} and found no {dealer} of a faction not hostile to you there");
+    }
+
+    /// <summary>
+    /// The town a trip walks to for its mission's dealer: for a sale the nearest to the overseer, for a loan one drawn within
+    /// <see cref="RentRange"/> of the desk.
+    /// </summary>
+    DealerTown? Town(World world, Desk desk, CharacterId overseer)
+    {
+        if (population() is not { } pop) return null;
+
+        bool market = desk.Mission == Mission.Market;
+        var towns = _towns.Of(data, pop, world.Player.Faction, market ? SlaveSale.Sell : Loans.Lend);
+        var from = market ? PositionOf(world, overseer) : world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        return DealerTowns.Choose(towns, from, market ? null : RentRange, _random);
     }
 
     /// <summary>

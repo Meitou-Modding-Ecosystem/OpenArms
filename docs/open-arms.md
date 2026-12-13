@@ -237,6 +237,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
   stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
   looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
+  - A walk to a cage, the overseer's and a slave's going home alike, ends at its door side (`PenSight.Front`): the use node nearest its middle
+    (`FixtureRegistry.ExitSpot`, where the game stands one let out), on the floor there; a pole, with none, at its middle. The middle alone sent
+    the walk to the nearest floor, which can be a gap between the cage's back and a wall.
   - It feeds a hungry slave inside first (`Lines.OverseerFeed`): one unit of food (an ITEM of `item function` 3) from its own inventory into the
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
     player's in the base that holds food; with none there, the slave waits. The base (`OverseerSystem.BaseReach`) is the band of the player's

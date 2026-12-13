@@ -12,7 +12,7 @@ namespace OpenArms.Overseeing;
 /// One let-out slave's duty now: work at its pen's workplace during the work hours, else go back into its cage.
 /// </summary>
 /// <param name="Pen">Its pen.</param>
-/// <param name="CageAt">Where its cage stands.</param>
+/// <param name="CageAt">Where it walks to step into its cage: the cage's door side (<see cref="PenSight.Front(World, Meitou.Simulation.Locks.Fixture)"/>).</param>
 /// <param name="DeskAt">Where its desk stands (it waits there with no workplace).</param>
 /// <param name="Workplace">The workplace to work at, or null for none.</param>
 /// <param name="Working">Whether it is work time.</param>
@@ -185,7 +185,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
                 : pen.Pen.Away && leaders.TryGetValue(pen.Desk.Site, out var overseer) ? overseer : null;
             string? node = pen.Pen.OnLoan ? null : nodes.GetValueOrDefault(pen.Desk.Site);
             bool far = leader is { } lead && node is null && Behind(world, pen.Out, lead);
-            duties[pen.Out] = new Duty(pen.Pen, pen.At, desk.Position, work, pen.Working, leader, node, far);
+            duties[pen.Out] = new Duty(pen.Pen, PenSight.Front(world, pen.Cage), desk.Position, work, pen.Working, leader, node, far);
         }
 
         return duties;

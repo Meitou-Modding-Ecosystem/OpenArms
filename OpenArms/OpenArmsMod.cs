@@ -86,6 +86,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
         Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
         IReadOnlySet<string> Reserved() => overseers?.Reserved ?? new HashSet<string>();
+        CageGuard.Register(context, () => overseers?.Kept ?? new Dictionary<string, CharacterId>());
         Captivity(context, Reserved);
         Capture(context, () => Settings.Capture, Reserved);
     }
@@ -138,7 +139,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms overseers", build =>
         {
             var population = build.Data;
-            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell);
+            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log);
             relations = build.Data.Relations;
             built(system);
             return system;

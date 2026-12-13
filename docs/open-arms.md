@@ -221,7 +221,10 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     another of the player's cages (the player put it there) makes that cage its owner, and the old cage is left unused. A cage given a new slave
     lets go of the last. Travel poles never take a slave.
   - While its slave is out (alive, still the player's slave or escaping, not in the cage), the pen keeps its cage (`Reservations`): Capture,
-    Capture in Town, the travel poles and a captor of the player never put anyone else in it.
+    Capture in Town, the travel poles and a captor of the player never put anyone else in it. Nor does the game's own caging, whoever orders it
+    (the player's Put in, another mod's town guard such as Fiefdom's, an arrest): `CageGuard` patches the engine with Harmony so its cage finder
+    (`FixtureRegistry.FindCage`) leaves such a cage out, Put in on it answers "no free cage nearby" (`ArrestSystem.ChosenCage`), and the caging
+    itself (`FixtureRegistry.Imprison`) refuses anyone but the pen's slave. A missing target is logged and leaves that way unguarded.
   - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a page, with the slave's level in the
     skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out of the world). The slot's current
     workplace is greyed; "No work in this slot" clears it.
@@ -234,7 +237,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
   - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (not a player
     character or an animal) that wears no locked shackles or is not yet the player's slave (`Lines.OverseerIrons`, "Waiting for leg irons" on
-    the tile; a prisoner left alone shows "Prisoner, not enslaved"), through the bars with the cage left locked. A prisoner first drops its boots,
+    the tile, or "Needs leg irons" / "Needs hive irons: the overseer and the drawer have none" when no pair at hand fits it; a prisoner left alone
+    shows "Prisoner, not enslaved"), through the bars with the cage left locked. A prisoner first drops its boots,
     body armour, helmet and weapons (hip and back) in front of the cage (`Shackling.Strip`). Its irons: a locked pair it wears stays, a worn pair
     whose lock is open is locked again, else it puts on a fitting pair it carries (body irons for a race with no shoes), else first fetches up to
     2 fitting pairs from its desk's drawer. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
@@ -366,6 +370,9 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   24 game hours, as a trip with nobody to go to does, instead of setting out to the same dealer again at once (`Missions.RestsAfter`).
 - A trip ends once the overseer is within 100 m of the desk; the slaves then go back to work or their cages. A leg that takes over 2 game days
   is given up and the overseer walks home. With no slaver, borrower or node to go to it walks home and waits 24 game hours before it looks again.
+- **Trip log:** each decision of a trip is one line in the game's log, `trip: <overseer> ...`: setting out and how many slaves are ready, the
+  dealer it heads for and how far, waiting at home for its caravan and why (slaves still to be let out, none out of its cage), leading the caravan
+  out, a deal, a rest and its reason, and the end of the trip.
 - **Debug (F10):** the row "Open Arms: start selected overseer's trip" (`TripDebug`) sets out each selected character's trip at once when its desk
   has a mission, no trip under way, and caravan slaves ready (or, for a rental, a loan over to fetch): it cuts short a 24 hour rest and skips the
   wait for work hours (a mining trip outside them walks home at the node). The status line says what each selected character does, or why not.

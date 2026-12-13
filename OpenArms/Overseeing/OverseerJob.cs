@@ -285,16 +285,25 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     {
         if (pen.Unironed is not { } who || Captive(world, who) is not { } captive || world.Characters.Cold(slot) is not { } overseer) return null;
 
-        bool noShoes = captive.Race?.NoShoes == true;
-        bool inDrawer = CaptureScan.Drawer(world, desk.Site) is { } drawer && Fitting(drawer, noShoes) is not null;
-        bool worn = LockSystem.WornShackles(captive) is not null;
-        var from = OverseerBoard.IronsSource(Relocks(captive), CaptureScan.Fitting(overseer, noShoes) is not null, inDrawer, worn);
-        return from switch
+        return IronsFor(world, desk, overseer, captive) switch
         {
             IronsFrom.Worn or IronsFrom.Relock or IronsFrom.Pack => Leg(world, job, pen.Pen.Cage, PenAction.Shackle, pen.At),
             IronsFrom.Drawer => new Round(job, null, PenAction.FetchIrons, DeskSpot.Of(world, desk.Site), desk.Site) { Looked = world.GameHours },
             _ => null,
         };
+    }
+
+    /// <summary>
+    /// Where the irons for a pen's captive come from (<see cref="OverseerBoard.IronsSource"/>): the pair it wears, one the overseer carries that fits
+    /// its race (leg irons, or hive irons for a race that wears no shoes), else one in the desk's drawer; none when there is none to be had.
+    /// </summary>
+    public static IronsFrom IronsFor(World world, Desk desk, CharacterCold? overseer, CharacterCold captive)
+    {
+        bool noShoes = captive.Race?.NoShoes == true;
+        bool inDrawer = CaptureScan.Drawer(world, desk.Site) is { } drawer && Fitting(drawer, noShoes) is not null;
+        bool worn = LockSystem.WornShackles(captive) is not null;
+        bool carries = overseer is not null && CaptureScan.Fitting(overseer, noShoes) is not null;
+        return OverseerBoard.IronsSource(Relocks(captive), carries, inDrawer, worn);
     }
 
     /// <summary>

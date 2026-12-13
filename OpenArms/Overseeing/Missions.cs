@@ -149,6 +149,11 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// Whether the overseer is fighting off an attack, so the leg waits and sends it on once the fight is over.
     /// </summary>
     public bool Fighting { get; set; }
+
+    /// <summary>
+    /// Why the leg last waited at home for its caravan, as logged; null while the caravan is out.
+    /// </summary>
+    public string? Waiting { get; set; }
 }
 
 /// <summary>
@@ -187,6 +192,26 @@ public enum Defence : byte
 /// <param name="caravan">The caravans, to work a node with the slaves.</param>
 public sealed class Missions(GameDatabase data, Func<PopulationData?> population, Caravan caravan)
 {
+    #region Log
+
+    /// <summary>
+    /// Where each trip's decisions are written (the game's log.txt), one line each: setting out, the dealer chosen, a deal, a rest and why, the
+    /// wait for its caravan, the trip's end. None: not written.
+    /// </summary>
+    public Action<string>? Log { get; init; }
+
+    /// <summary>
+    /// Writes one of the overseer's trip decisions.
+    /// </summary>
+    void Note(World world, CharacterId overseer, string what) => Log?.Invoke($"trip: {world.Characters.NameOf(overseer)} {what}");
+
+    /// <summary>
+    /// A distance in game units, in metres for the log.
+    /// </summary>
+    static string Metres(float units) => $"{units / 10:0} m";
+
+    #endregion
+
     #region Jobs
 
     /// <summary>
@@ -370,7 +395,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         {
             var overseer = Caravan.OverseerOf(world, desk.Site);
             desk.Mission = overseer.IsNone ? Mission.None : MissionAt(world, overseer, desk.Site);
-            if (desk.Mission == Mission.None) EndTrip(desk);
+            if (desk.Mission == Mission.None) Drop(world, desk, overseer);
             else StepDesk(world, board, desk, overseer, sights.Where(s => s.Desk == desk).ToList(), caravanOut(desk));
         }
     }
@@ -384,14 +409,23 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         if (!desk.Trip)
         {
             bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
-            if (!resting && ShouldSetOut(desk.Mission, Ready(world, desk, sights), LoansOver(world, desk), workHours)) SetOut(world, desk);
+            int ready = Ready(world, desk, sights), over = LoansOver(world, desk);
+            if (resting || !ShouldSetOut(desk.Mission, ready, over, workHours)) return;
+
+            SetOut(world, desk);
+            Note(world, overseer, $"sets out ({desk.Mission}): {ready} caravan slaves ready, {over} loans over");
             return;
         }
 
         var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
         if (Defends(world, overseer, trip)) return;
-        if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning) trip = Leg(desk, TripLeg.Returning, world);
-        if (trip.Leg == TripLeg.Going && !caravanOut) return;
+        if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning)
+        {
+            Note(world, overseer, $"has been on its {trip.Leg} leg over {LegHours} h and heads home");
+            trip = Leg(desk, TripLeg.Returning, world);
+        }
+
+        if (Waits(world, desk, overseer, trip, sights, caravanOut)) return;
         if (trip.Leg != TripLeg.Working && Gathers(world, overseer, trip, sights)) return;
 
         switch (trip.Leg)
@@ -401,6 +435,40 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             case TripLeg.Fetching: Fetch(world, desk, overseer, trip, sights); break;
             case TripLeg.Returning: Return(world, desk, overseer, trip); break;
         }
+    }
+
+    /// <summary>
+    /// Whether the trip's first leg waits at home for its caravan, which is not out yet (<see cref="OverseerBoard.CaravanOut"/>): the overseer makes
+    /// its rounds meanwhile and lets the slaves out. A change of why is logged.
+    /// </summary>
+    bool Waits(World world, Desk desk, CharacterId overseer, Trip trip, List<PenSight> sights, bool caravanOut)
+    {
+        string? why = trip.Leg == TripLeg.Going && !caravanOut ? WaitsFor(sights.Select(s => (desk.Goes(s.Pen), s.Pen.Away, s.Action))) : null;
+        if (why != trip.Waiting) Note(world, overseer, why is null ? "leads its caravan out" : "waits at home: " + why);
+
+        trip.Waiting = why;
+        return why is not null;
+    }
+
+    /// <summary>
+    /// Why a trip's caravan is not out yet: slaves on caravan duty still to be let out, else none of them out of its cage.
+    /// </summary>
+    public static string WaitsFor(IEnumerable<(bool Goes, bool Away, PenAction Action)> pens)
+    {
+        var list = pens.ToList();
+        int letOut = list.Count(p => p.Goes && p.Action == PenAction.LetOut);
+        if (letOut > 0) return $"{letOut} caravan slaves still to be let out";
+
+        return list.Any(p => p.Away) ? "its caravan is not out" : "no caravan slave is out of its cage";
+    }
+
+    /// <summary>
+    /// Ends the trip of a desk whose overseer holds no mission job at it any more.
+    /// </summary>
+    void Drop(World world, Desk desk, CharacterId overseer)
+    {
+        if (desk.Trip) Note(world, overseer, "has no mission job at its desk any more: trip over");
+        EndTrip(desk);
     }
 
     /// <summary>
@@ -504,21 +572,41 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         var target = trip.Target is { } chosen && Alive(world, chosen) ? chosen : Choose(world, desk, overseer);
         if (target is not { } them)
         {
-            Rest(world, desk);
+            Rest(world, desk, overseer, desk.Mission == Mission.Market ? "no slaver of a faction not hostile to you" : "no borrower");
             return;
         }
 
-        if (trip.Target != them) trip = Leg(desk, TripLeg.Going, world, them);
         var at = PositionOf(world, them);
+        if (trip.Target != them)
+        {
+            trip = Leg(desk, TripLeg.Going, world, them);
+            Note(world, overseer, $"heads for {world.Characters.NameOf(them)}, {Metres(Distance(world, overseer, at))} away");
+        }
+
         if (Distance(world, overseer, at) > DealReach)
         {
             Send(world, overseer, trip, at);
             return;
         }
 
+        Deal(world, board, desk, overseer, them);
+    }
+
+    /// <summary>
+    /// Sells or lends the caravan's slaves to the dealer it reached, then heads home; rests when the dealer took nobody.
+    /// </summary>
+    void Deal(World world, OverseerBoard board, Desk desk, CharacterId overseer, CharacterId them)
+    {
         long dealt = desk.Mission == Mission.Market ? SlaveSale.SellTo(world, them) : Loans.LendTo(world, board, them, population()?.Relations);
-        if (RestsAfter(dealt)) Rest(world, desk);
-        else Leg(desk, TripLeg.Returning, world);
+        string dealer = world.Characters.NameOf(them);
+        if (RestsAfter(dealt))
+        {
+            Rest(world, desk, overseer, $"{dealer} took nobody (no slave of yours within {Metres(SlaveSale.Reach)} of them, or they can't deal)");
+            return;
+        }
+
+        Leg(desk, TripLeg.Returning, world);
+        Note(world, overseer, $"dealt with {dealer} for {dealt} cats and heads home");
     }
 
     /// <summary>
@@ -529,7 +617,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         string? site = trip.Node is { } kept && world.Machines.Find(kept) is not null ? kept : Node(world, desk);
         if (site is null || world.Machines.Find(site) is not { } node)
         {
-            Rest(world, desk);
+            Rest(world, desk, overseer, $"no {Ore(desk.Mission)} node of yours or nobody's");
             return;
         }
 
@@ -609,14 +697,16 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         PutDown(world, overseer, trip);
         EndTrip(desk);
+        Note(world, overseer, "is back by its desk: trip over");
     }
 
     /// <summary>
     /// Heads home with nothing to go to, and stays there <see cref="RestHours"/> before setting out again.
     /// </summary>
-    void Rest(World world, Desk desk)
+    void Rest(World world, Desk desk, CharacterId overseer, string why)
     {
         _resting[desk.Site] = world.GameHours + RestHours;
+        Note(world, overseer, $"heads home and rests {RestHours} h: {why}");
         Leg(desk, TripLeg.Returning, world);
     }
 

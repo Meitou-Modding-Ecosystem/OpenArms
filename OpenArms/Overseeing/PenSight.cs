@@ -4,6 +4,7 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Factions;
 using Meitou.Simulation.Locks;
+using Meitou.Simulation.Movement;
 using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
@@ -47,6 +48,20 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     /// Where the cage stands.
     /// </summary>
     public Vector3 At => Cage.Position;
+
+    /// <summary>
+    /// Where the overseer stands to tend a cage: its door side, the use node nearest its middle (<see cref="FixtureRegistry.ExitSpot"/>, where the
+    /// game stands one let out; a Prisoner Cage's is local +Z), on the floor there; the middle of one with no use node (a pole). Walking to the
+    /// middle led the overseer to whatever floor lay nearest it, which can be a gap between the cage's back and a wall.
+    /// </summary>
+    public static Vector3 Front(World world, Fixture cage) =>
+        Front(cage, at => world.Walkability.FloorNear(at.X, at.Z, at.Y, MovementSystem.FloorSlack));
+
+    /// <summary>
+    /// <see cref="Front(World, Fixture)"/> with the floor under a point from <paramref name="floor"/> (null: none near, the node itself).
+    /// </summary>
+    public static Vector3 Front(Fixture cage, Func<Vector3, Vector3?> floor) =>
+        FixtureRegistry.ExitSpot(cage) is { } door ? floor(door) ?? door : cage.Position;
 
     /// <summary>
     /// Reads every pen of a desk whose cage still stands.

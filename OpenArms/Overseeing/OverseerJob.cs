@@ -340,10 +340,14 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     static ItemInstance? Fitting(Inventory drawer, bool noShoes) => CaptureScan.Best(CaptureScan.Pairs(drawer), noShoes);
 
     /// <summary>
-    /// A leg to <paramref name="point"/>, begun now.
+    /// A leg begun now: to the front of <paramref name="cage"/> when it stands (<see cref="PenSight.Front(World, Fixture)"/>), else to
+    /// <paramref name="point"/>.
     /// </summary>
-    static Round Leg(World world, int job, string? cage, PenAction action, Vector3 point) =>
-        new(job, cage, action, point) { Looked = world.GameHours };
+    static Round Leg(World world, int job, string? cage, PenAction action, Vector3 point)
+    {
+        if (cage is not null && world.Fixtures.Find(cage) is { } f) point = PenSight.Front(world, f);
+        return new(job, cage, action, point) { Looked = world.GameHours };
+    }
 
     /// <summary>
     /// A trip to a storage for food, begun now.

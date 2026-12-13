@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.54",
+    "lines": [
+      "An overseer who also has the Capture job no longer puts the slave he carries on a trip into the nearest cage. Capture leaves your own slaves alone."
+    ]
+  },
+  {
     "version": "0.4.53",
     "lines": [
       "A slave who can't walk stays in its cage instead of going to work. A market or rental trip carries one such slave and leaves the rest caged.",

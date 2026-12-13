@@ -109,7 +109,17 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
 
     #region Goal
 
-    float IModGoal.Desire(in ModGoalAsk ask) => _duties.ContainsKey(ask.Id) ? Want : 0;
+    float IModGoal.Desire(in ModGoalAsk ask) => _duties.ContainsKey(ask.Id) && !_tended.Contains(ask.Id) ? Want : 0;
+
+    /// <summary>
+    /// The characters medics are treating now, and their carriers.
+    /// </summary>
+    readonly Patients _patients = new();
+
+    /// <summary>
+    /// The slaves on duty a medic is treating now (docs/open-arms.md "First aid comes first"): their duty yields, so they stand still for it.
+    /// </summary>
+    volatile IReadOnlySet<CharacterId> _tended = new HashSet<CharacterId>();
 
     bool IModGoal.Start(World world, in ModGoalStart ask)
     {
@@ -150,6 +160,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         IReadOnlyDictionary<string, string> nodes)
     {
         _duties = DutiesOf(world, pens, leaders, nodes);
+        _tended = _duties.Keys.Where(who => _patients.Sought(world, who)).ToHashSet();
         foreach (var (who, duty) in _duties) SlaveOwners.Keep(world, who, duty.Leader);
         foreach (var who in _started.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _started.Remove(who);
         _far.IntersectWith(_duties.Where(d => d.Value.Far).Select(d => d.Key));
@@ -160,7 +171,8 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || !ModGoals.Holds(world, slot, Row)) continue;
 
-            if (_started.TryGetValue(who, out var started) && started != duty.Mode) ModGoals.Done(world, slot, Row);
+            if (_tended.Contains(who)) ModGoals.Done(world, slot, Row);
+            else if (_started.TryGetValue(who, out var started) && started != duty.Mode) ModGoals.Done(world, slot, Row);
             else if (Stalled(world, slot, who, duty)) ModGoals.Done(world, slot, Row);
             else if (Operating(world, slot, duty)) working.Add(who);
             else if (duty.Leader is null && !duty.Working) StepIn(world, slot, who, duty);

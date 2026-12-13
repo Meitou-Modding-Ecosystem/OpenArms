@@ -289,6 +289,12 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public const double ResendHours = 1;
 
     /// <summary>
+    /// How long after its last send an overseer found standing (no walk under way: a player's order finished, or its walk was cut short) is sent
+    /// on again, in game hours: long enough for the send's walk to have begun.
+    /// </summary>
+    public const double StoodHours = 0.02;
+
+    /// <summary>
     /// How long a leg may take, in game hours, before the overseer gives it up and heads home: two days.
     /// </summary>
     public const double LegHours = 48;
@@ -404,7 +410,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         foreach (var desk in board.Desks.Values)
         {
             var overseer = Caravan.OverseerOf(world, desk.Site);
-            desk.Mission = overseer.IsNone ? Mission.None : MissionAt(world, overseer, desk.Site);
+            desk.Mission = overseer.IsNone || !JobsOn(world, overseer) ? Mission.None : MissionAt(world, overseer, desk.Site);
             if (desk.Mission == Mission.None) Drop(world, desk, overseer);
             else StepDesk(world, board, desk, overseer, sights.Where(s => s.Desk == desk).ToList(), caravanOut(desk));
         }
@@ -477,7 +483,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     void Drop(World world, Desk desk, CharacterId overseer)
     {
-        if (desk.Trip) Note(world, overseer, "has no mission job at its desk any more: trip over");
+        if (desk.Trip) Note(world, overseer, "has its jobs turned off or no mission job at its desk any more: trip over");
         EndTrip(desk);
     }
 
@@ -771,6 +777,14 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
+    /// Whether the character's permanent jobs are on (the jobs toggle of its panel): turning them off, or cancelling the mission job, is what ends a
+    /// trip; any other order only interrupts it (<see cref="Resends"/>).
+    /// </summary>
+    public static bool JobsOn(World world, CharacterId who) =>
+        world.Characters.TryResolveNext(who, out int slot)
+        && world.Characters.Cold(slot) is { } c && (c.Orders & Meitou.Simulation.Player.CharacterOrders.Jobs) != 0;
+
+    /// <summary>
     /// Heads home with nothing to go to, and stays there <see cref="RestHours"/> before setting out again.
     /// </summary>
     void Rest(World world, Desk desk, CharacterId overseer, string why)
@@ -786,12 +800,25 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     static void Send(World world, CharacterId overseer, Trip trip, Vector3 to)
     {
         bool moved = Vector3.Distance(trip.SentTo, to) > ResendDistance;
-        if (!moved && world.GameHours - trip.SentAt < ResendHours) return;
+        double since = world.GameHours - trip.SentAt;
+        if (!Resends(moved, since, Walking(world, overseer))) return;
 
         world.GiveOrder(overseer, TaskType.MoveCusOrdered, point: to);
         trip.SentTo = to;
         trip.SentAt = world.GameHours;
     }
+
+    /// <summary>
+    /// Whether an overseer on a leg is sent (again): its goal moved, it was last sent <see cref="ResendHours"/> ago, or it stands with no walk under
+    /// way <see cref="StoodHours"/> after the last send, so a trip goes on by itself after the player's own order or anything else stopped it.
+    /// </summary>
+    public static bool Resends(bool moved, double since, bool walking) => moved || since >= ResendHours || !walking && since >= StoodHours;
+
+    /// <summary>
+    /// Whether the character is walking now (a walk task, its own or the player's order).
+    /// </summary>
+    static bool Walking(World world, CharacterId who) =>
+        world.Characters.TryResolveNext(who, out int slot) && world.Characters.Next[slot].Task == (byte)Meitou.Simulation.Movement.CharacterTask.GoTo;
 
     /// <summary>
     /// Keeps the caravan together on a leg (<see cref="PaceFor"/>): true while the overseer waits for, or walks back to, a slave that fell

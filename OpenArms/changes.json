@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.60",
+    "lines": [
+      "An overseer you give another order while on a trip picks the trip up again as soon as that order is done. Only turning his jobs off or cancelling the job ends it."
+    ]
+  },
+  {
     "version": "0.4.59",
     "lines": [
       "An overseer taking slaves to market or renting them out now walks to the nearest friendly town that keeps a slaver or a borrower when none is nearby, instead of giving up.",

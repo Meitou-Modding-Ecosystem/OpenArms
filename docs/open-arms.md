@@ -394,10 +394,11 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Where it goes** (`CaravanErrands`): an overseer on a trip has the status "Caravan" in its character panel (the bounty panel's status box,
   shown for a character with no game status), its value what it does: "Taking slaves to market in <town>", "Renting slaves out in <town>"
   (the town it seeks, or the one its slaver or borrower stands in, else the dealer's name), "Gathering slaves for market" while it waits at
-  home, "Taking slaves to mine iron", "Mining iron with the slaves", "Fetching slaves back from a loan", "Heading home with the caravan". The
+  home, "Taking slaves to mine iron", "Mining iron with the slaves", "Fetching rented slaves back from <town>" (the town the lent slave stands in, else "Fetching slaves back from a loan"), "Heading home with the
+  caravan". The
   game's Goal line shows the walk, not the job, since the trip walks the overseer with a move order. On the way to a town a market or rental
   overseer calls it out in a bark (`Lines.OverseerToMarket`, `OverseerToRent`, 24 lines each) when it first heads there and every game hour
-  after (`Missions.Announces`).
+  after (`Missions.Announces`); a rental overseer fetching slaves back calls out their town the same way (`Lines.OverseerToFetch`, 24 lines).
 - **A caravan slave's talk:** talked to on a trip, a slave of a pen that goes with it opens with what it is taken to do (condition 5233, its
   errand: 1 market, 2 rent or fetching a loan, 3 mining, 4 home; `Lines.CaravanOpening`), then offers the talk. Each errand's root scores one
   over the captive root, and a Hiver's (category Hive, "this one") one more. Its lines name the town with the token `/OPENARMS_TOWN/`, which

@@ -118,6 +118,7 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
         return trip switch
         {
             { Leg: TripLeg.Returning } => "Heading home with the caravan",
+            { Leg: TripLeg.Fetching, Town: { } town } => $"Fetching rented slaves back from {town}",
             { Leg: TripLeg.Fetching } => "Fetching slaves back from a loan",
             { Leg: TripLeg.Working } => $"Mining {ore} with the slaves",
             { Gathering: true } => Gathering(trip.Mission, ore),

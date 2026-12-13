@@ -170,7 +170,7 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// The town the leg heads for, as shown on the overseer's status and in its caravan's talk (<see cref="CaravanErrands"/>): the town it seeks,
     /// or the town its slaver or borrower stands in; null when there is none.
     /// </summary>
-    public string? Place { get; init; }
+    public string? Place { get; set; }
 
     /// <summary>
     /// The town the overseer last called out on the road (<see cref="Missions.AnnounceHours"/>), kept from leg to leg.
@@ -729,8 +729,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public const double AnnounceHours = 1;
 
     /// <summary>
-    /// The overseer calls out the town it walks its caravan to (<see cref="Lines.OverseerToMarket"/>, <see cref="Lines.OverseerToRent"/>) when it
-    /// first heads there and again every <see cref="AnnounceHours"/> on the road.
+    /// The overseer calls out the town it walks its caravan to (<see cref="Lines.OverseerToMarket"/>, <see cref="Lines.OverseerToRent"/>), or the
+    /// town it fetches slaves back from (<see cref="Lines.OverseerToFetch"/>), when it first heads there and again every
+    /// <see cref="AnnounceHours"/> on the road.
     /// </summary>
     static void Announce(World world, Desk desk, CharacterId overseer, Trip trip)
     {
@@ -738,7 +739,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         trip.Announced = trip.Place;
         trip.AnnouncedAt = world.GameHours;
-        var lines = desk.Mission == Mission.Market ? Lines.OverseerToMarket : Lines.OverseerToRent;
+        var lines = trip.Leg == TripLeg.Fetching ? Lines.OverseerToFetch
+            : desk.Mission == Mission.Market ? Lines.OverseerToMarket
+            : Lines.OverseerToRent;
         world.Bark(overseer, string.Format(CaptiveWorld.Pick(lines, (ulong)world.Tick), trip.Place));
     }
 
@@ -820,7 +823,10 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         if (Crippled(world, over)) Cripples.Say(world, overseer, world.Characters.IdOf(slot));
-        Send(world, overseer, trip, world.Characters.Next[slot].Position);
+        var at = world.Characters.Next[slot].Position;
+        trip.Place = TownAt(at);
+        Announce(world, desk, overseer, trip);
+        Send(world, overseer, trip, at);
     }
 
     /// <summary>

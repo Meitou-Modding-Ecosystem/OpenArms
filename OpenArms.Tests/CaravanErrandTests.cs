@@ -21,6 +21,7 @@ public sealed class CaravanErrandTests
     [InlineData(Mission.Rent, TripLeg.Going, "Squin", "Police Captain", false, "Renting slaves out in Squin")]
     [InlineData(Mission.Rent, TripLeg.Going, null, "Police Captain", false, "Renting slaves out to Police Captain")]
     [InlineData(Mission.Rent, TripLeg.Fetching, null, null, false, "Fetching slaves back from a loan")]
+    [InlineData(Mission.Rent, TripLeg.Fetching, "Squin", null, false, "Fetching rented slaves back from Squin")]
     [InlineData(Mission.Rent, TripLeg.Returning, "Squin", null, false, "Heading home with the caravan")]
     [InlineData(Mission.MineIron, TripLeg.Going, null, null, false, "Taking slaves to mine iron")]
     [InlineData(Mission.MineCopper, TripLeg.Working, null, null, false, "Mining copper with the slaves")]
@@ -70,7 +71,7 @@ public sealed class CaravanErrandTests
     [Fact]
     public void The_overseer_has_two_dozen_ways_to_call_out_each_town_and_each_names_it()
     {
-        foreach (var lines in new[] { Lines.OverseerToMarket, Lines.OverseerToRent })
+        foreach (var lines in new[] { Lines.OverseerToMarket, Lines.OverseerToRent, Lines.OverseerToFetch })
         {
             Assert.True(lines.Length >= 24);
             Assert.Equal(lines.Length, lines.Distinct().Count());

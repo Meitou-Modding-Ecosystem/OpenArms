@@ -228,6 +228,37 @@ public static class Lines
     ];
 
     /// <summary>
+    /// A rental overseer calling out the town it walks to, to take back slaves whose loan is over, <c>{0}</c> the town's name.
+    /// </summary>
+    public static readonly string[] OverseerToFetch =
+    [
+        "Time's up in {0}. Let's go and fetch our own back.",
+        "The loan in {0} is over. I want every one of them home in one piece.",
+        "Off to {0}. Somebody there has had the use of my slaves long enough.",
+        "I'll count heads in {0}. If one's missing, someone pays for it.",
+        "Back to {0} to collect what's ours.",
+        "They had their days of work in {0}. Now they come home.",
+        "I hope they fed them in {0}. I'm not paying for a starved slave.",
+        "Walk on. The ones in {0} have earned a rest, and so have I.",
+        "{0} again. Let's see how they treated my workers.",
+        "Fetching day. {0} owes me a few tired slaves.",
+        "I lent them to {0}, not gave them. Time to remind them of that.",
+        "Keep pace. We pick up the rest in {0} and head home.",
+        "The borrowers in {0} will want to keep them. They won't.",
+        "Somewhere in {0} there's a slave waiting for me. Or hiding from me.",
+        "We'll be in {0} soon. Then the caravan's whole again.",
+        "Nobody keeps my slaves past their time, not even in {0}.",
+        "Let's see what {0} made of them. Hopefully nothing broken.",
+        "On to {0}. The loan's paid and the work's done.",
+        "I'd rather be early in {0} than have them wander off.",
+        "Into {0}, collect them, and out before the guards get ideas.",
+        "Every day they stay in {0} is a day of work I'm not paid for.",
+        "{0} has had its fill of my workers. Off we go.",
+        "Stay close. In {0} we gather them up and nobody strays.",
+        "The road to {0} is shorter coming back. It always is.",
+    ];
+
+    /// <summary>
     /// A caravan slave's first words when talked to on a trip, by what it is being taken to do (condition 5233): the lines anyone says, and a
     /// Hiver's, who speaks of itself as "this one". <c>/OPENARMS_TOWN/</c> names the town the caravan heads for, or reads "town" without one.
     /// </summary>

@@ -329,6 +329,11 @@ public sealed class OverseerBoard
     }
 
     /// <summary>
+    /// The cages and poles some desk runs.
+    /// </summary>
+    public HashSet<string> Run() => new(_desks.Values.SelectMany(d => d.Pens).Select(p => p.Cage), StringComparer.Ordinal);
+
+    /// <summary>
     /// Adds a cage to a desk with the settings it last had: taken off the desk that runs it, if another does. Refused when the desk is full or
     /// already runs it.
     /// </summary>

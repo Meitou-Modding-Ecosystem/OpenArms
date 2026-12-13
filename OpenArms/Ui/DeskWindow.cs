@@ -71,12 +71,18 @@ public sealed class DeskWindow
     int _page;
 
     /// <summary>
+    /// Whether Fiefdom is loaded, so its guards run the cages no desk does.
+    /// </summary>
+    readonly bool _fiefdom;
+
+    /// <summary>
     /// The window over <paramref name="system"/>'s views.
     /// </summary>
     public DeskWindow(Func<OverseerSystem?> system, ModContext context)
     {
         _system = system;
         _context = context;
+        _fiefdom = context.HasDependency(OpenArmsMod.Fiefdom);
     }
 
     /// <summary>
@@ -479,8 +485,8 @@ public sealed class DeskWindow
             float left = Margin + i / PickerRows * (column + Gap), top = 52 + i % PickerRows * (ButtonHeight + 4);
             var cage = page[i];
             string verb = cage.Here ? "cage-remove" : "cage-add";
-            box.Children.Add(kit.Button(CageCaption(cage), DeskKit.Args(verb, cage.Id), left, top, column, ButtonHeight, cage.Here || room,
-                CageTip(cage)));
+            box.Children.Add(kit.Button(CageCaption(cage, _fiefdom), DeskKit.Args(verb, cage.Id), left, top, column, ButtonHeight,
+                cage.Here || room, CageTip(cage, _fiefdom)));
         }
 
         if (desk.Cages.Count == 0) box.Children.Add(kit.Label("No cage or pole of yours in this base", Margin, 52, column, LineHeight, _styles.Hint));
@@ -501,21 +507,23 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A cage's line in the picker: its name, who is in it and which desk runs it.
+    /// A cage's line in the picker: its name, who is in it and which desk runs it; one no desk runs is free, or Fiefdom's with
+    /// <paramref name="fiefdom"/> loaded.
     /// </summary>
-    public static string CageCaption(CageChoice cage)
+    public static string CageCaption(CageChoice cage, bool fiefdom = false)
     {
         string inside = cage.Occupant.Length > 0 ? cage.Occupant : "empty";
-        string runs = cage.Here ? "on this desk" : cage.Desk.Length > 0 ? "on " + cage.Desk : "free";
+        string runs = cage.Here ? "on this desk" : cage.Desk.Length > 0 ? "on " + cage.Desk : fiefdom ? "controlled by Fiefdom" : "free";
         return (cage.Here ? "[x] " : "[ ] ") + $"{cage.Name}, {inside}, {runs}";
     }
 
     /// <summary>
     /// What pressing a cage's line does.
     /// </summary>
-    public static string CageTip(CageChoice cage) => cage.Here ? "Takes this cage off the desk. Its settings are kept for when a desk takes it again."
+    public static string CageTip(CageChoice cage, bool fiefdom = false) => cage.Here
+        ? "Takes this cage off the desk. Its settings are kept for when a desk takes it again." + (fiefdom ? " Fiefdom's guards may use it then." : "")
         : cage.Desk.Length > 0 ? $"Moves this cage from {cage.Desk} to this desk, with its settings."
-        : "Runs this cage from this desk.";
+        : fiefdom ? "Takes this cage from Fiefdom's guards and runs it from this desk." : "Runs this cage from this desk.";
 
     #endregion
 

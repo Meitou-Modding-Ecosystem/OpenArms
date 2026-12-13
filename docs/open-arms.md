@@ -226,6 +226,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     (the player's Put in, another mod's town guard such as Fiefdom's, an arrest): `CageGuard` patches the engine with Harmony so its cage finder
     (`FixtureRegistry.FindCage`) leaves such a cage out, Put in on it answers "no free cage nearby" (`ArrestSystem.ChosenCage`), and the caging
     itself (`FixtureRegistry.Imprison`) refuses anyone but the pen's slave. A missing target is logged and leaves that way unguarded.
+  - With Fiefdom loaded, every cage and pole a desk runs is handed off from it (`FiefdomCages`): one filter given to
+    `FiefdomApi.RegisterCageFilter` (by reflection) refuses them, so Fiefdom's guards, jailors, stewards and porters don't cage, sentence,
+    enslave, release or feed anyone there. The filter reads the desks live (`OverseerBoard.Run`, published each step and on load), so a cage
+    leaves Fiefdom when a desk picks it and comes back when it is taken off. The cage picker shows a cage no desk runs as "controlled by
+    Fiefdom" instead of "free". A Fiefdom without the call changes nothing (logged).
   - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a page, with the slave's level in the
     skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out of the world). The slot's current
     workplace is greyed; "No work in this slot" clears it.

@@ -129,6 +129,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     volatile IReadOnlyDictionary<string, CharacterId> _kept = new Dictionary<string, CharacterId>();
 
     /// <summary>
+    /// The cages and poles some desk runs, as of the last step.
+    /// </summary>
+    volatile IReadOnlySet<string> _run = new HashSet<string>();
+
+    /// <summary>
     /// The overseers on their rounds after the last step.
     /// </summary>
     volatile IReadOnlyCollection<CharacterId> _overseers = [];
@@ -179,6 +184,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public IReadOnlyDictionary<string, CharacterId> Kept => _kept;
 
     /// <summary>
+    /// The cages and poles some desk runs, as of the last step or load (<see cref="FiefdomCages"/>).
+    /// </summary>
+    public IReadOnlySet<string> Run => _run;
+
+    /// <summary>
     /// The overseer job.
     /// </summary>
     OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk), population);
@@ -204,6 +214,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
         foreach (var command in commands) Apply(world, command);
+        if (commands.Count > 0) _run = Board.Run();
     }
 
     /// <summary>
@@ -215,6 +226,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _lastHour = world.GameHours;
 
         Prune(world);
+        _run = Board.Run();
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
         Remember(world, Board, sights);
         Loans.Collect(world, Board);
@@ -239,7 +251,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
     public void Write(Stream stream) => Board.Write(stream);
 
-    public void Read(Stream stream) => Board.Read(stream);
+    public void Read(Stream stream)
+    {
+        Board.Read(stream);
+        _run = Board.Run();
+    }
 
     /// <summary>
     /// Forgets desks that are gone (their cages keep their settings) and the settings of cages that are gone.

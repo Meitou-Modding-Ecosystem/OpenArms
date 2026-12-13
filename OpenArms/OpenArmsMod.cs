@@ -87,6 +87,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
         IReadOnlySet<string> Reserved() => overseers?.Reserved ?? new HashSet<string>();
         CageGuard.Register(context, () => overseers?.Kept ?? new Dictionary<string, CharacterId>());
+        FiefdomFilter(context, () => overseers?.Run ?? new HashSet<string>());
         Captivity(context, Reserved);
         Capture(context, () => Settings.Capture, Reserved);
     }
@@ -164,9 +165,21 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     }
 
     /// <summary>
+    /// Hands the cages desks run off from Fiefdom's guards, jailors, stewards and porters, when Fiefdom is loaded and has the cage filter.
+    /// </summary>
+    static void FiefdomFilter(ModContext context, Func<IReadOnlySet<string>> run)
+    {
+        if (!context.HasDependency(Fiefdom)) return;
+
+        context.Log(FiefdomCages.Register(run)
+            ? "Fiefdom found: it leaves the cages and poles overseer desks run alone"
+            : "Fiefdom has no cage filter: only the cages kept for slaves who are out are guarded from it");
+    }
+
+    /// <summary>
     /// Fiefdom's manifest id (an optional dependency, so it initializes first).
     /// </summary>
-    const string Fiefdom = "fiefdom";
+    internal const string Fiefdom = "fiefdom";
 
     /// <summary>
     /// The captive ledger of the world running now (a new one per world).

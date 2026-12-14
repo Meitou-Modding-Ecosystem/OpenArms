@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.65",
+    "lines": [
+      "A skeleton whose reboot code you get wrong now collapses into a 30 second recovery coma after its panel buzzes."
+    ]
+  },
+  {
     "version": "0.4.64",
     "lines": [
       "Caged skeletons whose character has no race of its own, like Universal Wasteland Expansion's Scorched Ones, now get the reboot panel instead of tribal lines.",

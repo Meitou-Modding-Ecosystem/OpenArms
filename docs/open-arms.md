@@ -83,7 +83,8 @@ diamond.
 - The whole code in: the robot wakes. The world tags it `awake` (its character tag, kept with its lasting id in the save) and the conversation
   closes. Talked to again, it says its waking lines and always accepts; the player's answer carries DA 3.
 - A wrong press: the panel rests for 4 game hours (tag `resting until <hour>`) and the conversation closes; until then the robot only says that
-  it is restarting.
+  it is restarting. After the "INCORRECT ENTRY" notice the robot is knocked out for a 30 second recovery coma (character time; a longer
+  running knock-out is kept).
 - The attempt's end is a `RebootEnded` command, taken while paused too. The code is the interface's alone and not part of the world.
 
 ## Volatility and resistance

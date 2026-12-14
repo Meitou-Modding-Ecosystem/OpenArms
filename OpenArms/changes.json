@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.63",
+    "lines": [
+      "Select a cage or pole to see which overseer desk runs it, who its overseer is and which slave it belongs to."
+    ]
+  },
+  {
     "version": "0.4.62",
     "lines": [
       "Overseers on a trip, capturers and slaves on duty now stand still when someone comes to bandage them or the captive they carry, then carry on."

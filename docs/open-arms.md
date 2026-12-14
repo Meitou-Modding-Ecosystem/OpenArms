@@ -280,6 +280,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   - **Temper:** a slave whose volatility is above 25 (where rebellions start) is beaten at most once a game day (`Lines.OverseerPunish`).
 - **Drawer:** the desk is a resource storage (the game's `function` 2 functionality) that takes only shackles: every locked ARMOUR, the game's,
   other mods' and Open Arms' irons, with room for 10 of the biggest (5 by 2). A "Hauling to" job on the desk keeps it stocked.
+- **On the cage's panel** (`CageAssignment`): each of the player's cages and poles shows bars under its Condition: "Desk: <desk>" (or "Desk:
+  none"), then for one on a desk "Overseer: <name>" (or none) and, when it belongs to a slave, "Belongs to: <slave>", with "(on loan)",
+  "(with the caravan)" or "(out working)" while the slave is not inside. Refreshed with the desk windows (every 15 ticks).
 - The desks and pens are saved with the game.
 
 ## Panel order

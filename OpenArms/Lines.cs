@@ -166,6 +166,185 @@ public static class Lines
     ];
 
     /// <summary>
+    /// A market overseer calling out the town it walks its caravan to, <c>{0}</c> the town's name.
+    /// </summary>
+    public static readonly string[] OverseerToMarket =
+    [
+        "On your feet. We walk to {0}, and the slavers there will want a good look at you.",
+        "{0} it is. Keep up and keep quiet.",
+        "Market day in {0}. Stand straight when the buyers come round.",
+        "I'll get a fair price for you lot in {0}, or I'll know why.",
+        "Eyes front. It's a long walk to {0}.",
+        "Nobody limps on the road to {0}. A limp knocks the price down.",
+        "The slavers in {0} pay in good cats. Don't make me look a fool.",
+        "Move along. {0} won't come to us.",
+        "I want us in {0} before the dust picks up.",
+        "Walk tidy. A buyer in {0} pays more for a slave who doesn't stumble.",
+        "Still a ways to {0}. Save your breath for walking.",
+        "Keep those chains quiet. I can hear you rattling all the way to {0}.",
+        "Think of {0} as a fresh start. Somebody there might even be kind to you.",
+        "You'll fetch more in {0} with your head up. Try it.",
+        "I've sold slaves in {0} before. The buyers there don't haggle much.",
+        "The road to {0} won't walk itself.",
+        "Anyone who drops in the dust before {0} gets carried, and I won't be gentle about it.",
+        "Pick up your feet. The slavers in {0} close their pens at dark.",
+        "Wipe that look off your face before we reach {0}. Sullen slaves sell cheap.",
+        "I didn't feed you all this time to sell you short in {0}.",
+        "Keep in a line. The guards near {0} get twitchy around a straggling caravan.",
+        "Run on the road to {0} and you'll wish the slavers had you instead.",
+        "{0}, then a hot meal for me and a new master for you.",
+        "Every one of you is worth good cats in {0}. Walk like it.",
+    ];
+
+    /// <summary>
+    /// A rental overseer calling out the town it walks its caravan to, <c>{0}</c> the town's name.
+    /// </summary>
+    public static readonly string[] OverseerToRent =
+    [
+        "There's work for you in {0}. Somebody else's work, but you'll do it all the same.",
+        "We're hiring you out in {0}. Behave and you'll come home in one piece.",
+        "{0} needs strong backs. Lucky for them, I brought some.",
+        "I've a deal to strike in {0}. You lot are the deal.",
+        "On to {0}. Whoever takes you, you work for them as you'd work for me.",
+        "Keep moving. They pay for hands in {0}, not for stragglers.",
+        "Walk on. {0} is where you earn your keep this week.",
+        "I mean to be in {0} by nightfall.",
+        "The guards in {0} want hands for a few days. Mind your manners with them.",
+        "Don't get comfortable in {0}. I'll be back for every one of you.",
+        "Somebody in {0} is paying good cats for your sweat. Don't waste it.",
+        "Work hard in {0} and the cage at home won't seem so bad.",
+        "I'll know if you slack off in {0}. Word travels.",
+        "A few days' work in {0}, then home. That's the whole of it.",
+        "Stay in line. We'll reach {0} sooner if nobody wanders.",
+        "Whoever borrows you in {0} gives you back to me. Remember that.",
+        "The merchants in {0} want porters. Try not to drop anything.",
+        "Long road to {0}. Longer if I have to keep stopping for you.",
+        "I've promised {0} good workers. Don't make a liar of me.",
+        "Keep walking. {0} has wells, and you'll drink when we get there.",
+        "Nobody runs off in {0}. They hunt runaways there for sport.",
+        "Think of {0} as a change of scenery. You'll still be working.",
+        "I've rented hands out in {0} before. They feed them well enough.",
+        "Step lively. The cats {0} pays are what keep your bowls full.",
+    ];
+
+    /// <summary>
+    /// A rental overseer calling out the town it walks to, to take back slaves whose loan is over, <c>{0}</c> the town's name.
+    /// </summary>
+    public static readonly string[] OverseerToFetch =
+    [
+        "Time's up in {0}. Let's go and fetch our own back.",
+        "The loan in {0} is over. I want every one of them home in one piece.",
+        "Off to {0}. Somebody there has had the use of my slaves long enough.",
+        "I'll count heads in {0}. If one's missing, someone pays for it.",
+        "Back to {0} to collect what's ours.",
+        "They had their days of work in {0}. Now they come home.",
+        "I hope they fed them in {0}. I'm not paying for a starved slave.",
+        "Walk on. The ones in {0} have earned a rest, and so have I.",
+        "{0} again. Let's see how they treated my workers.",
+        "Fetching day. {0} owes me a few tired slaves.",
+        "I lent them to {0}, not gave them. Time to remind them of that.",
+        "Keep pace. We pick up the rest in {0} and head home.",
+        "The borrowers in {0} will want to keep them. They won't.",
+        "Somewhere in {0} there's a slave waiting for me. Or hiding from me.",
+        "We'll be in {0} soon. Then the caravan's whole again.",
+        "Nobody keeps my slaves past their time, not even in {0}.",
+        "Let's see what {0} made of them. Hopefully nothing broken.",
+        "On to {0}. The loan's paid and the work's done.",
+        "I'd rather be early in {0} than have them wander off.",
+        "Into {0}, collect them, and out before the guards get ideas.",
+        "Every day they stay in {0} is a day of work I'm not paid for.",
+        "{0} has had its fill of my workers. Off we go.",
+        "Stay close. In {0} we gather them up and nobody strays.",
+        "The road to {0} is shorter coming back. It always is.",
+    ];
+
+    /// <summary>
+    /// A caravan slave's first words when talked to on a trip, by what it is being taken to do (condition 5233): the lines anyone says, and a
+    /// Hiver's, who speaks of itself as "this one". <c>/OPENARMS_TOWN/</c> names the town the caravan heads for, or reads "town" without one.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Overseeing.Errand, (string[] Anyone, string[] Hive)> CaravanOpening =
+        new Dictionary<Overseeing.Errand, (string[], string[])>
+        {
+            [Overseeing.Errand.Market] =
+            (
+                [
+                    "So it's the slave market in /OPENARMS_TOWN/. At least tell me who's buying.",
+                    "All this way to /OPENARMS_TOWN/ just to sell me on. You could have spared us both the walk.",
+                    "I hear the slavers in /OPENARMS_TOWN/ look at your teeth before they pay. Is that true?",
+                    "Another market, another master. What do you care what I think?",
+                    "Whoever buys me in /OPENARMS_TOWN/, I hope they feed better than you do.",
+                    "You'll get your cats for me. Don't expect me to smile for the buyer.",
+                    "I won't beg. Sell me and be done with it.",
+                    "/OPENARMS_TOWN/, is it? I knew a man who was sold there once. Nobody heard from him again.",
+                    "Every step toward /OPENARMS_TOWN/ and my legs get heavier.",
+                    "Talk all you like. By tomorrow I'll be somebody else's problem.",
+                ],
+                [
+                    "This one is to be sold in /OPENARMS_TOWN/. This one will work for whoever pays.",
+                    "The market in /OPENARMS_TOWN/. This one hopes the new master keeps a quiet house.",
+                    "This one does not need to be told twice. This one walks.",
+                    "A new master soon. This one has stopped counting them.",
+                    "This one will stand straight for the buyers. A good price reflects well on you.",
+                ]
+            ),
+            [Overseeing.Errand.Rent] =
+            (
+                [
+                    "So I'm to sweat for strangers in /OPENARMS_TOWN/ while you count their cats.",
+                    "Hired out like a pack beast. Who is it this time, the guards or some merchant?",
+                    "Whoever borrows me in /OPENARMS_TOWN/ had better hand me back in one piece.",
+                    "I'll work for them. I won't thank them for it.",
+                    "Lent out and fetched back like a shovel. Is that all I am to you?",
+                    "At least the work in /OPENARMS_TOWN/ will be different. Different is something.",
+                    "Do I come back to the same cage after, or does that depend on how hard I work?",
+                    "The guards in a place like /OPENARMS_TOWN/ don't go gentle on a borrowed slave. You know that.",
+                    "Rented out. I've stopped counting how many masters I have.",
+                ],
+                [
+                    "This one is lent to /OPENARMS_TOWN/. This one will work hard and come back.",
+                    "Borrowed hands still work. This one understands.",
+                    "Whoever takes this one in /OPENARMS_TOWN/, this one will obey them as it obeys you.",
+                    "This one does not mind the work. This one minds the walking.",
+                ]
+            ),
+            [Overseeing.Errand.Mine] =
+            (
+                [
+                    "Down to the rocks again. My hands haven't healed from the last time.",
+                    "Swinging a pick under this sun. You'd not last a morning at it yourself.",
+                    "I'll dig your ore. Just keep the water coming.",
+                    "Every load I haul out of that pit makes you richer and me older.",
+                    "Digging again? I can still taste yesterday's dust.",
+                    "Dig, haul, dig. At least the rocks don't shout at me.",
+                    "If a beak thing wanders up while we're digging, I'm not standing still for it.",
+                    "Fine. Show me the seam and get out of my light.",
+                ],
+                [
+                    "Digging. This one is good at digging.",
+                    "This one will carry ore until the sun goes down. Then it would like to eat.",
+                    "Rocks are honest. This one likes rocks better than most masters.",
+                    "This one's arms are tired, but this one will dig.",
+                ]
+            ),
+            [Overseeing.Errand.Home] =
+            (
+                [
+                    "Back to the cage, then. Funny how it starts to feel like home.",
+                    "The road home always feels shorter. I don't know why.",
+                    "Still yours, then. Nobody wanted me today, or you didn't want to let me go.",
+                    "Home. If you can call it that.",
+                    "My feet are raw. Tell me there's food waiting at the end of this.",
+                    "Walking back the way we came. Did any of this go the way you wanted?",
+                ],
+                [
+                    "Back to the cage. This one knows the way.",
+                    "This one is glad to walk home. The road is long.",
+                    "Still yours. This one does not mind.",
+                ]
+            ),
+        };
+
+    /// <summary>
     /// An overseer treating a slave who can't walk differently: keeping it caged, carrying it, bandaging it, or leaving others behind.
     /// </summary>
     public static readonly string[] OverseerCrippled =

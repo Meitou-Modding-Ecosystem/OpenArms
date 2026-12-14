@@ -80,7 +80,8 @@ public static class CaptureScan
             && LockSystem.WornShackles(c) is not null && (cuffed || Hostile(world, data, c));
 
     /// <summary>
-    /// Whether a capturer carries a captive: someone not the player's, shackled by the job or hostile.
+    /// Whether a capturer carries a captive: someone not the player's, shackled by the job or hostile. An overseer carrying a slave of the
+    /// player's on a trip carries no captive, whatever the slave's old faction.
     /// </summary>
     static bool CarriesCaptive(World world, PopulationData data, CharacterCold me, IReadOnlySet<CharacterId> cuffed)
     {
@@ -91,9 +92,16 @@ public static class CaptureScan
     }
 
     /// <summary>
-    /// Whether a character is of a faction hostile to the player's.
+    /// Whether a character is a hostile the job takes: of a faction hostile to the player's, and not one of the player's slaves, who keep their old
+    /// faction (<see cref="CaptureRules.Takes"/>).
     /// </summary>
     static bool Hostile(World world, PopulationData data, CharacterCold c) =>
+        CaptureRules.Takes(HostileFaction(world, data, c), PenSight.IsPlayersSlave(world, c));
+
+    /// <summary>
+    /// Whether a character is of a faction hostile to the player's.
+    /// </summary>
+    static bool HostileFaction(World world, PopulationData data, CharacterCold c) =>
         world.Player.Faction >= 0 && c.Faction >= 0 && c.Faction != world.Player.Faction && data.Relations.IsHostile(world.Player.Faction, c.Faction);
 
     /// <summary>
@@ -114,10 +122,18 @@ public static class CaptureScan
         .Where(i => i.IsLocked && !InventoryCommands.IsEquipmentSection(i.Section) && i.Lock is { Broken: false } && i.Quantity == 1) ?? [];
 
     /// <summary>
-    /// A pair a character carries that fits a race with or without shoes, or null.
+    /// A pair a character carries that fits a race with or without shoes, leg irons first (<see cref="Best"/>), or null.
     /// </summary>
-    public static ItemInstance? Fitting(CharacterCold c, bool noShoes) =>
-        Pairs(c.Inventory).FirstOrDefault(i => CaptureRules.Fits(noShoes, i.EquipmentSection));
+    public static ItemInstance? Fitting(CharacterCold c, bool noShoes) => Best(Pairs(c.Inventory), noShoes);
+
+    /// <summary>
+    /// The pair of <paramref name="pairs"/> to use on a race with or without shoes: one that fits it (<see cref="CaptureRules.Fits"/>), leg irons
+    /// before body irons (<see cref="CaptureRules.Preference"/>); null when none fits.
+    /// </summary>
+    public static ItemInstance? Best(IEnumerable<ItemInstance> pairs, bool noShoes) => pairs
+        .Where(i => CaptureRules.Fits(noShoes, i.EquipmentSection))
+        .OrderBy(i => CaptureRules.Preference(i.EquipmentSection))
+        .FirstOrDefault();
 
     /// <summary>
     /// Whether a character carries a pair fitting a race with or without shoes.

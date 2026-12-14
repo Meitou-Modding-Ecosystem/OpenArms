@@ -76,6 +76,7 @@ public static class PrisonerDialogue
         roots.Add(CaptiveRoot(b, c));
         roots.Add(b.Root("Open Arms: not secured", b.Line(Me, Lines.Unsecured), OthersBonus, c.Voice, (c.Imprisoned, 1), (c.Secured, 0),
             (c.Armed, 0), (c.Captive, 0)));
+        roots.AddRange(CaravanRoots(b, c));
 
         package.References["dialogs"] = [.. roots.Select(r => new FcsReference(r, TalkToMe, 0, 0))];
         return b.Records;
@@ -131,6 +132,30 @@ public static class PrisonerDialogue
         var opening = b.Line(Me, Lines.CaptiveOpening, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
         return b.Root("Open Arms: captive, not secured", opening, CaptiveBonus, c.Voice, (c.Captive, 1), (c.Secured, 0), (c.Armed, 0));
     }
+
+    /// <summary>
+    /// A slave of the player's out with a caravan on a mission's trip (docs/open-arms.md "Missions"): it opens with what it is being taken to do
+    /// (condition 5233, <see cref="Lines.CaravanOpening"/>), then offers the talk. Each errand's root outscores the captive root by one, and its
+    /// Hiver root outscores that by one more. Made after every other root, so the records before keep their ids.
+    /// </summary>
+    static IEnumerable<string> CaravanRoots(Builder b, Conditions c)
+    {
+        var errand = b.Condition(Overseeing.CaravanErrands.OnErrand);
+        var hive = (c.Category, (int)Category.Hive);
+        foreach (var (kind, lines) in Lines.CaravanOpening)
+        {
+            var on = (errand, (int)kind);
+            yield return b.Root($"Open Arms: caravan, {kind}", CaravanOpening(b, c, lines.Anyone), CaptiveBonus + 1, c.Voice, (c.Captive, 1),
+                (c.Secured, 0), (c.Armed, 0), on);
+            yield return b.Root($"Open Arms: caravan, {kind}, hive", CaravanOpening(b, c, lines.Hive), CaptiveBonus + 2, c.Voice, (c.Captive, 1),
+                (c.Secured, 0), (c.Armed, 0), on, hive);
+        }
+    }
+
+    /// <summary>
+    /// A caravan slave's opening, followed by the talk and leaving.
+    /// </summary>
+    static string CaravanOpening(Builder b, Conditions c, string[] lines) => b.Line(Me, lines, TalkLine(b, c), b.Line(Player, Lines.Leave));
 
     /// <summary>
     /// The player's talk with a captive of theirs (docs/open-arms.md "Volatility and resistance"): offered once each six game hours. The captive

@@ -1,5 +1,71 @@
 [
   {
+    "version": "0.4.63",
+    "lines": [
+      "Select a cage or pole to see which overseer desk runs it, who its overseer is and which slave it belongs to."
+    ]
+  },
+  {
+    "version": "0.4.62",
+    "lines": [
+      "Overseers on a trip, capturers and slaves on duty now stand still when someone comes to bandage them or the captive they carry, then carry on."
+    ]
+  },
+  {
+    "version": "0.4.61",
+    "lines": [
+      "An overseer on a market or rental trip shows where he is headed in his character panel, and calls out the town on the road every hour, including when he goes to fetch rented slaves back.",
+      "Talk to a slave out with a caravan and it tells you what it is being taken to do: sold, rented out, put to the mines or walked home."
+    ]
+  },
+  {
+    "version": "0.4.60",
+    "lines": [
+      "An overseer you give another order while on a trip picks the trip up again as soon as that order is done. Only turning his jobs off or cancelling the job ends it."
+    ]
+  },
+  {
+    "version": "0.4.59",
+    "lines": [
+      "An overseer taking slaves to market or renting them out now walks to the nearest friendly town that keeps a slaver or a borrower when none is nearby, instead of giving up.",
+      "A slave whose cage has no workplace stays locked in through the work hours instead of standing by the desk."
+    ]
+  },
+  {
+    "version": "0.4.58",
+    "lines": [
+      "Overseers and slaves going home walk to the door side of a cage, so they no longer try to squeeze in between its back and a wall."
+    ]
+  },
+  {
+    "version": "0.4.57",
+    "lines": [
+      "With Fiefdom loaded, its guards, jailors and stewards leave every cage an overseer desk runs alone, so they never fill one or touch who is in it. Take a cage off the desk and Fiefdom may use it again.",
+      "The cage picker shows a cage no desk runs as controlled by Fiefdom when Fiefdom is loaded."
+    ]
+  },
+  {
+    "version": "0.4.56",
+    "lines": [
+      "Hive irons now go on any prisoner. Overseers and capturers still use leg irons first and fall back to hive irons when those are all they have.",
+      "An overseer with no irons on him or in his desk's drawer fetches them from the nearest storage in your base."
+    ]
+  },
+  {
+    "version": "0.4.55",
+    "lines": [
+      "Nobody can put a captive in a cage kept for a slave who is out with the caravan or at work, not even a Fiefdom guard or your own Put in.",
+      "A captive waiting for irons now says when neither the overseer nor the desk's drawer has a pair that fits it.",
+      "Market, rental and mining trips write each decision to the game's log, so a trip that turns back shows why."
+    ]
+  },
+  {
+    "version": "0.4.54",
+    "lines": [
+      "An overseer who also has the Capture job no longer puts the slave he carries on a trip into the nearest cage. Capture leaves your own slaves alone."
+    ]
+  },
+  {
     "version": "0.4.53",
     "lines": [
       "A slave who can't walk stays in its cage instead of going to work. A market or rental trip carries one such slave and leaves the rest caged.",

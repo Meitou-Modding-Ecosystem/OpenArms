@@ -251,6 +251,11 @@ public enum IronsFrom : byte
     /// A fitting pair in the desk's drawer, fetched first.
     /// </summary>
     Drawer,
+
+    /// <summary>
+    /// A fitting pair in another storage of the player's in the base, fetched first.
+    /// </summary>
+    Store,
 }
 
 /// <summary>
@@ -324,6 +329,11 @@ public sealed class OverseerBoard
     }
 
     /// <summary>
+    /// The cages and poles some desk runs.
+    /// </summary>
+    public HashSet<string> Run() => new(_desks.Values.SelectMany(d => d.Pens).Select(p => p.Cage), StringComparer.Ordinal);
+
+    /// <summary>
     /// Adds a cage to a desk with the settings it last had: taken off the desk that runs it, if another does. Refused when the desk is full or
     /// already runs it.
     /// </summary>
@@ -394,10 +404,11 @@ public sealed class OverseerBoard
 
     /// <summary>
     /// Where a captive's irons come from: the locked pair it wears, else the open pair it wears, else a fitting pair the overseer carries, else one
-    /// in the desk's drawer.
+    /// in the desk's drawer, else one in another storage of the player's in the base.
     /// </summary>
-    public static IronsFrom IronsSource(bool relocks, bool carries, bool inDrawer, bool worn = false) =>
-        worn ? IronsFrom.Worn : relocks ? IronsFrom.Relock : carries ? IronsFrom.Pack : inDrawer ? IronsFrom.Drawer : IronsFrom.None;
+    public static IronsFrom IronsSource(bool relocks, bool carries, bool inDrawer, bool worn = false, bool inStore = false) =>
+        worn ? IronsFrom.Worn : relocks ? IronsFrom.Relock : carries ? IronsFrom.Pack : inDrawer ? IronsFrom.Drawer
+        : inStore ? IronsFrom.Store : IronsFrom.None;
 
     /// <summary>
     /// Whether a pen's slave is out with the caravan after this look: it joins once it is out of its cage while it follows; it stays until it is

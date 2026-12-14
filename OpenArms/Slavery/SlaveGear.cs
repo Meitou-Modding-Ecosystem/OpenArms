@@ -207,6 +207,13 @@ public static class SlaveGear
         record.Ints["value"] = grade.Value;
         record.Strings["description"] = $"Locked irons for a prisoner's {worn}. Lock level {grade.LockLevel}, hardness {grade.Hardness:0}.";
 
+        if (worn == "body")
+        {
+            // Body irons go on any prisoner, as the fallback for leg irons: no race limit.
+            record.References.Remove("races");
+            record.References.Remove("races exclude");
+        }
+
         var recipe = Present(db, grade.Recipe);
         if (recipe.Count > 0) record.References["ingredients"] = [.. recipe.Select(m => new FcsReference(m.Item, m.Count * 100, 0, 0))];
         else record.References.Remove("ingredients");

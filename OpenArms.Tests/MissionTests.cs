@@ -178,6 +178,33 @@ public sealed class MissionTests
 
     #endregion
 
+    #region Interrupting
+
+    [Theory]
+    [InlineData(false, 0.01, false, false)]
+    [InlineData(false, 0.02, false, true)]
+    [InlineData(false, 0.5, true, false)]
+    [InlineData(false, 1.0, true, true)]
+    [InlineData(true, 0.0, true, true)]
+    public void An_overseer_stopped_by_another_order_is_sent_on_as_soon_as_it_stands(bool moved, double since, bool walking, bool resends) =>
+        Assert.Equal(resends, Missions.Resends(moved, since, walking));
+
+    [Fact]
+    public void Only_turning_the_overseers_jobs_off_ends_its_trip()
+    {
+        using var world = new Meitou.Simulation.World(new Meitou.Simulation.WorldSettings { Seed = 3, PublishSnapshots = false },
+            new Meitou.Simulation.OpenGroundWalkability((_, _) => 0));
+        var cold = new Meitou.Simulation.CharacterCold { Name = "Taban", Orders = Meitou.Simulation.Player.CharacterOrders.Jobs };
+        var taban = world.Characters.Spawn(new Meitou.Simulation.CharacterHot { Health = 100 }, cold, 0);
+
+        Assert.True(Missions.JobsOn(world, taban));
+
+        cold.Orders = 0;
+        Assert.False(Missions.JobsOn(world, taban));
+    }
+
+    #endregion
+
     #region Saving
 
     [Fact]

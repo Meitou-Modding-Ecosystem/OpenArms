@@ -129,6 +129,15 @@ public sealed class OverseerTests
         Assert.Equal(from, OverseerBoard.IronsSource(relocks, carries, inDrawer, worn));
     }
 
+    [Theory]
+    [InlineData(false, false, true, IronsFrom.Store)]
+    [InlineData(false, true, true, IronsFrom.Drawer)]
+    [InlineData(true, false, true, IronsFrom.Pack)]
+    [InlineData(false, false, false, IronsFrom.None)]
+    public void With_none_on_it_or_in_the_drawer_the_overseer_fetches_irons_from_storage_in_the_base(bool carries, bool inDrawer, bool inStore,
+        IronsFrom from) =>
+        Assert.Equal(from, OverseerBoard.IronsSource(false, carries, inDrawer, worn: false, inStore));
+
     [Fact]
     public void A_new_pen_leaves_auto_shackling_to_the_player_and_the_check_box_says_which()
     {
@@ -187,6 +196,34 @@ public sealed class OverseerTests
 
         OverseerBoard.SetRation(pen, Ration.Full);
         Assert.Equal(Ration.Full, pen.Ration);
+    }
+
+    [Theory]
+    [InlineData(0, 112)]
+    [InlineData(MathF.PI, 88)]
+    public void The_overseer_and_its_slave_walk_to_the_cages_door_side_whichever_way_it_is_turned(float yaw, float doorZ)
+    {
+        var cage = new Meitou.Simulation.Locks.Fixture
+        {
+            Id = "cage", Building = "cage", Kind = Meitou.Simulation.Locks.FixtureKind.Cage, Position = new Vector3(100, 5, 100), Yaw = yaw,
+            UseNodes = [new Meitou.Simulation.Locks.UseNode(new Vector3(0, 0, 12), 0)],
+        };
+
+        var front = PenSight.Front(cage, at => at with { Y = 0 });
+
+        Assert.Equal(100, front.X, 0.01f);
+        Assert.Equal(doorZ, front.Z, 0.01f);
+        Assert.Equal(0, front.Y);
+        Assert.Equal(5, PenSight.Front(cage, _ => null).Y);
+    }
+
+    [Fact]
+    public void A_pole_without_a_door_is_walked_to_its_middle()
+    {
+        var pole = new Meitou.Simulation.Locks.Fixture { Id = "pole", Building = "pole", Kind = Meitou.Simulation.Locks.FixtureKind.Cage,
+            Position = new Vector3(3, 0, 4) };
+
+        Assert.Equal(new Vector3(3, 0, 4), PenSight.Front(pole, at => at with { Y = 9 }));
     }
 
     #endregion

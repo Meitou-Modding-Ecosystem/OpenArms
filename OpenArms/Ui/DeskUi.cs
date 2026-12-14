@@ -47,6 +47,7 @@ public sealed class DeskUi : IUiExtension
         registration.AddBuildingActions(Actions);
         registration.AddBuildingActions(PoleActions);
         registration.AddBuildingActions(AssignActions);
+        registration.AddBuildingRows(CageRows);
         registration.AddKeyInput(Key);
         _window.Register(registration);
     }
@@ -91,6 +92,16 @@ public sealed class DeskUi : IUiExtension
 
         return [new UiBuildingAction(AssignCaption, "The overseer works this and its caravan's slaves work it too, as long as the overseer does.",
             () => context.Enqueue(new AssignSlavesCommand(site, overseer.Id) { Tick = context.Tick }))];
+    }
+
+    /// <summary>
+    /// A cage's or pole's bars: the overseer desk that runs it, its overseer and the slave it belongs to (<see cref="CageAssignment"/>).
+    /// </summary>
+    IEnumerable<UiBuildingRow> CageRows(UiBuildingContext context)
+    {
+        if (context.Building.SiteId is not { } site || _system()?.Assigned.GetValueOrDefault(site) is not { } assignment) return [];
+
+        return assignment.Rows().Select(row => new UiBuildingRow(row.Name, 0, "", row.Tooltip));
     }
 
     /// <summary>

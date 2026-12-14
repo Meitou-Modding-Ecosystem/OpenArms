@@ -139,6 +139,32 @@ public sealed class ClassifierTests
     }
 
     [Fact]
+    public void The_race_a_character_has_in_the_world_comes_before_its_records_race_and_its_faction()
+    {
+        var classifier = new Classifier(World());
+
+        Assert.Equal(Category.Robot, classifier.Of("42-m", "30-m", "1-m"));
+        Assert.Equal(Category.Hive, classifier.Of("42-m", null, "2-m"));
+        Assert.Equal(Category.Bandit, classifier.Of("42-m", null, "4-m"));
+        Assert.Equal(Category.Bandit, classifier.Of("42-m", null));
+    }
+
+    [Fact]
+    public void A_character_whose_record_names_no_race_is_a_robot_when_it_has_a_robot_race()
+    {
+        var db = World();
+        var file = new FcsFile();
+        var skeleton = Rec("50-m", FcsRecordType.Character, "Scorched One");
+        skeleton.References["faction"] = [Ref("10-m")];
+        file.Records.Add(skeleton);
+        db.Apply(file, "uwe.mod");
+        var classifier = new Classifier(db);
+
+        Assert.Equal(Category.Bandit, classifier.Of("50-m", null));
+        Assert.Equal(Category.Robot, classifier.Of("50-m", null, "1-m"));
+    }
+
+    [Fact]
     public void A_squad_without_a_faction_takes_the_faction_that_lists_it_over_its_members()
     {
         var classifier = new Classifier(World());

@@ -53,8 +53,10 @@ highest score. Anyone else's prisoner keeps the game's lines, and the taunt (`sc
 
 ## Categories
 
-Each prisoner is sorted from the merged data alone (`Classifier`), as the conversation opens: its CHARACTER record and its squad's template. The
-first rule that matches wins.
+Each prisoner is sorted from the merged data (`Classifier`), as the conversation opens: the race it has in the world, its CHARACTER record and
+its squad's template. The first rule that matches wins. Race is the one it has, not the record's: a CHARACTER may name no race and take one of
+its faction's `races` when it spawns (Universal Wasteland Expansion's Scorched Ones are skeletons of a dozen robot races), so robot and hive go by
+it before the faction is read. The F10 report below has no world character, so it reads the record's first race.
 
 | Category (5204 value) | Rule |
 | --- | --- |

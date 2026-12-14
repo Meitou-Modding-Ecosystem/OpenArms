@@ -74,7 +74,7 @@ public sealed class Classifier(GameDatabase db)
     /// <summary>
     /// Answers so far, by character and squad template id.
     /// </summary>
-    readonly Dictionary<(string Character, string Template), Category> _answers = [];
+    readonly Dictionary<(string Character, string Template, string Race), Category> _answers = [];
 
     /// <summary>
     /// The faction that lists each squad template in <c>squads</c> or <c>squad default</c>, first in load order; made on first use.
@@ -82,14 +82,17 @@ public sealed class Classifier(GameDatabase db)
     Dictionary<string, string>? _listedBy;
 
     /// <summary>
-    /// The category of a character, in a squad of <paramref name="templateId"/> or none.
+    /// The category of a character, in a squad of <paramref name="templateId"/> or none, of race <paramref name="raceId"/> (the race it has in the
+    /// world) or else its record's first race. A CHARACTER may name no race and take one of its faction's <c>races</c> when it spawns (Universal
+    /// Wasteland Expansion's Scorched Ones, skeletons of a dozen robot races), so the race it has decides robot and hive before its faction does.
     /// </summary>
-    public Category Of(string characterId, string? templateId)
+    public Category Of(string characterId, string? templateId, string? raceId = null)
     {
-        var key = (characterId, templateId ?? "");
+        var key = (characterId, templateId ?? "", raceId ?? "");
         if (_answers.TryGetValue(key, out var known)) return known;
 
-        var answer = Sort(db.Find(characterId), templateId is null ? null : db.Find(templateId));
+        var race = raceId is null ? null : db.Find(raceId);
+        var answer = Sort(db.Find(characterId), templateId is null ? null : db.Find(templateId), race);
         _answers[key] = answer;
         return answer;
     }
@@ -97,9 +100,9 @@ public sealed class Classifier(GameDatabase db)
     /// <summary>
     /// The rules in order.
     /// </summary>
-    Category Sort(GameRecord? character, GameRecord? template)
+    Category Sort(GameRecord? character, GameRecord? template, GameRecord? race)
     {
-        var race = First(character, "race");
+        race ??= First(character, "race");
         if (race is not null && race.GetBool("is robot")) return Category.Robot;
         if (race is not null && IsHive(race)) return Category.Hive;
 

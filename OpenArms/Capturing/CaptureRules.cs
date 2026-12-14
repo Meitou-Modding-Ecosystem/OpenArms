@@ -262,6 +262,12 @@ public static class CaptureRules
     public static bool IsJob(TaskType type) => type == Type || type == TownType;
 
     /// <summary>
+    /// Whether the job takes a character as a captive, from whether its faction is hostile to the player's and whether it is the player's slave:
+    /// the player's slaves keep their old faction, and they are the overseers' to carry and cage, never the capturers'.
+    /// </summary>
+    public static bool Takes(bool hostileFaction, bool playersSlave) => hostileFaction && !playersSlave;
+
+    /// <summary>
     /// The mode of a Capture job type.
     /// </summary>
     public static CaptureMode ModeOf(TaskType type) => type == TownType ? CaptureMode.Town : CaptureMode.Field;
@@ -299,9 +305,14 @@ public static class CaptureRules
     }
 
     /// <summary>
-    /// Whether shackles worn in <paramref name="section"/> fit a race: on the body for one that wears no shoes, else on the feet.
+    /// Whether shackles worn in <paramref name="section"/> fit a race: body irons (hive irons) fit anyone, leg irons only a race that wears shoes.
     /// </summary>
-    public static bool Fits(bool noShoes, string section) => section == (noShoes ? "armour" : "boots");
+    public static bool Fits(bool noShoes, string section) => section == "armour" || !noShoes && section == "boots";
+
+    /// <summary>
+    /// The order fitting pairs are used in: leg irons first, body irons (hive irons) only when no leg irons are at hand.
+    /// </summary>
+    public static int Preference(string section) => section == "boots" ? 0 : 1;
 
     /// <summary>
     /// The next step. Carrying a captive, the capturer puts it in the nearest free cage or pole, or keeps carrying it. Else a shackled captive is

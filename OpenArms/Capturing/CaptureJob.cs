@@ -6,6 +6,7 @@ using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Movement;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Population;
 using Meitou.Simulation.Production;
 using OpenArms.Slavery;
@@ -144,6 +145,7 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
     {
         var c = world.Characters.Cold(slot)!;
         if (data() is not { } population || c.Running is { Source: TaskSource.Order } || c.Medical is { Incapacitated: true }) return null;
+        if (_patients.Sought(world, world.Characters.IdOf(slot))) return null;
         if (Area(world, slot, c.Jobs[k]) is not { } area) return null;
 
         var id = world.Characters.IdOf(slot);
@@ -216,6 +218,7 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
     /// </summary>
     public void Step(World world)
     {
+        Tend(world);
         GiveOrders(world);
         foreach (var (id, work) in _work.ToList())
         {
@@ -243,14 +246,59 @@ public sealed class CaptureJob(Func<PopulationData?> data, IReadOnlySet<string> 
         {
             if (!_work.Remove(id, out var work)) continue;
 
-            if (!Order(world, id, work.Step)) Skip(world, work.Step);
-            else if (work.Step.Kind == CaptureKind.PutAway) DisarmCarried(world, id);
+            if (!Order(world, id, work.Step))
+            {
+                Skip(world, work.Step);
+                continue;
+            }
+
+            _ordered.Add(id);
+            if (work.Step.Kind == CaptureKind.PutAway) DisarmCarried(world, id);
             else if (work.Step.Kind is CaptureKind.Cage or CaptureKind.Carry) _lifting[id] = world.GameHours;
         }
 
         _toOrder.Clear();
         foreach (var gone in _skip.Where(s => world.GameHours >= s.Value).Select(s => s.Key).ToList()) _skip.Remove(gone);
         foreach (var gone in _skipCages.Where(s => world.GameHours >= s.Value).Select(s => s.Key).ToList()) _skipCages.Remove(gone);
+    }
+
+    /// <summary>
+    /// The characters medics are treating now, and their carriers.
+    /// </summary>
+    readonly Patients _patients = new();
+
+    /// <summary>
+    /// The capturers on orders the job gave them (a lift, a put in cage), until those are done.
+    /// </summary>
+    readonly HashSet<CharacterId> _ordered = [];
+
+    /// <summary>
+    /// The capture's orders a medic's treatment stops: its first aid stands the capturer still anyway.
+    /// </summary>
+    static readonly TaskType[] WalkOrders = [TaskType.LiftPersonPlayerOrder, TaskType.PutInCage];
+
+    /// <summary>
+    /// Lets a medic treat a capturer or the captive it carries (docs/open-arms.md "First aid comes first"): the game asks the capturer to stand
+    /// still, but the capture's order wins over that, so the order is dropped (the captive stays on its shoulder) and no step is planned while the
+    /// medic is at it (<see cref="Plan"/>); then the job picks up again, putting the carried captive away.
+    /// </summary>
+    void Tend(World world)
+    {
+        var table = world.Characters;
+        foreach (var id in _ordered.ToList())
+        {
+            if (!table.TryResolveNext(id, out int slot) || table.Cold(slot) is not { } c
+                || c.OrderQueue.Front is not { } front || Array.IndexOf(WalkOrders, front.Row) < 0)
+            {
+                _ordered.Remove(id);
+                continue;
+            }
+
+            if (!_patients.Sought(world, id)) continue;
+
+            PlayerOrders.Stop(world, slot, c);
+            _ordered.Remove(id);
+        }
     }
 
     /// <summary>

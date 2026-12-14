@@ -108,6 +108,33 @@ public static class DeskViews
     public const string WaitingForIrons = "Waiting for leg irons";
 
     /// <summary>
+    /// The status of a captive in a pen set to irons when no pair that fits it is at hand: not on the overseer, in the desk's drawer or in a storage
+    /// of the player's in the base.
+    /// </summary>
+    public const string NoLegIrons = "Needs leg or hive irons: none on the overseer, in the drawer or in storage", NoHiveIrons =
+        "Needs hive irons: none on the overseer, in the drawer or in storage";
+
+    /// <summary>
+    /// The status of a captive waiting for irons: none at hand fit it (only hive irons for a race that wears no shoes, leg or hive irons for any
+    /// other), or the overseer is on its way with a pair.
+    /// </summary>
+    public static string IronsStatus(bool atHand, bool noShoes) => atHand ? WaitingForIrons : noShoes ? NoHiveIrons : NoLegIrons;
+
+    /// <summary>
+    /// <see cref="IronsStatus"/> for the captive the pen's overseer is to auto-shackle.
+    /// </summary>
+    static string Irons(World world, PenSight sight)
+    {
+        var table = world.Characters;
+        if (sight.Unironed is not { } who || !table.TryResolveNext(who, out int slot) || table.Cold(slot) is not { } captive) return WaitingForIrons;
+
+        var overseer = Caravan.OverseerOf(world, sight.Desk.Site);
+        var carrier = table.TryResolveNext(overseer, out int o) ? table.Cold(o) : null;
+        bool atHand = OverseerJob.IronsFor(world, sight.Desk, carrier, captive) != IronsFrom.None;
+        return IronsStatus(atHand, captive.Race?.NoShoes == true);
+    }
+
+    /// <summary>
     /// The status of a prisoner in a pen that is not the player's slave and is not to be auto-shackled.
     /// </summary>
     public const string NotEnslaved = "Prisoner, not enslaved";
@@ -159,8 +186,8 @@ public static class DeskViews
     /// </summary>
     public static string Status(World world, PenSight sight)
     {
-        if (sight.Slave.IsNone) return sight.Unironed is null ? "No slave" : WaitingForIrons;
-        if (!sight.Inside.IsNone) return InsideStatus(sight);
+        if (sight.Slave.IsNone) return sight.Unironed is null ? "No slave" : Irons(world, sight);
+        if (!sight.Inside.IsNone) return InsideStatus(world, sight);
         if (sight.Pen.OnLoan) return Loans.Status(world.GameHours, sight.Pen.LoanUntil);
         if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
         if (sight.Pen.Away) return sight.Desk.Goes(sight.Pen) ? WithCaravan : ComingHome;
@@ -172,12 +199,12 @@ public static class DeskViews
     /// <summary>
     /// A slave in its cage.
     /// </summary>
-    static string InsideStatus(PenSight sight) => sight.Action switch
+    static string InsideStatus(World world, PenSight sight) => sight.Action switch
     {
         PenAction.LetOut => "Waiting to be let out",
         PenAction.Lock => "Waiting to be locked in",
         PenAction.Feed => "Waiting to be fed",
-        PenAction.Shackle => WaitingForIrons,
+        PenAction.Shackle => Irons(world, sight),
         _ when sight.HeldBack => CantWalk,
         _ when sight.Pen.Follows && !sight.LockedIrons => "Needs locked leg irons to travel",
         _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",

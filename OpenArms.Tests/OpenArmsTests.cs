@@ -130,7 +130,7 @@ public sealed class OpenArmsTests
 
         Assert.Equal(FcsRecordType.DialoguePackage, package.Type);
         var roots = package.GetReferences("dialogs");
-        Assert.Equal(Lines.Offers.Count + 7, roots.Count);
+        Assert.Equal(Lines.Offers.Count + 7 + 2 * Lines.CaravanOpening.Count, roots.Count);
         Assert.All(roots, r => Assert.Equal(PrisonerDialogue.TalkToMe, r.Values.Value0));
         Assert.All(roots, r => Assert.Equal(Voice, Conditions(db, r.TargetStringId)[0]));
         Assert.All(roots, r => Assert.Contains(Conditions(db, r.TargetStringId),
@@ -224,7 +224,8 @@ public sealed class OpenArmsTests
         {
             var node = roots.Single(r => r.StringId == root.StringId);
             bool captive = Conditions(db, root.StringId).Contains((CaptiveChecks.Captive, 1));
-            Assert.Equal(captive ? PrisonerDialogue.CaptiveBonus : PrisonerDialogue.OthersBonus, root.GetInt("score bonus"));
+            if (captive) Assert.InRange(root.GetInt("score bonus"), PrisonerDialogue.CaptiveBonus, PrisonerDialogue.CaptiveBonus + 2);
+            else Assert.Equal(PrisonerDialogue.OthersBonus, root.GetInt("score bonus"));
             if (captive) Assert.True(node.ListScore > shared.ListScore, root.Name);
             else Assert.True(node.ListScore < shared.ListScore, root.Name);
         }
@@ -297,6 +298,7 @@ public sealed class OpenArmsTests
             .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught, .. Lines.OverseerPunish, .. Lines.OverseerOverhears, .. Lines.RebelWhisper, .. Lines.RebelRise, .. Lines.RebelFlee])
             .Concat([.. Lines.SellSlaves, .. Lines.SlaverBuys, .. Lines.SlaverSeesNone, Lines.SlaverPaid(1200)])
             .Concat([.. Lines.LoanSlaves, .. Lines.BorrowerTakes, .. Lines.BorrowerSeesNone, .. Lines.LoanCollected])
+            .Concat([.. Lines.OverseerToMarket, .. Lines.OverseerToRent, .. Lines.OverseerToFetch])
             .ToList();
 
         Assert.NotEmpty(texts);

@@ -174,6 +174,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     volatile CaravanErrands _errands = CaravanErrands.Empty;
 
     /// <summary>
+    /// Who each of the player's cages and poles is assigned to, by building site id (<see cref="CageAssignment"/>), as of the last views.
+    /// </summary>
+    public IReadOnlyDictionary<string, CageAssignment> Assigned => _assigned;
+
+    /// <summary>
+    /// The published <see cref="Assigned"/>.
+    /// </summary>
+    volatile IReadOnlyDictionary<string, CageAssignment> _assigned = new Dictionary<string, CageAssignment>();
+
+    /// <summary>
     /// The overseers leading a caravan now.
     /// </summary>
     public IEnumerable<CharacterId> CaravanLeaders => _caravan.Leaders.Values;
@@ -254,6 +264,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         _views = DeskViews.Of(world, data, Board, ledger(), unrest);
         _trips = Missions.Debug(world, Board, sights);
+        _assigned = CageAssignment.Of(world, data, Board);
         var kept = Reservations.For(world, Board);
         _kept = kept;
         _reserved = new HashSet<string>(kept.Keys, StringComparer.Ordinal);

@@ -1,7 +1,9 @@
 using Meitou.Data;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Dialogue;
+using Meitou.Simulation.Movement;
 using OpenArms.Reboot;
 using OpenArms.Slavery;
 
@@ -161,6 +163,58 @@ public sealed class RebootTests
     public void Any_other_tag_is_no_rest(string? tag)
     {
         Assert.Equal(double.NegativeInfinity, RebootSystem.RestEnds(tag));
+    }
+
+    #endregion
+
+    #region Coma
+
+    /// <summary>
+    /// A world with one caged robot that has a body, and the reboot system.
+    /// </summary>
+    static (World World, CharacterId Robot, MedicalState Medical) Caged()
+    {
+        var world = new World(new WorldSettings { Seed = 5, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        var medical = new MedicalState([]);
+        var robot = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Boss Baj", Medical = medical }, 0);
+        return (world, robot, medical);
+    }
+
+    [Fact]
+    public void A_wrong_code_puts_the_robot_in_a_thirty_second_coma()
+    {
+        var (world, robot, medical) = Caged();
+        using var _ = world;
+
+        new RebootSystem(OpenArmsMod.Id).Inputs(world, [new RebootEnded(robot, Woke: false) { Tick = world.Tick }]);
+
+        Assert.True(medical.Unconscious);
+        Assert.Equal(30f, medical.KoTimer);
+        Assert.True(RebootSystem.IsResting(world, OpenArmsMod.Id, robot));
+    }
+
+    [Fact]
+    public void The_right_code_wakes_the_robot_without_a_coma()
+    {
+        var (world, robot, medical) = Caged();
+        using var _ = world;
+
+        new RebootSystem(OpenArmsMod.Id).Inputs(world, [new RebootEnded(robot, Woke: true) { Tick = world.Tick }]);
+
+        Assert.False(medical.Unconscious);
+        Assert.True(RebootSystem.IsAwake(world, OpenArmsMod.Id, robot));
+    }
+
+    [Fact]
+    public void A_longer_knock_out_outlasts_the_coma()
+    {
+        var (world, robot, medical) = Caged();
+        using var _ = world;
+        medical.KnockOut(90);
+
+        RebootSystem.Coma(world, robot);
+
+        Assert.Equal(90f, medical.KoTimer);
     }
 
     #endregion

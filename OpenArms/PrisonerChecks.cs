@@ -34,14 +34,14 @@ public static class PrisonerChecks
     }
 
     /// <summary>
-    /// The subject's category, from its record and its squad's template.
+    /// The subject's category, from its record, its squad's template and the race it has.
     /// </summary>
     static Category CategoryOf(DialogueCheck check, Classifier classifier)
     {
         var subject = Subject(check);
         if (subject is null) return Category.Neutral;
 
-        return classifier.Of(subject.RecordId, TemplateOf(check.World, subject));
+        return classifier.Of(subject.RecordId, TemplateOf(check.World, subject), subject.Race?.StringId);
     }
 
     /// <summary>

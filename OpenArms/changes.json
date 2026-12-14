@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.64",
+    "lines": [
+      "Caged skeletons whose character has no race of its own, like Universal Wasteland Expansion's Scorched Ones, now get the reboot panel instead of tribal lines."
+    ]
+  },
+  {
     "version": "0.4.63",
     "lines": [
       "Select a cage or pole to see which overseer desk runs it, who its overseer is and which slave it belongs to."

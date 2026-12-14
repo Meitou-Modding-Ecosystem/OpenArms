@@ -1054,7 +1054,7 @@ public static class Lines
     #region Robot reboot
 
     /// <summary>
-    /// A secured robot whose panel waits for its code; the symbol replies come with these lines (<see cref="Reboot.RebootPanel"/>).
+    /// A secured robot whose panel waits for its code.
     /// </summary>
     public static readonly string[] RebootPanel =
     [
@@ -1106,24 +1106,59 @@ public static class Lines
         Refuse: []);
 
     /// <summary>
-    /// The notice when the whole code is in.
+    /// The player opens the panel, and the robot shows its code.
     /// </summary>
-    public const string RebootSolved = "The light steadies, and something behind its eyes looks back at you. Speak to it again.";
+    public static readonly string[] RebootOpen = ["Watch the lights on the panel."];
 
     /// <summary>
-    /// The notice after a wrong press.
+    /// The robot shows the first round of its code (<c>/OPENARMS_CODE/</c>).
     /// </summary>
-    public const string RebootFailed = "The panel buzzes. INCORRECT ENTRY. REBOOTING.";
+    public static readonly string[] RebootSequence =
+    [
+        "RESTART SEQUENCE: /OPENARMS_CODE/. ENTER SEQUENCE.",
+        "MANUAL RESTART. INPUT REQUIRED: /OPENARMS_CODE/.",
+    ];
+
+    /// <summary>
+    /// A right press in the middle of a round.
+    /// </summary>
+    public static readonly string[] RebootAccepted =
+    [
+        "INPUT ACCEPTED.",
+        "INPUT LOGGED. CONTINUE.",
+    ];
+
+    /// <summary>
+    /// A round done: the robot shows the next, one symbol longer (<c>/OPENARMS_CODE/</c>).
+    /// </summary>
+    public static readonly string[] RebootNextRound =
+    [
+        "SEQUENCE VALID. NEXT SEQUENCE: /OPENARMS_CODE/.",
+        "STAGE CLEARED. ENTER: /OPENARMS_CODE/.",
+    ];
+
+    /// <summary>
+    /// The robot's bark after a wrong press, before its coma.
+    /// </summary>
+    public static readonly string[] RebootWrong =
+    [
+        "INCORRECT ENTRY. REBOOTING.",
+        "INVALID INPUT. FORCED RESTART.",
+    ];
+
+    /// <summary>
+    /// The robot's bark when the whole code is in; talked to again, it is itself.
+    /// </summary>
+    public static readonly string[] RebootComplete =
+    [
+        "SEQUENCE COMPLETE. CORE RESTORED.",
+        "RESTART SUCCESSFUL. CONTROL RETURNING.",
+    ];
 
     /// <summary>
     /// The reply that presses a symbol.
     /// </summary>
     public static string PressSymbol(string symbol) => $"Press the {symbol}.";
-
-    /// <summary>
-    /// The notice that shows a round's code.
-    /// </summary>
-    public static string PanelFlashes(IEnumerable<string> symbols) => $"The panel flashes: {string.Join(", ", symbols)}.";
 
     #endregion
 }

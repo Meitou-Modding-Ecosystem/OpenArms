@@ -59,6 +59,10 @@ Block 5200-5299
 | 5231 | Task type | Job: Capture in Town (the Capture in Town row on a cage, pole or Overseer Desk) |
 | 5232 | Dialogue condition | the subject is the player's captive: a prisoner held or a slave owned, by the ledger or by its cage now |
 | 5233 | Dialogue condition | the subject is a slave on a caravan trip, its errand (0 none, 1 market, 2 rent, 3 mining, 4 home) compared with the value |
+| 5234 | Dialogue effect | the speaker, a robot, opens its reboot panel: a new code, which its next line shows |
+| 5235 | Dialogue effect | the symbol of the value is pressed on the speaker's reboot panel |
+| 5236 | Dialogue condition | what the last press on the subject's reboot panel did (0 on through the round, 1 round done, 2 whole code, 3 wrong), compared with the value |
+| 5237 | Dialogue effect | the speaker's reboot attempt ends: it wakes (value 1) or its panel rests and it drops into a 30 second coma (value 0) |
 
 ## Layout
 

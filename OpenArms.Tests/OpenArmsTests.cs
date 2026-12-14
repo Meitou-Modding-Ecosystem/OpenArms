@@ -292,7 +292,7 @@ public sealed class OpenArmsTests
     public void No_line_has_a_dash_or_a_semicolon()
     {
         var texts = PrisonerDialogue.Build().SelectMany(r => r.Strings.Where(s => s.Key.StartsWith("text")).Select(s => s.Value))
-            .Concat([Lines.RebootSolved, Lines.RebootFailed, Lines.PressSymbol("circle"), Lines.PanelFlashes(["circle", "square"])])
+            .Concat([Lines.PressSymbol("circle")])
             .Concat([.. Lines.OverseerLetOut, .. Lines.OverseerLock, .. Lines.OverseerCorpse, .. Lines.OverseerFeed, Lines.DeskHasOverseer])
             .Concat([.. Lines.OverseerCrippled, .. Lines.OverseerIrons])
             .Concat([.. Lines.OverseerChase, .. Lines.OverseerCaught, .. Lines.OverseerPunish, .. Lines.OverseerOverhears, .. Lines.RebelWhisper, .. Lines.RebelRise, .. Lines.RebelFlee])

@@ -1,4 +1,5 @@
 using Meitou.Data.Fcs;
+using OpenArms.Reboot;
 using OpenArms.Slavery;
 
 namespace OpenArms;
@@ -68,7 +69,7 @@ public static class PrisonerDialogue
 
         var roots = new List<string>();
         foreach (var (category, lines) in Lines.Offers) roots.Add(OfferRoot(b, c, category, lines, join));
-        roots.AddRange(RobotRoots(b, c, join));
+        roots.AddRange(RobotRoots(b, c, join, out string panel));
         roots.Add(b.Root("Open Arms: armed, cutting", b.Line(Me, Lines.CuttingThreat), CaptiveBonus, c.Voice, (c.Imprisoned, 1), (c.Captive, 1),
             (c.Cutting, 1)));
         roots.Add(b.Root("Open Arms: armed, blunt", b.Line(Me, Lines.BluntThreat), CaptiveBonus, c.Voice, (c.Imprisoned, 1), (c.Captive, 1),
@@ -77,6 +78,7 @@ public static class PrisonerDialogue
         roots.Add(b.Root("Open Arms: not secured", b.Line(Me, Lines.Unsecured), OthersBonus, c.Voice, (c.Imprisoned, 1), (c.Secured, 0),
             (c.Armed, 0), (c.Captive, 0)));
         roots.AddRange(CaravanRoots(b, c));
+        RebootLines(b, panel);
 
         package.References["dialogs"] = [.. roots.Select(r => new FcsReference(r, TalkToMe, 0, 0))];
         return b.Records;
@@ -86,7 +88,7 @@ public static class PrisonerDialogue
     /// A secured robot's three states (docs/open-arms.md "Robot reboot"): its panel waiting for the code, which gets the symbol replies; its panel
     /// resting after a wrong code; awake, when it always accepts.
     /// </summary>
-    static string[] RobotRoots(Builder b, Conditions c, string join)
+    static string[] RobotRoots(Builder b, Conditions c, string join, out string panel)
     {
         var robot = (c.Category, (int)Category.Robot);
         var welcome = b.Line(Player, Lines.Awakened.Welcome);
@@ -94,9 +96,10 @@ public static class PrisonerDialogue
         var offer = b.Line(Player, Lines.Awakened.Offer, b.Line(Me, Lines.Awakened.Accept, welcome));
         var awake = b.Line(Me, Lines.Awakened.Opening, offer, b.Line(Player, Lines.Leave));
 
+        panel = b.Line(Me, Lines.RebootPanel, b.Line(Player, Lines.RebootLeave));
         return
         [
-            b.Root("Open Arms: robot panel", b.Line(Me, Lines.RebootPanel, b.Line(Player, Lines.RebootLeave)), CaptiveBonus, c.Voice,
+            b.Root("Open Arms: robot panel", panel, CaptiveBonus, c.Voice,
                 (c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 0)),
             b.Root("Open Arms: robot panel resting", b.Line(Me, Lines.RebootResting), CaptiveBonus, c.Voice,
                 (c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), robot, (c.Rebooted, 0), (c.Resting, 1)),
@@ -104,6 +107,40 @@ public static class PrisonerDialogue
                 (c.Rebooted, 1)),
         ];
     }
+
+    /// <summary>
+    /// The panel's code, in lines added after every other record so the earlier records keep their ids (docs/open-arms.md "Robot reboot"): the
+    /// player's reply to the panel line opens it (a new code, which the robot says), each symbol reply presses one, and the robot's answer is
+    /// picked by what the press did: "accepted" and the symbols again, the next round and the symbols again, or a bark that ends the attempt.
+    /// </summary>
+    static void RebootLines(Builder b, string panel)
+    {
+        var open = b.Effect(RebootAttempts.Open);
+        var press = b.Effect(RebootAttempts.Press);
+        var end = b.Effect(RebootAttempts.End);
+        var pressed = b.Condition(RebootAttempts.Pressed);
+
+        var leave = b.Line(Player, Lines.RebootLeave);
+        var symbols = RebootPuzzle.Symbols
+            .Select((name, i) => b.With(b.Line(Player, [Lines.PressSymbol(name)]), (press, i)))
+            .ToArray();
+        string[] choices = [.. symbols, leave];
+        var accepted = b.When(b.Line(Me, Lines.RebootAccepted, choices), (pressed, (int)PressResult.Next));
+        var nextRound = b.When(b.Line(Me, Lines.RebootNextRound, choices), (pressed, (int)PressResult.RoundDone));
+        var wrong = b.When(b.With(b.Line(Me, Lines.RebootWrong), (end, 0)), (pressed, (int)PressResult.Wrong));
+        var complete = b.When(b.With(b.Line(Me, Lines.RebootComplete), (end, 1)), (pressed, (int)PressResult.Solved));
+        foreach (var symbol in symbols) b.Follow(symbol, accepted, nextRound, wrong, complete);
+
+        var sequence = b.Line(Me, Lines.RebootSequence, choices);
+        var reply = b.With(b.Line(Player, Lines.RebootOpen, sequence), (open, 0));
+        b.Follow(panel, [reply, .. Follows(b, panel)]);
+    }
+
+    /// <summary>
+    /// The lines that follow <paramref name="line"/> now.
+    /// </summary>
+    static string[] Follows(Builder b, string line) =>
+        [.. b.Records.First(r => r.StringId == line).References["lines"].Select(r => r.TargetStringId)];
 
     /// <summary>
     /// One category's offer: the opening, then the player's offer (resting six hours) or leaving; the offer gets an acceptance, which the player
@@ -341,6 +378,21 @@ public static class PrisonerDialogue
             Records.First(r => r.StringId == line).References["conditions"] = [.. conditions.Select(c => new FcsReference(c.Condition, c.Value, 0, 0))];
             return line;
         }
+
+        /// <summary>
+        /// Gives a line effects (DIALOG_ACTION id, value), run when it is said; answers the line.
+        /// </summary>
+        public string With(string line, params (string Effect, int Value)[] effects)
+        {
+            Records.First(r => r.StringId == line).References["effects"] = [.. effects.Select(e => new FcsReference(e.Effect, e.Value, 0, 0))];
+            return line;
+        }
+
+        /// <summary>
+        /// Sets the lines that follow <paramref name="line"/>, also lines made after it (a loop back to an earlier line too).
+        /// </summary>
+        public void Follow(string line, params string[] children) =>
+            Records.First(r => r.StringId == line).References["lines"] = [.. children.Select(c => new FcsReference(c, 0, 0, 0))];
 
         /// <summary>
         /// A DIALOGUE_LINE said by <paramref name="speaker"/>, one of <paramref name="texts"/> picked each time, followed by <paramref name="children"/>.

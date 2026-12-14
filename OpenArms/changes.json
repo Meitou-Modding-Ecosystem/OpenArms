@@ -2,7 +2,8 @@
   {
     "version": "0.4.64",
     "lines": [
-      "Caged skeletons whose character has no race of its own, like Universal Wasteland Expansion's Scorched Ones, now get the reboot panel instead of tribal lines."
+      "Caged skeletons whose character has no race of its own, like Universal Wasteland Expansion's Scorched Ones, now get the reboot panel instead of tribal lines.",
+      "Works with Meitou 0.27.0 and newer again."
     ]
   },
   {

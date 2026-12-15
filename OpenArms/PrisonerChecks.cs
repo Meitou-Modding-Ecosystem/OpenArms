@@ -29,8 +29,8 @@ public static class PrisonerChecks
         context.AddDialogueCondition(CategoryIs, check => check.Compare((int)CategoryOf(check, classifier)));
         context.AddDialogueCondition(OpenArmsSpeaks, check => check.Matches(Speaks(check, settings.Voice, context)));
         context.AddDialogueCondition(RecruitPrisonersSpeaks, check => check.Matches(settings.Voice == PrisonerLines.RecruitPrisoners));
-        context.AddDialogueCondition(Rebooted, check => check.Matches(RebootSystem.IsAwake(check.World, context.Id, check.Subject)));
-        context.AddDialogueCondition(PanelResting, check => check.Matches(RebootSystem.IsResting(check.World, context.Id, check.Subject)));
+        context.AddDialogueCondition(Rebooted, check => check.Matches(RebootTags.IsAwake(check.World, context.Id, check.Subject)));
+        context.AddDialogueCondition(PanelResting, check => check.Matches(RebootTags.IsResting(check.World, context.Id, check.Subject)));
     }
 
     /// <summary>

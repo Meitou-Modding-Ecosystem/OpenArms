@@ -74,17 +74,22 @@ The F10 row "Open Arms: prisoner categories" writes every faction's characters b
 
 ## Robot reboot
 
-A secured, unarmed robot (category Robot) has no offer. Its root says a panel line ("ACCESS PANEL OPEN. AWAITING INPUT.") with "Leave it be."
-as the only reply, so the window opens, and `RebootPanel` adds four replies to it (`AddDialogueReplies`): press the triangle, circle, square or
-diamond.
+A secured, unarmed robot (category Robot) has no offer. Its root says a panel line ("ACCESS PANEL OPEN. AWAITING INPUT.") with two replies:
+"Watch the lights on the panel." and "Leave it be." The panel is plain dialogue lines (`PrisonerDialogue.RebootLines`, appended after every
+other record so the earlier records keep their ids), run by `RebootAttempts`:
 
-- Each showing of the panel line is a new attempt with a new random code (`RebootPuzzle`). The notice line shows the first three symbols; the
-  player presses them in order. Each round done shows the code again with one symbol more, until the whole code (Reboot code length, 6) is in.
-- The whole code in: the robot wakes. The world tags it `awake` (its character tag, kept with its lasting id in the save) and the conversation
-  closes. Talked to again, it says its waking lines and always accepts; the player's answer carries DA 3.
-- A wrong press: the panel rests for 4 game hours (tag `resting until <hour>`) and the conversation closes; until then the robot only says that
-  it is restarting.
-- The attempt's end is a `RebootEnded` command, taken while paused too. The code is the interface's alone and not part of the world.
+- Watching the lights opens the panel (effect 5234): a new random code (`RebootPuzzle`, Reboot code length symbols, 6 by default). The robot
+  says the first three symbols (`/OPENARMS_CODE/`), and the player gets a reply per symbol (press the triangle, circle, square or diamond)
+  and "Leave it be."
+- Each press (effect 5235, the symbol as its value) picks the robot's answer by what it did (condition 5236): "INPUT ACCEPTED." and the
+  symbols again while the round goes on; the next round, one symbol longer, and the symbols again when a round is done. The code shows only
+  on the line that gives the round, so after the first press the player enters it from memory.
+- The whole code in: the robot barks that it restarted, the talk ends, and the world tags it `awake` (its character tag, kept with its lasting
+  id in the save). Talked to again, it says its waking lines and always accepts; the player's answer carries DA 3.
+- A wrong press: the robot barks "INCORRECT ENTRY. REBOOTING." and the talk ends. Its panel rests for 4 game hours (tag
+  `resting until <hour>`), when the robot only says that it is restarting, and it drops into a 30 second recovery coma (character time; a
+  longer running knock-out is kept). The end is effect 5237 on the bark.
+- Leaving ends the attempt with no outcome; the next talk draws a new code. Attempts live only while the game runs.
 
 ## Volatility and resistance
 

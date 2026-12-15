@@ -1,24 +1,26 @@
 using System.Globalization;
+using System.Numerics;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 
 namespace OpenArms.Reboot;
 
 /// <summary>
-/// The end of an attempt at a robot's panel, sent by the interface (<see cref="RebootPanel"/>). Taken while paused too, as a conversation may be
-/// open over a paused game.
+/// Each robot's reboot state as its character tag (saved with the character's lasting id): awake once its code was entered, or resting for
+/// <see cref="RestHours"/> game hours after a wrong press, when it also drops into a recovery coma of <see cref="ComaSeconds"/>. The dialogue
+/// conditions 5207 and 5208 read it.
 /// </summary>
-public sealed record RebootEnded(CharacterId Robot, bool Woke) : SimCommand, IPausedCommand;
-
-/// <summary>
-/// Keeps each robot's reboot state as its character tag (saved with the character's lasting id): awake once its code was entered, or resting for
-/// <see cref="RestHours"/> game hours after a wrong press. The dialogue conditions 5207 and 5208 read it.
-/// </summary>
-public sealed class RebootSystem(string modId) : IPausedCommandHandler
+public static class RebootTags
 {
     /// <summary>
     /// Game hours a panel rests after a wrong press.
     /// </summary>
     public const double RestHours = 4;
+
+    /// <summary>
+    /// Seconds of character time a robot lies knocked out after a wrong press.
+    /// </summary>
+    public const float ComaSeconds = 30;
 
     /// <summary>
     /// The tag of a robot that woke.
@@ -31,17 +33,30 @@ public sealed class RebootSystem(string modId) : IPausedCommandHandler
     public const string RestingPrefix = "resting until ";
 
     /// <summary>
-    /// Applies the attempts that ended.
+    /// The end of an attempt: the robot wakes, or its panel rests and it drops into its coma. Nothing for a robot already awake.
     /// </summary>
-    public void Inputs(World world, IReadOnlyList<SimCommand> commands)
+    public static void End(World world, string modId, CharacterId robot, bool woke)
     {
-        foreach (var command in commands)
-        {
-            if (command is not RebootEnded ended) continue;
-            if (IsAwake(world, modId, ended.Robot)) continue;
+        if (IsAwake(world, modId, robot)) return;
 
-            world.CharacterTags.Set(ended.Robot, modId, ended.Woke ? AwakeTag : Resting(world.GameHours + RestHours));
-        }
+        world.CharacterTags.Set(robot, modId, woke ? AwakeTag : Resting(world.GameHours + RestHours));
+        if (!woke) Coma(world, robot);
+    }
+
+    /// <summary>
+    /// Knocks the robot out for <see cref="ComaSeconds"/> (a longer running KO is kept); one that goes down stands still.
+    /// </summary>
+    public static void Coma(World world, CharacterId robot)
+    {
+        var table = world.Characters;
+        if (!table.TryResolveNext(robot, out int slot) || table.Cold(slot)?.Medical is not { } medical) return;
+
+        bool wasDown = medical.Unconscious;
+        medical.KnockOut(ComaSeconds);
+        if (wasDown || !medical.Unconscious) return;
+
+        TaskStart.Stand(table, slot);
+        table.Next[slot].Velocity = Vector3.Zero;
     }
 
     /// <summary>

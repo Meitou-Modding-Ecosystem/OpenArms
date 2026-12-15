@@ -5,9 +5,6 @@ Open Arms lets you take prisoners, hold them, wear them down and win them over. 
 
 Open Arms is a Meitou code mod and does not run on the original Kenshi executable.
 
-[img]SCREENSHOT_PRISONERS_IN_CAGE[/img]
-[i]Placeholder: several prisoners in a cage[/i]
-
 [h2]Recruit anyone[/h2][list][*]Every character from every mod gets the prisoner conversation, added when the game loads. Unique characters with their own prison lines keep theirs.
 [*]Lock a prisoner in shackles inside a locked cage or on a locked pole, take its weapon, then talk.
 [*]Prisoners speak in their own voice: robots, hivers, cannibals, slavers, bandits, lawmen, civilians and everyone else.
@@ -23,19 +20,13 @@ Open Arms is a Meitou code mod and does not run on the original Kenshi executabl
 [h2]Cages, poles and irons[/h2][list][*]A new Open Arms research tree and build category: Crude, standard, Reinforced and Iron prisoner cages, the prisoner pole and a cheap travel pole.
 [*]Leg irons in four grades from Rusty to Masterwork, plus hive irons for races with no feet. They are sold wherever shackles are sold.
 [*]Built from the game's own records, so mods that retexture cages and shackles carry over.[/list]
-[h2]Slavery and the overseer desk[/h2][img]SCREENSHOT_OVERSEER_DESK[/img]
-[i]Placeholder: the overseer's desk[/i]
-
-[list][*]Turn a secured prisoner into your slave with a word.
+[h2]Slavery and the overseer desk[/h2][list][*]Turn a secured prisoner into your slave with a word.
 [*]Build an [b]Overseer Desk[/b] and assign an overseer. It manages up to 5 cages or poles nearby, each with up to two workplaces (mines, farms, research, refineries, crafting, furnaces) and its own work hours.
 [*]The overseer makes rounds. It lets ironed slaves out to work, locks them in afterwards, feeds them by the ration you set and fetches food from storage.
 [*]Slaves learn labouring, cooking, farming and science twice as fast.
 [*]The overseer chases runaways and beats slaves who plot or lose their temper. A clumsy overseer leaves sloppy locks.
 [*]The desk's drawer holds shackles for your capturers. Set a hauler to keep it stocked.[/list]
-[h2]Caravans, sales and loans[/h2][img]SCREENSHOT_CARAVAN[/img]
-[i]Placeholder: prisoners out on a caravan[/i]
-
-[list][*]Send a pen's slave out with the overseer. Slaves in irons follow it in formation and eat from its pack.
+[h2]Caravans, sales and loans[/h2][list][*]Send a pen's slave out with the overseer. Slaves in irons follow it in formation and eat from its pack.
 [*]Stop at a travel pole to park them, or tell them to work any mine or machine alongside the overseer.
 [*][b]Sell[/b] your slaves to any slaver from any mod. The price follows their combat skill, from 400 cats for a fresh recruit to thousands for a veteran.
 [*][b]Rent[/b] them to merchants, police or barracks in any town for 72 hours. Each one pays 400 cats and improves relations with that faction by one.
@@ -44,10 +35,7 @@ Open Arms is a Meitou code mod and does not run on the original Kenshi executabl
 [h2]Rebellion[/h2][list][*]Above 25 volatility a slave may plot a rising. It whispers at night and rises the next day unless your overseer catches it first.
 [*]Nearby slaves may join. Rebels pick their locks, sneak away, arm themselves, attack your people, turn on other slaves or call their old faction to come for them.
 [*]Knock out one of your people and the rebels have won. They flee.[/list]
-[h2]Playing as a slave[/h2][img]SCREENSHOT_SCROUNGING[/img]
-[i]Placeholder: a player scrounging for something to help them break loose[/i]
-
-When a faction enslaves one of your characters, Open Arms walks them from the cage to freedom.
+[h2]Playing as a slave[/h2]When a faction enslaves one of your characters, Open Arms walks them from the cage to freedom.
 [list][*]Heavy slaver's irons slow you to a walk. Your gear is locked away near the cell, and it follows you from cell to cell.
 [*]The first day brings roll call, a thin breakfast and a shift digging ore under guard. Then a slaver escort marches you town by town to Eyesocket, or to Rebirth if the Holy Nation took you.
 [*]Every day the guards march the slaves to a farm, well, mine or refinery. Stray too far and they come after you.

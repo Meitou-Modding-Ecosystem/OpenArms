@@ -31,6 +31,14 @@ public sealed class WorkshopPageTests
         Assert.DoesNotMatch(@"Requires Meitou(Client)? \d", Description());
     }
 
+    [Fact]
+    public void Every_image_in_the_description_is_a_link()
+    {
+        // A placeholder such as [img]SCREENSHOT_CARAVAN[/img] shows as a broken image on Steam.
+        foreach (System.Text.RegularExpressions.Match image in System.Text.RegularExpressions.Regex.Matches(Description(), @"\[img\](.*?)\[/img\]"))
+            Assert.StartsWith("https://", image.Groups[1].Value);
+    }
+
     #endregion
 
     #region Files

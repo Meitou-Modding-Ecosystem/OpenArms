@@ -347,6 +347,25 @@ public sealed class SlaveGearTests
     }
 
     [Fact]
+    public void A_mod_bench_that_crafts_weapons_lists_the_irons_and_others_do_not()
+    {
+        var db = Game();
+        var forge = Rec("5033302-UWE.mod", FcsRecordType.BuildingFunctionality, "weapon smith 4");
+        forge.References["weapon crafts"] = [new FcsReference("61-base", 0, 0, 0)];
+        var tailor = Rec("5033310-UWE.mod", FcsRecordType.BuildingFunctionality, "clothing bench 2");
+        tailor.References["armour crafts"] = [new FcsReference("62-base", 0, 0, 0)];
+        var file = new FcsFile();
+        file.Records.AddRange([forge, tailor]);
+        db.Apply(file, "UWE.mod");
+        var irons = SlaveGear.Made(SlaveGear.Build(db));
+
+        var changes = IronsSmithy.Build(db, irons).ToList();
+
+        Assert.Equal([forge.StringId], changes.Select(c => c.StringId));
+        Assert.Equal(irons, changes[0].References["armour crafts"].Select(r => r.TargetStringId));
+    }
+
+    [Fact]
     public void No_smith_or_no_irons_changes_nothing()
     {
         Assert.Empty(IronsSmithy.Build(Game(), ["5000-OpenArms.mod"]));

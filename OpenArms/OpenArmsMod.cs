@@ -62,10 +62,9 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         PrisonerChecks.Register(context, Settings, classifier);
         context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));
 
-        context.AddSystem("open arms reboot", _ => new RebootSystem(context.Id), SystemAnchor.End);
-        var panel = new RebootPanel(context.Id, Settings);
-        context.AddUi(panel);
-        context.AddFrame(panel.Frame);
+        var attempts = new RebootAttempts(context.Id, () => Settings.CodeLength);
+        attempts.Register(context);
+        context.AddUi(new RebootUi(attempts));
 
         CaptiveChecks.Register(context, () => Ledger);
         CaptiveSystem? captives = null;

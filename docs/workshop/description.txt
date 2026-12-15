@@ -1,0 +1,66 @@
+[h1]Open Arms[/h1]
+[i]We were enemies. You can still be spared, if you accept our vision of a better world.[/i]
+
+Open Arms lets you take prisoners, hold them, wear them down and win them over. Every prisoner in the game can be recruited, from any faction and any mod. You can also keep them as slaves, put them to work, take them out on caravans, sell or rent them, and live through being enslaved yourself.
+
+Open Arms is a Meitou code mod and does not run on the original Kenshi executable.
+
+[img]SCREENSHOT_PRISONERS_IN_CAGE[/img]
+[i]Placeholder: several prisoners in a cage[/i]
+
+[h2]Recruit anyone[/h2][list][*]Every character from every mod gets the prisoner conversation, added when the game loads. Unique characters with their own prison lines keep theirs.
+[*]Lock a prisoner in shackles inside a locked cage or on a locked pole, take its weapon, then talk.
+[*]Prisoners speak in their own voice: robots, hivers, cannibals, slavers, bandits, lawmen, civilians and everyone else.
+[*]An armed prisoner threatens you until you take its weapon. One not yet chained tells you so.
+[*]A captured robot has no offer. Open its access panel and enter its reboot code, a symbol memory puzzle. Get it right and it wakes up and joins you.[/list]
+[h2]Resistance and volatility[/h2][list][*][b]Resistance[/b] starts at 100 and shows how far a captive is from joining you. Time, talks, food, beatings and knockouts wear it down. The chance an offer is accepted is 100 minus resistance.
+[*][b]Volatility[/b] belongs to slaves you own. It shows how close they are to running or fighting back. Strong fighters get restless fast. Hunger, beatings and a watchful overseer calm them.
+[*]Both show on the captive's character panel. Click a cage to see its prisoner's numbers.[/list]
+[h2]Capturing[/h2][list][*][b]Capture[/b]: right click a downed enemy with a character carrying shackles. Your capturers shackle and disarm the downed, carry them to the nearest free cage or pole and patch up wounded prisoners.
+[*][b]Capture in Town[/b]: right click a cage, pole or overseer desk and your people work the whole town, gates included.
+[*]Capturers take the prisoner's weapons, keeping what fits in their pack and dropping the rest.
+[*][b]Take Out[/b]: lift a prisoner out of a cage, awake or not, to move it to another one.[/list]
+[h2]Cages, poles and irons[/h2][list][*]A new Open Arms research tree and build category: Crude, standard, Reinforced and Iron prisoner cages, the prisoner pole and a cheap travel pole.
+[*]Leg irons in four grades from Rusty to Masterwork, plus hive irons for races with no feet. They are sold wherever shackles are sold.
+[*]Built from the game's own records, so mods that retexture cages and shackles carry over.[/list]
+[h2]Slavery and the overseer desk[/h2][img]SCREENSHOT_OVERSEER_DESK[/img]
+[i]Placeholder: the overseer's desk[/i]
+
+[list][*]Turn a secured prisoner into your slave with a word.
+[*]Build an [b]Overseer Desk[/b] and assign an overseer. It manages up to 5 cages or poles nearby, each with up to two workplaces (mines, farms, research, refineries, crafting, furnaces) and its own work hours.
+[*]The overseer makes rounds. It lets ironed slaves out to work, locks them in afterwards, feeds them by the ration you set and fetches food from storage.
+[*]Slaves learn labouring, cooking, farming and science twice as fast.
+[*]The overseer chases runaways and beats slaves who plot or lose their temper. A clumsy overseer leaves sloppy locks.
+[*]The desk's drawer holds shackles for your capturers. Set a hauler to keep it stocked.[/list]
+[h2]Caravans, sales and loans[/h2][img]SCREENSHOT_CARAVAN[/img]
+[i]Placeholder: prisoners out on a caravan[/i]
+
+[list][*]Send a pen's slave out with the overseer. Slaves in irons follow it in formation and eat from its pack.
+[*]Stop at a travel pole to park them, or tell them to work any mine or machine alongside the overseer.
+[*][b]Sell[/b] your slaves to any slaver from any mod. The price follows their combat skill, from 400 cats for a fresh recruit to thousands for a veteran.
+[*][b]Rent[/b] them to merchants, police or barracks in any town for 72 hours. Each one pays 400 cats and improves relations with that faction by one.
+[*]Overseer missions run trips on their own: take slaves to market, rent them out, or mine copper, iron or stone.
+[*]Hire caravan guards to walk with the slaves.[/list]
+[h2]Rebellion[/h2][list][*]Above 25 volatility a slave may plot a rising. It whispers at night and rises the next day unless your overseer catches it first.
+[*]Nearby slaves may join. Rebels pick their locks, sneak away, arm themselves, attack your people, turn on other slaves or call their old faction to come for them.
+[*]Knock out one of your people and the rebels have won. They flee.[/list]
+[h2]Playing as a slave[/h2][img]SCREENSHOT_SCROUNGING[/img]
+[i]Placeholder: a player scrounging for something to help them break loose[/i]
+
+When a faction enslaves one of your characters, Open Arms walks them from the cage to freedom.
+[list][*]Heavy slaver's irons slow you to a walk. Your gear is locked away near the cell, and it follows you from cell to cell.
+[*]The first day brings roll call, a thin breakfast and a shift digging ore under guard. Then a slaver escort marches you town by town to Eyesocket, or to Rebirth if the Holy Nation took you.
+[*]Every day the guards march the slaves to a farm, well, mine or refinery. Stray too far and they come after you.
+[*][b]Standing[/b] grows with work and good behaviour. At 100 you may ask for your master, who may set you free.
+[*][b]Scrounge[/b] through containers for bandages, food, a knife, a hacksaw or a rare small bribe. If a guard sees you, it's theft.
+[*]Some guards take bribes. Ask them about their pay, their boss and the slaves to find out which. Offer one to the wrong guard and you pay for it.
+[*]Talk with your fellow slaves to earn their trust. They will name a bribable guard, teach you to pick locks, slip you a blade, and finally rise with you.
+[*]Plan a [b]revolt[/b], pick the hour and break out together. Freed rebels make for the Hub, and those who meet your people again offer to join you.
+[*]New games that start you as a slave no longer have the guards beating you on the first day.[/list]
+[h2]Compatibility[/h2][list][*]Works with characters, factions and races from any mod.
+[*][b]Recruit Prisoners[/b]: Open Arms replaces it, but you can run both. A setting picks whose lines its prisoners use.
+[*][b]Fiefdom[/b] (optional): Fiefdom residents can work as overseers, run missions and fill caravan guard posts.
+[*][b]Execution[/b]: guards no longer loot and kill prisoners lying downed in your cages.[/list]
+[h2]Settings[/h2][list][*]Prisoner lines: Open Arms or Recruit Prisoners.
+[*]Reboot code length for robots: 3 to 8 symbols.[/list]
+Open Arms is free software under the GPL 3.0 or later. All of its dialogue is new.

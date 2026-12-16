@@ -37,7 +37,7 @@ public sealed class CageGuardTests
         try
         {
             harmony.Patch(CageGuard.CagingTarget()!, prefix: new HarmonyMethod(typeof(CageGuard), "CagingPrefix"));
-            harmony.Patch(CageGuard.FinderTarget()!, prefix: new HarmonyMethod(typeof(CageGuard), "FinderPrefix"));
+            harmony.Patch(CageGuard.FinderTarget()!, prefix: CageGuard.FinderPatch());
             harmony.Patch(CageGuard.ChosenTarget()!, postfix: new HarmonyMethod(typeof(CageGuard), "ChosenPostfix"));
 
             Assert.Contains(Harmony.GetPatchInfo(CageGuard.CagingTarget()!)!.Prefixes, p => p.owner == harmony.Id);

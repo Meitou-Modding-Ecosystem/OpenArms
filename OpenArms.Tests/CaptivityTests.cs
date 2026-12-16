@@ -823,6 +823,28 @@ public sealed class CaptivityTests
         Assert.True(Minder.Relieved(2, 2 + Minder.MissingHours));
     }
 
+    [Theory]
+    // In a cell: no minder is sent; a squad of the old owner's, a beaten one or one unloaded too long only leaves.
+    [InlineData(true, false, false, false, false, false, Minder.Call.Wait)]
+    [InlineData(true, true, false, true, false, false, Minder.Call.Relieve)]
+    [InlineData(true, true, true, true, false, false, Minder.Call.Relieve)]
+    [InlineData(true, true, true, false, false, false, Minder.Call.Wait)]
+    [InlineData(true, true, true, false, true, false, Minder.Call.Relieve)]
+    // Out of a cell: the new owner's minder takes over from the old owner's at once.
+    [InlineData(false, true, false, true, false, false, Minder.Call.Replace)]
+    [InlineData(false, true, false, false, false, true, Minder.Call.Replace)]
+    // Out of a cell: none yet is sent, one unloaded too long is replaced.
+    [InlineData(false, false, false, false, false, false, Minder.Call.Spawn)]
+    [InlineData(false, true, true, false, false, false, Minder.Call.Wait)]
+    [InlineData(false, true, true, false, true, false, Minder.Call.Replace)]
+    // Out of a cell: a knocked out or killed minder is not replaced, nor is one gone since, until the slave was in a cell again.
+    [InlineData(false, true, true, true, false, true, Minder.Call.Wait)]
+    [InlineData(false, true, true, false, true, true, Minder.Call.Wait)]
+    [InlineData(false, false, false, false, false, true, Minder.Call.Wait)]
+    public void A_minder_is_sent_out_of_a_cell_by_the_owner_and_not_after_it_was_beaten(
+        bool caged, bool squad, bool owners, bool loaded, bool overdue, bool beaten, Minder.Call call) =>
+        Assert.Equal(call, Minder.Decide(caged, squad, owners, loaded, overdue, beaten));
+
 
     [Fact]
     public void The_minder_wears_one_of_each_mercenary_plate_piece()

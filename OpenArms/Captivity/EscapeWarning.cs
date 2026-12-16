@@ -134,7 +134,7 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     /// Who calls to the captive: its minder, else the owner's nearest person within <see cref="CaptivityRules.GuardReach"/>; null for nobody.
     /// </summary>
     static Found? Caller(CaptiveWorld cw, Held held) =>
-        Minder.Standing(cw, held.Id) ?? CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Who.At, CaptivityRules.GuardReach), held.Who.At);
+        Minder.Standing(cw, held) ?? CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Who.At, CaptivityRules.GuardReach), held.Who.At);
 
     #endregion
 }

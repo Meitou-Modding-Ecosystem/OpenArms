@@ -30,6 +30,12 @@ public static class CageGuard
     public const string Finder = "FindCage";
 
     /// <summary>
+    /// The cage finder's body in newer games (<c>FixtureRegistry.FindCageAmong</c>, internal): <c>FindCage</c> forwards to it, too small then to
+    /// be sure of a patch, and town duties call it directly.
+    /// </summary>
+    public const string FinderAmong = "FindCageAmong";
+
+    /// <summary>
     /// The Put in order's check of the cage it names (<c>ArrestSystem.ChosenCage(World, string, CharacterId)</c>).
     /// </summary>
     public const string Chosen = "ChosenCage";
@@ -47,7 +53,7 @@ public static class CageGuard
         Keep(kept);
 
         Patch(context, CagingTarget(), new HarmonyMethod(typeof(CageGuard), nameof(CagingPrefix)), null, "a mod's own caging");
-        Patch(context, FinderTarget(), new HarmonyMethod(typeof(CageGuard), nameof(FinderPrefix)), null, "the nearest free cage");
+        Patch(context, FinderTarget(), FinderPatch(), null, "the nearest free cage");
         Patch(context, ChosenTarget(), null, new HarmonyMethod(typeof(CageGuard), nameof(ChosenPostfix)), "Put in on a named cage");
     }
 
@@ -63,10 +69,30 @@ public static class CageGuard
         [typeof(World), typeof(CharacterId), typeof(Fixture), typeof(float), typeof(CharacterId?), typeof(bool)]), typeof(bool));
 
     /// <summary>
-    /// The cage finder to patch; null when the running game has none of that shape.
+    /// The cage finder to patch: <see cref="FinderAmong"/> where the running game has it, else <see cref="Finder"/>; null when it has neither of
+    /// that shape.
     /// </summary>
-    public static MethodInfo? FinderTarget() => Shaped(AccessTools.Method(typeof(FixtureRegistry), Finder,
+    public static MethodInfo? FinderTarget() => AmongTarget() ?? FindTarget();
+
+    /// <summary>
+    /// The prefix for <see cref="FinderTarget"/>: the filter is the fifth argument of <see cref="Finder"/> and the sixth of
+    /// <see cref="FinderAmong"/>.
+    /// </summary>
+    public static HarmonyMethod FinderPatch() =>
+        new(typeof(CageGuard), AmongTarget() is null ? nameof(FinderPrefix) : nameof(AmongPrefix));
+
+    /// <summary>
+    /// <see cref="Finder"/>, or null.
+    /// </summary>
+    static MethodInfo? FindTarget() => Shaped(AccessTools.Method(typeof(FixtureRegistry), Finder,
         [typeof(World), typeof(CharacterCold), typeof(Vector3), typeof(string), typeof(Func<Fixture, bool>), typeof(bool)]), typeof(Fixture));
+
+    /// <summary>
+    /// <see cref="FinderAmong"/>, or null.
+    /// </summary>
+    static MethodInfo? AmongTarget() => Shaped(AccessTools.Method(typeof(FixtureRegistry), FinderAmong,
+        [typeof(World), typeof(CharacterCold), typeof(Vector3), typeof(string), typeof(Func<Fixture, bool>), typeof(Func<Fixture, bool>),
+            typeof(bool)]), typeof(Fixture));
 
     /// <summary>
     /// The named cage check to patch; null when the running game has none of that shape.
@@ -111,6 +137,11 @@ public static class CageGuard
     /// The finder's prefix: it also leaves out the cages kept for a slave other than the one the carrier carries.
     /// </summary>
     static void FinderPrefix(CharacterCold __1, ref Func<Fixture, bool>? __4) => __4 = Skip(__4, __1.Carrying, s_kept());
+
+    /// <summary>
+    /// <see cref="FinderPrefix"/> for <see cref="FinderAmong"/>, whose skip filter is its sixth argument.
+    /// </summary>
+    static void AmongPrefix(CharacterCold __1, ref Func<Fixture, bool>? __5) => __5 = Skip(__5, __1.Carrying, s_kept());
 
     /// <summary>
     /// The named cage's postfix: a cage kept for a slave other than the one the carrier carries is no cage to go to.

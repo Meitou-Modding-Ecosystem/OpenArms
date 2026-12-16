@@ -324,6 +324,48 @@ public sealed class SlaveGearTests
     }
 
     [Fact]
+    public void Weapon_Smith_II_and_III_list_the_irons_too()
+    {
+        var db = Game();
+        var file = new FcsFile();
+        foreach (var (building, functionality) in IronsSmithy.WeaponSmiths.Skip(1))
+        {
+            var function = Rec(functionality, FcsRecordType.BuildingFunctionality, "weapon smith");
+            function.References["weapon crafts"] = [new FcsReference("61-base", 0, 0, 0)];
+            var smith = Rec(building, FcsRecordType.Building, "Weapon Smith");
+            smith.References["functionality"] = [new FcsReference(functionality, 0, 0, 0)];
+            file.Records.AddRange([function, smith]);
+        }
+        db.Apply(file, "gamedata.base");
+        var gear = SlaveGear.Build(db);
+        var irons = SlaveGear.Made(gear);
+
+        var changes = IronsSmithy.Build(db, irons).ToList();
+
+        Assert.Equal(["2103-gamedata.base", "2104-gamedata.base"], changes.Select(c => c.StringId));
+        Assert.All(changes, c => Assert.Equal(irons, c.References["armour crafts"].Select(r => r.TargetStringId)));
+    }
+
+    [Fact]
+    public void A_mod_bench_that_crafts_weapons_lists_the_irons_and_others_do_not()
+    {
+        var db = Game();
+        var forge = Rec("5033302-UWE.mod", FcsRecordType.BuildingFunctionality, "weapon smith 4");
+        forge.References["weapon crafts"] = [new FcsReference("61-base", 0, 0, 0)];
+        var tailor = Rec("5033310-UWE.mod", FcsRecordType.BuildingFunctionality, "clothing bench 2");
+        tailor.References["armour crafts"] = [new FcsReference("62-base", 0, 0, 0)];
+        var file = new FcsFile();
+        file.Records.AddRange([forge, tailor]);
+        db.Apply(file, "UWE.mod");
+        var irons = SlaveGear.Made(SlaveGear.Build(db));
+
+        var changes = IronsSmithy.Build(db, irons).ToList();
+
+        Assert.Equal([forge.StringId], changes.Select(c => c.StringId));
+        Assert.Equal(irons, changes[0].References["armour crafts"].Select(r => r.TargetStringId));
+    }
+
+    [Fact]
     public void No_smith_or_no_irons_changes_nothing()
     {
         Assert.Empty(IronsSmithy.Build(Game(), ["5000-OpenArms.mod"]));

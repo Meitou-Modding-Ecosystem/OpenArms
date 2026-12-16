@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.4.68",
+    "lines": [
+      "Leg irons and hive irons can be crafted at every bench that makes weapons, including the ones other mods add, such as UWE's Weapon Smith IV and V and its faction forges."
+    ]
+  },
+{
+    "version": "0.4.67",
+    "lines": [
+      "Leg irons and hive irons can be crafted at Weapon Smith II and III as well as the first Weapon Smith."
+    ]
+  },
+  {
     "version": "0.4.66",
     "lines": [
       "The skeleton reboot panel works again: the skeleton now says its code aloud, answers each press, and barks its INCORRECT ENTRY line before its coma."

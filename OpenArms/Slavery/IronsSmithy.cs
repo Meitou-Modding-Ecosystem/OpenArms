@@ -4,7 +4,7 @@ using Meitou.Data.Fcs;
 namespace OpenArms.Slavery;
 
 /// <summary>
-/// The irons at the Weapon Smith (docs/open-arms.md "Enslaving and gear"): a bench lists only the armour its functionality's <c>armour crafts</c>
+/// The irons at every weapon smithing bench (docs/open-arms.md "Enslaving and gear"): a bench lists only the armour its functionality's <c>armour crafts</c>
 /// names (MeitouClient <c>CraftBench.From</c>, the original's bench too), and each grade's research enables it (<c>enable armour</c>,
 /// <see cref="OpenArmsResearch"/>).
 /// </summary>
@@ -21,15 +21,28 @@ public static class IronsSmithy
     public const string WeaponSmithing = "2035-gamedata.base";
 
     /// <summary>
-    /// One change per Weapon Smith functionality the data has adding <paramref name="irons"/> to its <c>armour crafts</c>: the base game's and
-    /// whatever the Weapon Smith uses in the merged data. Nothing without irons or the bench.
+    /// The game's Weapon Smith buildings, each tier with its own functionality: Weapon Smith (<c>weapon smith basic</c>), Weapon Smith II
+    /// (<c>weapon smith 2</c>) and Weapon Smith III (<c>weapon smith 3</c>), checked against gamedata.base.
+    /// </summary>
+    public static readonly (string Building, string Functionality)[] WeaponSmiths =
+    [
+        (WeaponSmith, WeaponSmithing),
+        ("2102-gamedata.base", "2103-gamedata.base"),
+        ("2105-gamedata.base", "2104-gamedata.base"),
+    ];
+
+    /// <summary>
+    /// One change per weapon smithing functionality the data has adding <paramref name="irons"/> to its <c>armour crafts</c>: each Weapon Smith
+    /// tier's own (the game's), whatever each tier's building uses in the merged data, and every other functionality that crafts weapons (benches
+    /// mods add, such as UWE's Weapon Smith IV and V or its faction forges). Nothing without irons or a bench.
     /// </summary>
     public static IEnumerable<FcsRecord> Build(GameDatabase db, IReadOnlyList<string> irons)
     {
         if (irons.Count == 0) yield break;
 
-        var bench = db.Find(WeaponSmith)?.GetReferences("functionality").Select(f => f.TargetStringId) ?? [];
-        var functions = bench.Append(WeaponSmithing)
+        var tiers = WeaponSmiths.SelectMany(smith => Functionalities(db, smith.Building).Append(smith.Functionality));
+        var functions = tiers
+            .Concat(WeaponCrafters(db))
             .Distinct(StringComparer.Ordinal)
             .Select(db.Find)
             .OfType<GameRecord>()
@@ -37,6 +50,20 @@ public static class IronsSmithy
             .OrderBy(f => f.StringId, StringComparer.Ordinal);
         foreach (var function in functions) yield return Listing(function, irons);
     }
+
+    /// <summary>
+    /// Every functionality whose merged data lists <c>weapon crafts</c>: the benches that smith weapons, whichever mod adds them.
+    /// </summary>
+    static IEnumerable<string> WeaponCrafters(GameDatabase db) =>
+        db.OfType(FcsRecordType.BuildingFunctionality)
+            .Where(f => f.ReferenceCount("weapon crafts") > 0)
+            .Select(f => f.StringId);
+
+    /// <summary>
+    /// The functionalities <paramref name="building"/> uses in the merged data; none without the building.
+    /// </summary>
+    static IEnumerable<string> Functionalities(GameDatabase db, string building) =>
+        db.Find(building)?.GetReferences("functionality").Select(f => f.TargetStringId) ?? [];
 
     /// <summary>
     /// A change of <paramref name="function"/> adding the irons to its <c>armour crafts</c> (a data file's change: the record's id with flag 1).

@@ -174,8 +174,10 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 - **Metals:** Copper `42158-gamedata.base`, Iron Plates `42159`, Copper Alloy Plates `42160` and Steel bars `579`, else the first ITEM of that
   name; one the game lacks is left out of a recipe or cost (a cost with none left keeps no `construction`). A cage's cost replaces the original's
   `build materials` and `construction`.
-- **Smithing** (`Slavery/IronsSmithy.cs`): the eight graded irons are added to the `armour crafts` of the Weapon Smith (`2033-gamedata.base`):
-  its functionality in the merged data and the game's `2035-gamedata.base`. Each grade's research enables it (`enable armour`). A pair's recipe
+- **Smithing** (`Slavery/IronsSmithy.cs`): the eight graded irons are added to the `armour crafts` of every Weapon Smith tier: Weapon Smith
+  (`2033-gamedata.base`), Weapon Smith II (`2102`) and Weapon Smith III (`2105`), each through its functionality in the merged data and the
+  game's own one (`2035`, `2103`, `2104`; each tier has its own), and to every other functionality whose merged data has `weapon crafts`
+  (benches mods add, such as UWE's Weapon Smith IV and V and its faction forges). Each grade's research enables it (`enable armour`). A pair's recipe
   is its `ingredients`: the original draws each listed item of an armour at its total coverage / 100 (1 for the irons, which cover nothing) and
   ignores the amounts, so each grade lists at most two items, one of each. A Meitou that still charges crafted armour from the bench's
   `consumes` makes every pair cost 1 Iron Plates.

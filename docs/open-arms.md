@@ -610,8 +610,11 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 The game's walk-away test measures from the slave's master squad leader: a move order to a point more than 25 m from that leader, walked away from
 it outdoors, makes the slave an escapee at a guard's first look. In a large camp such as Rebirth that leader can stand across the camp, so a step
 of a few feet tripped it. `Captivity/Minder.cs` gives each captive a minder, one guard of the owner's nearest squad (spawned 20 to 40 m away, saved,
-leaving an hour after it is no longer needed), everywhere but on the road. With none standing (after a load too) one is sent; a minder squad still
-unloaded, down or gone after 0.2 game hours (about 20 seconds) walks off and another is sent. A minder wears high quality mercenary plate (each
+leaving an hour after it is no longer needed), everywhere but on the road. A minder belongs to the slave's current owner: once the game hands the
+slave to another faction, the old owner's minder walks off and the new owner's is sent. A slave out of a cell with no minder standing (after a load
+too) gets one; a minder squad still unloaded after 0.2 game hours (about 20 seconds) walks off and another is sent. A minder knocked out or killed
+is not replaced while the slave stays out (the slave's chance to run); the next one comes after the slave has been in a cell. A slave in a cell
+gets no new minder, and a beaten one, one unloaded that long or one of another owner walks off. A minder wears high quality mercenary plate (each
 ARMOUR record named from "Mercenary Plate", in place of what it wore in that slot).
 
 - Out of a cell the minder follows the slave (the game's Staying close, which keeps up as it moves) and is its owner character, so the game

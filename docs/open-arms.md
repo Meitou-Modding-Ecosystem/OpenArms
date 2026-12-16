@@ -233,7 +233,7 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   - While its slave is out (alive, still the player's slave or escaping, not in the cage), the pen keeps its cage (`Reservations`): Capture,
     Capture in Town, the travel poles and a captor of the player never put anyone else in it. Nor does the game's own caging, whoever orders it
     (the player's Put in, another mod's town guard such as Fiefdom's, an arrest): `CageGuard` patches the engine with Harmony so its cage finder
-    (`FixtureRegistry.FindCage`) leaves such a cage out, Put in on it answers "no free cage nearby" (`ArrestSystem.ChosenCage`), and the caging
+    (`FixtureRegistry.FindCage`, or `FindCageAmong` where the game has it) leaves such a cage out, Put in on it answers "no free cage nearby" (`ArrestSystem.ChosenCage`), and the caging
     itself (`FixtureRegistry.Imprison`) refuses anyone but the pen's slave. A missing target is logged and leaves that way unguarded.
   - With Fiefdom loaded, every cage and pole a desk runs is handed off from it (`FiefdomCages`): one filter given to
     `FiefdomApi.RegisterCageFilter` (by reflection) refuses them, so Fiefdom's guards, jailors, stewards and porters don't cage, sentence,

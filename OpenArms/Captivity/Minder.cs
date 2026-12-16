@@ -93,6 +93,11 @@ public sealed class Minder
         /// The game hour since which the minder squad is there but no minder of it stands (unloaded, down or gone); NaN while one stands.
         /// </summary>
         public double Missing { get; set; } = double.NaN;
+
+        /// <summary>
+        /// Whether the minder was beaten (knocked out or killed) since the slave last was in a cell.
+        /// </summary>
+        public bool Beaten { get; set; }
     }
 
     /// <summary>
@@ -113,7 +118,7 @@ public sealed class Minder
     /// The minder's squad, once loaded; -1 while it is still to come or the slave is in a cell (its place's guards keep it then).
     /// </summary>
     public static int SquadOf(CaptiveWorld cw, Held held) =>
-        held.Who.Cold.IsImprisoned || !Needed(held.Captive.Stage) ? -1 : Guards.SquadOf(cw, Tag(held.Id));
+        held.Who.Cold.IsImprisoned || !Needed(held.Captive.Stage) || !Serves(cw, held) ? -1 : Guards.SquadOf(cw, Tag(held.Id));
 
     /// <summary>
     /// A step of an obeying captive's minder: sent for when there is none (after a load too), and while the slave is out of a cell it keeps by it,
@@ -125,13 +130,14 @@ public sealed class Minder
         if (!Needed(held.Captive.Stage)) return;
 
         var watch = WatchOf(held.Id);
-        if (Standing(cw, held.Id) is not { } minder)
+        if (Standing(cw, held) is not { } minder)
         {
             Send(cw, held, watch);
             return;
         }
 
         watch.Missing = double.NaN;
+        watch.Beaten = false;
         if (!watch.Dressed) watch.Dressed = Dress(cw, minder);
         if (held.Who.Cold.IsImprisoned)
         {
@@ -156,34 +162,90 @@ public sealed class Minder
     /// The character the slave answers to (<see cref="Slavery.SlaveOwners"/>): its minder while the slave is out of a cell and the minder stands,
     /// else null (its master squad's leader).
     /// </summary>
-    public static CharacterId? OwnerFor(CaptiveWorld cw, Held held) => SquadOf(cw, held) >= 0 ? Standing(cw, held.Id)?.Id : null;
+    public static CharacterId? OwnerFor(CaptiveWorld cw, Held held) => SquadOf(cw, held) >= 0 ? Standing(cw, held)?.Id : null;
 
     /// <summary>
-    /// The captive's minder that stands, or null: none while its squad is unloaded, down or gone.
+    /// The captive's minder that stands, or null: none while its squad is unloaded, down or gone, or belongs to a faction that no longer owns the
+    /// slave.
     /// </summary>
-    public static Found? Standing(CaptiveWorld cw, ulong id) =>
-        Guards.Members(cw, Tag(id)).Where(m => !CaptiveWorld.Down(m.Cold)).Cast<Found?>().FirstOrDefault();
+    public static Found? Standing(CaptiveWorld cw, Held held) =>
+        Serves(cw, held) ? Guards.Members(cw, Tag(held.Id)).Where(m => !CaptiveWorld.Down(m.Cold)).Cast<Found?>().FirstOrDefault() : null;
 
     /// <summary>
-    /// No minder stands: one is spawned when there is no squad; a squad that stays unloaded or has nobody standing for <see cref="MissingHours"/> is
-    /// relieved (it walks off and despawns) and another is sent.
+    /// Whether the captive's minder squad belongs to its owner (false without one): a slave the game handed to another faction keeps no minder of
+    /// the old one.
+    /// </summary>
+    static bool Serves(CaptiveWorld cw, Held held) => cw.World.Platoons.FindByTag(cw.ModId, Tag(held.Id)) is { } p && p.Faction == held.Owner;
+
+    /// <summary>
+    /// What happens when no minder of the owner's stands (<see cref="Decide"/>).
+    /// </summary>
+    public enum Call
+    {
+        /// <summary>
+        /// Nothing yet.
+        /// </summary>
+        Wait,
+
+        /// <summary>
+        /// A minder is spawned.
+        /// </summary>
+        Spawn,
+
+        /// <summary>
+        /// The squad there is relieved (it walks off and despawns) and none is sent.
+        /// </summary>
+        Relieve,
+
+        /// <summary>
+        /// The squad there is relieved and another is sent.
+        /// </summary>
+        Replace,
+    }
+
+    /// <summary>
+    /// No minder of the owner's stands. A slave in a cell gets none (its place's guards keep it): a squad of another owner's, one beaten (loaded
+    /// with nobody standing) or one unloaded for <see cref="MissingHours"/> is only relieved. Out of a cell, a squad of another owner's is replaced
+    /// at once, an unloaded one after <see cref="MissingHours"/>, and a beaten one not at all, nor one gone after it was beaten
+    /// (<paramref name="beaten"/>): knocking out or killing the minder is the slave's chance, and the next minder comes once it is back in a cell
+    /// and out again.
+    /// </summary>
+    public static Call Decide(bool caged, bool squad, bool owners, bool loaded, bool overdue, bool beaten)
+    {
+        if (caged) return squad && (!owners || loaded || overdue) ? Call.Relieve : Call.Wait;
+        if (squad && !owners) return Call.Replace;
+        if (beaten || loaded) return Call.Wait;
+        if (!squad) return Call.Spawn;
+
+        return overdue ? Call.Replace : Call.Wait;
+    }
+
+    /// <summary>
+    /// No minder of the owner's stands: does what <see cref="Decide"/> calls for.
     /// </summary>
     static void Send(CaptiveWorld cw, Held held, Watch watch)
     {
         watch.Arrived = false;
         watch.Dressed = false;
-        if (cw.World.Platoons.FindByTag(cw.ModId, Tag(held.Id)) is not { } platoon)
+        var platoon = cw.World.Platoons.FindByTag(cw.ModId, Tag(held.Id));
+        bool loaded = platoon is { SquadId: >= 0 } && cw.World.Squads.Find(platoon.SquadId) is { Members.Count: > 0 };
+        if (platoon is null || loaded) watch.Missing = double.NaN;
+        else if (double.IsNaN(watch.Missing) || cw.Now < watch.Missing) watch.Missing = cw.Now;
+
+        bool caged = held.Who.Cold.IsImprisoned;
+        bool owners = platoon?.Faction == held.Owner;
+        if (caged) watch.Beaten = false;
+        else if (loaded && owners) watch.Beaten = true;
+
+        bool overdue = !double.IsNaN(watch.Missing) && Relieved(watch.Missing, cw.Now);
+        var call = Decide(caged, platoon is not null, owners, loaded, overdue, watch.Beaten);
+        if (call is Call.Relieve or Call.Replace)
         {
-            Spawn(cw, held);
-            return;
+            platoon!.ModTags[cw.ModId] = Tag(held.Id) + " relieved";
+            watch.Missing = double.NaN;
         }
 
-        if (double.IsNaN(watch.Missing) || cw.Now < watch.Missing) watch.Missing = cw.Now;
-        if (!Relieved(watch.Missing, cw.Now)) return;
-
-        platoon.ModTags[cw.ModId] = Tag(held.Id) + " relieved";
-        watch.Missing = double.NaN;
-        Spawn(cw, held);
+        if (call is Call.Spawn or Call.Replace) Spawn(cw, held);
     }
 
     /// <summary>

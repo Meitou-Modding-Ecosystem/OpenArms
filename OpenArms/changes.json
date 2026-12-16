@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.69",
+    "lines": [
+      "A captive sold to another faction gets a minder from its new owner, and the old owner's minder leaves.",
+      "Caged captives no longer get new minders, and a minder you knock out or kill is not replaced until the captive has been back in a cell."
+    ]
+  },
+{
     "version": "0.4.68",
     "lines": [
       "Leg irons and hive irons can be crafted at every bench that makes weapons, including the ones other mods add, such as UWE's Weapon Smith IV and V and its faction forges."

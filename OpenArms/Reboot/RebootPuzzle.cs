@@ -1,3 +1,5 @@
+using GutenStructure.Localisation;
+
 namespace OpenArms.Reboot;
 
 /// <summary>
@@ -11,7 +13,7 @@ public sealed class RebootPuzzle
     /// <summary>
     /// The four symbols, as the replies and the panel name them.
     /// </summary>
-    public static readonly string[] Symbols = ["triangle", "circle", "square", "diamond"];
+    public static readonly string[] Symbols = [ModText.Mark("triangle"), ModText.Mark("circle"), ModText.Mark("square"), ModText.Mark("diamond")];
 
     /// <summary>
     /// The symbols shown in the first round.

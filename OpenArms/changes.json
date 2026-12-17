@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.72",
+    "lines": [
+      "Open Arms now speaks every language Kenshi ships: German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Chinese."
+    ]
+  },
+  {
     "version": "0.4.71",
     "lines": [
       "A rented out slave shows whom it is lent to and until when, in its status and on the map.",

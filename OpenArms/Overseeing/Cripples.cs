@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using OpenArms.Captivity;
@@ -75,7 +76,7 @@ public sealed class Cripples
         if (overseer.IsNone || !BarksAgain(_barked.TryGetValue(slave, out double last) ? last : null, world.GameHours)) return;
 
         _barked[slave] = world.GameHours;
-        world.Bark(overseer, CaptiveWorld.Pick(Lines.OverseerCrippled, (ulong)world.Tick));
+        world.Bark(overseer, ModText.Get(CaptiveWorld.Pick(Lines.OverseerCrippled, (ulong)world.Tick)));
     }
 
     /// <summary>

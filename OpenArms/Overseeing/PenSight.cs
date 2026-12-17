@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
@@ -190,7 +191,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     /// A pen's shown name: the player's, else its cage's.
     /// </summary>
     public static string PenName(World world, GameDatabase data, Pen pen, Fixture cage) =>
-        pen.Name.Length > 0 ? pen.Name : SiteName(world, data, cage.Building) is { Length: > 0 } name ? name : "Cage";
+        pen.Name.Length > 0 ? pen.Name : SiteName(world, data, cage.Building) is { Length: > 0 } name ? name : ModText.Get("Cage");
 }
 
 /// <summary>

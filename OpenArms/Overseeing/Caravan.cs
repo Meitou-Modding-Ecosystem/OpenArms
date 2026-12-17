@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 
@@ -115,7 +116,7 @@ public sealed class Caravan
             if (world.Characters.Cold(slot)?.Inventory is not { } carried || world.Characters.Cold(slave)?.Inventory is not { } into) continue;
             if (!Food.GiveOne(carried, into)) continue;
 
-            world.Bark(overseer, Lines.OverseerFeed[(int)((ulong)world.Tick % (ulong)Lines.OverseerFeed.Length)]);
+            world.Bark(overseer, ModText.Get(Lines.OverseerFeed[(int)((ulong)world.Tick % (ulong)Lines.OverseerFeed.Length)]));
         }
     }
 

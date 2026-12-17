@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -162,7 +163,7 @@ public sealed record ChoiceOffer(int FirstId, int Count, int Effect, string[] Of
         record.Ints["repetition limit"] = 0;
         record.Ints["score bonus"] = 0;
         record.Ints["target is type"] = 0;
-        for (int i = 0; i < texts.Length; i++) record.Strings["text" + i] = texts[i];
+        for (int i = 0; i < texts.Length; i++) record.Strings["text" + i] = ModText.Get(texts[i]);
 
         return record;
     }

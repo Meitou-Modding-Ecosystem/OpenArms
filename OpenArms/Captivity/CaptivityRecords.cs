@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using OpenArms.Slavery;
@@ -51,8 +52,8 @@ public static class CaptivityRecords
     public static List<FcsRecord> Build(GameDatabase db)
     {
         var records = new List<FcsRecord>();
-        if (SlaveGear.Shackles(db) is { } shackles) records.Add(SlaverIrons(shackles, Irons, "Slaver's Leg Irons", "legs"));
-        if (SlaveGear.HiveShackles(db) is { } hive) records.Add(SlaverIrons(hive, HiveIrons, "Slaver's Hive Irons", "body"));
+        if (SlaveGear.Shackles(db) is { } shackles) records.Add(SlaverIrons(shackles, Irons, ModText.Mark("Slaver's Leg Irons"), "legs"));
+        if (SlaveGear.HiveShackles(db) is { } hive) records.Add(SlaverIrons(hive, HiveIrons, ModText.Mark("Slaver's Hive Irons"), "body"));
         if (Trinket(db) is { } trinket) records.Add(SmallBribe(trinket));
 
         foreach (var record in records) record.Id = int.Parse(record.StringId[..record.StringId.IndexOf('-')]);
@@ -66,7 +67,9 @@ public static class CaptivityRecords
     {
         var record = RecordCopy.Of(shackles, id, name);
         record.Floats["athletics mult"] = IronsAthletics;
-        record.Strings["description"] = $"Heavy irons slavers lock on a captive's {worn}. Nobody runs far in these.";
+        record.Strings["description"] = ModText.Get(worn == "body"
+            ? ModText.Mark("Heavy irons slavers lock on a captive's body. Nobody runs far in these.")
+            : ModText.Mark("Heavy irons slavers lock on a captive's legs. Nobody runs far in these."));
         return record;
     }
 
@@ -75,9 +78,9 @@ public static class CaptivityRecords
     /// </summary>
     static FcsRecord SmallBribe(GameRecord trinket)
     {
-        var record = RecordCopy.Of(trinket, Bribe, "Small Bribe");
+        var record = RecordCopy.Of(trinket, Bribe, ModText.Mark("Small Bribe"));
         record.Ints["value"] = BribeValue;
-        record.Strings["description"] = "A little something a guard might look away for. One unlock, one night, if you pick the right guard.";
+        record.Strings["description"] = ModText.Get("A little something a guard might look away for. One unlock, one night, if you pick the right guard.");
         return record;
     }
 

@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 using OpenArms.Slavery;
@@ -41,7 +42,7 @@ public sealed class SlaveMap(Func<CaptiveSystem?> system, Func<IReadOnlyDictiona
     /// <summary>
     /// The dot's tooltip.
     /// </summary>
-    public const string Tooltip = "Slave";
+    public static readonly string Tooltip = ModText.Mark("Slave");
 
     public string Id => ExtensionId;
 

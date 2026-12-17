@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -181,7 +182,7 @@ public static class Loans
 
         c.SlaveMaster = oc.SquadId;
         End(pen);
-        if (!borrowerGone) world.Bark(overseer, Lines.LoanCollected[(int)((ulong)world.Tick % (ulong)Lines.LoanCollected.Length)]);
+        if (!borrowerGone) world.Bark(overseer, ModText.Get(Lines.LoanCollected[(int)((ulong)world.Tick % (ulong)Lines.LoanCollected.Length)]));
     }
 
     /// <summary>

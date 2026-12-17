@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
@@ -167,7 +168,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
             if (!RebellionRules.Plots(id, day, record.Volatility) || Slave(world, id) is not { } who) continue;
 
             _plots[id] = RebellionRules.RiseAt(id, day);
-            world.Bark(who.Id, Pick(Lines.RebelWhisper, id));
+            world.Bark(who.Id, ModText.Get(Pick(Lines.RebelWhisper, id)));
         }
     }
 
@@ -213,7 +214,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
         FixtureRegistry.TagEscaped(world, c);
         var rebel = new Rebel { Way = RebellionRules.WayOf(id, rising, c.IsImprisoned), Rising = rising, Next = world.GameHours };
         _rebels[id] = rebel;
-        world.Bark(who.Id, Pick(Lines.RebelRise, id));
+        world.Bark(who.Id, ModText.Get(Pick(Lines.RebelRise, id)));
         if (rebel.Way == Way.Rescue) CallRescue(world, who, c);
     }
 
@@ -366,7 +367,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
         {
             rebel.Way = Way.SneakOut;
             rebel.Next = world.GameHours;
-            if (Slave(world, id, any: true) is { } who) world.Bark(who.Id, Pick(Lines.RebelFlee, id));
+            if (Slave(world, id, any: true) is { } who) world.Bark(who.Id, ModText.Get(Pick(Lines.RebelFlee, id)));
         }
     }
 

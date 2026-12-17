@@ -384,6 +384,11 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   housed squads (residents, bar squads, default residents) has a member whose dialogue carries the sale (or loan). A sale takes the nearest to
   the overseer, a loan one drawn within 11 km of the desk (else the nearest). On the way it looks again every 0.1 game hours and heads for the
   first dealer loaded; reaching the town (its radius, at least 50 m) with none, or finding no such town, it rests 24 h at home.
+- A slaver or borrower who takes the overseer for an enemy, or whom the overseer takes for one (the game's enemy test, squad memory and faction
+  relations, `CharacterFacts.RegardsEnemy`), is no dealer; a chosen one who turns hostile on the way is dropped for another. Before a sale or
+  loan sets out (a loan to fetch back first sets out anyway) the desk checks that a dealer or a town keeping one exists. With none the caravan
+  stays home, the desk window shows why in red above the tiles, the desk looks again every game hour, and once each morning (6:00 to noon) the
+  overseer by its desk says so (`Lines.OverseerNoSlaver`, `Lines.OverseerNoBorrower`).
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.

@@ -145,6 +145,11 @@ public sealed class Desk(string site)
     public bool Trip { get; set; }
 
     /// <summary>
+    /// Why the desk's sale or loan has nowhere to go, for its window; null when it has (not saved: the next look sets it again).
+    /// </summary>
+    public string? Problem { get; set; }
+
+    /// <summary>
     /// Whether a pen's slave goes with the caravan now: the pen is on caravan duty and the desk has no mission or is on a trip.
     /// </summary>
     public bool Goes(Pen pen) => pen.Follows && (Mission == Mission.None || Trip);

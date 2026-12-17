@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.70",
+    "lines": [
+      "Sale and rent caravans no longer head for a slaver or borrower who is hostile to the overseer.",
+      "With nobody to deal with, the caravan stays home, the overseer desk shows why, and the overseer says so at the desk each morning."
+    ]
+  },
+{
     "version": "0.4.69",
     "lines": [
       "A captive sold to another faction gets a minder from its new owner, and the old owner's minder leaves.",

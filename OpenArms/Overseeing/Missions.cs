@@ -433,6 +433,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         {
             var overseer = Caravan.OverseerOf(world, desk.Site);
             desk.Mission = overseer.IsNone || !JobsOn(world, overseer) ? Mission.None : MissionAt(world, overseer, desk.Site);
+            if (!Deals(desk.Mission)) desk.Problem = null;
             if (desk.Mission == Mission.None) Drop(world, desk, overseer);
             else StepDesk(world, board, desk, overseer, sights.Where(s => s.Desk == desk).ToList(), caravanOut(desk));
         }
@@ -448,8 +449,17 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         {
             bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
             int ready = Ready(world, desk, sights), over = LoansOver(world, desk);
-            if (resting || !ShouldSetOut(desk.Mission, ready, over, workHours)) return;
+            Tell(world, desk, overseer);
+            if (resting) return;
+            if (!ShouldSetOut(desk.Mission, ready, over, workHours))
+            {
+                desk.Problem = null;
+                return;
+            }
 
+            if (NoDealer(world, desk, overseer, over)) return;
+
+            desk.Problem = null;
             SetOut(world, desk);
             Note(world, overseer, $"sets out ({desk.Mission}): {ready} caravan slaves ready, {over} loans over");
             return;
@@ -576,7 +586,25 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             foreach (var pen in desk.Pens.Where(p => desk.Goes(p) && p.Slave != 0 && !p.OnLoan)) slaves[pen.Slave] = shown;
         }
 
-        return new CaravanErrands(overseers, slaves);
+        return new CaravanErrands(overseers, slaves, Lent(world, board));
+    }
+
+    /// <summary>
+    /// Each slave on loan that is in the world, with whom it is lent to and until when (<see cref="CaravanErrands.OnLoan"/>).
+    /// </summary>
+    static Dictionary<CharacterId, string> Lent(World world, OverseerBoard board)
+    {
+        var lent = new Dictionary<CharacterId, string>();
+        foreach (var pen in board.Desks.Values.SelectMany(d => d.Pens).Where(p => p.OnLoan && p.Slave != 0))
+        {
+            var slave = world.LastingIds.Find(new LastingId(pen.Slave));
+            if (slave.IsNone) continue;
+
+            var borrower = Loans.BorrowerOf(world, pen) is { } b ? world.Characters.NameOf(b) : null;
+            lent[slave] = CaravanErrands.OnLoan(borrower, pen.LoanUntil);
+        }
+
+        return lent;
     }
 
     #endregion
@@ -624,6 +652,102 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
     #endregion
 
+    #region No dealer
+
+    /// <summary>
+    /// How often a desk with no dealer to go to looks again, in game hours.
+    /// </summary>
+    public const double LookAgainHours = 1;
+
+    /// <summary>
+    /// The morning, in hours of the day, when an overseer by its desk says it has nobody to deal with: from 6 to noon.
+    /// </summary>
+    public const double MorningFrom = 6, MorningTo = 12;
+
+    /// <summary>
+    /// The day an overseer last said so, by desk site.
+    /// </summary>
+    readonly Dictionary<string, int> _told = [];
+
+    /// <summary>
+    /// Whether a mission sells or lends to a dealer: market and rent.
+    /// </summary>
+    public static bool Deals(Mission mission) => mission is Mission.Market or Mission.Rent;
+
+    /// <summary>
+    /// Whether a desk about to set out on a sale or loan finds nobody to go to: no slaver or borrower loaded that is friendly to the overseer, and
+    /// no town that keeps one. Then the desk shows why (<see cref="Desk.Problem"/>) and looks again in <see cref="LookAgainHours"/>. A desk that
+    /// first fetches its loans back sets out anyway.
+    /// </summary>
+    bool NoDealer(World world, Desk desk, CharacterId overseer, int loansOver)
+    {
+        if (!Deals(desk.Mission) || loansOver > 0) return false;
+        if (Choose(world, desk, overseer) is not null || Town(world, desk, overseer) is not null) return false;
+
+        if (desk.Problem is null) Note(world, overseer, "stays home: nobody to deal with");
+        desk.Problem = Problem(desk.Mission);
+        _resting[desk.Site] = world.GameHours + LookAgainHours;
+        return true;
+    }
+
+    /// <summary>
+    /// What the desk's window says when its mission has nobody to deal with.
+    /// </summary>
+    public static string Problem(Mission mission) => mission == Mission.Market
+        ? "No slaver to sell to. No slaver friendly to your overseer is near, and no town of a faction not hostile to you keeps one."
+        : "No one to rent slaves to. No borrower friendly to your overseer is near, and no town of a faction not hostile to you keeps one.";
+
+    /// <summary>
+    /// Once each morning, an overseer by a desk with nobody to deal with says so (<see cref="Lines.OverseerNoSlaver"/>,
+    /// <see cref="Lines.OverseerNoBorrower"/>).
+    /// </summary>
+    void Tell(World world, Desk desk, CharacterId overseer)
+    {
+        if (desk.Problem is null || !Tells(world.GameHours, _told.GetValueOrDefault(desk.Site, -1))) return;
+        if (Distance(world, overseer, DeskSpot.Of(world, desk.Site)) > OverseerSystem.DeskReach) return;
+
+        _told[desk.Site] = Day(world.GameHours);
+        var lines = desk.Mission == Mission.Market ? Lines.OverseerNoSlaver : Lines.OverseerNoBorrower;
+        world.Bark(overseer, CaptiveWorld.Pick(lines, (ulong)world.Tick));
+    }
+
+    /// <summary>
+    /// Whether it is morning at <paramref name="hours"/> and the overseer has not said it today (it last did on day <paramref name="toldDay"/>).
+    /// </summary>
+    public static bool Tells(double hours, int toldDay)
+    {
+        double hour = hours - Day(hours) * 24.0;
+        return hour >= MorningFrom && hour < MorningTo && Day(hours) != toldDay;
+    }
+
+    /// <summary>
+    /// The day of a game hour.
+    /// </summary>
+    static int Day(double hours) => (int)Math.Floor(hours / 24);
+
+    /// <summary>
+    /// Whether the dealer <paramref name="dealer"/> and the overseer take each other for friends: neither regards the other as an enemy (the
+    /// game's enemy test, its squad memory and faction relations, MeitouClient <c>CharacterFacts.RegardsEnemy</c>). True for anyone not in the
+    /// world, which the other tests leave out.
+    /// </summary>
+    bool Friendly(World world, CharacterId overseer, CharacterId dealer) => Friendly(world, population()?.Relations, overseer, dealer);
+
+    /// <summary>
+    /// <see cref="Friendly(World, CharacterId, CharacterId)"/> with the faction relations <paramref name="relations"/>.
+    /// </summary>
+    public static bool Friendly(World world, FactionRelations? relations, CharacterId overseer, CharacterId dealer)
+    {
+        var table = world.Characters;
+        if (!table.TryResolveNext(overseer, out int o) || table.Cold(o) is not { } oc) return true;
+        if (!table.TryResolveNext(dealer, out int d) || table.Cold(d) is not { } dc) return true;
+
+        var memory = world.Systems.OfType<Meitou.Simulation.Dialogue.DialogueSystem>().FirstOrDefault()?.Memory;
+        return !CharacterFacts.RegardsEnemy(world, memory, relations, d, dc, o, oc)
+            && !CharacterFacts.RegardsEnemy(world, memory, relations, o, oc, d, dc);
+    }
+
+    #endregion
+
     #region Legs
 
     /// <summary>
@@ -637,7 +761,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
-        var target = trip.Target is { } chosen && Alive(world, chosen) ? chosen : Looks(world, trip) ? Choose(world, desk, overseer) : null;
+        var target = trip.Target is { } chosen && Alive(world, chosen) && Friendly(world, overseer, chosen) ? chosen
+            : Looks(world, trip) ? Choose(world, desk, overseer)
+            : null;
         if (target is not { } them)
         {
             Seek(world, desk, overseer, trip);
@@ -693,6 +819,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         var town = trip.Town ?? Town(world, desk, overseer);
         if (town is null)
         {
+            desk.Problem = Problem(desk.Mission);
             Rest(world, desk, overseer, $"no {dealer} is near, and no town of a faction not hostile to you keeps one");
             return;
         }
@@ -773,7 +900,8 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         Leg(desk, TripLeg.Returning, world);
-        Note(world, overseer, $"dealt with {dealer} for {dealt} cats and heads home");
+        Note(world, overseer, desk.Mission == Mission.Market ? $"sold to {dealer} for {dealt} cats and heads home"
+            : $"lent {dealt} slaves to {dealer} and heads home");
     }
 
     /// <summary>
@@ -1263,7 +1391,10 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     {
         int effect = desk.Mission == Mission.Market ? SlaveSale.Sell : Loans.Lend;
         var from = desk.Mission == Mission.Market ? PositionOf(world, overseer) : world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
-        var found = Dealers(world, effect).Select(d => (d.Id, Distance: Vector3.Distance(d.At, from))).OrderBy(d => d.Distance).ToList();
+        var found = Dealers(world, effect, overseer)
+            .Select(d => (d.Id, Distance: Vector3.Distance(d.At, from)))
+            .OrderBy(d => d.Distance)
+            .ToList();
         if (found.Count == 0) return null;
         if (desk.Mission == Mission.Market) return found[0].Id;
 
@@ -1273,23 +1404,34 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
     /// <summary>
     /// The living characters of other factions, not hostile to the player's, whose dialogue carries <paramref name="effect"/> (Open Arms' sale or
-    /// loan, which the late data pass put on every slaver's and every merchant's, policeman's and recruiter's choices).
+    /// loan, which the late data pass put on every slaver's and every merchant's, policeman's and recruiter's choices), and that neither take
+    /// <paramref name="overseer"/> for an enemy nor are taken for one (<see cref="Friendly(World, CharacterId, CharacterId)"/>). A borrower is
+    /// one of a squad that stays put (<see cref="Roaming"/>): a patrol or caravan would walk off with the slaves it borrowed.
     /// </summary>
-    IEnumerable<(CharacterId Id, Vector3 At)> Dealers(World world, int effect)
+    IEnumerable<(CharacterId Id, Vector3 At)> Dealers(World world, int effect, CharacterId overseer)
     {
         if (population() is not { } pop) yield break;
 
+        var roaming = effect == Loans.Lend ? Roaming(world) : [];
         var table = world.Characters;
         int player = world.Player.Faction;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 0, IsImprisoned: false } c) continue;
             if (c.Faction < 0 || c.Faction == player || pop.Relations.IsHostile(c.Faction, player)) continue;
-            if (!Deals(SetOf(world, pop, c, slot), effect)) continue;
+            if (roaming.Contains(c.SquadId)) continue;
+            if (!Deals(SetOf(world, pop, c, slot), effect) || !Friendly(world, overseer, table.IdOf(slot))) continue;
 
             yield return (table.IdOf(slot), table.Next[slot].Position);
         }
     }
+
+    /// <summary>
+    /// The squads that travel from town to town: those of a roaming platoon the game has not pinned in place (MeitouClient <c>Platoon</c>, which a
+    /// save marks <c>meitou roams</c>), such as patrols and caravans.
+    /// </summary>
+    public static HashSet<int> Roaming(World world) =>
+        [.. world.Platoons.All.Where(p => p is { SquadId: >= 0, Pinned: false }).Select(p => p.SquadId)];
 
     /// <summary>
     /// A character's dialogue (its record, its squad's template and its role, MeitouClient docs/game/dialogue.md "Who has which dialogue").

@@ -70,7 +70,9 @@ public sealed record CaravanTrip(Mission Mission, TripLeg Leg, string? Town, str
 /// </summary>
 /// <param name="overseers">Each trip by its overseer.</param>
 /// <param name="slaves">Each trip by the lasting id of each slave that goes with it.</param>
-public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip> overseers, IReadOnlyDictionary<ulong, CaravanTrip> slaves)
+/// <param name="loans">Each slave on loan, by character, with what its status says (<see cref="OnLoan"/>); none when null.</param>
+public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip> overseers, IReadOnlyDictionary<ulong, CaravanTrip> slaves,
+    IReadOnlyDictionary<CharacterId, string>? loans = null)
 {
     #region Reading
 
@@ -88,6 +90,11 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
     /// Each trip by the lasting id of each slave that goes with it.
     /// </summary>
     public IReadOnlyDictionary<ulong, CaravanTrip> Slaves { get; } = slaves;
+
+    /// <summary>
+    /// Each slave on loan, by character, with what its status says.
+    /// </summary>
+    public IReadOnlyDictionary<CharacterId, string> Loans { get; } = loans ?? new Dictionary<CharacterId, string>();
 
     /// <summary>
     /// The errand of the slave with lasting id <paramref name="slave"/>; none when it goes with no trip.
@@ -151,10 +158,35 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
     };
 
     /// <summary>
-    /// The status of a character the panel shows: an overseer out on a trip; null for anyone else.
+    /// The status label of a slave on loan.
+    /// </summary>
+    public const string LoanLabel = "Loan";
+
+    /// <summary>
+    /// The tooltip of a slave on loan's status.
+    /// </summary>
+    public const string LoanTip = "Rented out by its overseer. The slave stays yours and goes with the borrower until the loan is over, then "
+        + "the overseer walks out to fetch it home.";
+
+    /// <summary>
+    /// What a slave on loan's status says: whom it is lent to and until when (<paramref name="until"/> in game hours).
+    /// </summary>
+    public static string OnLoan(string? borrower, double until)
+    {
+        int day = (int)Math.Floor(until / 24);
+        int minutes = (int)Math.Round((until - day * 24.0) * 60);
+        if (minutes >= 24 * 60) (day, minutes) = (day + 1, 0);
+
+        return $"On loan to {borrower ?? "a borrower"} until day {day}, {minutes / 60:00}:{minutes % 60:00}";
+    }
+
+    /// <summary>
+    /// The status of a character the panel shows: an overseer out on a trip, or a slave on loan; null for anyone else.
     /// </summary>
     public UiCharacterStatus? StatusOf(CharacterId character) =>
-        Overseers.TryGetValue(character, out var trip) ? new UiCharacterStatus(Label, Doing(trip), Tip) : null;
+        Overseers.TryGetValue(character, out var trip) ? new UiCharacterStatus(Label, Doing(trip), Tip)
+        : Loans.TryGetValue(character, out var loan) ? new UiCharacterStatus(LoanLabel, loan, LoanTip)
+        : null;
 
     #endregion
 

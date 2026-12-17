@@ -1,3 +1,7 @@
+using Meitou.Simulation.Factions;
+using Meitou.Data.Gameplay;
+using Meitou.Simulation;
+using Meitou.Simulation.Bodies;
 using OpenArms.Overseeing;
 
 namespace OpenArms.Tests;
@@ -8,6 +12,69 @@ namespace OpenArms.Tests;
 /// </summary>
 public sealed class MissionTests
 {
+    #region No dealer
+
+    [Theory]
+    [InlineData(Mission.Market, true)]
+    [InlineData(Mission.Rent, true)]
+    [InlineData(Mission.None, false)]
+    public void Only_sales_and_loans_need_a_dealer(Mission mission, bool deals) => Assert.Equal(deals, Missions.Deals(mission));
+
+    [Theory]
+    [InlineData(24 * 3 + 5.9, -1, false)]
+    [InlineData(24 * 3 + 6, -1, true)]
+    [InlineData(24 * 3 + 11.9, 2, true)]
+    [InlineData(24 * 3 + 8, 3, false)]
+    [InlineData(24 * 3 + 12, -1, false)]
+    [InlineData(24 * 4 + 7, 3, true)]
+    public void An_overseer_with_nobody_to_deal_with_says_so_once_each_morning(double hours, int toldDay, bool tells) =>
+        Assert.Equal(tells, Missions.Tells(hours, toldDay));
+
+    [Fact]
+    public void The_desk_names_what_the_mission_lacks()
+    {
+        Assert.StartsWith("No slaver to sell to.", Missions.Problem(Mission.Market));
+        Assert.StartsWith("No one to rent slaves to.", Missions.Problem(Mission.Rent));
+        Assert.NotEmpty(Lines.OverseerNoSlaver);
+        Assert.NotEmpty(Lines.OverseerNoBorrower);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-80, false)]
+    public void A_dealer_who_takes_the_overseer_for_an_enemy_is_no_dealer(int relation, bool friendly)
+    {
+        using var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        var relations = FactionRelations.Build([Faction("slavers", [("player", relation)]), Faction("player", [("slavers", relation)])]);
+        var overseer = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "overseer", Faction = 1 }, 0);
+        var dealer = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "slaver", Faction = 0 }, 0);
+
+        Assert.Equal(friendly, Missions.Friendly(world, relations, overseer, dealer));
+    }
+
+    [Fact]
+    public void A_roaming_squad_borrows_no_slaves_and_a_pinned_or_settled_one_may()
+    {
+        using var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.Platoons.Add(new Platoon { Id = world.Platoons.NextId(), Origin = 0, TemplateId = "patrol", Key = 1, Faction = 0, SquadId = 7 });
+        world.Platoons.Add(new Platoon
+        {
+            Id = world.Platoons.NextId(), Origin = 0, TemplateId = "unloaded", Key = 2, Faction = 0,
+        });
+
+        var roaming = Missions.Roaming(world);
+
+        Assert.Equal([7], roaming);
+    }
+
+    /// <summary>
+    /// A faction with its relations to others by id.
+    /// </summary>
+    static FactionData Faction(string id, (string, int)[] relations) =>
+        new() { Id = id, Name = id, Relations = relations.ToDictionary(r => r.Item1, r => r.Item2) };
+
+    #endregion
+
     #region Jobs
 
     [Fact]

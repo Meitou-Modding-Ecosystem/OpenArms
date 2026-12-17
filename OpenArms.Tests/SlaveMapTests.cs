@@ -25,6 +25,18 @@ public sealed class SlaveMapTests
     }
 
     [Fact]
+    public void A_slave_on_loan_names_its_borrower_on_the_map()
+    {
+        CharacterId lent = new(2, 1), home = new(3, 1);
+        var loans = new Dictionary<CharacterId, string> { [lent] = "On loan to Shinobi Citizen until day 91, 01:53" };
+
+        var markers = SlaveMap.Markers([At(lent, 0, 0), At(home, 5, 5)], new HashSet<CharacterId> { lent, home }, loans).ToList();
+
+        Assert.Equal("Slave. On loan to Shinobi Citizen until day 91, 01:53", markers[0].Tooltip);
+        Assert.Equal(SlaveMap.Tooltip, markers[1].Tooltip);
+    }
+
+    [Fact]
     public void No_slaves_means_no_dots()
     {
         Assert.Empty(SlaveMap.Markers([At(new CharacterId(2, 1), 0, 0)], new HashSet<CharacterId>()));

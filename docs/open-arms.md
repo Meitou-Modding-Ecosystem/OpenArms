@@ -377,13 +377,19 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   nearest slaver (a character of a faction not hostile to the player's whose dialogue carries the sale, 5219) and sells them there as the
   sale's dialogue does ([Selling slaves](#selling-slaves)), then walks home.
 - **Rent out slaves:** the same, to a borrower (dialogue carrying the loan, 5223) drawn at random among those within 11 km of the desk (the reach
-  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; it lends every caravan slave ([Loans](#loans)) and walks
+  of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; never one of a roaming squad (a patrol or caravan, an
+  unpinned `Platoon`, `Missions.Roaming`), which would walk off with the slaves; it lends every caravan slave ([Loans](#loans)) and walks
   home. Once a loan is over it walks to each slave and takes it back, then lends them again.
 - Only characters near the player's are loaded, so a slaver or borrower in a far town is not found. With none loaded, the overseer walks its
   caravan to a town that keeps one (`DealerTowns`): a placed town of a faction other than the player's and not hostile to it, one of whose
   housed squads (residents, bar squads, default residents) has a member whose dialogue carries the sale (or loan). A sale takes the nearest to
   the overseer, a loan one drawn within 11 km of the desk (else the nearest). On the way it looks again every 0.1 game hours and heads for the
   first dealer loaded; reaching the town (its radius, at least 50 m) with none, or finding no such town, it rests 24 h at home.
+- A slaver or borrower who takes the overseer for an enemy, or whom the overseer takes for one (the game's enemy test, squad memory and faction
+  relations, `CharacterFacts.RegardsEnemy`), is no dealer; a chosen one who turns hostile on the way is dropped for another. Before a sale or
+  loan sets out (a loan to fetch back first sets out anyway) the desk checks that a dealer or a town keeping one exists. With none the caravan
+  stays home, the desk window shows why in red above the tiles, the desk looks again every game hour, and once each morning (6:00 to noon) the
+  overseer by its desk says so (`Lines.OverseerNoSlaver`, `Lines.OverseerNoBorrower`).
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
@@ -465,7 +471,8 @@ the menu shows no Pick Up on a standing slave.
 
 ## Slaves on the map
 
-`Ui/SlaveMap.cs`: the world map shows each of the player's slaves in the world as a yellow character dot (tooltip "Slave"), from the zoom levels
+`Ui/SlaveMap.cs`: the world map shows each of the player's slaves in the world as a yellow character dot (tooltip "Slave", and for a slave on
+loan whom it is lent to and until when, [Loans](#loans)), from the zoom levels
 the game shows its characters at. The game draws only the player's own characters, and a slave keeps its own faction.
 
 ## First aid comes first
@@ -511,7 +518,9 @@ character, the late data pass adds the player's offer to lend the caravan's slav
   (`Lines.BorrowerSeesNone`).
 - Each slave pays the player 400 cats and raises the borrower's faction's relation toward the player's by 1.
 - A slave on loan stays the player's but obeys the borrower's squad, so it keeps by the borrower (the slave duty goal follows it) and the game
-  doesn't take it for escaped. The desk shows "On loan for N more hours", then "Loan over, waiting for the overseer".
+  doesn't take it for escaped. The desk shows "On loan for N more hours", then "Loan over, waiting for the overseer". The slave's own status
+  (label "Loan") and its map dot's tooltip say whom it is lent to and until when ("On loan to X until day N, HH:MM"; "a borrower" while the
+  borrower is out of the world).
 - Once the loan is over, the player walks the desk's overseer to the slave: within 10 m it obeys the overseer's squad again and rejoins the
   caravan (`Lines.LoanCollected`). A borrower that dies or leaves the world ends the loan at once and the slave obeys the overseer again; a slave
   that dies or stops being the player's ends it too.

@@ -146,12 +146,13 @@ public sealed class DeskWindow
         if (!_open || _system() is not { } system) return new UiNode("openarms-desk-window") { Visible = false };
 
         var kit = new DeskKit(_styles);
-        var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
-        var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window };
         var view = system.Views.GetValueOrDefault(_desk);
+        float height = Height + (view?.Problem is { Length: > 0 } ? ProblemHeight : 0);
+        var placement = new UiPlacement(Width, height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
+        var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window };
         Header(window, kit, view);
         if (view is null) window.Children.Add(kit.Label("Looking over the desk… (it is read once it is built)", Margin, BodyTop, 600, LineHeight));
-        else Tiles(window, kit, view);
+        else Tiles(window, kit, view, Problem(window, kit, view));
 
         if (view is not null) Picker(window, kit, view);
         if (view is not null) CagePicker(window, kit, view);
@@ -185,14 +186,30 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A tile per pen, then one to add a pen while the desk has room.
+    /// The room the problem line takes above the tiles; the window grows by it.
     /// </summary>
-    void Tiles(UiNode window, DeskKit kit, DeskView view)
+    const float ProblemHeight = LineHeight + Gap;
+
+    /// <summary>
+    /// Why the desk's sale or loan has nowhere to go, in a line above the tiles; the top of the tiles below it.
+    /// </summary>
+    float Problem(UiNode window, DeskKit kit, DeskView view)
+    {
+        if (view.Problem is not { Length: > 0 } problem) return BodyTop;
+
+        window.Children.Add(kit.Label(problem, Margin, BodyTop, Width - Margin * 2, LineHeight, _styles.Bad));
+        return BodyTop + ProblemHeight;
+    }
+
+    /// <summary>
+    /// A tile per pen, then one to add a pen while the desk has room, from <paramref name="top"/> down.
+    /// </summary>
+    void Tiles(UiNode window, DeskKit kit, DeskView view, float top)
     {
         float width = (Width - Margin * 2 - Gap * (Desk.MaxPens - 1)) / Desk.MaxPens, height = Height - BodyTop - Margin;
         for (int i = 0; i < Desk.MaxPens; i++)
         {
-            var tile = kit.Box(Margin + i * (width + Gap), BodyTop, width, height, _styles.Tile);
+            var tile = kit.Box(Margin + i * (width + Gap), top, width, height, _styles.Tile);
             if (i < view.Pens.Count) PenTile(tile, kit, view, view.Pens[i], width - 16);
             else if (i == view.Pens.Count) AddTile(tile, kit, width - 16);
 

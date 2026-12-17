@@ -46,8 +46,9 @@ public sealed record PenView(string Cage, string Name, string Custom, string Cag
 /// <param name="Pens">Its pens.</param>
 /// <param name="Cages">The player's cages and poles in the desk's base, nearest first, for the cage picker.</param>
 /// <param name="Workplaces">The workplaces within reach.</param>
+/// <param name="Problem">Why the desk's sale or loan has nowhere to go (<see cref="Desk.Problem"/>), null when it has.</param>
 public sealed record DeskView(string Site, string Name, string Overseer, IReadOnlyList<PenView> Pens, IReadOnlyList<CageChoice> Cages,
-    IReadOnlyList<Choice> Workplaces);
+    IReadOnlyList<Choice> Workplaces, string? Problem = null);
 
 /// <summary>
 /// A cage or pole as the desk's cage picker offers it.

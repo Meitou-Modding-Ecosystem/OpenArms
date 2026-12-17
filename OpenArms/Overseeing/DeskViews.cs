@@ -38,7 +38,7 @@ public static class DeskViews
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
         var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
         var cages = Cages.Near(world, at, reach).Select(c => Cage(world, data, board, desk, c)).ToList();
-        return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work);
+        return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work, desk.Problem);
     }
 
     /// <summary>

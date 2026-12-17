@@ -46,6 +46,28 @@ public sealed class CaravanErrandTests
         Assert.Null(CaravanErrands.Empty.StatusOf(overseer));
     }
 
+    [Theory]
+    [InlineData("Shinobi Citizen", 2185.8905, "On loan to Shinobi Citizen until day 91, 01:53")]
+    [InlineData(null, 48, "On loan to a borrower until day 2, 00:00")]
+    [InlineData("Pacifier Mack", 71.9999, "On loan to Pacifier Mack until day 3, 00:00")]
+    public void A_slave_on_loan_says_whom_it_is_lent_to_and_until_when(string? borrower, double until, string text) =>
+        Assert.Equal(text, CaravanErrands.OnLoan(borrower, until));
+
+    [Fact]
+    public void A_slave_on_loan_has_the_loan_status()
+    {
+        var slave = new CharacterId(6, 1);
+        var errands = new CaravanErrands(new Dictionary<CharacterId, CaravanTrip>(), new Dictionary<ulong, CaravanTrip>(),
+            new Dictionary<CharacterId, string> { [slave] = CaravanErrands.OnLoan("Shinobi Citizen", 2185.89) });
+
+        var status = errands.StatusOf(slave);
+
+        Assert.NotNull(status);
+        Assert.Equal(CaravanErrands.LoanLabel, status.Label);
+        Assert.StartsWith("On loan to Shinobi Citizen", status.Value);
+        Assert.Null(errands.StatusOf(new CharacterId(7, 1)));
+    }
+
     [Fact]
     public void A_status_fits_the_panel()
     {

@@ -166,6 +166,40 @@ public static class Lines
     ];
 
     /// <summary>
+    /// A market overseer at its desk in the morning with no slaver to sell to.
+    /// </summary>
+    public static readonly string[] OverseerNoSlaver =
+    [
+        "No slaver near enough who'd trade with me. The lot of you stay put today.",
+        "Nobody to sell to. Every slaver within walking distance would sooner stick a blade in me.",
+        "I'm not marching a caravan into a town that wants my head. You stay in your cages.",
+        "No buyers out there that won't cut me down on sight. Another day in the pens for you.",
+        "The slavers round here won't deal with us. Somebody tell the boss.",
+        "Not a friendly slaver for miles. Get comfortable.",
+        "No market today. The only slavers out there are ones I won't walk up to.",
+        "Can't sell you if there's nobody to buy you. Sit tight.",
+        "Every slaver around would rather fight than haggle. We wait.",
+        "No sale today. Find someone friendly who buys flesh and we march.",
+    ];
+
+    /// <summary>
+    /// A rental overseer at its desk in the morning with no borrower to lend to.
+    /// </summary>
+    public static readonly string[] OverseerNoBorrower =
+    [
+        "Nobody near wants to hire our slaves and keep the peace with me. You stay here.",
+        "No one to rent you out to today. The only takers would sooner kill me.",
+        "I won't hand slaves to people who'd attack me on sight. Back to your cages.",
+        "No borrowers around who'll deal with us. Somebody tell the boss.",
+        "Not a friendly face for miles who needs hands. Another day at home.",
+        "Can't lend you to anyone if nobody friendly is asking. Sit tight.",
+        "Every outfit that might hire you wants my head first. We wait.",
+        "No work out there for you today. Not from anyone worth trusting.",
+        "Nobody to lend you to. Find a town that tolerates us and we march.",
+        "No hire today. Better kept at home than walked into a fight.",
+    ];
+
+    /// <summary>
     /// A market overseer calling out the town it walks its caravan to, <c>{0}</c> the town's name.
     /// </summary>
     public static readonly string[] OverseerToMarket =

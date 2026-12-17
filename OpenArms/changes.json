@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.71",
+    "lines": [
+      "A rented out slave shows whom it is lent to and until when, in its status and on the map.",
+      "Rent caravans no longer lend slaves to patrols or caravans that would wander off with them."
+    ]
+  },
+{
     "version": "0.4.70",
     "lines": [
       "Sale and rent caravans no longer head for a slaver or borrower who is hostile to the overseer.",

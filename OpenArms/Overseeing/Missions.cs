@@ -586,7 +586,25 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             foreach (var pen in desk.Pens.Where(p => desk.Goes(p) && p.Slave != 0 && !p.OnLoan)) slaves[pen.Slave] = shown;
         }
 
-        return new CaravanErrands(overseers, slaves);
+        return new CaravanErrands(overseers, slaves, Lent(world, board));
+    }
+
+    /// <summary>
+    /// Each slave on loan that is in the world, with whom it is lent to and until when (<see cref="CaravanErrands.OnLoan"/>).
+    /// </summary>
+    static Dictionary<CharacterId, string> Lent(World world, OverseerBoard board)
+    {
+        var lent = new Dictionary<CharacterId, string>();
+        foreach (var pen in board.Desks.Values.SelectMany(d => d.Pens).Where(p => p.OnLoan && p.Slave != 0))
+        {
+            var slave = world.LastingIds.Find(new LastingId(pen.Slave));
+            if (slave.IsNone) continue;
+
+            var borrower = Loans.BorrowerOf(world, pen) is { } b ? world.Characters.NameOf(b) : null;
+            lent[slave] = CaravanErrands.OnLoan(borrower, pen.LoanUntil);
+        }
+
+        return lent;
     }
 
     #endregion
@@ -882,7 +900,8 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         Leg(desk, TripLeg.Returning, world);
-        Note(world, overseer, $"dealt with {dealer} for {dealt} cats and heads home");
+        Note(world, overseer, desk.Mission == Mission.Market ? $"sold to {dealer} for {dealt} cats and heads home"
+            : $"lent {dealt} slaves to {dealer} and heads home");
     }
 
     /// <summary>
@@ -1386,23 +1405,33 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// <summary>
     /// The living characters of other factions, not hostile to the player's, whose dialogue carries <paramref name="effect"/> (Open Arms' sale or
     /// loan, which the late data pass put on every slaver's and every merchant's, policeman's and recruiter's choices), and that neither take
-    /// <paramref name="overseer"/> for an enemy nor are taken for one (<see cref="Friendly(World, CharacterId, CharacterId)"/>).
+    /// <paramref name="overseer"/> for an enemy nor are taken for one (<see cref="Friendly(World, CharacterId, CharacterId)"/>). A borrower is
+    /// one of a squad that stays put (<see cref="Roaming"/>): a patrol or caravan would walk off with the slaves it borrowed.
     /// </summary>
     IEnumerable<(CharacterId Id, Vector3 At)> Dealers(World world, int effect, CharacterId overseer)
     {
         if (population() is not { } pop) yield break;
 
+        var roaming = effect == Loans.Lend ? Roaming(world) : [];
         var table = world.Characters;
         int player = world.Player.Faction;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 0, IsImprisoned: false } c) continue;
             if (c.Faction < 0 || c.Faction == player || pop.Relations.IsHostile(c.Faction, player)) continue;
+            if (roaming.Contains(c.SquadId)) continue;
             if (!Deals(SetOf(world, pop, c, slot), effect) || !Friendly(world, overseer, table.IdOf(slot))) continue;
 
             yield return (table.IdOf(slot), table.Next[slot].Position);
         }
     }
+
+    /// <summary>
+    /// The squads that travel from town to town: those of a roaming platoon the game has not pinned in place (MeitouClient <c>Platoon</c>, which a
+    /// save marks <c>meitou roams</c>), such as patrols and caravans.
+    /// </summary>
+    public static HashSet<int> Roaming(World world) =>
+        [.. world.Platoons.All.Where(p => p is { SquadId: >= 0, Pinned: false }).Select(p => p.SquadId)];
 
     /// <summary>
     /// A character's dialogue (its record, its squad's template and its role, MeitouClient docs/game/dialogue.md "Who has which dialogue").

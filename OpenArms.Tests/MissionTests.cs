@@ -1,3 +1,4 @@
+using Meitou.Simulation.Factions;
 using Meitou.Data.Gameplay;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -49,6 +50,21 @@ public sealed class MissionTests
         var dealer = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "slaver", Faction = 0 }, 0);
 
         Assert.Equal(friendly, Missions.Friendly(world, relations, overseer, dealer));
+    }
+
+    [Fact]
+    public void A_roaming_squad_borrows_no_slaves_and_a_pinned_or_settled_one_may()
+    {
+        using var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.Platoons.Add(new Platoon { Id = world.Platoons.NextId(), Origin = 0, TemplateId = "patrol", Key = 1, Faction = 0, SquadId = 7 });
+        world.Platoons.Add(new Platoon
+        {
+            Id = world.Platoons.NextId(), Origin = 0, TemplateId = "unloaded", Key = 2, Faction = 0,
+        });
+
+        var roaming = Missions.Roaming(world);
+
+        Assert.Equal([7], roaming);
     }
 
     /// <summary>

@@ -6,6 +6,14 @@
     ]
   },
   {
+    "version": "0.4.78",
+    "lines": [
+      "Overseers lock cages by skill: the cage's quality sets the lock, the overseer's Engineering moves it up or down with a check, and every lock trains Engineering.",
+      "Locking plays the crafting bench animation for about two seconds. The desk's lock line shows the cage's quality and the overseer's odds.",
+      "New settings: Locking XP and Lock check difficulty."
+    ]
+  },
+  {
     "version": "0.4.77",
     "lines": [
       "A restless slave (volatility above 25) practises on its lock once a day and learns a little lockpicking, as from picking an easy lock."

@@ -1,6 +1,10 @@
 {
   "id": "open.arms",
+<<<<<<< HEAD
   "version": "0.4.79",
+=======
+  "version": "0.4.78",
+>>>>>>> origin/beta
   "apiVersion": 9,
   "gameVersion": ">=0.28.0",
   "assemblies": [

@@ -588,12 +588,13 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// Gives the first selected player character of the desk's faction the job at the desk, unless the desk has an overseer;
-    /// <paramref name="selection"/> is the asking seat's (null: the host's).
+    /// Gives the first selected player character of the desk's faction the job, the overseer's (<paramref name="type"/> null) or a mission's, at the
+    /// desk, unless the desk has an overseer; <paramref name="selection"/> is the asking seat's (null: the host's).
     /// </summary>
-    public static void Assign(World world, string desk, IReadOnlyList<CharacterId>? selection = null)
+    public static void Assign(World world, string desk, IReadOnlyList<CharacterId>? selection = null, TaskType? type = null)
     {
-        if (HoldersAt(world, desk).Count > 0) return;
+        var job = type ?? Type;
+        if (!Missions.IsOverseer(job) || HoldersAt(world, desk).Count > 0) return;
 
         int owner = world.Buildings.Find(desk)?.Owner ?? -1;
         foreach (var who in selection ?? world.Player.Selection)
@@ -601,7 +602,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
             if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
             if (cold.Faction != owner) continue;
 
-            cold.Jobs.Add(new PermaJob(Type, desk));
+            cold.Jobs.Add(new PermaJob(job, desk));
             cold.Orders |= Meitou.Simulation.Player.CharacterOrders.Jobs;
             DecisionSystem.Request(cold);
             return;

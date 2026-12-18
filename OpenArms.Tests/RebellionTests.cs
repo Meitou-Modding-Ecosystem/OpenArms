@@ -82,7 +82,9 @@ public sealed class RebellionTests
     [Theory]
     [InlineData(0, 0, 50)]
     [InlineData(30, 50, 30)]
-    [InlineData(0, 80, 5)]
+    [InlineData(0, 80, 1)]
+    [InlineData(0, 54, 1)]
+    [InlineData(5, 50, 5)]
     [InlineData(100, 10, 95)]
     public void One_try_at_a_lock_is_even_against_a_lock_of_the_pickers_skill(double skill, int level, double chance)
     {

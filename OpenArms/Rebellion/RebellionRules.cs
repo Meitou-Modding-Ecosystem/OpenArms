@@ -103,9 +103,15 @@ public static class RebellionRules
     }
 
     /// <summary>
-    /// The chance, in percent, that one try at a lock opens it: half and half against a lock of the picker's skill, from 5 to 95.
+    /// The lowest and highest chance, in percent, of one try at a lock: a weak picker still gets out of a lock far above its skill now and then.
     /// </summary>
-    public static double PickChance(double lockpicking, int lockLevel) => Math.Clamp(50 + lockpicking - lockLevel, 5, 95);
+    public const double MinPick = 1, MaxPick = 95;
+
+    /// <summary>
+    /// The chance, in percent, that one try at a lock opens it: half and half against a lock of the picker's skill, from <see cref="MinPick"/> to
+    /// <see cref="MaxPick"/>.
+    /// </summary>
+    public static double PickChance(double lockpicking, int lockLevel) => Math.Clamp(50 + lockpicking - lockLevel, MinPick, MaxPick);
 
     /// <summary>
     /// Whether one try at a lock opens it.

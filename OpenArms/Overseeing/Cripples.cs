@@ -31,9 +31,10 @@ public sealed class Cripples
         world.Characters.TryResolveNext(who, out int slot) && world.Characters.Cold(slot)?.Medical is { } medical && Crippled(medical);
 
     /// <summary>
-    /// Whether a trip on <paramref name="mission"/> carries one slave who can't walk: selling and renting do; mining is work, which leaves it caged.
+    /// Whether a trip on <paramref name="mission"/> carries one slave who can't walk: selling, renting and handing in do; mining is work, which
+    /// leaves it caged.
     /// </summary>
-    public static bool Carries(Mission mission) => mission is Mission.Market or Mission.Rent;
+    public static bool Carries(Mission mission) => mission is Mission.Market or Mission.Rent or Mission.LawEnforcement;
 
     /// <summary>
     /// Whether a pen's slave is let out: a slave who can walk in its work hours or with the caravan; one who can't only as the trip's carried one.

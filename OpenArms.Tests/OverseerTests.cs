@@ -168,7 +168,7 @@ public sealed class OverseerTests
     {
         var names = DeskWindow.HelpText.Select(h => h.Name).ToList();
         foreach (string row in (string[])["Prisoner", "Auto-shackle", "Work", "Food", "Caravan", "Remove from desk"]) Assert.Contains(row, names);
-        foreach (string job in (string[])["Overseer", "Market overseer", "Rental overseer", "Copper, iron or stone overseer"])
+        foreach (string job in (string[])["Overseer", "Market overseer", "Rental overseer", "Copper, iron or stone overseer", "Law enforcement"])
         {
             Assert.Contains(job, names);
         }

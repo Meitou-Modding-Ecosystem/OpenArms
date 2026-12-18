@@ -66,7 +66,8 @@ public sealed partial class LineTranslationTests
         .. OpenArms.Lines.RebelRise, .. OpenArms.Lines.RebelFlee, .. OpenArms.Lines.SellSlaves, .. OpenArms.Lines.SlaverBuys,
         .. OpenArms.Lines.SlaverSeesNone, .. OpenArms.Lines.LoanSlaves, .. OpenArms.Lines.BorrowerTakes, .. OpenArms.Lines.BorrowerSeesNone,
         .. OpenArms.Lines.LoanCollected, .. OpenArms.Lines.OverseerToMarket, .. OpenArms.Lines.OverseerToRent, .. OpenArms.Lines.OverseerToFetch,
-        .. OpenArms.Lines.OverseerNoSlaver, .. OpenArms.Lines.OverseerNoBorrower, .. CaptivityLines.All(),
+        .. OpenArms.Lines.OverseerNoSlaver, .. OpenArms.Lines.OverseerNoBorrower, .. OpenArms.Lines.OverseerToJail, .. OpenArms.Lines.OverseerNoJail,
+        .. OpenArms.Lines.OverseerJailed, .. CaptivityLines.All(),
     ];
 
     /// <summary>

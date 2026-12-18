@@ -34,6 +34,11 @@ public enum Errand
     /// Walking home with the overseer.
     /// </summary>
     Home = 4,
+
+    /// <summary>
+    /// Being taken to a jail to be handed in.
+    /// </summary>
+    Law = 5,
 }
 
 /// <summary>
@@ -59,6 +64,7 @@ public sealed record CaravanTrip(Mission Mission, TripLeg Leg, string? Town, str
             Mission.Market => Errand.Market,
             Mission.Rent => Errand.Rent,
             Mission.MineCopper or Mission.MineIron or Mission.MineStone => Errand.Mine,
+            Mission.LawEnforcement => Errand.Law,
             _ => Errand.None,
         },
     };
@@ -152,6 +158,7 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
     {
         Mission.Market => ModText.Get("Gathering slaves for market"),
         Mission.Rent => ModText.Get("Gathering slaves to rent out"),
+        Mission.LawEnforcement => ModText.Get("Gathering prisoners for the law"),
         _ => ModText.Format("Gathering slaves to mine {1}", ore),
     };
 
@@ -166,6 +173,8 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
         Mission.Rent when trip.Town is { } town => ModText.Format("Renting slaves out in {1}", town),
         Mission.Rent when trip.Dealer is { } dealer => ModText.Format("Renting slaves out to {1}", dealer),
         Mission.Rent => ModText.Get("Looking for someone to rent slaves to"),
+        Mission.LawEnforcement when trip.Town is { } town => ModText.Format("Taking prisoners to the jail in {1}", town),
+        Mission.LawEnforcement => ModText.Get("Looking for a jail"),
         _ => ModText.Format("Taking slaves to mine {1}", ore),
     };
 

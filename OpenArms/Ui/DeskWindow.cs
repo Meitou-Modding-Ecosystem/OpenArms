@@ -556,7 +556,7 @@ public sealed class DeskWindow
     /// <summary>
     /// The Help button's width, and the help box's size, pixels.
     /// </summary>
-    const float HelpWidth = 70, HelpBoxWidth = 1040, HelpBoxHeight = 660;
+    const float HelpWidth = 70, HelpBoxWidth = 1040, HelpBoxHeight = 690;
 
     /// <summary>
     /// A help line's height.
@@ -591,6 +591,8 @@ public sealed class DeskWindow
         (ModText.Mark("Rental overseer"), ModText.Mark("Takes the caravan slaves to a borrower within 11 km and rents them all out for 72 hours, 400 cats each, then brings"
             + " them back.")),
         (ModText.Mark("Copper, iron or stone overseer"), ModText.Mark("In the work hours, takes the caravan slaves to the nearest node of that kind and mines it with them.")),
+        (ModText.Mark("Law enforcement"), ModText.Mark("Takes the caravan prisoners to the nearest police station or barracks of a lawful faction not hostile to you and"
+            + " hands them in. A prisoner with that faction's bounty earns it. One without is jailed there for 100 hours, unpaid.")),
     ];
 
     /// <summary>

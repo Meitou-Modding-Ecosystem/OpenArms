@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 
 namespace OpenArms.Ui;
@@ -136,6 +137,7 @@ public sealed class DeskKit(DeskStyles styles)
     /// </summary>
     public UiNode Label(string text, float left, float top, float width, float height, string? style = null)
     {
+        text = ModText.Get(text);
         var (shown, scale) = Fit(text, width);
         return new UiNode(Id("label"), UiNodeKind.Label)
         {
@@ -152,6 +154,8 @@ public sealed class DeskKit(DeskStyles styles)
     /// </summary>
     public UiNode Button(string caption, string argument, float left, float top, float width, float height, bool enabled = true, string tooltip = "")
     {
+        caption = ModText.Get(caption);
+        tooltip = ModText.Get(tooltip);
         var (shown, scale) = Fit(caption, width - 8, 0.9f);
         return new UiNode(Id("button"), UiNodeKind.Button)
         {

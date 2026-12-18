@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -58,26 +59,27 @@ public static class SlaveGear
     /// </summary>
     public static readonly IronsGrade[] Irons =
     [
-        new("Rusty Leg Irons", 10, 10, 0.9f, 60, [new(IronPlates, 1)]),
-        new("Leg Irons", 35, 30, 0.85f, 250, [new(Copper, 1), new(IronPlates, 1)]),
-        new("Heavy Leg Irons", 60, 50, 0.75f, 600, [new(CopperAlloyPlates, 1), new(IronPlates, 1)]),
-        new("Masterwork Leg Irons", 85, 75, 0.85f, 1500, [new(SteelBars, 1), new(CopperAlloyPlates, 1)]),
+        new(ModText.Mark("Rusty Leg Irons"), 10, 10, 0.9f, 60, [new(IronPlates, 1)]),
+        new(ModText.Mark("Leg Irons"), 35, 30, 0.85f, 250, [new(Copper, 1), new(IronPlates, 1)]),
+        new(ModText.Mark("Heavy Leg Irons"), 60, 50, 0.75f, 600, [new(CopperAlloyPlates, 1), new(IronPlates, 1)]),
+        new(ModText.Mark("Masterwork Leg Irons"), 85, 75, 0.85f, 1500, [new(SteelBars, 1), new(CopperAlloyPlates, 1)]),
     ];
 
     /// <summary>
     /// The names of the irons for races that wear no shoes, in the order of <see cref="Irons"/>.
     /// </summary>
-    public static readonly string[] HiveIrons = ["Rusty Hive Irons", "Hive Irons", "Heavy Hive Irons", "Masterwork Hive Irons"];
+    public static readonly string[] HiveIrons =
+        [ModText.Mark("Rusty Hive Irons"), ModText.Mark("Hive Irons"), ModText.Mark("Heavy Hive Irons"), ModText.Mark("Masterwork Hive Irons")];
 
     /// <summary>
     /// The cage grades, weakest first; the plain one is as the game's cage.
     /// </summary>
     public static readonly CageGrade[] CageGrades =
     [
-        new("Crude Prisoner Cage", -40, 0.5f, new(1, [new(Copper, 1)])),
-        new("Prisoner Cage", 0, 1, null),
-        new("Reinforced Prisoner Cage", 15, 1.5f, new(1, [new(IronPlates, 1)])),
-        new("Iron Prisoner Cage", 25, 2.5f, new(2, [new(IronPlates, 2), new(CopperAlloyPlates, 1)])),
+        new(ModText.Mark("Crude Prisoner Cage"), -40, 0.5f, new(1, [new(Copper, 1)])),
+        new(ModText.Mark("Prisoner Cage"), 0, 1, null),
+        new(ModText.Mark("Reinforced Prisoner Cage"), 15, 1.5f, new(1, [new(IronPlates, 1)])),
+        new(ModText.Mark("Iron Prisoner Cage"), 25, 2.5f, new(2, [new(IronPlates, 2), new(CopperAlloyPlates, 1)])),
     ];
 
     /// <summary>
@@ -88,7 +90,7 @@ public static class SlaveGear
     /// <summary>
     /// The prisoner pole's and the travel pole's names.
     /// </summary>
-    public const string PrisonerPole = "Prisoner Pole", TravelPole = "Travel Prisoner Pole";
+    public static readonly string PrisonerPole = ModText.Mark("Prisoner Pole"), TravelPole = ModText.Mark("Travel Prisoner Pole");
 
     /// <summary>
     /// The poles' and the first cage grade's numbers: fixed, so a save finds the same building whatever other mods load.
@@ -205,7 +207,9 @@ public static class SlaveGear
         record.Floats["hardness"] = grade.Hardness;
         record.Floats["athletics mult"] = grade.Athletics;
         record.Ints["value"] = grade.Value;
-        record.Strings["description"] = $"Locked irons for a prisoner's {worn}. Lock level {grade.LockLevel}, hardness {grade.Hardness:0}.";
+        record.Strings["description"] = ModText.Format(worn == "body"
+            ? ModText.Mark("Locked irons for a prisoner's body. Lock level {1}, hardness {2}.")
+            : ModText.Mark("Locked irons for a prisoner's legs. Lock level {1}, hardness {2}."), grade.LockLevel, grade.Hardness.ToString("0"));
 
         if (worn == "body")
         {

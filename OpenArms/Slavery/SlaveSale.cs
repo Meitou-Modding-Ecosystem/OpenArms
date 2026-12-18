@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -104,7 +105,7 @@ public static class SlaveSale
         if (paid == 0) return 0;
 
         world.Player.Money += paid;
-        world.Bark(slaver, Lines.SlaverPaid(paid));
+        world.Bark(slaver, ModText.Get(Lines.SlaverPaid(paid)));
         return paid;
     }
 

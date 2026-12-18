@@ -368,8 +368,8 @@ borrower; back home it answers to its master squad's leader again.
 
 ## Missions
 
-`Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228), on its menu as Work as: market, rental, copper, iron or
-stone overseer (Meitou refuses a caption over 32 characters, and the mod then does not start). Its holder is the desk's overseer
+`Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228 and 5238), on its menu as Work as: market, rental, copper, iron or
+stone overseer and Work as: law enforcement (Meitou refuses a caption over 32 characters, and the mod then does not start). Its holder is the desk's overseer
 and makes the same rounds, but the pens on caravan duty (the Caravan button) go out only when its mission has work, and it leads them itself. Fiefdom
 lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one; the desk still keeps one overseer.
 
@@ -380,6 +380,16 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   of the game's merchant visits, FACTION_CAMPAIGN `range far` 11000), else the nearest; never one of a roaming squad (a patrol or caravan, an
   unpinned `Platoon`, `Missions.Roaming`), which would walk off with the slaves; it lends every caravan slave ([Loans](#loans)) and walks
   home. Once a loan is over it walks to each slave and takes it back, then lends them again.
+- **Law enforcement** (`Overseeing/Jails.cs`): while a pen on caravan duty holds a prisoner (a slave of the player's, as the caravan's irons make
+  it), the overseer walks them to the nearest free cell of a jail: a cage in a police station or barracks (the building's designation 7 or 2,
+  from the squad housed in it) of a faction not hostile to the player's that keeps the law (not `not real`, no bandits or slavers, booking bounties
+  itself or under its `legal system`) and has no bounty on the overseer. Within 30 m of the cell (on the ground) it hands in every caravan
+  prisoner within 50 m, one to each free cell of that faction within 60 m: the game cages it (`FixtureRegistry.Imprison`), it is nobody's slave
+  any more, its irons come off into the overseer's pack (left on, unlocked, with no room), and the game's claim pays its bounty from that faction
+  (`ArrestSystem.Claim`, "Received c.N reward"; half for the dead). One with such a bounty serves the game's sentence; one without serves 100
+  game hours, unpaid. The jail's jailers let it out when its time is served. The overseer says one of `Lines.OverseerJailed` and walks home.
+  With no jail loaded it walks to the nearest town of such a faction whose squads (its residents, bar squads and default residents, with the
+  faction's `residents` unless the town overrides them) include a police station's or barracks' squad.
 - Only characters near the player's are loaded, so a slaver or borrower in a far town is not found. With none loaded, the overseer walks its
   caravan to a town that keeps one (`DealerTowns`): a placed town of a faction other than the player's and not hostile to it, one of whose
   housed squads (residents, bar squads, default residents) has a member whose dialogue carries the sale (or loan). A sale takes the nearest to
@@ -389,7 +399,8 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   relations, `CharacterFacts.RegardsEnemy`), is no dealer; a chosen one who turns hostile on the way is dropped for another. Before a sale or
   loan sets out (a loan to fetch back first sets out anyway) the desk checks that a dealer or a town keeping one exists. With none the caravan
   stays home, the desk window shows why in red above the tiles, the desk looks again every game hour, and once each morning (6:00 to noon) the
-  overseer by its desk says so (`Lines.OverseerNoSlaver`, `Lines.OverseerNoBorrower`).
+  overseer by its desk says so (`Lines.OverseerNoSlaver`, `Lines.OverseerNoBorrower`, `Lines.OverseerNoJail`). A law enforcement desk does the
+  same with no jail loaded and no town keeping one.
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
@@ -412,13 +423,14 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Where it goes** (`CaravanErrands`): an overseer on a trip has the status "Caravan" in its character panel (the bounty panel's status box,
   shown for a character with no game status), its value what it does: "Taking slaves to market in <town>", "Renting slaves out in <town>"
   (the town it seeks, or the one its slaver or borrower stands in, else the dealer's name), "Gathering slaves for market" while it waits at
-  home, "Taking slaves to mine iron", "Mining iron with the slaves", "Fetching rented slaves back from <town>" (the town the lent slave stands in, else "Fetching slaves back from a loan"), "Heading home with the
+  home, "Taking prisoners to the jail in <town>", "Taking slaves to mine iron", "Mining iron with the slaves", "Fetching rented slaves back from <town>" (the town the lent slave stands in, else "Fetching slaves back from a loan"), "Heading home with the
   caravan". The
   game's Goal line shows the walk, not the job, since the trip walks the overseer with a move order. On the way to a town a market or rental
   overseer calls it out in a bark (`Lines.OverseerToMarket`, `OverseerToRent`, 24 lines each) when it first heads there and every game hour
-  after (`Missions.Announces`); a rental overseer fetching slaves back calls out their town the same way (`Lines.OverseerToFetch`, 24 lines).
+  after (`Missions.Announces`); a rental overseer fetching slaves back calls out their town the same way (`Lines.OverseerToFetch`, 24 lines), and
+  a law enforcement overseer the jail's town (`Lines.OverseerToJail`, 24 lines).
 - **A caravan slave's talk:** talked to on a trip, a slave of a pen that goes with it opens with what it is taken to do (condition 5233, its
-  errand: 1 market, 2 rent or fetching a loan, 3 mining, 4 home; `Lines.CaravanOpening`), then offers the talk. Each errand's root scores one
+  errand: 1 market, 2 rent or fetching a loan, 3 mining, 4 home, 5 law; `Lines.CaravanOpening`), then offers the talk. Each errand's root scores one
   over the captive root, and a Hiver's (category Hive, "this one") one more. Its lines name the town with the token `/OPENARMS_TOWN/`, which
   reads "town" without one. The roots are made after every other record, so the other records keep their ids.
 - **Trip log:** each decision of a trip is one line in the game's log, `trip: <overseer> ...`: setting out and how many slaves are ready, the
@@ -448,7 +460,7 @@ too ([Picking up slaves](#picking-up-slaves)).
 `Overseeing/Cripples.cs`: a slave who can't walk on its own is one the game makes crawl (awake, a leg down or gone, `MedicalState.Crawling`).
 
 - **Work:** it is not let out in its work hours, nor with a mining caravan: it stays in its cage ("Can't walk, kept in the cage" on the tile).
-- **Selling and renting:** of the caravan pens' slaves who can't walk, one goes (one already out with the caravan, else the first in the desk's
+- **Selling, renting and handing in:** of the caravan pens' slaves who can't walk, one goes (one already out with the caravan, else the first in the desk's
   order, `PenSight.CarriedCage`) and the overseer carries it as above; the others stay in their cages and don't count toward setting out.
 - **Loans:** a rental trip sets out for a loan over whose slave can't walk only while its overseer can carry (`SlaveCarry.CanCarry`), and
   fetches one such slave per trip (`Cripples.Fetchable`); one who can walk is fetched first.
@@ -771,3 +783,10 @@ records are known by an id ending `-RecruitPrisoners.mod`, the file that defined
 Once a world runs, when the mod is newer than the version the player last saw, the shared What's new window (GutenStructure
 docs/whats-new.md) lists each release since from `OpenArms/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps
 the version in the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
+
+## Languages
+
+The mod's text is in every language Kenshi ships (GutenStructure docs/translations.md): `OpenArms/Locale/<code>.json` holds one catalogue per
+language, embedded in the assembly. `ModText.Register` gives it to the engine for the settings and other engine-drawn texts; other texts go
+through `ModText.Get`/`Format` where the mod makes them. A new or changed text needs its line in all nine catalogues (the shared tests check).
+

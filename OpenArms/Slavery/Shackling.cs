@@ -75,6 +75,31 @@ public static class Shackling
     }
 
     /// <summary>
+    /// Unlocks the captive's irons and moves them into the worker's pack; when the pack has no room they stay on, unlocked. False when it wears
+    /// none.
+    /// </summary>
+    public static bool TakeOff(PopulationData? data, CharacterCold worker, CharacterCold captive)
+    {
+        if (Meitou.Simulation.Locks.LockSystem.ShackleSlot(captive) is not { } pair || captive.Inventory is not { } inventory) return false;
+
+        if (pair.Lock is { } state) state.Locked = false;
+        if (worker.Inventory is not { } pack) return true;
+
+        string section = pair.Section;
+        inventory.Items.Remove(pair);
+        pair.Section = "main";
+        if (!pack.Add(pair))
+        {
+            pair.Section = section;
+            inventory.Items.Add(pair);
+            return true;
+        }
+
+        if (data is not null) CharacterRefresh.Refresh(data, captive, CharacterRefreshKind.Equipment);
+        return true;
+    }
+
+    /// <summary>
     /// Moves what is worn in <paramref name="section"/> into the inventory's grid, when it is not locked on and there is room.
     /// </summary>
     static void Unwear(Inventory inventory, string section)

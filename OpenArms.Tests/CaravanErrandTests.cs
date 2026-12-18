@@ -26,6 +26,9 @@ public sealed class CaravanErrandTests
     [InlineData(Mission.MineIron, TripLeg.Going, null, null, false, "Taking slaves to mine iron")]
     [InlineData(Mission.MineCopper, TripLeg.Working, null, null, false, "Mining copper with the slaves")]
     [InlineData(Mission.MineStone, TripLeg.Going, null, null, true, "Gathering slaves to mine stone")]
+    [InlineData(Mission.LawEnforcement, TripLeg.Going, "Stoat", null, false, "Taking prisoners to the jail in Stoat")]
+    [InlineData(Mission.LawEnforcement, TripLeg.Going, null, null, false, "Looking for a jail")]
+    [InlineData(Mission.LawEnforcement, TripLeg.Going, null, null, true, "Gathering prisoners for the law")]
     public void The_overseers_status_says_what_it_does_and_where(Mission mission, TripLeg leg, string? town, string? dealer, bool gathering,
         string doing) =>
         Assert.Equal(doing, CaravanErrands.Doing(new CaravanTrip(mission, leg, town, dealer, gathering)));
@@ -93,7 +96,7 @@ public sealed class CaravanErrandTests
     [Fact]
     public void The_overseer_has_two_dozen_ways_to_call_out_each_town_and_each_names_it()
     {
-        foreach (var lines in new[] { Lines.OverseerToMarket, Lines.OverseerToRent, Lines.OverseerToFetch })
+        foreach (var lines in new[] { Lines.OverseerToMarket, Lines.OverseerToRent, Lines.OverseerToFetch, Lines.OverseerToJail })
         {
             Assert.True(lines.Length >= 24);
             Assert.Equal(lines.Length, lines.Distinct().Count());
@@ -123,6 +126,8 @@ public sealed class CaravanErrandTests
     [InlineData(Mission.MineStone, TripLeg.Working, Errand.Mine)]
     [InlineData(Mission.MineIron, TripLeg.Going, Errand.Mine)]
     [InlineData(Mission.Market, TripLeg.Returning, Errand.Home)]
+    [InlineData(Mission.LawEnforcement, TripLeg.Going, Errand.Law)]
+    [InlineData(Mission.LawEnforcement, TripLeg.Returning, Errand.Home)]
     [InlineData(Mission.None, TripLeg.Going, Errand.None)]
     public void A_caravan_slaves_errand_follows_the_trip(Mission mission, TripLeg leg, Errand errand) =>
         Assert.Equal(errand, new CaravanTrip(mission, leg, null, null, false).Errand);

@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using OpenArms.Overseeing;
@@ -47,18 +48,26 @@ public static class OpenArmsResearch
     /// </summary>
     public static readonly Topic[] Topics =
     [
-        new(4920, "Prisoner Cages", 1, 2, 1, "Cages and a pole to hold prisoners. Given time behind bars and a few talks, a captive may come round to joining you.",
+        new(4920, ModText.Mark("Prisoner Cages"), 1, 2, 1,
+            ModText.Mark("Cages and a pole to hold prisoners. Given time behind bars and a few talks, a captive may come round to joining you."),
             [Gear(SlaveGear.FirstCageId), Gear(SlaveGear.FirstCageId + 1), Gear(SlaveGear.PoleId)], null),
-        new(4921, "Reinforced Prisoner Cages", 2, 4, 4, "Thicker bars and a stouter lock, for prisoners who keep trying the door.",
+        new(4921, ModText.Mark("Reinforced Prisoner Cages"), 2, 4, 4,
+            ModText.Mark("Thicker bars and a stouter lock, for prisoners who keep trying the door."),
             [Gear(SlaveGear.FirstCageId + 2)], 4920),
-        new(4922, "Iron Prisoner Cages", 3, 4, 4, "A cage of solid iron with a lock few hands could ever pick.", [Gear(SlaveGear.FirstCageId + 3)], 4921),
-        new(4923, "Overseer Desk", 2, 5, 4, "A desk where an overseer keeps the slave rolls and sends slaves out to work, and a travel pole for the road.",
+        new(4922, ModText.Mark("Iron Prisoner Cages"), 3, 4, 4,
+            ModText.Mark("A cage of solid iron with a lock few hands could ever pick."), [Gear(SlaveGear.FirstCageId + 3)], 4921),
+        new(4923, ModText.Mark("Overseer Desk"), 2, 5, 4,
+            ModText.Mark("A desk where an overseer keeps the slave rolls and sends slaves out to work, and a travel pole for the road."),
             [DeskRecords.Desk, SlaveGear.TravelPoleRecord], 4920),
-        new(4924, "Rusty Irons", 1, 2, 1, "Crude irons a smith can hammer out of a single iron plate. They hold a prisoner who has no tools and no patience.",
+        new(4924, ModText.Mark("Rusty Irons"), 1, 2, 1,
+            ModText.Mark("Crude irons a smith can hammer out of a single iron plate. They hold a prisoner who has no tools and no patience."),
             [], null, Irons(0)),
-        new(4925, "Leg Irons", 1, 3, 2, "Proper irons with a copper lock that takes more than a bent nail to open.", [], 4924, Irons(1)),
-        new(4926, "Heavy Irons", 2, 4, 4, "Thick irons with an alloy lock, heavy enough that a runaway will not get far.", [], 4925, Irons(2)),
-        new(4927, "Masterwork Irons", 3, 4, 4, "Steel irons with a fine alloy lock. Few thieves alive could pick one.", [], 4926, Irons(3)),
+        new(4925, ModText.Mark("Leg Irons"), 1, 3, 2,
+            ModText.Mark("Proper irons with a copper lock that takes more than a bent nail to open."), [], 4924, Irons(1)),
+        new(4926, ModText.Mark("Heavy Irons"), 2, 4, 4,
+            ModText.Mark("Thick irons with an alloy lock, heavy enough that a runaway will not get far."), [], 4925, Irons(2)),
+        new(4927, ModText.Mark("Masterwork Irons"), 3, 4, 4,
+            ModText.Mark("Steel irons with a fine alloy lock. Few thieves alive could pick one."), [], 4926, Irons(3)),
     ];
 
     /// <summary>
@@ -99,9 +108,9 @@ public static class OpenArmsResearch
     /// </summary>
     static FcsRecord Record(Topic topic, IReadOnlySet<string> built, string? after, string? book)
     {
-        var record = new FcsRecord { Id = topic.Number, StringId = topic.Id, Flags = 0x10, Name = topic.Name, RecordType = FcsRecordType.Research };
+        var record = new FcsRecord { Id = topic.Number, StringId = topic.Id, Flags = 0x10, Name = ModText.Get(topic.Name), RecordType = FcsRecordType.Research };
         record.Strings["category"] = Category;
-        record.Strings["description"] = topic.Description;
+        record.Strings["description"] = ModText.Get(topic.Description);
         record.Ints["level"] = topic.Level;
         record.Ints["time"] = topic.Hours;
         Enable(record, "enable buildings", topic.Buildings, built);

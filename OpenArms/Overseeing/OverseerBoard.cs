@@ -45,14 +45,14 @@ public sealed class Pen(string cage)
     public int Stop { get; set; } = DefaultStop;
 
     /// <summary>
-    /// The cage's lock level when the pen was first seen, -1 before: a sloppy lock lowers it from this, a good one puts it back.
+    /// How the overseer's last lock of the cage came out (<see cref="LockCheck"/>).
     /// </summary>
-    public int BaseLevel { get; set; } = -1;
+    public LockResult Lock { get; set; }
 
     /// <summary>
-    /// Whether the last lock failed the overseer's dexterity check.
+    /// Whether the last lock failed the overseer's check.
     /// </summary>
-    public bool Sloppy { get; set; }
+    public bool Sloppy => LockCheck.Failed(Lock);
 
     /// <summary>
     /// The lasting id of the slave last seen in the cage, 0 for none: it is followed while let out.
@@ -512,21 +512,6 @@ public sealed class OverseerBoard
     }
 
     /// <summary>
-    /// The lock level an overseer leaves: the cage's own on a good lock, <see cref="SloppyLock"/> less (at least 1) on a sloppy one.
-    /// </summary>
-    public static int LockLevel(int baseLevel, bool good) => good ? baseLevel : Math.Max(1, baseLevel - SloppyLock);
-
-    /// <summary>
-    /// Whether a lock is good: a roll (0 to 99) under half the overseer's dexterity plus 50, so a clumsy overseer locks well half the time.
-    /// </summary>
-    public static bool GoodLock(int roll, double dexterity) => roll < 50 + dexterity / 2;
-
-    /// <summary>
-    /// How much a sloppy lock lowers the cage's lock level.
-    /// </summary>
-    public const int SloppyLock = 20;
-
-    /// <summary>
     /// The hunger a ration feeds below; none for <see cref="Ration.Scraps"/>.
     /// </summary>
     public static float? FeedBelow(Ration ration) => ration switch
@@ -548,7 +533,7 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 9;
+    const int SaveVersion = 10;
 
     /// <summary>
     /// The last layout with the rent choice (now gone: every caravan slave of a rental overseer is lent).
@@ -556,10 +541,10 @@ public sealed class OverseerBoard
     const int RentVersion = 8;
 
     /// <summary>
-    /// The layouts before kept cage settings, before the rent choice, before irons, before missions, before loans, before caravans and before
-    /// rations, still read.
+    /// The layouts before lock results (a base level and a sloppy flag), before kept cage settings, before the rent choice, before irons, before
+    /// missions, before loans, before caravans and before rations, still read.
     /// </summary>
-    const int NoLooseVersion = 7, NoRentVersion = 6, NoIronsVersion = 5, NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2,
+    const int NoResultVersion = 9, NoLooseVersion = 7, NoRentVersion = 6, NoIronsVersion = 5, NoMissionVersion = 4, NoLoanVersion = 3, NoCaravanVersion = 2,
         NoRationVersion = 1;
 
     /// <summary>
@@ -592,8 +577,7 @@ public sealed class OverseerBoard
         foreach (var work in pen.Work) w.Write(work ?? "");
         w.Write(pen.Start);
         w.Write(pen.Stop);
-        w.Write(pen.BaseLevel);
-        w.Write(pen.Sloppy);
+        w.Write((byte)pen.Lock);
         w.Write(pen.Slave);
         w.Write((byte)pen.Ration);
         w.Write(pen.Follows);
@@ -606,7 +590,8 @@ public sealed class OverseerBoard
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
     /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before kept cage settings keeps none for
-    /// cages off a desk, and one with the rent choice skips it); another layout reads as none.
+    /// cages off a desk, one with the rent choice skips it, and one before lock results takes the result from its sloppy flag); another layout
+    /// reads as none.
     /// </summary>
     public void Read(Stream stream)
     {
@@ -644,8 +629,7 @@ public sealed class OverseerBoard
         for (int i = 0; i < Pen.Workplaces; i++) pen.Work[i] = r.ReadString() is { Length: > 0 } work ? work : null;
         pen.Start = r.ReadInt32();
         pen.Stop = r.ReadInt32();
-        pen.BaseLevel = r.ReadInt32();
-        pen.Sloppy = r.ReadBoolean();
+        pen.Lock = version > NoResultVersion ? (LockResult)r.ReadByte() : OldLock(r.ReadInt32(), r.ReadBoolean());
         pen.Slave = r.ReadUInt64();
         if (version >= NoCaravanVersion) SetRation(pen, (Ration)r.ReadByte());
         if (version >= NoLoanVersion)
@@ -665,6 +649,14 @@ public sealed class OverseerBoard
 
         return pen;
     }
+
+    /// <summary>
+    /// The result an older layout's base level and sloppy flag stand for: none before a lock was seen, else sloppy or good.
+    /// </summary>
+    static LockResult OldLock(int baseLevel, bool sloppy) =>
+        sloppy ? LockResult.Sloppy
+        : baseLevel < 0 ? LockResult.None
+        : LockResult.Good;
 
     #endregion
 }

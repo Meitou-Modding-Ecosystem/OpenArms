@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Numerics;
+using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -77,6 +78,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         var seen = Seen(world, OverseerSpots(world));
         var gone = Gone(world, seen);
         ledger.Step(world.GameHours, seen, gone.Contains);
+        Practise(world);
         Report = Rows(world);
         PublishSlaves(world);
         PublishReadings(world);
@@ -220,6 +222,24 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     #endregion
 
     #region Training
+
+    /// <summary>
+    /// The engine's experience rules, for a lock picked; <see cref="XpService.Lockpicking"/> reads neither the constants nor the options.
+    /// </summary>
+    static readonly XpService Experience = new(GameConstants.Default, BodyOptions.Default);
+
+    /// <summary>
+    /// Each restless slave that has not yet practised today learns lockpicking as from one lock picked (<see cref="CaptiveLedger.Practise"/>).
+    /// </summary>
+    void Practise(World world)
+    {
+        foreach (ulong id in ledger.Practise(world.GameHours))
+        {
+            var who = world.LastingIds.Find(new LastingId(id));
+            if (!world.Characters.TryResolveNext(who, out int slot)) continue;
+            if (world.Characters.Cold(slot) is { Stats: { } stats, Race: { } race }) Experience.Lockpicking(stats, race, success: true);
+        }
+    }
 
     /// <summary>
     /// The trades a slave learns twice as fast.

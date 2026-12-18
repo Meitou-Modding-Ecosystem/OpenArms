@@ -239,6 +239,7 @@ public sealed class NetworkTests
         Assert.Equal(0.5f, read.Desks["desk"].Pens[0].Hunger);
         Assert.Equal(12f, read.Desks["desk"].Pens[0].Skills![StatsEnumerated.Strength]);
         Assert.Null(read.Desks["desk"].Pens[0].Work[1]);
+        Assert.Equal((75, 62.5), (read.Desks["desk"].Pens[0].Quality, read.Desks["desk"].Pens[0].PassChance));
         Assert.Equal("Lent", read.Errands.Loans[B]);
         Assert.Equal(new PoleOffer(true, false), read.Poles["pole"]);
         Assert.Equal(view.Assigned["cage"], read.Assigned["cage"]);
@@ -279,9 +280,9 @@ public sealed class NetworkTests
 
     static OpenArmsView Sample()
     {
-        var pen = new PenView("cage", "Hold", "", "Cage", 3, true, false, "Rook", "Caged", (10, 20), null, (5, 6),
+        var pen = new PenView("cage", "Hold", "", "Cage", 3, true, LockResult.Botched, "Rook", "Caged", (10, 20), null, (5, 6),
             [new Choice("bench", "Bench", StatsEnumerated.Strength), null], 6, 18, Ration.Meals, 0.5f, true,
-            new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true);
+            new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true, 75, 62.5);
         var desk = new DeskView("desk", "Desk", "Taban", [pen], [new CageChoice("cage", "Cage", "Rook", "Desk", true)], [new Choice("bench", "Bench")],
             "No slaver");
         var captive = new CaptiveView { Player = A, Owner = Clan, Standing = 3, Stage = (Stage)1, Master = B, Guards = new HashSet<CharacterId> { B },

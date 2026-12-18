@@ -24,7 +24,8 @@ namespace OpenArms.Overseeing;
 /// <param name="quell">Ends a slave's plot, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when an overseer overhears it.</param>
 /// <param name="log">Where the missions' trip decisions are written (<see cref="Missions.Log"/>), or null.</param>
 public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null,
-    Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null, Action<string>? log = null) : ITickSystem, IModSaveData,
+    Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null, Action<string>? log = null, Func<LockSettings>? locking = null)
+    : ITickSystem, IModSaveData,
     IChooserOwner
 {
     #region State
@@ -212,9 +213,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public IReadOnlySet<string> Run => _run;
 
     /// <summary>
+    /// The overseers working a lock now, with the game hours of their work (<see cref="LockClip"/>).
+    /// </summary>
+    public IReadOnlyDictionary<CharacterId, (double From, double Until)> Locking =>
+        _job?.Locking ?? new Dictionary<CharacterId, (double From, double Until)>();
+
+    /// <summary>
     /// The overseer job.
     /// </summary>
-    OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk), population);
+    OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk), population,
+        locking);
 
     #endregion
 
@@ -251,7 +259,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         Prune(world);
         _run = Board.Run();
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
-        Remember(world, Board, sights);
+        Remember(world, Board);
         Loans.Collect(world, Board);
         Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
         _errands = Missions.Errands(world, Board);
@@ -265,7 +273,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _overseers = [.. Job.Overseers];
         if (world.Tick % ViewEveryTicks != 0) return;
 
-        _views = DeskViews.Of(world, data, Board, ledger(), unrest);
+        _views = DeskViews.Of(world, data, Board, ledger(), unrest, locking?.Invoke());
         _trips = Missions.Debug(world, Board, sights);
         _assigned = CageAssignment.Of(world, data, Board);
         var kept = Reservations.For(world, Board);
@@ -305,16 +313,10 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     }
 
     /// <summary>
-    /// Keeps each pen's cage's own lock level, and makes each cage holding a slave of the player's that slave's owner
-    /// (<see cref="OverseerBoard.Claim"/>).
+    /// Makes each cage holding a slave of the player's that slave's owner (<see cref="OverseerBoard.Claim"/>).
     /// </summary>
-    static void Remember(World world, OverseerBoard board, IEnumerable<PenSight> sights)
+    static void Remember(World world, OverseerBoard board)
     {
-        foreach (var sight in sights)
-        {
-            if (sight.Pen.BaseLevel < 0 && sight.Cage.Lock is { } l) sight.Pen.BaseLevel = l.Level;
-        }
-
         foreach (var (cage, slave) in HeldSlaves(world)) board.Claim(cage, world.LastingIds.GetOrGive(slave).Value);
     }
 

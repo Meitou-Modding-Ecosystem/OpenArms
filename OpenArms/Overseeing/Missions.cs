@@ -896,10 +896,16 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         if (desk.Mission == Mission.LawEnforcement) return JailTown(world, pop, overseer);
 
         bool market = desk.Mission == Mission.Market;
-        var towns = _towns.Of(data, pop, world.Player.Faction, market ? SlaveSale.Sell : Loans.Lend);
+        var towns = _towns.Of(data, pop, FactionOf(world, desk), market ? SlaveSale.Sell : Loans.Lend);
         var from = market ? PositionOf(world, overseer) : world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
         return DealerTowns.Choose(towns, from, market ? null : RentRange, _random);
     }
+
+    /// <summary>
+    /// The faction a desk works for: the played faction that owns it (<see cref="Played"/>), else the host's.
+    /// </summary>
+    public static int FactionOf(World world, Desk desk) =>
+        world.Buildings.Find(desk.Site) is { Owner: var owner } && Played.Faction(world, owner) ? owner : world.Player.Faction;
 
     /// <summary>
     /// The name of the town standing at <paramref name="at"/> (<see cref="DealerTowns.At"/>), or null.
@@ -941,7 +947,8 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     void Deal(World world, OverseerBoard board, Desk desk, CharacterId overseer, CharacterId them)
     {
-        long dealt = desk.Mission == Mission.Market ? SlaveSale.SellTo(world, them) : Loans.LendTo(world, board, them, population()?.Relations);
+        long dealt = desk.Mission == Mission.Market ? SlaveSale.SellTo(world, them, FactionOf(world, desk))
+            : Loans.LendTo(world, board, them, population()?.Relations, FactionOf(world, desk));
         string dealer = world.Characters.NameOf(them);
         if (RestsAfter(dealt))
         {
@@ -1225,7 +1232,8 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     {
         var cold = ColdOf(world, overseer);
         var law = world.SystemOf<Meitou.Simulation.Crime.CrimeSystem>();
-        var towns = _jails.Of(data, pop, world.Player.Faction, f => cold is not null && law?.IsWantedBy(cold, f) == true);
+        int side = Played.Of(world, overseer);
+        var towns = _jails.Of(data, pop, side, f => cold is not null && law?.IsWantedBy(cold, f) == true);
         return DealerTowns.Choose(towns, PositionOf(world, overseer), null, _random);
     }
 
@@ -1571,11 +1579,11 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         var roaming = effect == Loans.Lend ? Roaming(world) : [];
         var table = world.Characters;
-        int player = world.Player.Faction;
+        int player = Played.Of(world, overseer);
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 0, IsImprisoned: false } c) continue;
-            if (c.Faction < 0 || c.Faction == player || pop.Relations.IsHostile(c.Faction, player)) continue;
+            if (c.Faction < 0 || Played.Faction(world, c.Faction) || pop.Relations.IsHostile(c.Faction, player)) continue;
             if (roaming.Contains(c.SquadId)) continue;
             if (!Deals(SetOf(world, pop, c, slot), effect) || !Friendly(world, overseer, table.IdOf(slot))) continue;
 
@@ -1618,7 +1626,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
         return world.Machines.All
             .Where(m => m.Data.Function == MachineData.MineFunction && m.Data.Output is { } output && Digs(desk.Mission, data.Find(output.Item)?.Name ?? ""))
-            .Where(m => world.Buildings.Find(m.Site) is { Destroyed: false } b && (b.Owner < 0 || b.Owner == world.Player.Faction))
+            .Where(m => world.Buildings.Find(m.Site) is { Destroyed: false } b && (b.Owner < 0 || b.Owner == FactionOf(world, desk)))
             .OrderBy(m => Vector3.Distance(m.Position, at))
             .Select(m => m.Site)
             .FirstOrDefault();

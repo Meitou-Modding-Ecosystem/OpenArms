@@ -65,7 +65,9 @@ public static class Loans
     /// </summary>
     public static void Register(ModContext context, Func<OverseerBoard?> board, Func<FactionRelations?> relations)
     {
-        context.AddDialogueCondition(SlavesNear, check => check.Compare(board() is { } b ? Loanable(check.World, b, check.Subject).Count : 0));
+        context.AddDialogueCondition(SlavesNear, check => check.Compare(board() is { } b
+            ? Loanable(check.World, b, check.Subject, Lender(check.World, check.Speaker, check.Subject)).Count
+            : 0));
         context.AddDialogueEffect(Lend, act =>
         {
             if (board() is { } b) Lent(act, b, relations());
@@ -79,25 +81,32 @@ public static class Loans
     static void Lent(DialogueAct act, OverseerBoard board, FactionRelations? relations)
     {
         var world = act.World;
-        LendTo(world, board, Borrower(world, act.Speaker) is not null ? act.Speaker : act.Target, relations);
+        LendTo(world, board, Borrower(world, act.Speaker) is not null ? act.Speaker : act.Target, relations, Lender(world, act.Speaker, act.Target));
     }
 
     /// <summary>
-    /// Lends the caravan's slaves near <paramref name="borrower"/>, of another faction, to it: each keeps by it until the loan is over, the player
-    /// is paid and the borrower's faction likes the player's better. Answers how many were lent.
+    /// The faction lending: the played side of the conversation (<see cref="Played.SideOf"/>), else the host's.
     /// </summary>
-    public static int LendTo(World world, OverseerBoard board, CharacterId borrower, FactionRelations? relations)
+    static int Lender(World world, CharacterId a, CharacterId b) => Played.SideOf(world, a, b) is >= 0 and var f ? f : world.Player.Faction;
+
+    /// <summary>
+    /// Lends the caravan slaves of <paramref name="lender"/> (a played faction, -1: the host's) near <paramref name="borrower"/>, of a faction no
+    /// human plays, to it: each keeps by it until the loan is over, the lender is paid and the borrower's faction likes the lender's better.
+    /// Answers how many were lent.
+    /// </summary>
+    public static int LendTo(World world, OverseerBoard board, CharacterId borrower, FactionRelations? relations, int lender = -1)
     {
+        if (lender < 0) lender = world.Player.Faction;
         if (Borrower(world, borrower) is not { } them) return 0;
 
-        var lent = Loanable(world, board, borrower);
+        var lent = Loanable(world, board, borrower, lender);
         ulong id = world.LastingIds.GetOrGive(borrower).Value;
         foreach (var (pen, slot) in lent) Hand(world, pen, slot, them, id);
 
         if (lent.Count == 0) return 0;
 
-        world.Player.Money += Pay * lent.Count;
-        relations?.Add(them.Faction, world.Player.Faction, Relation * lent.Count);
+        Played.Pay(world, lender, Pay * lent.Count);
+        relations?.Add(them.Faction, lender, Relation * lent.Count);
         return lent.Count;
     }
 
@@ -116,19 +125,20 @@ public static class Loans
     }
 
     /// <summary>
-    /// The pens and slots of the caravan's slaves ticked to rent out (<see cref="Lends"/>) out of their cages within <see cref="Reach"/> of the
-    /// borrower.
+    /// The pens and slots of <paramref name="lender"/>'s caravan slaves ticked to rent out (<see cref="Lends"/>) out of their cages within
+    /// <see cref="Reach"/> of the borrower.
     /// </summary>
-    static List<(Pen Pen, int Slot)> Loanable(World world, OverseerBoard board, CharacterId borrower)
+    static List<(Pen Pen, int Slot)> Loanable(World world, OverseerBoard board, CharacterId borrower, int lender)
     {
         var table = world.Characters;
         if (Borrower(world, borrower) is null || !table.TryResolveNext(borrower, out int b)) return [];
 
         var at = table.Next[b].Position;
         var near = new List<(Pen, int)>();
-        foreach (var pen in board.Desks.Values.SelectMany(d => d.Pens).Where(Lends))
+        var pens = board.Desks.Values.Where(d => Missions.FactionOf(world, d) == lender).SelectMany(d => d.Pens).Where(Lends);
+        foreach (var pen in pens)
         {
-            if (SlaveSlot(world, pen) is not { } slot || table.Cold(slot) is not { IsImprisoned: false } c || !PenSight.IsPlayersSlave(world, c)) continue;
+            if (SlaveSlot(world, pen) is not { } slot || table.Cold(slot) is not { IsImprisoned: false } c || !PenSight.IsSlaveOf(world, c, lender)) continue;
             if (Vector3.Distance(table.Next[slot].Position, at) <= Reach) near.Add((pen, slot));
         }
 
@@ -136,11 +146,11 @@ public static class Loans
     }
 
     /// <summary>
-    /// A character's cold record when it is of another faction than the player's, so it can borrow.
+    /// A character's cold record when no human plays its faction, so it can borrow.
     /// </summary>
     static CharacterCold? Borrower(World world, CharacterId character) =>
-        world.Player.Faction >= 0 && world.Characters.TryResolveNext(character, out int slot)
-        && world.Characters.Cold(slot) is { IsPlayer: false, SlaveState: 0 } c && c.Faction >= 0 && c.Faction != world.Player.Faction ? c : null;
+        world.Characters.TryResolveNext(character, out int slot)
+        && world.Characters.Cold(slot) is { IsPlayer: false, SlaveState: 0 } c && c.Faction >= 0 && !Played.Faction(world, c.Faction) ? c : null;
 
     #endregion
 

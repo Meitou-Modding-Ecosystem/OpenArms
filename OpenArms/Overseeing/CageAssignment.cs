@@ -61,7 +61,7 @@ public sealed record CageAssignment(string? Desk, string? Overseer, string? Slav
             }
         }
 
-        foreach (var cage in world.Fixtures.All.Where(f => f.Kind == FixtureKind.Cage && f.Owner >= 0 && f.Owner == world.Player.Faction))
+        foreach (var cage in world.Fixtures.All.Where(f => f.Kind == FixtureKind.Cage && Played.Faction(world, f.Owner)))
             all.TryAdd(cage.Building, new CageAssignment(null, null, null, null));
 
         return all;

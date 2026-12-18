@@ -1,8 +1,8 @@
 {
   "id": "open.arms",
-  "version": "0.4.73",
-  "apiVersion": 2,
-  "gameVersion": ">=0.27.0",
+  "version": "0.4.74",
+  "apiVersion": 9,
+  "gameVersion": ">=0.28.0",
   "assemblies": [
     "OpenArms.dll"
   ],

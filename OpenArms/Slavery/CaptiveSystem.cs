@@ -132,18 +132,18 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     }
 
     /// <summary>
-    /// The player's part in a character, or null when the player has none.
+    /// The players' part in a character (any faction a human plays, <see cref="Played"/>), or null when no player has one.
     /// </summary>
     public static Bond? BondOf(World world, CharacterCold c)
     {
         if (c.SlaveState is SlaveStateValue or EscapingState)
         {
             if (c.IsPlayer) return Bond.PlayerIsSlave;
-            return c.SlaveOwner >= 0 && c.SlaveOwner == world.Player.Faction ? Bond.OwnedByPlayer : null;
+            return Played.Faction(world, c.SlaveOwner) ? Bond.OwnedByPlayer : null;
         }
         if (c.IsPlayer || !c.IsImprisoned || c.InWhat is not { } holder) return null;
 
-        return world.Fixtures.Find(holder) is { } fixture && fixture.Owner >= 0 && fixture.Owner == world.Player.Faction ? Bond.HeldByPlayer : null;
+        return world.Fixtures.Find(holder) is { } fixture && Played.Faction(world, fixture.Owner) ? Bond.HeldByPlayer : null;
     }
 
     /// <summary>

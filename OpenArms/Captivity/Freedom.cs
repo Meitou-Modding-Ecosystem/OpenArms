@@ -130,7 +130,7 @@ public sealed class Freedom(CaptivityCrew crew)
         crew.SpeechOf(held.Id).Say(cw.Now, [held.Who.Id, master.Id], [thanks, release]);
 
         Unchain(cw, held);
-        Befriend(cw, held.Owner);
+        Befriend(cw, held.Owner, held.Who.Cold.Faction);
         cw.Notice(CaptivityLines.FreedNotice);
         Lapse(held);
     }
@@ -147,11 +147,11 @@ public sealed class Freedom(CaptivityCrew crew)
     }
 
     /// <summary>
-    /// The owner's relation with the player after a release: below 0 goes to 0, else it rises by 20.
+    /// The owner's relation with the freed player character's faction (<paramref name="player"/>) after a release: below 0 goes to 0, else it
+    /// rises by 20.
     /// </summary>
-    static void Befriend(CaptiveWorld cw, int owner)
+    static void Befriend(CaptiveWorld cw, int owner, int player)
     {
-        int player = cw.World.Player.Faction;
         if (owner < 0 || player < 0) return;
 
         var relations = cw.Population.Relations;

@@ -125,7 +125,7 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
     /// </summary>
     void Give(World world, CaptureCommand command)
     {
-        if (command.Site is { } site && !Owned(world, site)) return;
+        if (command.Site is { } site && !Owned(world, site, command)) return;
 
         var job = command.Site is null ? PermaJob.Untargeted(CaptureRules.Type) : new PermaJob(CaptureRules.TownType, command.Site);
         var table = world.Characters;
@@ -143,11 +143,12 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
     }
 
     /// <summary>
-    /// Whether a building or cage the player's faction owns has id <paramref name="site"/>.
+    /// Whether a building or cage of id <paramref name="site"/> is owned by the faction of the seat that sent <paramref name="command"/> (the host's
+    /// for a command with no seat).
     /// </summary>
-    static bool Owned(World world, string site)
+    static bool Owned(World world, string site, SimCommand command)
     {
-        int faction = world.Player.Faction;
+        int faction = world.Players.SeatOf(command) is { Faction.Index: >= 0 and var f } ? f : world.Player.Faction;
         if (faction < 0) return false;
         if (world.Buildings.Find(site) is { } building) return building.Owner == faction;
 
@@ -188,10 +189,9 @@ public sealed class CaptureSystem(PopulationData? data, IReadOnlySet<string> hol
     {
         var caged = new HashSet<CharacterId>();
         var occupied = new HashSet<string>();
-        int faction = world.Player.Faction;
         foreach (var cage in world.Fixtures.All)
         {
-            if (cage.Kind != FixtureKind.Cage || cage.Occupant.IsNone || faction < 0 || cage.Owner != faction) continue;
+            if (cage.Kind != FixtureKind.Cage || cage.Occupant.IsNone || !Played.Faction(world, cage.Owner)) continue;
 
             caged.Add(cage.Occupant);
             occupied.Add(cage.Id);

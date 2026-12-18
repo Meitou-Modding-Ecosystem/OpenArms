@@ -26,13 +26,13 @@ public static class Food
     public static (string Site, Vector3 At)? Store(World world, Vector3 at, float reach) => Nearest(world, at, reach, grid => grid.Items.Any(Edible));
 
     /// <summary>
-    /// The nearest finished storage of the player's within <paramref name="reach"/> of <paramref name="at"/> whose inventory passes
+    /// The nearest finished storage of a played faction within <paramref name="reach"/> of <paramref name="at"/> whose inventory passes
     /// <paramref name="holds"/>, and where it stands; null for none.
     /// </summary>
     public static (string Site, Vector3 At)? Nearest(World world, Vector3 at, float reach, Func<Inventory, bool> holds)
     {
         var stores = world.Buildings.All
-            .Where(b => b is { Complete: true, Destroyed: false } && world.Player.Faction >= 0 && b.Owner == world.Player.Faction)
+            .Where(b => b is { Complete: true, Destroyed: false } && Played.Faction(world, b.Owner))
             .Where(b => Vector3.Distance(b.Position, at) <= reach && Grid(world, b.Id) is { } grid && holds(grid))
             .OrderBy(b => Vector3.DistanceSquared(b.Position, at))
             .ThenBy(b => b.Id, StringComparer.Ordinal);

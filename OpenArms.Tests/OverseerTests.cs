@@ -58,25 +58,6 @@ public sealed class OverseerTests
     }
 
     [Theory]
-    [InlineData(0, 0, true)]
-    [InlineData(49, 0, true)]
-    [InlineData(50, 0, false)]
-    [InlineData(89, 80, true)]
-    [InlineData(90, 80, false)]
-    public void A_good_lock_takes_a_roll_under_50_plus_half_the_dexterity(int roll, double dexterity, bool good)
-    {
-        Assert.Equal(good, OverseerBoard.GoodLock(roll, dexterity));
-    }
-
-    [Fact]
-    public void A_sloppy_lock_is_20_weaker_and_never_below_1()
-    {
-        Assert.Equal(60, OverseerBoard.LockLevel(60, good: true));
-        Assert.Equal(40, OverseerBoard.LockLevel(60, good: false));
-        Assert.Equal(1, OverseerBoard.LockLevel(15, good: false));
-    }
-
-    [Theory]
     [InlineData(Ration.Scraps, 0.5f, false, false)]
     [InlineData(Ration.Meals, 1.9f, false, true)]
     [InlineData(Ration.Meals, 2.1f, false, false)]
@@ -160,7 +141,7 @@ public sealed class OverseerTests
     /// <summary>
     /// A pen's view holding <paramref name="captive"/>.
     /// </summary>
-    static PenView Tile(string captive, bool enslaved) => new("cage", "Pen", "", "Cage", 1, true, false, captive, "", null, null, null, [], 7, 19,
+    static PenView Tile(string captive, bool enslaved) => new("cage", "Pen", "", "Cage", 1, true, LockResult.None, captive, "", null, null, null, [], 7, 19,
         Enslaved: enslaved);
 
     [Fact]
@@ -278,7 +259,7 @@ public sealed class OverseerTests
         pen.Name = "North pen";
         pen.Work[1] = "mine";
         OverseerBoard.SetHours(pen, 6, 20);
-        (pen.BaseLevel, pen.Sloppy, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (45, true, 99, Ration.Scraps, true, true);
+        (pen.Lock, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (LockResult.Botched, 99, Ration.Scraps, true, true);
         (pen.LoanUntil, pen.Borrower, pen.Irons) = (130.5, 42, true);
 
         using var stream = new MemoryStream();
@@ -289,7 +270,7 @@ public sealed class OverseerTests
 
         var back = loaded.Desks["desk"].Pens.Single();
         Assert.Equal(("cage", "North pen", null, "mine"), (back.Cage, back.Name, back.Work[0], back.Work[1]));
-        Assert.Equal((6, 20, 45, true, 99UL, Ration.Scraps), (back.Start, back.Stop, back.BaseLevel, back.Sloppy, back.Slave, back.Ration));
+        Assert.Equal((6, 20, LockResult.Botched, 99UL, Ration.Scraps), (back.Start, back.Stop, back.Lock, back.Slave, back.Ration));
         Assert.Equal((true, true), (back.Follows, back.Away));
         Assert.Equal((130.5, 42UL, true), (back.LoanUntil, back.Borrower, back.OnLoan));
         Assert.True(back.Irons);
@@ -473,7 +454,7 @@ public sealed class OverseerTests
         board.Read(stream);
 
         var pen = board.Desks["desk"].Pens.Single();
-        Assert.Equal(("Pen", "mine", 30, 5UL, Ration.Meals), (pen.Name, pen.Work[0], pen.BaseLevel, pen.Slave, pen.Ration));
+        Assert.Equal(("Pen", "mine", LockResult.Good, 5UL, Ration.Meals), (pen.Name, pen.Work[0], pen.Lock, pen.Slave, pen.Ration));
     }
 
     [Fact]
@@ -583,7 +564,7 @@ public sealed class OverseerTests
     /// </summary>
     static (DeskView Desk, PenView Pen) View(params Choice?[] work)
     {
-        var pen = new PenView("cage", "Cage", "", "Cage", 40, true, false, "Ruka", "Locked in", (20, 80), null, null, work, 7, 19);
+        var pen = new PenView("cage", "Cage", "", "Cage", 40, true, LockResult.None, "Ruka", "Locked in", (20, 80), null, null, work, 7, 19);
         var desk = new DeskView("desk", "Desk", "", [pen], [], [new Choice("mine", "Mine"), new Choice("farm", "Farm")]);
         return (desk, pen);
     }
@@ -645,7 +626,20 @@ public sealed class OverseerTests
 
         var (_, pen) = View(null, null);
         Assert.Equal("Lock 40, locked", DeskWindow.LockText(pen));
-        Assert.Equal("Lock 40, open (sloppy lock)", DeskWindow.LockText(pen with { Locked = false, Sloppy = true }));
+        Assert.Equal("Lock 40, open (sloppy lock)", DeskWindow.LockText(pen with { Locked = false, Lock = LockResult.Sloppy }));
+        Assert.Equal("Lock 40, locked (clean lock)", DeskWindow.LockText(pen with { Lock = LockResult.Clean }));
+        Assert.Equal("Lock 40, locked (botched lock)", DeskWindow.LockText(pen with { Lock = LockResult.Botched }));
+        Assert.Equal("Lock 40, locked", DeskWindow.LockText(pen with { Lock = LockResult.Good }));
+    }
+
+    [Fact]
+    public void The_lock_line_tells_the_cage_quality_and_the_overseer_odds()
+    {
+        var (_, pen) = View(null, null);
+
+        Assert.Equal("Cage quality 75. No overseer at the desk.", DeskWindow.LockTip(pen with { Quality = 75 }));
+        Assert.Equal("Cage quality 75. The overseer locks it well 63% of the time, more as its Engineering grows.",
+            DeskWindow.LockTip(pen with { Quality = 75, PassChance = 62.6 }));
     }
 
     [Fact]

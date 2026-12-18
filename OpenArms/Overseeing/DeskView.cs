@@ -16,7 +16,7 @@ public sealed record Choice(string Id, string Name, StatsEnumerated Skill = Stat
 /// <param name="CageName">The cage building's name.</param>
 /// <param name="LockLevel">The cage's lock level now.</param>
 /// <param name="Locked">Whether the cage is locked.</param>
-/// <param name="Sloppy">Whether the last lock was sloppy.</param>
+/// <param name="Lock">How the overseer's last lock came out.</param>
 /// <param name="Slave">The name of the captive the tile shows, empty for none: the pen's slave, else the prisoner held in its cage.</param>
 /// <param name="Status">What the slave is doing, for the window.</param>
 /// <param name="Numbers">The captive's volatility and resistance, if the ledger knows it.</param>
@@ -31,11 +31,19 @@ public sealed record Choice(string Id, string Name, StatsEnumerated Skill = Stat
 /// <param name="Skills">The slave's levels in the skills the desk's workplaces use, if the slave is in the world.</param>
 /// <param name="Irons">Whether the overseer auto-shackles the captive in the cage.</param>
 /// <param name="Enslaved">Whether the captive shown is the player's slave (not a prisoner).</param>
-public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, bool Sloppy, string Slave,
+/// <param name="Quality">The cage's quality (<see cref="LockCheck.Quality"/>).</param>
+/// <param name="PassChance">The desk's overseer's chance, in percent, of locking the cage well, null without an overseer.</param>
+public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, LockResult Lock, string Slave,
     string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
     (double Volatility, double Resistance)? Average, IReadOnlyList<Choice?> Work, int Start, int Stop, Ration Ration = Ration.Meals,
     float? Hunger = null, bool Follows = false, IReadOnlyDictionary<StatsEnumerated, float>? Skills = null, bool Irons = false,
-    bool Enslaved = false);
+    bool Enslaved = false, int Quality = 0, double? PassChance = null)
+{
+    /// <summary>
+    /// Whether the last lock failed the overseer's check.
+    /// </summary>
+    public bool Sloppy => LockCheck.Failed(Lock);
+}
 
 /// <summary>
 /// A desk as its window shows it.

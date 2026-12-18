@@ -20,6 +20,17 @@ public sealed class CageGuardTests
     }
 
     [Fact]
+    public void The_caging_hands_the_prefix_the_prisoner_and_the_cage_in_either_shape()
+    {
+        var parameters = CageGuard.CagingTarget()!.GetParameters();
+
+        Assert.Equal(typeof(CharacterId), parameters[1].ParameterType);
+        Assert.Equal(typeof(Fixture), parameters[2].ParameterType);
+        Assert.InRange(parameters.Length, 6, 7);
+        Assert.All(parameters[5..], p => Assert.Equal(typeof(bool), p.ParameterType));
+    }
+
+    [Fact]
     public void Every_target_is_too_large_to_be_inlined()
     {
         // RyuJIT never inlines a method of more than 100 bytes of IL (without AggressiveInlining), so its callers always reach the patch.

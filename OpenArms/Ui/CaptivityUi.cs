@@ -1,6 +1,8 @@
 using System.Globalization;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using OpenArms.Network;
 using OpenArms.Captivity;
 
 namespace OpenArms.Ui;
@@ -10,8 +12,8 @@ namespace OpenArms.Ui;
 /// to its master, to fellow slaves (talk, the revolt and its hour) and to the slaves who escaped with it; Scrounge on containers; and standing on the
 /// character's panel. Every reply leaves the conversation: the other side answers over its head.
 /// </summary>
-/// <param name="system">The system of the running world.</param>
-public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
+/// <param name="view">The view on screen.</param>
+public sealed class CaptivityUi(Func<OpenArmsView> view) : IUiExtension
 {
     #region Registration
 
@@ -23,7 +25,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// The standing line's label.
     /// </summary>
-    public const string StandingLabel = "Standing";
+    public static readonly string StandingLabel = ModText.Mark("Standing");
 
     public string Id => ExtensionId;
 
@@ -37,7 +39,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// What the interface reads now.
     /// </summary>
-    CaptivityView View => system()?.View ?? CaptivityView.Empty;
+    CaptivityView View => view().Captivity;
 
     #endregion
 
@@ -107,7 +109,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// A reply that queues its command and leaves the conversation.
     /// </summary>
-    static UiDialogueReply Reply(UiDialogueContext context, string text, SimCommand command) => new(text, () =>
+    static UiDialogueReply Reply(UiDialogueContext context, string text, SimCommand command) => new(ModText.Get(text), () =>
     {
         context.Enqueue(command with { Tick = context.Tick });
         context.Leave();
@@ -149,7 +151,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// The standing line's tooltip.
     /// </summary>
-    public const string StandingTip = "How far your owners trust you. Work and keep out of trouble, and at 100 you can ask a guard for your master.";
+    public static readonly string StandingTip = ModText.Mark("How far your owners trust you. Work and keep out of trouble, and at 100 you can ask a guard for your master.");
 
     #endregion
 }

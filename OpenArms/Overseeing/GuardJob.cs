@@ -1,4 +1,5 @@
 using System.Reflection;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -25,7 +26,7 @@ public sealed class GuardJob(Func<IReadOnlyDictionary<string, CharacterId>> lead
     /// <summary>
     /// The job's name in the jobs panel.
     /// </summary>
-    public const string Name = "Caravan guard";
+    public static readonly string Name = ModText.Mark("Caravan guard");
 
     /// <summary>
     /// How many guard places Fiefdom gives each desk.
@@ -45,7 +46,7 @@ public sealed class GuardJob(Func<IReadOnlyDictionary<string, CharacterId>> lead
     /// <summary>
     /// The offer on the desk's menu.
     /// </summary>
-    public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], "Work as: " + Name, ModJobTakers.People);
+    public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], ModText.Mark("Work as: Caravan guard"), ModJobTakers.People);
 
     #endregion
 

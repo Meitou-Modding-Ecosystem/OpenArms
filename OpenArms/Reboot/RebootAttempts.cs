@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using GutenStructure.Localisation;
 using Meitou.Modding;
 using Meitou.Simulation;
 
@@ -120,7 +121,7 @@ public sealed class RebootAttempts(string modId, Func<int> codeLength)
     /// <summary>
     /// The symbols of a round as the robot says them.
     /// </summary>
-    public static string Spoken(IEnumerable<int> round) => string.Join(", ", round.Select(i => RebootPuzzle.Symbols[i].ToUpperInvariant()));
+    public static string Spoken(IEnumerable<int> round) => string.Join(", ", round.Select(i => ModText.Get(RebootPuzzle.Symbols[i]).ToUpperInvariant()));
 
     /// <summary>
     /// Publishes the round the robot shows now.

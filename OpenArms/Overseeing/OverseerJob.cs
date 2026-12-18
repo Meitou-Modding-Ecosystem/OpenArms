@@ -1,14 +1,15 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
-using Meitou.Simulation.Movement;
-using Meitou.Simulation.Production;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Locks;
+using Meitou.Simulation.Movement;
 using Meitou.Simulation.Population;
+using Meitou.Simulation.Production;
 using OpenArms.Capturing;
 using OpenArms.Slavery;
 
@@ -58,7 +59,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// <summary>
     /// The job's name in the jobs panel.
     /// </summary>
-    public const string Name = "Overseer";
+    public static readonly string Name = ModText.Mark("Overseer");
 
     /// <summary>
     /// How near the pen or desk counts as there: 5 m (a walk ends short of a cage's middle).
@@ -103,7 +104,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// <summary>
     /// The offer on the desk's menu.
     /// </summary>
-    public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], "Work as: " + Name, ModJobTakers.People);
+    public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], ModText.Mark("Work as: Overseer"), ModJobTakers.People);
 
     #endregion
 
@@ -432,8 +433,8 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         if (!LockIrons(data, c, captive)) return;
 
-        if (!enslaved && world.Player.Faction >= 0) FixtureRegistry.Enslave(world, captive, world.Player.Faction);
-        world.Bark(overseer, Pick(Lines.OverseerIrons, world.Tick));
+        if (!enslaved && Played.Of(world, overseer) is >= 0 and var side) FixtureRegistry.Enslave(world, captive, side);
+        world.Bark(overseer, ModText.Get(Pick(Lines.OverseerIrons, world.Tick)));
     }
 
     /// <summary>
@@ -456,7 +457,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (!world.Characters.TryResolveNext(sight.Inside, out int slave) || world.Characters.Cold(slave)?.Inventory is not { } into) return;
         if (!Food.GiveOne(carried, into)) return;
 
-        world.Bark(overseer, Pick(Lines.OverseerFeed, world.Tick));
+        world.Bark(overseer, ModText.Get(Pick(Lines.OverseerFeed, world.Tick)));
     }
 
     /// <summary>
@@ -469,7 +470,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (!world.Characters.TryResolveNext(captive, out int fed) || world.Characters.Cold(fed)?.Inventory is not { } into) return;
         if (!Food.GiveOne(carried, into)) return;
 
-        world.Bark(world.Characters.IdOf(slot), Pick(Lines.OverseerFeed, world.Tick));
+        world.Bark(world.Characters.IdOf(slot), ModText.Get(Pick(Lines.OverseerFeed, world.Tick)));
     }
 
     /// <summary>
@@ -477,13 +478,13 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// </summary>
     static void LetOut(World world, CharacterId overseer, PenSight sight)
     {
-        if (!world.Fixtures.Release(world, sight.Inside, world.Player.Faction)) return;
+        if (!world.Fixtures.Release(world, sight.Inside, Played.Of(world, overseer))) return;
 
         if (world.Characters.TryResolveNext(sight.Inside, out int slave) && world.Characters.TryResolveNext(overseer, out int slot)
             && world.Characters.Cold(slave) is { } c)
             SlaveMasters.Hold(world, c, world.Characters.Cold(slot)?.SquadId ?? -1);
 
-        world.Bark(overseer, Pick(Lines.OverseerLetOut, world.Tick));
+        world.Bark(overseer, ModText.Get(Pick(Lines.OverseerLetOut, world.Tick)));
     }
 
     /// <summary>
@@ -492,9 +493,9 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     static void TakeOut(World world, CharacterId overseer, string cage)
     {
         if (world.Fixtures.Find(cage) is not { } fixture || Corpses.In(world, fixture) is not { } body) return;
-        if (!world.Fixtures.Release(world, body, world.Player.Faction)) return;
+        if (!world.Fixtures.Release(world, body, Played.Of(world, overseer))) return;
 
-        world.Bark(overseer, Pick(Lines.OverseerCorpse, world.Tick));
+        world.Bark(overseer, ModText.Get(Pick(Lines.OverseerCorpse, world.Tick)));
     }
 
     /// <summary>
@@ -512,7 +513,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         world.Fixtures.SetLocked(sight.Cage, true);
         lockState.Level = OverseerBoard.LockLevel(pen.BaseLevel, good);
         pen.Sloppy = !good;
-        world.Bark(overseer, Pick(Lines.OverseerLock, world.Tick));
+        world.Bark(overseer, ModText.Get(Pick(Lines.OverseerLock, world.Tick)));
     }
 
     /// <summary>
@@ -587,15 +588,18 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// Gives the first selected player character the job at the desk, unless the desk has an overseer.
+    /// Gives the first selected player character of the desk's faction the job at the desk, unless the desk has an overseer;
+    /// <paramref name="selection"/> is the asking seat's (null: the host's).
     /// </summary>
-    public static void Assign(World world, string desk)
+    public static void Assign(World world, string desk, IReadOnlyList<CharacterId>? selection = null)
     {
         if (HoldersAt(world, desk).Count > 0) return;
 
-        foreach (var who in world.Player.Selection)
+        int owner = world.Buildings.Find(desk)?.Owner ?? -1;
+        foreach (var who in selection ?? world.Player.Selection)
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
+            if (cold.Faction != owner) continue;
 
             cold.Jobs.Add(new PermaJob(Type, desk));
             cold.Orders |= Meitou.Simulation.Player.CharacterOrders.Jobs;

@@ -1,5 +1,6 @@
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using OpenArms.Network;
 using OpenArms.Capturing;
 using OpenArms.Overseeing;
 
@@ -11,9 +12,9 @@ namespace OpenArms.Ui;
 /// all of them, and they fetch shackles from a desk. Capture takes the downed hostile chosen on first; Capture in Town works round the building.
 /// Take Out shows on a prisoner in one of the player's cages or poles, or on that cage, and sends the nearest selected carrier to lift it out.
 /// </summary>
-/// <param name="system">The system of the running world.</param>
+/// <param name="view">The view on screen.</param>
 /// <param name="holding">The cage and pole records (<see cref="CaptureCages.Records"/>).</param>
-public sealed class CaptureUi(Func<CaptureSystem?> system, IReadOnlySet<string> holding) : IUiExtension
+public sealed class CaptureUi(Func<OpenArmsView> view, IReadOnlySet<string> holding) : IUiExtension
 {
     #region Registration
 
@@ -86,7 +87,7 @@ public sealed class CaptureUi(Func<CaptureSystem?> system, IReadOnlySet<string> 
     /// <summary>
     /// What the row reads now.
     /// </summary>
-    CaptureView View => system()?.View ?? CaptureView.Empty;
+    CaptureView View => view().Capture;
 
     #endregion
 }

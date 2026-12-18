@@ -17,8 +17,10 @@ public sealed class MissionTests
     [Theory]
     [InlineData(Mission.Market, true)]
     [InlineData(Mission.Rent, true)]
+    [InlineData(Mission.LawEnforcement, true)]
+    [InlineData(Mission.MineIron, false)]
     [InlineData(Mission.None, false)]
-    public void Only_sales_and_loans_need_a_dealer(Mission mission, bool deals) => Assert.Equal(deals, Missions.Deals(mission));
+    public void Only_sales_loans_and_hand_ins_need_someone_to_go_to(Mission mission, bool deals) => Assert.Equal(deals, Missions.Deals(mission));
 
     [Theory]
     [InlineData(24 * 3 + 5.9, -1, false)]
@@ -35,6 +37,8 @@ public sealed class MissionTests
     {
         Assert.StartsWith("No slaver to sell to.", Missions.Problem(Mission.Market));
         Assert.StartsWith("No one to rent slaves to.", Missions.Problem(Mission.Rent));
+        Assert.StartsWith("No jail to hand prisoners in at.", Missions.Problem(Mission.LawEnforcement));
+        Assert.Equal(10, Lines.OverseerNoJail.Length);
         Assert.NotEmpty(Lines.OverseerNoSlaver);
         Assert.NotEmpty(Lines.OverseerNoBorrower);
     }
@@ -82,13 +86,15 @@ public sealed class MissionTests
     {
         var offers = Missions.Offers().ToList();
 
-        Assert.Equal(5, offers.Count);
+        Assert.Equal(6, offers.Count);
         Assert.All(offers, o => Assert.Equal([DeskRecords.Desk], o.Buildings));
         Assert.Equal("Work as: market overseer", offers[0].Caption);
         Assert.True(Missions.IsOverseer(OverseerJob.Type));
         Assert.All(Missions.Jobs, j => Assert.True(Missions.IsOverseer(j.Type)));
         Assert.Equal(Mission.Rent, Missions.MissionOf((Meitou.Data.Gameplay.Ai.TaskType)Missions.RentType));
         Assert.Equal(Mission.None, Missions.MissionOf(OverseerJob.Type));
+        Assert.Equal("Work as: law enforcement", offers[5].Caption);
+        Assert.Equal(Mission.LawEnforcement, Missions.MissionOf((Meitou.Data.Gameplay.Ai.TaskType)Missions.LawType));
     }
 
     [Fact]
@@ -118,6 +124,8 @@ public sealed class MissionTests
     [InlineData(Mission.MineIron, 1, 0, true, true)]
     [InlineData(Mission.MineIron, 1, 0, false, false)]
     [InlineData(Mission.MineStone, 0, 0, true, false)]
+    [InlineData(Mission.LawEnforcement, 1, 0, false, true)]
+    [InlineData(Mission.LawEnforcement, 0, 2, true, false)]
     [InlineData(Mission.None, 3, 3, true, false)]
     public void A_desk_sets_out_with_slaves_to_sell_or_lend_a_loan_to_fetch_or_work_hours_at_the_node(Mission mission, int ready, int loansOver,
         bool workHours, bool setsOut)

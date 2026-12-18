@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.4.75",
+    "lines": [
+      "Works with Meitou 0.35.0: a pen's cage stays kept for its slave while the slave is out, as before."
+    ]
+  },
+  {
+    "version": "0.4.74",
+    "lines": [
+      "Multiplayer: every player's prisoners and slaves now talk, recruit, sell, rent and rebel as the host's do, and each player's desks, cages, poles and Capture jobs work for their own faction.",
+      "Multiplayer: joined players see the overseer desk window, the captive numbers, the slave map dots and the Capture rows, and their clicks reach the host. Needs Meitou 0.28.0 or newer."
+    ]
+  },
+  {
+    "version": "0.4.73",
+    "lines": [
+      "New overseer job, Law Enforcement: the overseer walks the prisoners on caravan duty to the nearest police station or barracks of a lawful faction not hostile to you and hands them in.",
+      "A prisoner with a bounty from that faction earns it. One without is jailed there for 100 hours, unpaid. Their irons come back to the overseer."
+    ]
+  },
+  {
+    "version": "0.4.72",
+    "lines": [
+      "Open Arms now speaks every language Kenshi ships: German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Chinese."
+    ]
+  },
+  {
     "version": "0.4.71",
     "lines": [
       "A rented out slave shows whom it is lent to and until when, in its status and on the map.",

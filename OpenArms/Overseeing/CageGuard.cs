@@ -20,7 +20,7 @@ public static class CageGuard
 
     /// <summary>
     /// The engine's caging, which every way into a cage ends in: the private <c>FixtureRegistry.Imprison(World, CharacterId, Fixture, float,
-    /// CharacterId?, bool)</c> the public one forwards to.
+    /// CharacterId?, bool, bool)</c> the public one forwards to (<c>(..., CharacterId?, bool)</c> before Meitou 0.35.0).
     /// </summary>
     public const string Caging = "Imprison";
 
@@ -63,10 +63,16 @@ public static class CageGuard
     internal static void Keep(Func<IReadOnlyDictionary<string, CharacterId>> kept) => s_kept = kept;
 
     /// <summary>
-    /// The caging to patch; null when the running game has none of that shape.
+    /// The caging to patch: the newer shape with its put-in flag (Meitou 0.35.0) where the running game has it, else the older one; null when it has
+    /// neither. The prisoner and the cage, all the prefix reads, are the second and third argument of both.
     /// </summary>
-    public static MethodInfo? CagingTarget() => Shaped(AccessTools.Method(typeof(FixtureRegistry), Caging,
-        [typeof(World), typeof(CharacterId), typeof(Fixture), typeof(float), typeof(CharacterId?), typeof(bool)]), typeof(bool));
+    public static MethodInfo? CagingTarget() => CagingWith([typeof(bool), typeof(bool)]) ?? CagingWith([typeof(bool)]);
+
+    /// <summary>
+    /// The caging whose parameters after the carrier are <paramref name="flags"/>, or null.
+    /// </summary>
+    static MethodInfo? CagingWith(Type[] flags) => Shaped(AccessTools.Method(typeof(FixtureRegistry), Caging,
+        [typeof(World), typeof(CharacterId), typeof(Fixture), typeof(float), typeof(CharacterId?), .. flags]), typeof(bool));
 
     /// <summary>
     /// The cage finder to patch: <see cref="FinderAmong"/> where the running game has it, else <see cref="Finder"/>; null when it has neither of

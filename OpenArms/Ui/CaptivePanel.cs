@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Reflection;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
+using OpenArms.Network;
 using OpenArms.Slavery;
 
 namespace OpenArms.Ui;
@@ -10,8 +12,8 @@ namespace OpenArms.Ui;
 /// a slave's volatility beside its "Slave" status where the game can show it there. Clicking a cage or pole shows its prisoner there, so the
 /// numbers are in sight without an overseer desk.
 /// </summary>
-/// <param name="system">The captives' system of the running world.</param>
-public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
+/// <param name="view">The view on screen.</param>
+public sealed class CaptivePanel(Func<OpenArmsView> view) : IUiExtension
 {
     #region Registration
 
@@ -53,17 +55,19 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     /// The lines' labels, short so they fit the panel's label column (the tooltips name them in full): VOL volatility, RST resistance, and both on
     /// one row for a slave.
     /// </summary>
-    public const string VolatilityLabel = "VOL", ResistanceLabel = "RST", BothLabel = "RST/VOL";
+    public static readonly string VolatilityLabel = ModText.Mark("VOL"), ResistanceLabel = ModText.Mark("RST"), BothLabel = ModText.Mark("RST/VOL");
 
     /// <summary>
     /// The volatility line's tooltip.
     /// </summary>
-    public const string VolatilityTip = "Volatility: how close this slave is to running or fighting back. Above 25 it may rebel any day.";
+    public static readonly string VolatilityTip =
+        ModText.Mark("Volatility: how close this slave is to running or fighting back. Above 25 it may rebel any day.");
 
     /// <summary>
     /// The resistance line's tooltip.
     /// </summary>
-    public const string ResistanceTip = "Resistance: how far this captive is from joining you. Talk, food and time wear it down.";
+    public static readonly string ResistanceTip =
+        ModText.Mark("Resistance: how far this captive is from joining you. Talk, food and time wear it down.");
 
     /// <summary>
     /// The lines of the character the panel shows: none unless the ledger keeps it.
@@ -80,7 +84,7 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     /// The ledger's reading of the character the panel shows, or null.
     /// </summary>
     CaptiveReading? Reading(UiCharacterContext context) =>
-        system()?.Readings.TryGetValue(context.Id, out var reading) == true ? reading : null;
+        view().Readings.TryGetValue(context.Id, out var reading) ? reading : null;
 
     /// <summary>
     /// A slave's volatility beside its status ("VOL 35"); null for one without.
@@ -116,7 +120,7 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     /// A slave's row: resistance then volatility, with no bar.
     /// </summary>
     static UiCharacterLine Both(double volatility, double resistance) =>
-        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, ResistanceTip + " " + VolatilityTip);
+        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, ModText.Get(ResistanceTip) + " " + ModText.Get(VolatilityTip));
 
     /// <summary>
     /// A number as a whole.

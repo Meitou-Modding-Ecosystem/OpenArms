@@ -1,11 +1,12 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
-using Meitou.Simulation.Ai;
 using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
@@ -321,12 +322,10 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// </summary>
     static IEnumerable<(string Cage, CharacterId Slave)> HeldSlaves(World world)
     {
-        if (world.Player.Faction < 0) yield break;
-
         var table = world.Characters;
         foreach (var spot in world.Fixtures.CageSpots(table))
         {
-            if (!Owns(spot.Owner == world.Player.Faction, TravelPoles.IsTravelPole(spot.Record), spot.Occupant.IsNone)) continue;
+            if (!Owns(Played.Faction(world, spot.Owner), TravelPoles.IsTravelPole(spot.Record), spot.Occupant.IsNone)) continue;
             if (world.Fixtures.Find(spot.Id) is not { } cage || !FixtureRegistry.Holds(table, cage, spot.Occupant)) continue;
             if (!table.TryResolveNext(spot.Occupant, out int slot) || !PenSight.IsPlayersSlave(world, table.Cold(slot))) continue;
 
@@ -388,7 +387,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
                 cold.Running = held with { Job = held.Job - 1 };
         }
 
-        world.Bark(world.Characters.IdOf(slot), Lines.DeskHasOverseer);
+        world.Bark(world.Characters.IdOf(slot), ModText.Get(Lines.DeskHasOverseer));
         DecisionSystem.Request(cold);
     }
 
@@ -420,7 +419,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case PoleCommand p: _poles.Pole(world, Board, p.Site, Reservations.Of(world, Board)); break;
             case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
             case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;
-            case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk); break;
+            case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk, world.Players.SeatOf(o)?.Selection); break;
             case StartTripCommand t: Missions.StartNow(world, Board, t.Overseer); break;
         }
     }
@@ -450,10 +449,10 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     }
 
     /// <summary>
-    /// Whether a site is a desk of the player's.
+    /// Whether a site is a desk of a faction a human plays.
     /// </summary>
     static bool IsDesk(World world, string site) =>
-        world.Buildings.Find(site) is { Record: DeskRecords.Desk, Destroyed: false } b && b.Owner == world.Player.Faction;
+        world.Buildings.Find(site) is { Record: DeskRecords.Desk, Destroyed: false } b && Played.Faction(world, b.Owner);
 
     /// <summary>
     /// Whether a cage is the player's and in the desk's base (<see cref="BaseReach(World, Vector3)"/>).
@@ -461,7 +460,8 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     static bool Reachable(World world, string desk, string cage)
     {
         var at = DeskAt(world, desk);
-        return Cages.Near(world, at, BaseReach(world, at)).Contains(cage);
+        int owner = world.Buildings.Find(desk)?.Owner ?? -1;
+        return Cages.Near(world, at, BaseReach(world, at), Played.Faction(world, owner) ? owner : world.Player.Faction).Contains(cage);
     }
 
     /// <summary>

@@ -1,6 +1,8 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using OpenArms.Network;
 using OpenArms.Slavery;
 
 namespace OpenArms.Ui;
@@ -9,8 +11,8 @@ namespace OpenArms.Ui;
 /// The player's slaves on the world map (docs/open-arms.md "Slaves on the map"): a yellow character dot at each one in the world, so a caravan's
 /// slaves can be found. The game draws only the player's own characters, and a slave keeps its own faction.
 /// </summary>
-/// <param name="system">The captives' system of the running world, which publishes the player's slaves.</param>
-public sealed class SlaveMap(Func<CaptiveSystem?> system, Func<IReadOnlyDictionary<CharacterId, string>?>? loans = null) : IUiExtension
+/// <param name="view">The view on screen, which names the players' slaves and those on loan.</param>
+public sealed class SlaveMap(Func<OpenArmsView> view) : IUiExtension
 {
     /// <summary>
     /// The extension's id: apart from the mod's other extensions.
@@ -41,7 +43,7 @@ public sealed class SlaveMap(Func<CaptiveSystem?> system, Func<IReadOnlyDictiona
     /// <summary>
     /// The dot's tooltip.
     /// </summary>
-    public const string Tooltip = "Slave";
+    public static readonly string Tooltip = ModText.Mark("Slave");
 
     public string Id => ExtensionId;
 
@@ -51,7 +53,7 @@ public sealed class SlaveMap(Func<CaptiveSystem?> system, Func<IReadOnlyDictiona
     /// A dot at each of the player's slaves in the snapshot the map is drawn from.
     /// </summary>
     IEnumerable<UiMapMarker> Markers(UiMapContext context) =>
-        system() is { } captives ? Markers(context.Snapshot.Characters, captives.Slaves, loans?.Invoke()) : [];
+        Markers(context.Snapshot.Characters, view().Slaves, view().Errands.Loans);
 
     /// <summary>
     /// A dot at each character of <paramref name="characters"/> that is one of <paramref name="slaves"/> and not the player's own (the game draws

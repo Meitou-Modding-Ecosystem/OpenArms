@@ -28,11 +28,10 @@ public sealed class CaptiveLootGuard : ITickSystem, IChooserOwner, IGoalDesireFi
     public IReadOnlyList<(CharacterId Id, Vector3 At)> Guarded => _guarded;
 
     /// <summary>
-    /// Whether a captive is guarded: held in a cage or on a pole (<paramref name="imprisoned"/>) that the player's faction owns, down (so the game
-    /// lets it be looted) and carrying a death item, which a looter's take would kill it with.
+    /// Whether a captive is guarded: held in a cage or on a pole (<paramref name="imprisoned"/>) that a played faction owns
+    /// (<paramref name="playedOwner"/>), down (so the game lets it be looted) and carrying a death item, which a looter's take would kill it with.
     /// </summary>
-    public static bool Guards(bool imprisoned, bool down, int holderOwner, int playerFaction, bool deathItem) =>
-        imprisoned && down && deathItem && playerFaction >= 0 && holderOwner == playerFaction;
+    public static bool Guards(bool imprisoned, bool down, bool playedOwner, bool deathItem) => imprisoned && down && deathItem && playedOwner;
 
     /// <summary>
     /// Gathers the guarded captives from the player's cages and poles.
@@ -40,27 +39,24 @@ public sealed class CaptiveLootGuard : ITickSystem, IChooserOwner, IGoalDesireFi
     public void SlowWorld(World world)
     {
         _guarded.Clear();
-        int player = world.Player.Faction;
-        if (player < 0) return;
-
         foreach (var holder in world.Fixtures.All)
         {
-            if (holder.Owner != player) continue;
+            if (!Played.Faction(world, holder.Owner)) continue;
 
-            foreach (var id in holder.Occupants) Gather(world, holder, id, player);
+            foreach (var id in holder.Occupants) Gather(world, holder, id);
         }
     }
 
     /// <summary>
     /// Adds one occupant of the player's holder when it is guarded.
     /// </summary>
-    void Gather(World world, Fixture holder, CharacterId id, int player)
+    void Gather(World world, Fixture holder, CharacterId id)
     {
         var table = world.Characters;
         if (!table.IsAlive(id) || table.Cold(id.Slot) is not { Medical: { Dead: false } medical, Inventory: { } inventory } captive) return;
 
         bool deathItem = inventory.All().Any(item => item.Death);
-        if (!Guards(captive.IsImprisoned, medical.Incapacitated, holder.Owner, player, deathItem)) return;
+        if (!Guards(captive.IsImprisoned, medical.Incapacitated, true, deathItem)) return;
 
         _guarded.Add((id, table.Next[id.Slot].Position));
     }

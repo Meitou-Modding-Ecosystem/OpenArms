@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
@@ -9,16 +11,16 @@ namespace OpenArms.Overseeing;
 /// <summary>
 /// Makes the desks' window views from the world, in the slow world.
 /// </summary>
-public static class DeskViews
+public static partial class DeskViews
 {
     /// <summary>
-    /// The view of every desk of the player's that stands.
+    /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>).
     /// </summary>
     public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
         Func<ulong, string?>? unrest = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
-        foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && b.Owner == world.Player.Faction))
+        foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && Played.Faction(world, b.Owner)))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
             views[site.Id] = Desk(world, data, board, desk, ledger, unrest);
@@ -37,7 +39,7 @@ public static class DeskViews
         var work = Workplaces.Near(world, data, at, reach).Select(w => Workplace(world, data, w)).ToList();
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
         var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
-        var cages = Cages.Near(world, at, reach).Select(c => Cage(world, data, board, desk, c)).ToList();
+        var cages = Cages.Near(world, at, reach, Missions.FactionOf(world, desk)).Select(c => Cage(world, data, board, desk, c)).ToList();
         return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work, desk.Problem);
     }
 
@@ -172,7 +174,7 @@ public static class DeskViews
         var who = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (who.IsNone || !world.Characters.TryResolveNext(who, out int slot) || !world.Characters.Next[slot].Alive) return CharacterId.None;
 
-        return world.Characters.Cold(slot) is { SlaveState: 2 } c && c.SlaveOwner == world.Player.Faction ? who : CharacterId.None;
+        return world.Characters.Cold(slot) is { SlaveState: 2 } c && Played.Faction(world, c.SlaveOwner) ? who : CharacterId.None;
     }
 
     /// <summary>
@@ -186,29 +188,59 @@ public static class DeskViews
     /// </summary>
     public static string Status(World world, PenSight sight)
     {
-        if (sight.Slave.IsNone) return sight.Unironed is null ? "No slave" : Irons(world, sight);
+        if (sight.Slave.IsNone) return sight.Unironed is null ? NoSlave : Irons(world, sight);
         if (!sight.Inside.IsNone) return InsideStatus(world, sight);
         if (sight.Pen.OnLoan) return Loans.Status(world.GameHours, sight.Pen.LoanUntil);
         if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
         if (sight.Pen.Away) return sight.Desk.Goes(sight.Pen) ? WithCaravan : ComingHome;
-        if (!sight.Working) return "Walking back to the cage";
+        if (!sight.Working) return WalkingBack;
 
-        return world.Characters.TryResolveNext(sight.Out, out int slot) && world.Characters.Cold(slot) is { Operating: true } ? "Working" : "Going to work";
+        return world.Characters.TryResolveNext(sight.Out, out int slot) && world.Characters.Cold(slot) is { Operating: true } ? Working : GoingToWork;
     }
+
+    /// <summary>
+    /// The statuses of a slave out of its cage, or of a pen without one.
+    /// </summary>
+    public const string NoSlave = "No slave", WalkingBack = "Walking back to the cage", Working = "Working", GoingToWork = "Going to work";
+
+    /// <summary>
+    /// The statuses of a slave in its cage.
+    /// </summary>
+    public const string WaitingLetOut = "Waiting to be let out", WaitingLock = "Waiting to be locked in", WaitingFeed = "Waiting to be fed",
+        NeedsIronsToTravel = "Needs locked leg irons to travel", NeedsIronsToWork = "Needs locked leg irons to work", LockedIn = "Locked in";
+
+    /// <summary>
+    /// A status as the window shows it: the statuses stay English (the window's colours and the tests read them) and are translated here, a
+    /// loan's hours included (<see cref="Loans.Status"/>).
+    /// </summary>
+    public static string Shown(string status)
+    {
+        var loan = LoanHours().Match(status);
+        if (!loan.Success) return ModText.Get(status);
+
+        string hours = loan.Groups[1].Value;
+        return hours == "1" ? ModText.Format("On loan for {1} more hour", hours) : ModText.Format("On loan for {1} more hours", hours);
+    }
+
+    /// <summary>
+    /// A loan's status with its hours left.
+    /// </summary>
+    [GeneratedRegex(@"^On loan for (\d+) more hours?$")]
+    private static partial Regex LoanHours();
 
     /// <summary>
     /// A slave in its cage.
     /// </summary>
     static string InsideStatus(World world, PenSight sight) => sight.Action switch
     {
-        PenAction.LetOut => "Waiting to be let out",
-        PenAction.Lock => "Waiting to be locked in",
-        PenAction.Feed => "Waiting to be fed",
+        PenAction.LetOut => WaitingLetOut,
+        PenAction.Lock => WaitingLock,
+        PenAction.Feed => WaitingFeed,
         PenAction.Shackle => Irons(world, sight),
         _ when sight.HeldBack => CantWalk,
-        _ when sight.Pen.Follows && !sight.LockedIrons => "Needs locked leg irons to travel",
-        _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
-        _ => "Locked in",
+        _ when sight.Pen.Follows && !sight.LockedIrons => NeedsIronsToTravel,
+        _ when sight.Working && !sight.LockedIrons => NeedsIronsToWork,
+        _ => LockedIn,
     };
 
     /// <summary>

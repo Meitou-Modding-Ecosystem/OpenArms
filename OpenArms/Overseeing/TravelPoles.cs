@@ -88,7 +88,7 @@ public sealed class TravelPoles
         var pens = board.Desks.Values.SelectMany(d => d.Pens).ToList();
         foreach (var pole in Poles(world).Where(p => p.Building == site))
         {
-            if (Held(world, pole, pens) is { } who) world.Fixtures.Release(world, who, world.Player.Faction);
+            if (Held(world, pole, pens) is { } who) world.Fixtures.Release(world, who, pole.Owner);
         }
     }
 
@@ -109,7 +109,7 @@ public sealed class TravelPoles
         if (table.Cold(slot) is not { IsImprisoned: true, InWhat: { } holder } c || holder == pen.Cage || !PenSight.IsPlayersSlave(world, c))
             return CharacterId.None;
 
-        return world.Fixtures.Find(holder) is { } fixture && fixture.Owner == world.Player.Faction ? who : CharacterId.None;
+        return world.Fixtures.Find(holder) is { } fixture && Played.Faction(world, fixture.Owner) ? who : CharacterId.None;
     }
 
     /// <summary>
@@ -117,11 +117,9 @@ public sealed class TravelPoles
     /// </summary>
     IEnumerable<Fixture> Poles(World world)
     {
-        if (world.Player.Faction < 0) yield break;
-
         foreach (var spot in world.Fixtures.CageSpots(world.Characters))
         {
-            if (spot.Owner != world.Player.Faction || !IsTravelPole(spot.Record)) continue;
+            if (!Played.Faction(world, spot.Owner) || !IsTravelPole(spot.Record)) continue;
             if (world.Fixtures.Find(spot.Id) is { } pole) yield return pole;
         }
     }

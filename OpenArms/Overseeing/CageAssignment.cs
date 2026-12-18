@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Simulation;
 using Meitou.Simulation.Locks;
@@ -25,13 +26,19 @@ public sealed record CageAssignment(string? Desk, string? Overseer, string? Slav
     public IEnumerable<(string Name, string Tooltip)> Rows()
     {
         yield return Desk is { } desk
-            ? ($"Desk: {desk}", "The overseer desk that runs this cage. Choose cages on the desk to change it.")
-            : ("Desk: none", "No overseer desk runs this cage. Add it with Choose cages on a desk.");
+            ? (ModText.Format("Desk: {1}", desk), ModText.Get("The overseer desk that runs this cage. Choose cages on the desk to change it."))
+            : (ModText.Get("Desk: none"), ModText.Get("No overseer desk runs this cage. Add it with Choose cages on a desk."));
         if (Desk is not null)
-            yield return (Overseer is { } overseer ? $"Overseer: {overseer}" : "Overseer: none", "Who works the desk this cage belongs to.");
+        {
+            string name = Overseer is { } overseer ? ModText.Format("Overseer: {1}", overseer) : ModText.Get("Overseer: none");
+            yield return (name, ModText.Get("Who works the desk this cage belongs to."));
+        }
+
         if (Slave is { } slave)
-            yield return (Away is { } away ? $"Belongs to: {slave} ({away})" : $"Belongs to: {slave}",
-                "The slave this cage is kept for. The overseer puts it back only here.");
+        {
+            string name = Away is { } away ? ModText.Format("Belongs to: {1} ({2})", slave, ModText.Get(away)) : ModText.Format("Belongs to: {1}", slave);
+            yield return (name, ModText.Get("The slave this cage is kept for. The overseer puts it back only here."));
+        }
     }
 
     /// <summary>
@@ -50,11 +57,11 @@ public sealed record CageAssignment(string? Desk, string? Overseer, string? Slav
                 if (world.Fixtures.Find(pen.Cage) is not { } cage) continue;
 
                 var (slave, away) = SlaveOf(world, pen, cage);
-                all[cage.Building] = new CageAssignment(deskName.Length > 0 ? deskName : "Overseer desk", overseerName, slave, away);
+                all[cage.Building] = new CageAssignment(deskName.Length > 0 ? deskName : ModText.Get("Overseer desk"), overseerName, slave, away);
             }
         }
 
-        foreach (var cage in world.Fixtures.All.Where(f => f.Kind == FixtureKind.Cage && f.Owner >= 0 && f.Owner == world.Player.Faction))
+        foreach (var cage in world.Fixtures.All.Where(f => f.Kind == FixtureKind.Cage && Played.Faction(world, f.Owner)))
             all.TryAdd(cage.Building, new CageAssignment(null, null, null, null));
 
         return all;

@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
@@ -138,7 +139,7 @@ public sealed class OverseerDiscipline
     {
         _beating[overseer] = beating;
         _beaten[beating.Id] = world.GameHours;
-        world.Bark(overseer, Pick(misdeed == Misdeed.Plotting ? Lines.OverseerOverhears : Lines.OverseerPunish, world.Tick));
+        world.Bark(overseer, ModText.Get(Pick(misdeed == Misdeed.Plotting ? Lines.OverseerOverhears : Lines.OverseerPunish, world.Tick)));
         world.GiveOrder(overseer, TaskType.UnprovokedFocusedMeleeAttack, beating.Slave);
     }
 
@@ -163,7 +164,7 @@ public sealed class OverseerDiscipline
 
         _beating.Remove(overseer);
         if (overseerUp && table.Cold(slot)?.Running is { Row: TaskType.UnprovokedFocusedMeleeAttack }) TaskStart.Stand(table, slot);
-        if (overseerUp && down) world.Bark(overseer, Pick(Lines.OverseerCaught, world.Tick));
+        if (overseerUp && down) world.Bark(overseer, ModText.Get(Pick(Lines.OverseerCaught, world.Tick)));
     }
 
     /// <summary>
@@ -174,7 +175,7 @@ public sealed class OverseerDiscipline
         var table = world.Characters;
         var id = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (id.IsNone || !table.TryResolveNext(id, out int slot) || !table.Next[slot].Alive) return null;
-        if (table.Cold(slot) is not { SlaveState: Obedient, IsImprisoned: false } c || c.SlaveOwner != world.Player.Faction) return null;
+        if (table.Cold(slot) is not { SlaveState: Obedient, IsImprisoned: false } c || !Played.Faction(world, c.SlaveOwner)) return null;
         if (c.Medical is { Unconscious: true } or { Crawling: true }) return null;
 
         return (id, table.Next[slot].Position);

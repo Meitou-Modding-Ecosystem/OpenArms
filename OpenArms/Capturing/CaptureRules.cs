@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 
@@ -209,12 +210,12 @@ public static class CaptureRules
     /// <summary>
     /// The Capture job's name in the jobs panel, and its menu row on a downed hostile.
     /// </summary>
-    public const string Name = "Capture";
+    public static readonly string Name = ModText.Mark("Capture");
 
     /// <summary>
     /// The Capture in Town job's name in the jobs panel, and its menu row on a cage, pole or desk.
     /// </summary>
-    public const string TownName = "Capture in Town";
+    public static readonly string TownName = ModText.Mark("Capture in Town");
 
     /// <summary>
     /// How far round the capturer Capture looks for downed hostiles, captives and hurt prisoners: 300 m.

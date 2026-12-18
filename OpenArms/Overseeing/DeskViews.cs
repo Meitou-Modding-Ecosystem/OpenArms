@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
@@ -9,7 +11,7 @@ namespace OpenArms.Overseeing;
 /// <summary>
 /// Makes the desks' window views from the world, in the slow world.
 /// </summary>
-public static class DeskViews
+public static partial class DeskViews
 {
     /// <summary>
     /// The view of every desk of the player's that stands.
@@ -186,29 +188,59 @@ public static class DeskViews
     /// </summary>
     public static string Status(World world, PenSight sight)
     {
-        if (sight.Slave.IsNone) return sight.Unironed is null ? "No slave" : Irons(world, sight);
+        if (sight.Slave.IsNone) return sight.Unironed is null ? NoSlave : Irons(world, sight);
         if (!sight.Inside.IsNone) return InsideStatus(world, sight);
         if (sight.Pen.OnLoan) return Loans.Status(world.GameHours, sight.Pen.LoanUntil);
         if (sight.Pen.Away && Operates(world, sight.Out)) return WorkingWithCaravan;
         if (sight.Pen.Away) return sight.Desk.Goes(sight.Pen) ? WithCaravan : ComingHome;
-        if (!sight.Working) return "Walking back to the cage";
+        if (!sight.Working) return WalkingBack;
 
-        return world.Characters.TryResolveNext(sight.Out, out int slot) && world.Characters.Cold(slot) is { Operating: true } ? "Working" : "Going to work";
+        return world.Characters.TryResolveNext(sight.Out, out int slot) && world.Characters.Cold(slot) is { Operating: true } ? Working : GoingToWork;
     }
+
+    /// <summary>
+    /// The statuses of a slave out of its cage, or of a pen without one.
+    /// </summary>
+    public const string NoSlave = "No slave", WalkingBack = "Walking back to the cage", Working = "Working", GoingToWork = "Going to work";
+
+    /// <summary>
+    /// The statuses of a slave in its cage.
+    /// </summary>
+    public const string WaitingLetOut = "Waiting to be let out", WaitingLock = "Waiting to be locked in", WaitingFeed = "Waiting to be fed",
+        NeedsIronsToTravel = "Needs locked leg irons to travel", NeedsIronsToWork = "Needs locked leg irons to work", LockedIn = "Locked in";
+
+    /// <summary>
+    /// A status as the window shows it: the statuses stay English (the window's colours and the tests read them) and are translated here, a
+    /// loan's hours included (<see cref="Loans.Status"/>).
+    /// </summary>
+    public static string Shown(string status)
+    {
+        var loan = LoanHours().Match(status);
+        if (!loan.Success) return ModText.Get(status);
+
+        string hours = loan.Groups[1].Value;
+        return hours == "1" ? ModText.Format("On loan for {1} more hour", hours) : ModText.Format("On loan for {1} more hours", hours);
+    }
+
+    /// <summary>
+    /// A loan's status with its hours left.
+    /// </summary>
+    [GeneratedRegex(@"^On loan for (\d+) more hours?$")]
+    private static partial Regex LoanHours();
 
     /// <summary>
     /// A slave in its cage.
     /// </summary>
     static string InsideStatus(World world, PenSight sight) => sight.Action switch
     {
-        PenAction.LetOut => "Waiting to be let out",
-        PenAction.Lock => "Waiting to be locked in",
-        PenAction.Feed => "Waiting to be fed",
+        PenAction.LetOut => WaitingLetOut,
+        PenAction.Lock => WaitingLock,
+        PenAction.Feed => WaitingFeed,
         PenAction.Shackle => Irons(world, sight),
         _ when sight.HeldBack => CantWalk,
-        _ when sight.Pen.Follows && !sight.LockedIrons => "Needs locked leg irons to travel",
-        _ when sight.Working && !sight.LockedIrons => "Needs locked leg irons to work",
-        _ => "Locked in",
+        _ when sight.Pen.Follows && !sight.LockedIrons => NeedsIronsToTravel,
+        _ when sight.Working && !sight.LockedIrons => NeedsIronsToWork,
+        _ => LockedIn,
     };
 
     /// <summary>

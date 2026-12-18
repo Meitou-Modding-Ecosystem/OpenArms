@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Simulation;
 using Meitou.Simulation.Crime;
 
@@ -133,7 +134,7 @@ public sealed class Scrounging(Finds finds)
 
         item.ModTag = Gear.ScroungedTag;
         string name = cw.Population.Items.Db.Find(item.Record)?.Name ?? item.Record;
-        cw.Notice(string.Format(CultureInfo.InvariantCulture, CaptivityLines.FoundNotice, name));
+        cw.Notice(string.Format(CultureInfo.InvariantCulture, ModText.Get(CaptivityLines.FoundNotice), name));
     }
 
     #endregion

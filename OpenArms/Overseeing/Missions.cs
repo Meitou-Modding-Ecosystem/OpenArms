@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Ai;
@@ -257,11 +258,11 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     public static readonly IReadOnlyList<(Mission Mission, TaskType Type, string Name, string Caption)> Jobs =
     [
-        (Mission.Market, (TaskType)MarketType, "Overseer: take slaves to market", "Work as: market overseer"),
-        (Mission.Rent, (TaskType)RentType, "Overseer: rent out slaves", "Work as: rental overseer"),
-        (Mission.MineCopper, (TaskType)MineCopperType, "Overseer: mine copper", "Work as: copper overseer"),
-        (Mission.MineIron, (TaskType)MineIronType, "Overseer: mine iron", "Work as: iron overseer"),
-        (Mission.MineStone, (TaskType)MineStoneType, "Overseer: mine stone", "Work as: stone overseer"),
+        (Mission.Market, (TaskType)MarketType, ModText.Mark("Overseer: take slaves to market"), ModText.Mark("Work as: market overseer")),
+        (Mission.Rent, (TaskType)RentType, ModText.Mark("Overseer: rent out slaves"), ModText.Mark("Work as: rental overseer")),
+        (Mission.MineCopper, (TaskType)MineCopperType, ModText.Mark("Overseer: mine copper"), ModText.Mark("Work as: copper overseer")),
+        (Mission.MineIron, (TaskType)MineIronType, ModText.Mark("Overseer: mine iron"), ModText.Mark("Work as: iron overseer")),
+        (Mission.MineStone, (TaskType)MineStoneType, ModText.Mark("Overseer: mine stone"), ModText.Mark("Work as: stone overseer")),
     ];
 
     /// <summary>
@@ -694,8 +695,8 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// What the desk's window says when its mission has nobody to deal with.
     /// </summary>
     public static string Problem(Mission mission) => mission == Mission.Market
-        ? "No slaver to sell to. No slaver friendly to your overseer is near, and no town of a faction not hostile to you keeps one."
-        : "No one to rent slaves to. No borrower friendly to your overseer is near, and no town of a faction not hostile to you keeps one.";
+        ? ModText.Mark("No slaver to sell to. No slaver friendly to your overseer is near, and no town of a faction not hostile to you keeps one.")
+        : ModText.Mark("No one to rent slaves to. No borrower friendly to your overseer is near, and no town of a faction not hostile to you keeps one.");
 
     /// <summary>
     /// Once each morning, an overseer by a desk with nobody to deal with says so (<see cref="Lines.OverseerNoSlaver"/>,
@@ -708,7 +709,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         _told[desk.Site] = Day(world.GameHours);
         var lines = desk.Mission == Mission.Market ? Lines.OverseerNoSlaver : Lines.OverseerNoBorrower;
-        world.Bark(overseer, CaptiveWorld.Pick(lines, (ulong)world.Tick));
+        world.Bark(overseer, ModText.Get(CaptiveWorld.Pick(lines, (ulong)world.Tick)));
     }
 
     /// <summary>
@@ -876,7 +877,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         var lines = trip.Leg == TripLeg.Fetching ? Lines.OverseerToFetch
             : desk.Mission == Mission.Market ? Lines.OverseerToMarket
             : Lines.OverseerToRent;
-        world.Bark(overseer, string.Format(CaptiveWorld.Pick(lines, (ulong)world.Tick), trip.Place));
+        world.Bark(overseer, string.Format(ModText.Get(CaptiveWorld.Pick(lines, (ulong)world.Tick)), trip.Place));
     }
 
     /// <summary>

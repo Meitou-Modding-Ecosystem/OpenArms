@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data.Fcs;
 using OpenArms.Reboot;
 using OpenArms.Slavery;
@@ -404,7 +405,7 @@ public static class PrisonerDialogue
             record.Ints["repetition limit"] = 0;
             record.Ints["score bonus"] = 0;
             record.Ints["target is type"] = 0;
-            for (int i = 0; i < texts.Length; i++) record.Strings["text" + i] = texts[i];
+            for (int i = 0; i < texts.Length; i++) record.Strings["text" + i] = ModText.Get(texts[i]);
 
             if (children.Length > 0) record.References["lines"] = [.. children.Select(c => new FcsReference(c, 0, 0, 0))];
             return record.StringId;

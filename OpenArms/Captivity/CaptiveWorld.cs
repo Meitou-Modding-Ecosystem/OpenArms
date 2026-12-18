@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Items;
@@ -178,7 +179,7 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     /// <summary>
     /// A line over a character's head.
     /// </summary>
-    public void Bark(CharacterId who, string text) => World.Bark(who, text);
+    public void Bark(CharacterId who, string text) => World.Bark(who, ModText.Get(text));
 
     /// <summary>
     /// One of a few lines, picked by a number.
@@ -193,7 +194,7 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     /// <summary>
     /// A notice on the message line.
     /// </summary>
-    public void Notice(string text) => World.Post(text);
+    public void Notice(string text) => World.Post(ModText.Get(text));
 
     #endregion
 

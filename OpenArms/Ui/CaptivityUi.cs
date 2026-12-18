@@ -1,4 +1,5 @@
 using System.Globalization;
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
 using OpenArms.Captivity;
@@ -23,7 +24,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// The standing line's label.
     /// </summary>
-    public const string StandingLabel = "Standing";
+    public static readonly string StandingLabel = ModText.Mark("Standing");
 
     public string Id => ExtensionId;
 
@@ -107,7 +108,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// A reply that queues its command and leaves the conversation.
     /// </summary>
-    static UiDialogueReply Reply(UiDialogueContext context, string text, SimCommand command) => new(text, () =>
+    static UiDialogueReply Reply(UiDialogueContext context, string text, SimCommand command) => new(ModText.Get(text), () =>
     {
         context.Enqueue(command with { Tick = context.Tick });
         context.Leave();
@@ -149,7 +150,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// The standing line's tooltip.
     /// </summary>
-    public const string StandingTip = "How far your owners trust you. Work and keep out of trouble, and at 100 you can ask a guard for your master.";
+    public static readonly string StandingTip = ModText.Mark("How far your owners trust you. Work and keep out of trouble, and at 100 you can ask a guard for your master.");
 
     #endregion
 }

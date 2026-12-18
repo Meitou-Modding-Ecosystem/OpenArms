@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using GutenStructure.WhatsNew;
 using Meitou.Data.Gameplay;
 using Meitou.Modding;
@@ -55,6 +56,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
     public void Initialize(ModContext context)
     {
+        ModText.Register(context);
         if (context.Data.Find(PrisonerDialogue.Package) is null) context.LogError("The prisoner conversation is missing: the late data pass did not run (see the log).");
 
         WhatsNewWindow.Add(context, context.AddSettings(Settings));
@@ -124,7 +126,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest,
         Func<ulong, bool> quell)
     {
-        context.AddGoalType(SlaveDuty.Row, "Open Arms: slave duty");
+        context.AddGoalType(SlaveDuty.Row, ModText.Mark("Open Arms: slave duty"));
         context.AddJobType(OverseerJob.Type, OverseerJob.Name);
         foreach (var job in Missions.Jobs) context.AddJobType(job.Type, job.Name);
         context.AddJobType(GuardJob.Type, GuardJob.Name);

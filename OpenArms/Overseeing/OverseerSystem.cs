@@ -1,11 +1,12 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
-using Meitou.Simulation.Ai;
 using OpenArms.Slavery;
 
 namespace OpenArms.Overseeing;
@@ -388,7 +389,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
                 cold.Running = held with { Job = held.Job - 1 };
         }
 
-        world.Bark(world.Characters.IdOf(slot), Lines.DeskHasOverseer);
+        world.Bark(world.Characters.IdOf(slot), ModText.Get(Lines.DeskHasOverseer));
         DecisionSystem.Request(cold);
     }
 

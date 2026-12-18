@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Gameplay;
 using Meitou.Data.Gameplay.Ai;
@@ -268,12 +269,12 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     public static readonly IReadOnlyList<(Mission Mission, TaskType Type, string Name, string Caption)> Jobs =
     [
-        (Mission.Market, (TaskType)MarketType, "Overseer: take slaves to market", "Work as: market overseer"),
-        (Mission.Rent, (TaskType)RentType, "Overseer: rent out slaves", "Work as: rental overseer"),
-        (Mission.MineCopper, (TaskType)MineCopperType, "Overseer: mine copper", "Work as: copper overseer"),
-        (Mission.MineIron, (TaskType)MineIronType, "Overseer: mine iron", "Work as: iron overseer"),
-        (Mission.MineStone, (TaskType)MineStoneType, "Overseer: mine stone", "Work as: stone overseer"),
-        (Mission.LawEnforcement, (TaskType)LawType, "Overseer: hand prisoners to the law", "Work as: law enforcement"),
+        (Mission.Market, (TaskType)MarketType, ModText.Mark("Overseer: take slaves to market"), ModText.Mark("Work as: market overseer")),
+        (Mission.Rent, (TaskType)RentType, ModText.Mark("Overseer: rent out slaves"), ModText.Mark("Work as: rental overseer")),
+        (Mission.MineCopper, (TaskType)MineCopperType, ModText.Mark("Overseer: mine copper"), ModText.Mark("Work as: copper overseer")),
+        (Mission.MineIron, (TaskType)MineIronType, ModText.Mark("Overseer: mine iron"), ModText.Mark("Work as: iron overseer")),
+        (Mission.MineStone, (TaskType)MineStoneType, ModText.Mark("Overseer: mine stone"), ModText.Mark("Work as: stone overseer")),
+        (Mission.LawEnforcement, (TaskType)LawType, ModText.Mark("Overseer: hand prisoners to the law"), ModText.Mark("Work as: law enforcement")),
     ];
 
     /// <summary>
@@ -716,10 +717,10 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     public static string Problem(Mission mission) => mission switch
     {
-        Mission.Market => "No slaver to sell to. No slaver friendly to your overseer is near, and no town of a faction not hostile to you keeps one.",
-        Mission.LawEnforcement => "No jail to hand prisoners in at. No police station or barracks of a lawful faction not hostile to you is near, "
-            + "and no town of one keeps a jail. A faction with a bounty on your overseer doesn't count.",
-        _ => "No one to rent slaves to. No borrower friendly to your overseer is near, and no town of a faction not hostile to you keeps one.",
+        Mission.Market => ModText.Mark("No slaver to sell to. No slaver friendly to your overseer is near, and no town of a faction not hostile to you keeps one."),
+        Mission.LawEnforcement => ModText.Mark("No jail to hand prisoners in at. No police station or barracks of a lawful faction not hostile to you is near, "
+            + "and no town of one keeps a jail. A faction with a bounty on your overseer doesn't count."),
+        _ => ModText.Mark("No one to rent slaves to. No borrower friendly to your overseer is near, and no town of a faction not hostile to you keeps one."),
     };
 
     /// <summary>
@@ -738,7 +739,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             Mission.LawEnforcement => Lines.OverseerNoJail,
             _ => Lines.OverseerNoBorrower,
         };
-        world.Bark(overseer, CaptiveWorld.Pick(lines, (ulong)world.Tick));
+        world.Bark(overseer, ModText.Get(CaptiveWorld.Pick(lines, (ulong)world.Tick)));
     }
 
     /// <summary>
@@ -925,7 +926,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             : desk.Mission == Mission.Market ? Lines.OverseerToMarket
             : desk.Mission == Mission.LawEnforcement ? Lines.OverseerToJail
             : Lines.OverseerToRent;
-        world.Bark(overseer, string.Format(CaptiveWorld.Pick(lines, (ulong)world.Tick), trip.Place));
+        world.Bark(overseer, string.Format(ModText.Get(CaptiveWorld.Pick(lines, (ulong)world.Tick)), trip.Place));
     }
 
     /// <summary>
@@ -1245,7 +1246,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
-        world.Bark(overseer, CaptiveWorld.Pick(Lines.OverseerJailed, (ulong)world.Tick));
+        world.Bark(overseer, ModText.Get(CaptiveWorld.Pick(Lines.OverseerJailed, (ulong)world.Tick)));
         Leg(desk, TripLeg.Returning, world);
         Note(world, overseer, $"handed {jailed} prisoners in at the jail in {place} for {paid} cats in bounties and heads home");
     }

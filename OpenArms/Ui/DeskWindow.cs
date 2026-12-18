@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -151,7 +152,7 @@ public sealed class DeskWindow
         var placement = new UiPlacement(Width, height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
         var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window };
         Header(window, kit, view);
-        if (view is null) window.Children.Add(kit.Label("Looking over the desk… (it is read once it is built)", Margin, BodyTop, 600, LineHeight));
+        if (view is null) window.Children.Add(kit.Label(ModText.Mark("Looking over the desk… (it is read once it is built)"), Margin, BodyTop, 600, LineHeight));
         else Tiles(window, kit, view, Problem(window, kit, view));
 
         if (view is not null) Picker(window, kit, view);
@@ -165,13 +166,13 @@ public sealed class DeskWindow
     /// </summary>
     void Header(UiNode window, DeskKit kit, DeskView? view)
     {
-        window.Children.Add(kit.Label("Overseer desk: " + (view?.Name ?? "…"), Margin, 12, 480, 30, _styles.Title));
-        if (view is { Overseer.Length: > 0 }) window.Children.Add(kit.Label("Overseer: " + view.Overseer, 520, 12, 560, 30, _styles.Head));
+        window.Children.Add(kit.Label(ModText.Format("Overseer desk: {1}", view?.Name ?? "…"), Margin, 12, 480, 30, _styles.Title));
+        if (view is { Overseer.Length: > 0 }) window.Children.Add(kit.Label(ModText.Format("Overseer: {1}", view.Overseer), 520, 12, 560, 30, _styles.Head));
         else if (view is not null) Unstaffed(window, kit);
 
         float help = Width - Margin - 34 - 8 - HelpWidth;
-        if (view is not null) window.Children.Add(kit.Button("Choose cages", DeskKit.Args("cages-open"), help - 8 - 170, 12, 170, 30, tooltip: ChooseTip));
-        window.Children.Add(kit.Button("Help", DeskKit.Args("help-open"), help, 12, HelpWidth, 30, tooltip: "What this window shows and the overseer jobs."));
+        if (view is not null) window.Children.Add(kit.Button(ModText.Mark("Choose cages"), DeskKit.Args("cages-open"), help - 8 - 170, 12, 170, 30, tooltip: ChooseTip));
+        window.Children.Add(kit.Button(ModText.Mark("Help"), DeskKit.Args("help-open"), help, 12, HelpWidth, 30, tooltip: ModText.Mark("What this window shows and the overseer jobs.")));
         window.Children.Add(kit.Button("×", DeskKit.Args("close"), Width - Margin - 34, 12, 34, 30));
     }
 
@@ -180,9 +181,9 @@ public sealed class DeskWindow
     /// </summary>
     void Unstaffed(UiNode window, DeskKit kit)
     {
-        const string tip = "Gives the first selected character of yours the Overseer job here. Work as: Overseer on the desk's menu does the same.";
-        window.Children.Add(kit.Label("No overseer: nobody unlocks or locks the cages.", 520, 12, 420, 30, _styles.Bad));
-        window.Children.Add(kit.Button("Assign selected", DeskKit.Args("assign"), 950, 12, 156, 30, tooltip: tip));
+        string tip = ModText.Mark("Gives the first selected character of yours the Overseer job here. Work as: Overseer on the desk's menu does the same.");
+        window.Children.Add(kit.Label(ModText.Mark("No overseer: nobody unlocks or locks the cages."), 520, 12, 420, 30, _styles.Bad));
+        window.Children.Add(kit.Button(ModText.Mark("Assign selected"), DeskKit.Args("assign"), 950, 12, 156, 30, tooltip: tip));
     }
 
     /// <summary>
@@ -237,14 +238,14 @@ public sealed class DeskWindow
         top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint);
         top = Line(tile, kit, CaptiveText(pen.Slave), top + 6, width, _styles.Head);
         top = Enslaved(tile, kit, pen, top, width);
-        top = Line(tile, kit, pen.Status, top + 4, width, StatusStyle(pen.Status));
+        top = Line(tile, kit, DeskViews.Shown(pen.Status), top + 4, width, StatusStyle(pen.Status));
         top = Numbers(tile, kit, pen, top + 6, width);
         top = Work(tile, kit, desk, pen, top + 6, width);
         top = Hours(tile, kit, pen, top + 6, width);
         top = Food(tile, kit, pen, top + 6, width);
         top = CaravanButton(tile, kit, pen, top + 6, width);
-        tile.Children.Add(kit.Button("Remove from desk", DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
-            tooltip: "The desk stops running this cage. The slave stays where it is."));
+        tile.Children.Add(kit.Button(ModText.Mark("Remove from desk"), DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
+            tooltip: ModText.Mark("The desk stops running this cage. The slave stays where it is.")));
     }
 
     /// <summary>
@@ -264,16 +265,16 @@ public sealed class DeskWindow
     /// The cage's lock: its level, whether it holds and whether the last lock was sloppy.
     /// </summary>
     public static string LockText(PenView pen) =>
-        $"Lock {pen.LockLevel}, " + (pen.Locked ? "locked" : "open") + (pen.Sloppy ? " (sloppy lock)" : "");
+        ModText.Format(pen.Sloppy ? ModText.Mark("Lock {1}, {2} (sloppy lock)") : ModText.Mark("Lock {1}, {2}"), pen.LockLevel, ModText.Get(pen.Locked ? ModText.Mark("locked") : ModText.Mark("open")));
 
     /// <summary>
     /// A status's style: a slave at work reads well, one held back reads badly.
     /// </summary>
     string StatusStyle(string status) => status switch
     {
-        "Working" or "Locked in" or DeskViews.WithCaravan or DeskViews.OnPole or DeskViews.WorkingWithCaravan => _styles.Good,
+        DeskViews.Working or DeskViews.LockedIn or DeskViews.WithCaravan or DeskViews.OnPole or DeskViews.WorkingWithCaravan => _styles.Good,
         _ when status.StartsWith("On loan", StringComparison.Ordinal) => _styles.Good,
-        "Needs locked leg irons to work" or "Needs locked leg irons to travel" or DeskViews.RanAway or Rebellion.RebellionSystem.Rebelling
+        DeskViews.NeedsIronsToWork or DeskViews.NeedsIronsToTravel or DeskViews.RanAway or Rebellion.RebellionSystem.Rebelling
             or Rebellion.RebellionSystem.Whispering => _styles.Bad,
         _ => _styles.Text,
     };
@@ -283,19 +284,19 @@ public sealed class DeskWindow
     /// </summary>
     float Numbers(UiNode tile, DeskKit kit, PenView pen, float top, float width)
     {
-        if (pen.Numbers is not { } now) return Line(tile, kit, "No record of this slave yet", top, width, _styles.Hint);
+        if (pen.Numbers is not { } now) return Line(tile, kit, ModText.Mark("No record of this slave yet"), top, width, _styles.Hint);
 
-        top = Line(tile, kit, $"Volatility {now.Volatility:0}, resistance {now.Resistance:0}", top, width);
-        top = Line(tile, kit, "Yesterday: " + Change(pen.Yesterday), top, width, _styles.Hint);
-        return Line(tile, kit, "3 day average: " + Change(pen.Average), top, width, _styles.Hint);
+        top = Line(tile, kit, ModText.Format("Volatility {1}, resistance {2}", now.Volatility.ToString("0"), now.Resistance.ToString("0")), top, width);
+        top = Line(tile, kit, ModText.Format("Yesterday: {1}", Change(pen.Yesterday)), top, width, _styles.Hint);
+        return Line(tile, kit, ModText.Format("3 day average: {1}", Change(pen.Average)), top, width, _styles.Hint);
     }
 
     /// <summary>
     /// A day's change of both numbers, or that no full day has passed yet.
     /// </summary>
     public static string Change((double Volatility, double Resistance)? change) => change is { } c
-        ? $"volatility {Signed(c.Volatility)}, resistance {Signed(c.Resistance)}"
-        : "no full day yet";
+        ? ModText.Format("volatility {1}, resistance {2}", Signed(c.Volatility), Signed(c.Resistance))
+        : ModText.Get("no full day yet");
 
     /// <summary>
     /// A number with its sign, to one decimal when it has one.
@@ -312,16 +313,16 @@ public sealed class DeskWindow
     /// </summary>
     float Work(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float top, float width)
     {
-        const string tip = "Click to pick a workplace in the desk's base: a mine, farm, research bench, refinery, crafting bench or furnace.";
+        string tip = ModText.Mark("Click to pick a workplace in the desk's base: a mine, farm, research bench, refinery, crafting bench or furnace.");
         for (int i = 0; i < pen.Work.Count; i++)
         {
-            string caption = $"Work {i + 1}: " + (pen.Work[i]?.Name ?? "none");
+            string caption = ModText.Format("Work {1}: {2}", i + 1, pen.Work[i]?.Name ?? ModText.Get("none"));
             bool any = desk.Workplaces.Count > 0;
             tile.Children.Add(kit.Button(caption, DeskKit.Args("pick-open", pen.Cage, i.ToString()), 8, top, width, ButtonHeight, any, tip));
             top += ButtonHeight + 4;
         }
 
-        if (desk.Workplaces.Count == 0) top = Line(tile, kit, "No workplace in this base", top, width, _styles.Hint);
+        if (desk.Workplaces.Count == 0) top = Line(tile, kit, ModText.Mark("No workplace in this base"), top, width, _styles.Hint);
         return top;
     }
 
@@ -330,10 +331,10 @@ public sealed class DeskWindow
     /// </summary>
     float Hours(UiNode tile, DeskKit kit, PenView pen, float top, float width)
     {
-        string hours = pen.Start == pen.Stop ? "No work hours" : $"Works {Hour(pen.Start)} to {Hour(pen.Stop)}";
+        string hours = pen.Start == pen.Stop ? ModText.Get("No work hours") : ModText.Format("Works {1} to {2}", Hour(pen.Start), Hour(pen.Stop));
         top = Line(tile, kit, hours, top, width);
-        HourRow(tile, kit, "Start", "start", pen, top, width);
-        HourRow(tile, kit, "End", "stop", pen, top + ButtonHeight + 4, width);
+        HourRow(tile, kit, ModText.Mark("Start"), "start", pen, top, width);
+        HourRow(tile, kit, ModText.Mark("End"), "stop", pen, top + ButtonHeight + 4, width);
         return top + (ButtonHeight + 4) * 2;
     }
 
@@ -353,9 +354,11 @@ public sealed class DeskWindow
     /// </summary>
     float Food(UiNode tile, DeskKit kit, PenView pen, float top, float width)
     {
-        const string tip = "Scraps: the overseer gives nothing and the slave goes malnourished. Meals: fed before it goes malnourished. Full: fed whenever"
-            + " it is peckish. The overseer feeds from what it carries, then from your storages within 100 m of the desk.";
-        string caption = "Food: " + RationName(pen.Ration) + (pen.Hunger is { } hunger ? $" (hunger {hunger * 100:0})" : "");
+        string tip = ModText.Mark("Scraps: the overseer gives nothing and the slave goes malnourished. Meals: fed before it goes malnourished. Full: fed whenever"
+            + " it is peckish. The overseer feeds from what it carries, then from your storages within 100 m of the desk.");
+        string caption = pen.Hunger is { } hunger
+            ? ModText.Format("Food: {1} (hunger {2})", RationName(pen.Ration), (hunger * 100).ToString("0"))
+            : ModText.Format("Food: {1}", RationName(pen.Ration));
         tile.Children.Add(kit.Button(caption, DeskKit.Args("ration", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
         return top + ButtonHeight;
     }
@@ -365,8 +368,8 @@ public sealed class DeskWindow
     /// </summary>
     float CaravanButton(UiNode tile, DeskKit kit, PenView pen, float top, float width)
     {
-        const string tip = "Goes with the overseer: the overseer lets it out in locked leg irons and it follows in formation, eating from the overseer's"
-            + " pack. Called home, it follows the overseer back to the desk. Its cage and work stay its own.";
+        string tip = ModText.Mark("Goes with the overseer: the overseer lets it out in locked leg irons and it follows in formation, eating from the overseer's"
+            + " pack. Called home, it follows the overseer back to the desk. Its cage and work stay its own.");
         tile.Children.Add(kit.Button(CaravanCaption(pen.Follows), DeskKit.Args("caravan", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
         return top + ButtonHeight;
     }
@@ -376,9 +379,9 @@ public sealed class DeskWindow
     /// </summary>
     float Enslaved(UiNode tile, DeskKit kit, PenView pen, float top, float width)
     {
-        const string tip = "Ticked: the overseer goes to whoever is held in this cage. A prisoner's boots, armour and weapons are dropped in front of"
+        string tip = ModText.Mark("Ticked: the overseer goes to whoever is held in this cage. A prisoner's boots, armour and weapons are dropped in front of"
             + " the cage, then locked leg irons go on and it becomes your slave. A slave whose irons come off gets them locked on again. The irons"
-            + " come from the overseer's pack, else from this desk's drawer.";
+            + " come from the overseer's pack, else from this desk's drawer.");
         float box = Math.Min(150, width / 2);
         tile.Children.Add(kit.Label(EnslavedText(pen), 8, top, width - box - 4, ButtonHeight, pen.Enslaved ? _styles.Good : _styles.Text));
         tile.Children.Add(kit.Button(AutoShackleCaption(pen.Irons), DeskKit.Args("irons", pen.Cage), 8 + width - box, top, box, ButtonHeight,
@@ -389,31 +392,31 @@ public sealed class DeskWindow
     /// <summary>
     /// The captive's line: its name, or that the cage is empty.
     /// </summary>
-    public static string CaptiveText(string captive) => captive.Length > 0 ? "Prisoner: " + captive : "Nobody in this cage";
+    public static string CaptiveText(string captive) => captive.Length > 0 ? ModText.Format("Prisoner: {1}", captive) : ModText.Get("Nobody in this cage");
 
     /// <summary>
     /// Whether the captive is enslaved, empty for an empty cage.
     /// </summary>
-    public static string EnslavedText(PenView pen) => pen.Slave.Length == 0 ? "" : "Enslaved: " + (pen.Enslaved ? "yes" : "no");
+    public static string EnslavedText(PenView pen) => pen.Slave.Length == 0 ? "" : ModText.Format("Enslaved: {1}", ModText.Get(pen.Enslaved ? ModText.Mark("yes") : ModText.Mark("no")));
 
     /// <summary>
     /// The auto-shackle check box's caption.
     /// </summary>
-    public static string AutoShackleCaption(bool on) => (on ? "[x]" : "[ ]") + " Auto-shackle";
+    public static string AutoShackleCaption(bool on) => (on ? "[x] " : "[ ] ") + ModText.Get("Auto-shackle");
 
     /// <summary>
     /// The caravan button's caption.
     /// </summary>
-    public static string CaravanCaption(bool follows) => "Caravan: " + (follows ? "goes with the overseer" : "stays home");
+    public static string CaravanCaption(bool follows) => ModText.Format("Caravan: {1}", ModText.Get(follows ? ModText.Mark("goes with the overseer") : ModText.Mark("stays home")));
 
     /// <summary>
     /// A ration's name in the window.
     /// </summary>
     public static string RationName(Ration ration) => ration switch
     {
-        Ration.Scraps => "scraps",
-        Ration.Full => "full",
-        _ => "meals",
+        Ration.Scraps => ModText.Get("scraps"),
+        Ration.Full => ModText.Get("full"),
+        _ => ModText.Get("meals"),
     };
 
     /// <summary>
@@ -444,10 +447,10 @@ public sealed class DeskWindow
     /// </summary>
     void AddTile(UiNode tile, DeskKit kit, float width)
     {
-        float top = Line(tile, kit, "Add a cage or pole", 8, width, _styles.Head);
-        top = Line(tile, kit, "Any of yours in this base,", top, width, _styles.Hint);
-        top = Line(tile, kit, "even one another desk runs", top, width, _styles.Hint);
-        tile.Children.Add(kit.Button("Choose cages", DeskKit.Args("cages-open"), 8, top + 8, width, ButtonHeight, tooltip: ChooseTip));
+        float top = Line(tile, kit, ModText.Mark("Add a cage or pole"), 8, width, _styles.Head);
+        top = Line(tile, kit, ModText.Mark("Any of yours in this base,"), top, width, _styles.Hint);
+        top = Line(tile, kit, ModText.Mark("even one another desk runs"), top, width, _styles.Hint);
+        tile.Children.Add(kit.Button(ModText.Mark("Choose cages"), DeskKit.Args("cages-open"), 8, top + 8, width, ButtonHeight, tooltip: ChooseTip));
     }
 
     #endregion
@@ -457,8 +460,8 @@ public sealed class DeskWindow
     /// <summary>
     /// The cage picker buttons' tooltip.
     /// </summary>
-    const string ChooseTip = "Lists every cage and pole of yours in this base. Pick up to 5 for this desk; one another desk runs moves here with its"
-        + " settings.";
+    static readonly string ChooseTip = ModText.Mark("Lists every cage and pole of yours in this base. Pick up to 5 for this desk; one another desk runs moves here with its"
+        + " settings.");
 
     /// <summary>
     /// Whether the cage picker is open, and its page.
@@ -479,7 +482,7 @@ public sealed class DeskWindow
 
         float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
         var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
-        string title = $"Cages for {desk.Name} ({desk.Pens.Count} of {Desk.MaxPens})";
+        string title = ModText.Format("Cages for {1} ({2} of {3})", desk.Name, desk.Pens.Count, Desk.MaxPens);
         box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("cages-close"), PickerWidth - Margin - 34, 12, 34, 30));
         CageButtons(box, kit, desk);
@@ -506,7 +509,7 @@ public sealed class DeskWindow
                 cage.Here || room, CageTip(cage, _fiefdom)));
         }
 
-        if (desk.Cages.Count == 0) box.Children.Add(kit.Label("No cage or pole of yours in this base", Margin, 52, column, LineHeight, _styles.Hint));
+        if (desk.Cages.Count == 0) box.Children.Add(kit.Label(ModText.Mark("No cage or pole of yours in this base"), Margin, 52, column, LineHeight, _styles.Hint));
     }
 
     /// <summary>
@@ -518,9 +521,9 @@ public sealed class DeskWindow
         if (pages == 1) return;
 
         float top = PickerHeight - Margin - ButtonHeight, right = PickerWidth - Margin;
-        box.Children.Add(kit.Button("Next", DeskKit.Args("cages-page", "1"), right - 90, top, 90, ButtonHeight, _cagePage < pages - 1));
-        box.Children.Add(kit.Label($"Page {_cagePage + 1} of {pages}", right - 260, top, 160, ButtonHeight, _styles.Hint));
-        box.Children.Add(kit.Button("Previous", DeskKit.Args("cages-page", "-1"), right - 360, top, 90, ButtonHeight, _cagePage > 0));
+        box.Children.Add(kit.Button(ModText.Mark("Next"), DeskKit.Args("cages-page", "1"), right - 90, top, 90, ButtonHeight, _cagePage < pages - 1));
+        box.Children.Add(kit.Label(ModText.Format("Page {1} of {2}", _cagePage + 1, pages), right - 260, top, 160, ButtonHeight, _styles.Hint));
+        box.Children.Add(kit.Button(ModText.Mark("Previous"), DeskKit.Args("cages-page", "-1"), right - 360, top, 90, ButtonHeight, _cagePage > 0));
     }
 
     /// <summary>
@@ -529,8 +532,9 @@ public sealed class DeskWindow
     /// </summary>
     public static string CageCaption(CageChoice cage, bool fiefdom = false)
     {
-        string inside = cage.Occupant.Length > 0 ? cage.Occupant : "empty";
-        string runs = cage.Here ? "on this desk" : cage.Desk.Length > 0 ? "on " + cage.Desk : fiefdom ? "controlled by Fiefdom" : "free";
+        string inside = cage.Occupant.Length > 0 ? cage.Occupant : ModText.Get("empty");
+        string runs = cage.Here ? ModText.Get("on this desk") : cage.Desk.Length > 0 ? ModText.Format("on {1}", cage.Desk)
+            : ModText.Get(fiefdom ? ModText.Mark("controlled by Fiefdom") : ModText.Mark("free"));
         return (cage.Here ? "[x] " : "[ ] ") + $"{cage.Name}, {inside}, {runs}";
     }
 
@@ -538,9 +542,12 @@ public sealed class DeskWindow
     /// What pressing a cage's line does.
     /// </summary>
     public static string CageTip(CageChoice cage, bool fiefdom = false) => cage.Here
-        ? "Takes this cage off the desk. Its settings are kept for when a desk takes it again." + (fiefdom ? " Fiefdom's guards may use it then." : "")
-        : cage.Desk.Length > 0 ? $"Moves this cage from {cage.Desk} to this desk, with its settings."
-        : fiefdom ? "Takes this cage from Fiefdom's guards and runs it from this desk." : "Runs this cage from this desk.";
+        ? ModText.Get(fiefdom
+            ? ModText.Mark("Takes this cage off the desk. Its settings are kept for when a desk takes it again. Fiefdom's guards may use it then.")
+            : ModText.Mark("Takes this cage off the desk. Its settings are kept for when a desk takes it again."))
+        : cage.Desk.Length > 0 ? ModText.Format("Moves this cage from {1} to this desk, with its settings.", cage.Desk)
+        : ModText.Get(fiefdom ? ModText.Mark("Takes this cage from Fiefdom's guards and runs it from this desk.")
+            : ModText.Mark("Runs this cage from this desk."));
 
     #endregion
 
@@ -566,26 +573,26 @@ public sealed class DeskWindow
     /// </summary>
     public static readonly IReadOnlyList<(string Name, string Text)> HelpText =
     [
-        ("This window", ""),
-        ("Tiles", "Each tile is a cage or pole this desk runs, up to 5. Choose cages adds or removes one. A cage keeps its settings wherever it goes."),
-        ("Name", "Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy."),
-        ("Prisoner", "Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave."),
-        ("Auto-shackle", "Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks leg irons on them and enslaves"
-            + " them. A slave whose irons come off gets them locked on again. Irons come from the overseer's pack, else from the desk's drawer."),
-        ("Numbers", "Volatility and resistance, with yesterday's change and the average of the last 3 days."),
-        ("Work", "Work 1 and Work 2 pick where the slave works. Start and End move its work hours. Only a slave in locked leg irons is let out."),
-        ("Food", "Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk."),
-        ("Caravan", "The slave goes with the overseer when its job takes it out. A rental overseer rents out every caravan slave it takes."),
-        ("Remove from desk", "The desk stops running the cage. Whoever is inside stays there."),
-        ("Overseer jobs (Work as on the desk's menu)", ""),
-        ("Overseer", "Makes the rounds: feeds, shackles, lets slaves out to work, locks them in after and chases runaways. Every overseer job below"
-            + " makes these rounds too, and a desk keeps one overseer."),
-        ("Market overseer", "Takes the caravan slaves to the nearest slaver and sells them."),
-        ("Rental overseer", "Takes the caravan slaves to a borrower within 11 km and rents them all out for 72 hours, 400 cats each, then brings"
-            + " them back."),
-        ("Copper, iron or stone overseer", "In the work hours, takes the caravan slaves to the nearest node of that kind and mines it with them."),
-        ("Law enforcement", "Takes the caravan prisoners to the nearest police station or barracks of a lawful faction not hostile to you and"
-            + " hands them in. A prisoner with that faction's bounty earns it. One without is jailed there for 100 hours, unpaid."),
+        (ModText.Mark("This window"), ""),
+        (ModText.Mark("Tiles"), ModText.Mark("Each tile is a cage or pole this desk runs, up to 5. Choose cages adds or removes one. A cage keeps its settings wherever it goes.")),
+        (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
+        (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
+        (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks leg irons on them and enslaves"
+            + " them. A slave whose irons come off gets them locked on again. Irons come from the overseer's pack, else from the desk's drawer.")),
+        (ModText.Mark("Numbers"), ModText.Mark("Volatility and resistance, with yesterday's change and the average of the last 3 days.")),
+        (ModText.Mark("Work"), ModText.Mark("Work 1 and Work 2 pick where the slave works. Start and End move its work hours. Only a slave in locked leg irons is let out.")),
+        (ModText.Mark("Food"), ModText.Mark("Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk.")),
+        (ModText.Mark("Caravan"), ModText.Mark("The slave goes with the overseer when its job takes it out. A rental overseer rents out every caravan slave it takes.")),
+        (ModText.Mark("Remove from desk"), ModText.Mark("The desk stops running the cage. Whoever is inside stays there.")),
+        (ModText.Mark("Overseer jobs (Work as on the desk's menu)"), ""),
+        (ModText.Mark("Overseer"), ModText.Mark("Makes the rounds: feeds, shackles, lets slaves out to work, locks them in after and chases runaways. Every overseer job below"
+            + " makes these rounds too, and a desk keeps one overseer.")),
+        (ModText.Mark("Market overseer"), ModText.Mark("Takes the caravan slaves to the nearest slaver and sells them.")),
+        (ModText.Mark("Rental overseer"), ModText.Mark("Takes the caravan slaves to a borrower within 11 km and rents them all out for 72 hours, 400 cats each, then brings"
+            + " them back.")),
+        (ModText.Mark("Copper, iron or stone overseer"), ModText.Mark("In the work hours, takes the caravan slaves to the nearest node of that kind and mines it with them.")),
+        (ModText.Mark("Law enforcement"), ModText.Mark("Takes the caravan prisoners to the nearest police station or barracks of a lawful faction not hostile to you and"
+            + " hands them in. A prisoner with that faction's bounty earns it. One without is jailed there for 100 hours, unpaid.")),
     ];
 
     /// <summary>
@@ -596,7 +603,7 @@ public sealed class DeskWindow
         if (!_helping) return;
 
         var box = kit.Box((Width - HelpBoxWidth) / 2, (Height - HelpBoxHeight) / 2, HelpBoxWidth, HelpBoxHeight, _styles.Window);
-        box.Children.Add(kit.Label("Overseer desk help", Margin, 12, HelpBoxWidth - Margin * 3 - 34, 30, _styles.Title));
+        box.Children.Add(kit.Label(ModText.Mark("Overseer desk help"), Margin, 12, HelpBoxWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("help-close"), HelpBoxWidth - Margin - 34, 12, 34, 30));
         float top = 52;
         foreach (var (name, text) in HelpText) top = HelpRow(box, kit, name, text, top);
@@ -617,7 +624,7 @@ public sealed class DeskWindow
 
         float textWidth = HelpBoxWidth - Margin * 3 - nameWidth;
         box.Children.Add(kit.Label(name, Margin, top, nameWidth, HelpLine, _styles.Good));
-        foreach (string line in DeskKit.Wrap(text, textWidth))
+        foreach (string line in DeskKit.Wrap(ModText.Get(text), textWidth))
         {
             box.Children.Add(kit.Label(line, Margin * 2 + nameWidth, top, textWidth, HelpLine));
             top += HelpLine;
@@ -649,7 +656,8 @@ public sealed class DeskWindow
 
         float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
         var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
-        string title = $"Work {picking.Slot + 1} for {pen.Name}" + (pen.Slave.Length > 0 ? $" ({pen.Slave})" : "");
+        string title = pen.Slave.Length > 0 ? ModText.Format("Work {1} for {2} ({3})", picking.Slot + 1, pen.Name, pen.Slave)
+            : ModText.Format("Work {1} for {2}", picking.Slot + 1, pen.Name);
         box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("pick-close"), PickerWidth - Margin - 34, 12, 34, 30));
         PickerRowButtons(box, kit, desk, pen, picking.Slot);
@@ -675,7 +683,7 @@ public sealed class DeskWindow
             box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, slot.ToString(), row.Id), left, top, column, ButtonHeight, row.Id != now));
         }
 
-        if (rows.Count == 0) box.Children.Add(kit.Label("No workplace in this base", Margin, 52, column, LineHeight, _styles.Hint));
+        if (rows.Count == 0) box.Children.Add(kit.Label(ModText.Mark("No workplace in this base"), Margin, 52, column, LineHeight, _styles.Hint));
     }
 
     /// <summary>
@@ -685,15 +693,15 @@ public sealed class DeskWindow
     {
         float top = PickerHeight - Margin - ButtonHeight;
         bool any = (uint)slot < (uint)pen.Work.Count && pen.Work[slot] is not null;
-        box.Children.Add(kit.Button("No work in this slot", DeskKit.Args("pick", pen.Cage, slot.ToString()), Margin, top, 260, ButtonHeight, any));
+        box.Children.Add(kit.Button(ModText.Mark("No work in this slot"), DeskKit.Args("pick", pen.Cage, slot.ToString()), Margin, top, 260, ButtonHeight, any));
 
         int pages = WorkPicker.Pages(desk.Workplaces.Count, PickerColumns * PickerRows);
         if (pages == 1) return;
 
         float right = PickerWidth - Margin;
-        box.Children.Add(kit.Button("Next", DeskKit.Args("pick-page", "1"), right - 90, top, 90, ButtonHeight, _page < pages - 1));
-        box.Children.Add(kit.Label($"Page {_page + 1} of {pages}", right - 260, top, 160, ButtonHeight, _styles.Hint));
-        box.Children.Add(kit.Button("Previous", DeskKit.Args("pick-page", "-1"), right - 360, top, 90, ButtonHeight, _page > 0));
+        box.Children.Add(kit.Button(ModText.Mark("Next"), DeskKit.Args("pick-page", "1"), right - 90, top, 90, ButtonHeight, _page < pages - 1));
+        box.Children.Add(kit.Label(ModText.Format("Page {1} of {2}", _page + 1, pages), right - 260, top, 160, ButtonHeight, _styles.Hint));
+        box.Children.Add(kit.Button(ModText.Mark("Previous"), DeskKit.Args("pick-page", "-1"), right - 360, top, 90, ButtonHeight, _page > 0));
     }
 
     /// <summary>

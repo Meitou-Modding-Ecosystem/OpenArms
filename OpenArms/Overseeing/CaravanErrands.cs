@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -114,40 +115,51 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
     /// <summary>
     /// The status's label in the overseer's character panel.
     /// </summary>
-    public const string Label = "Caravan";
+    public static readonly string Label = ModText.Mark("Caravan");
 
     /// <summary>
     /// The status's tooltip.
     /// </summary>
-    public const string Tip = "This overseer is out on its mission with the caravan. It goes back to the trip after any order you give, until "
-        + "you turn its jobs off or take the job away.";
+    public static readonly string Tip = ModText.Mark("This overseer is out on its mission with the caravan. It goes back to the trip after any order you "
+        + "give, until you turn its jobs off or take the job away.");
 
     /// <summary>
     /// What the overseer is doing on its trip, beside the status's label.
     /// </summary>
     public static string Doing(CaravanTrip trip)
     {
-        string ore = Missions.Ore(trip.Mission) ?? "ore";
+        string ore = OreShown(trip.Mission);
         return trip switch
         {
-            { Leg: TripLeg.Returning } => "Heading home with the caravan",
-            { Leg: TripLeg.Fetching, Town: { } town } => $"Fetching rented slaves back from {town}",
-            { Leg: TripLeg.Fetching } => "Fetching slaves back from a loan",
-            { Leg: TripLeg.Working } => $"Mining {ore} with the slaves",
+            { Leg: TripLeg.Returning } => ModText.Get("Heading home with the caravan"),
+            { Leg: TripLeg.Fetching, Town: { } town } => ModText.Format("Fetching rented slaves back from {1}", town),
+            { Leg: TripLeg.Fetching } => ModText.Get("Fetching slaves back from a loan"),
+            { Leg: TripLeg.Working } => ModText.Format("Mining {1} with the slaves", ore),
             { Gathering: true } => Gathering(trip.Mission, ore),
             _ => Going(trip, ore),
         };
     }
 
     /// <summary>
+    /// The ore a mining trip digs, as the panel shows it.
+    /// </summary>
+    static string OreShown(Mission mission) => mission switch
+    {
+        Mission.MineCopper => ModText.Get("copper"),
+        Mission.MineIron => ModText.Get("iron"),
+        Mission.MineStone => ModText.Get("stone"),
+        _ => ModText.Get("ore"),
+    };
+
+    /// <summary>
     /// The overseer waiting at home for its caravan.
     /// </summary>
     static string Gathering(Mission mission, string ore) => mission switch
     {
-        Mission.Market => "Gathering slaves for market",
-        Mission.Rent => "Gathering slaves to rent out",
-        Mission.LawEnforcement => "Gathering prisoners for the law",
-        _ => $"Gathering slaves to mine {ore}",
+        Mission.Market => ModText.Get("Gathering slaves for market"),
+        Mission.Rent => ModText.Get("Gathering slaves to rent out"),
+        Mission.LawEnforcement => ModText.Get("Gathering prisoners for the law"),
+        _ => ModText.Format("Gathering slaves to mine {1}", ore),
     };
 
     /// <summary>
@@ -155,27 +167,27 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
     /// </summary>
     static string Going(CaravanTrip trip, string ore) => trip.Mission switch
     {
-        Mission.Market when trip.Town is { } town => $"Taking slaves to market in {town}",
-        Mission.Market when trip.Dealer is { } dealer => $"Taking slaves to {dealer}",
-        Mission.Market => "Looking for a slaver",
-        Mission.Rent when trip.Town is { } town => $"Renting slaves out in {town}",
-        Mission.Rent when trip.Dealer is { } dealer => $"Renting slaves out to {dealer}",
-        Mission.Rent => "Looking for someone to rent slaves to",
-        Mission.LawEnforcement when trip.Town is { } town => $"Taking prisoners to the jail in {town}",
-        Mission.LawEnforcement => "Looking for a jail",
-        _ => $"Taking slaves to mine {ore}",
+        Mission.Market when trip.Town is { } town => ModText.Format("Taking slaves to market in {1}", town),
+        Mission.Market when trip.Dealer is { } dealer => ModText.Format("Taking slaves to {1}", dealer),
+        Mission.Market => ModText.Get("Looking for a slaver"),
+        Mission.Rent when trip.Town is { } town => ModText.Format("Renting slaves out in {1}", town),
+        Mission.Rent when trip.Dealer is { } dealer => ModText.Format("Renting slaves out to {1}", dealer),
+        Mission.Rent => ModText.Get("Looking for someone to rent slaves to"),
+        Mission.LawEnforcement when trip.Town is { } town => ModText.Format("Taking prisoners to the jail in {1}", town),
+        Mission.LawEnforcement => ModText.Get("Looking for a jail"),
+        _ => ModText.Format("Taking slaves to mine {1}", ore),
     };
 
     /// <summary>
     /// The status label of a slave on loan.
     /// </summary>
-    public const string LoanLabel = "Loan";
+    public static readonly string LoanLabel = ModText.Mark("Loan");
 
     /// <summary>
     /// The tooltip of a slave on loan's status.
     /// </summary>
-    public const string LoanTip = "Rented out by its overseer. The slave stays yours and goes with the borrower until the loan is over, then "
-        + "the overseer walks out to fetch it home.";
+    public static readonly string LoanTip = ModText.Mark("Rented out by its overseer. The slave stays yours and goes with the borrower until the loan is "
+        + "over, then the overseer walks out to fetch it home.");
 
     /// <summary>
     /// What a slave on loan's status says: whom it is lent to and until when (<paramref name="until"/> in game hours).
@@ -186,7 +198,7 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
         int minutes = (int)Math.Round((until - day * 24.0) * 60);
         if (minutes >= 24 * 60) (day, minutes) = (day + 1, 0);
 
-        return $"On loan to {borrower ?? "a borrower"} until day {day}, {minutes / 60:00}:{minutes % 60:00}";
+        return ModText.Format("On loan to {1} until day {2}, {3}", borrower ?? ModText.Get("a borrower"), day, $"{minutes / 60:00}:{minutes % 60:00}");
     }
 
     /// <summary>

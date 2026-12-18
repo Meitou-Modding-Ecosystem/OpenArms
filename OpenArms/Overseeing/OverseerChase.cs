@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Locks;
@@ -74,7 +75,7 @@ public sealed class OverseerChase
             && world.Characters.Cold(slot)?.Running is { Row: TaskType.UnprovokedFocusedMeleeAttack } run && run.Target == slave;
         if (attacking) return;
 
-        if (_after.GetValueOrDefault(overseer) != slave) world.Bark(overseer, Pick(Lines.OverseerChase, world.Tick));
+        if (_after.GetValueOrDefault(overseer) != slave) world.Bark(overseer, ModText.Get(Pick(Lines.OverseerChase, world.Tick)));
         _after[overseer] = slave;
         world.GiveOrder(overseer, TaskType.UnprovokedFocusedMeleeAttack, slave);
     }
@@ -86,7 +87,7 @@ public sealed class OverseerChase
     {
         FixtureRegistry.Enslave(world, slave, world.Player.Faction);
         SlaveMasters.Hold(world, slave, world.Characters.Cold(slot)?.SquadId ?? -1);
-        if (_after.Remove(overseer)) world.Bark(overseer, Pick(Lines.OverseerCaught, world.Tick));
+        if (_after.Remove(overseer)) world.Bark(overseer, ModText.Get(Pick(Lines.OverseerCaught, world.Tick)));
     }
 
     /// <summary>

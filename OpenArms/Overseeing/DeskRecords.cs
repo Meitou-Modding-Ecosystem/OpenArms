@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Construction;
@@ -57,8 +58,8 @@ public static class DeskRecords
     /// <summary>
     /// The desk's build menu text.
     /// </summary>
-    public const string Description = "Where an overseer keeps the slave rolls. Give someone the Overseer job here, then open the desk to choose up to five"
-        + " cages or poles, each slave's workplaces and its work hours. Its drawer holds shackles for the capturers.";
+    public static readonly string Description = ModText.Mark("Where an overseer keeps the slave rolls. Give someone the Overseer job here, then open the desk "
+        + "to choose up to five cages or poles, each slave's workplaces and its work hours. Its drawer holds shackles for the capturers.");
 
     /// <summary>
     /// How many pairs of the biggest shackles the desk's drawer holds: <see cref="DrawerColumns"/> by <see cref="DrawerRows"/>.
@@ -114,13 +115,13 @@ public static class DeskRecords
     /// </summary>
     static FcsRecord DeskRecord(GameDatabase db, GameRecord look, IReadOnlyList<string> shackles)
     {
-        var record = RecordCopy.Of(look, Desk, "Overseer Desk");
+        var record = RecordCopy.Of(look, Desk, ModText.Mark("Overseer Desk"));
         record.Id = DeskId;
         foreach (string list in (string[])["functionality", "upgrades to", "produces", "consumes"]) record.References.Remove(list);
 
         record.Strings["building category"] = Slavery.SlaveGear.BuildCategory;
         record.Strings["building group"] = "";
-        record.Strings["Description"] = Description;
+        record.Strings["Description"] = ModText.Get(Description);
         record.Ints["max operators"] = 0;
         record.Ints["build materials"] = Materials;
         if (record.References.GetValueOrDefault("construction") is { Count: > 0 } cost)
@@ -204,7 +205,7 @@ public static class DeskRecords
     /// </summary>
     static FcsRecord Goal()
     {
-        var record = new FcsRecord { Id = DeskId + 1, StringId = DutyGoal, Flags = 0x10, Name = "Slave duty", RecordType = FcsRecordType.AiTask };
+        var record = new FcsRecord { Id = DeskId + 1, StringId = DutyGoal, Flags = 0x10, Name = ModText.Get("Slave duty"), RecordType = FcsRecordType.AiTask };
         record.Ints["enum"] = DutyType;
         record.Ints["classification"] = Urgent;
         record.Ints["targeting"] = 1;

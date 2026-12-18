@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 
@@ -13,7 +14,7 @@ public static class RecordCopy
     /// </summary>
     public static FcsRecord Of(GameRecord from, string id, string name)
     {
-        var record = new FcsRecord { StringId = id, Flags = 0x10, Name = name, RecordType = from.Type };
+        var record = new FcsRecord { StringId = id, Flags = 0x10, Name = ModText.Get(name), RecordType = from.Type };
         Fields(from, record);
 
         foreach (string list in from.ReferenceLists) record.References[list] = [.. from.GetReferences(list).Select(Link)];

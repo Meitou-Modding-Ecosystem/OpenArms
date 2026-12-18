@@ -1,12 +1,18 @@
 [
   {
-    "version": "0.4.72",
+    "version": "0.4.73",
     "lines": [
       "New overseer job, Law Enforcement: the overseer walks the prisoners on caravan duty to the nearest police station or barracks of a lawful faction not hostile to you and hands them in.",
       "A prisoner with a bounty from that faction earns it. One without is jailed there for 100 hours, unpaid. Their irons come back to the overseer."
     ]
   },
-{
+  {
+    "version": "0.4.72",
+    "lines": [
+      "Open Arms now speaks every language Kenshi ships: German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Chinese."
+    ]
+  },
+  {
     "version": "0.4.71",
     "lines": [
       "A rented out slave shows whom it is lent to and until when, in its status and on the map.",

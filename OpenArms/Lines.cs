@@ -1,3 +1,5 @@
+using GutenStructure.Localisation;
+
 namespace OpenArms;
 
 /// <summary>
@@ -621,7 +623,7 @@ public static class Lines
     /// <summary>
     /// The slaver's word on the price paid.
     /// </summary>
-    public static string SlaverPaid(long cats) => $"There. {cats} cats, counted out.";
+    public static string SlaverPaid(long cats) => ModText.Format("There. {1} cats, counted out.", cats);
 
     #endregion
 
@@ -1276,7 +1278,7 @@ public static class Lines
     /// <summary>
     /// The reply that presses a symbol.
     /// </summary>
-    public static string PressSymbol(string symbol) => $"Press the {symbol}.";
+    public static string PressSymbol(string symbol) => ModText.Format("Press the {1}.", ModText.Get(symbol));
 
     #endregion
 }

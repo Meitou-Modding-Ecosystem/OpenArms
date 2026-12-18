@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using OpenArms.Overseeing;
@@ -107,12 +108,12 @@ public sealed class DeskUi : IUiExtension
     /// <summary>
     /// The machine's button.
     /// </summary>
-    public const string AssignCaption = "Assign slaves";
+    public static readonly string AssignCaption = ModText.Mark("Assign slaves");
 
     /// <summary>
     /// The travel pole's buttons.
     /// </summary>
-    public const string PoleCaption = "Put a caravan slave on the pole", UnpoleCaption = "Take the slave off the pole";
+    public static readonly string PoleCaption = ModText.Mark("Put a caravan slave on the pole"), UnpoleCaption = ModText.Mark("Take the slave off the pole");
 
     /// <summary>
     /// Esc closes the window.

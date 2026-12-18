@@ -127,6 +127,8 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   voice (`Lines.TalkReplies`, one reply per category tested on 5204, a robot's as a skeleton still fogged), and the answer carries effect 5215. It
   is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
+- A slave above 25 volatility at any look of a game day practises on a lock once that day (`CaptiveLedger.Practise`, saved): it learns lockpicking
+  as from one lock picked (the engine's `XpService.Lockpicking`, 1.2 times its race's lockpicking multiplier on the core curve).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
 - A captive's character panel shows its resistance (RST) over a bar under State and Goal, and a slave's volatility beside its "Slave"
   status (`VOL 35`) through the engine's `UiRegistration.AddCharacterStatusValue`, found by reflection. On a game without that hook a slave's

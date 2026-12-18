@@ -295,6 +295,43 @@ public sealed class CaptiveLedgerTests
 
     #endregion
 
+    #region Practice
+
+    [Fact]
+    public void A_restless_slave_practises_once_a_game_day()
+    {
+        var ledger = Ledger(Slave, Prisoner);
+        ledger.Find(2)!.Volatility = CaptiveRules.RebellionThreshold + 1;
+
+        Assert.Equal([2UL], ledger.Practise(2));
+        Assert.Empty(ledger.Practise(10));
+        Assert.Equal([2UL], ledger.Practise(25));
+    }
+
+    [Fact]
+    public void A_slave_at_the_threshold_or_a_prisoner_never_practises()
+    {
+        var ledger = Ledger(Slave, Prisoner);
+        ledger.Find(2)!.Volatility = CaptiveRules.RebellionThreshold;
+        ledger.Find(3)!.Volatility = 90;
+
+        Assert.Empty(ledger.Practise(2));
+    }
+
+    [Fact]
+    public void A_slave_restless_late_in_the_day_still_practises_that_day()
+    {
+        var ledger = Ledger(Slave);
+        Assert.Empty(ledger.Practise(2));
+
+        ledger.Find(2)!.Volatility = 40;
+        Assert.Equal([2UL], ledger.Practise(23));
+        ledger.Find(2)!.Volatility = 10;
+        Assert.Empty(ledger.Practise(23.5));
+    }
+
+    #endregion
+
     #region Saving
 
     [Fact]
@@ -337,6 +374,23 @@ public sealed class CaptiveLedgerTests
     }
 
     [Fact]
+    public void Saving_keeps_the_day_of_practice()
+    {
+        var ledger = Ledger(Slave);
+        ledger.Find(2)!.Volatility = 40;
+        ledger.Practise(30);
+
+        using var stream = new MemoryStream();
+        ledger.Write(stream);
+        stream.Position = 0;
+        var loaded = new CaptiveLedger();
+        loaded.Read(stream);
+
+        Assert.Equal(1, loaded.Find(2)!.LastPracticeDay);
+        Assert.Empty(loaded.Practise(31));
+    }
+
+    [Fact]
     public void A_ledger_saved_before_the_history_still_loads()
     {
         using var stream = new MemoryStream();
@@ -363,6 +417,37 @@ public sealed class CaptiveLedgerTests
         Assert.Equal((30.0, 60.0), (record.Volatility, record.Resistance));
         Assert.Equal((30.0, 60.0), record.DayStart);
         Assert.Null(record.Yesterday);
+    }
+
+    [Fact]
+    public void A_ledger_saved_before_the_day_of_practice_still_loads()
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(3);
+            w.Write(5.0);
+            w.Write(1);
+            w.Write(2UL);
+            w.Write((byte)Bond.OwnedByPlayer);
+            foreach (double value in (double[])[1, 4, 30, 60]) w.Write(value);
+            w.Write(0);
+            w.Write(false);
+            w.Write(double.NegativeInfinity);
+            w.Write(-1L);
+            w.Write(0);
+            w.Write(28.0);
+            w.Write(70.0);
+            w.Write(0);
+        }
+
+        stream.Position = 0;
+        var loaded = new CaptiveLedger();
+        loaded.Read(stream);
+
+        var record = loaded.Find(2)!;
+        Assert.Equal((30.0, 60.0, (28.0, 70.0)), (record.Volatility, record.Resistance, record.DayStart));
+        Assert.Equal(-1, record.LastPracticeDay);
     }
 
     [Fact]

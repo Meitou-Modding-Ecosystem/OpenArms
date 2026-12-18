@@ -210,8 +210,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   draws them as the green figures and arrows, and haulers stocking the drawer come to that side, since the game takes a building's position
   marker from its use nodes once it has two.
 
-- **Overseer:** Work as: Overseer on the desk's menu, or Assign in its window, gives a player character job 5221 there. A desk keeps one
-  overseer: another who takes the job loses it with the line `Lines.DeskHasOverseer`.
+- **Overseer:** Work as: Overseer on the desk's menu gives a player character job 5221 there. Assign in the window lists the overseer job and
+  every mission's and gives the one picked to the first selected character (`AssignOverseerCommand`). A desk keeps one overseer: another who
+  takes the job loses it with the line `Lines.DeskHasOverseer`.
 - **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
   (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is

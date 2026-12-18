@@ -12,6 +12,7 @@ using OpenArms.Capturing;
 using OpenArms.Network;
 using OpenArms.Overseeing;
 using OpenArms.Slavery;
+using OpenArms.Ui;
 
 namespace OpenArms.Tests;
 
@@ -39,7 +40,7 @@ public sealed class NetworkTests
         new SetHoursCommand("desk", "cage", 6, 18) { Tick = 9 },
         new SetWorkCommand("desk", "cage", 1, "bench") { Tick = 9 },
         new SetWorkCommand("desk", "cage", 0, null) { Tick = 9 },
-        new AssignOverseerCommand("desk") { Tick = 9 },
+        new AssignOverseerCommand("desk", OverseerJob.Type) { Tick = 9 },
         new SetRationCommand("desk", "cage", Ration.Meals) { Tick = 9 },
         new SetFollowsCommand("desk", "cage", true) { Tick = 9 },
         new SetIronsCommand("desk", "cage", true) { Tick = 9 },
@@ -145,6 +146,32 @@ public sealed class NetworkTests
         // A type the mod does not offer gives nothing.
         OfferedJobs.Apply(world, onOurs with { Type = GuardJob.Type }, offers);
         Assert.Equal([(OverseerJob.Type, "ours")], Jobs(world, ours));
+    }
+
+    [Fact]
+    public void The_Assign_popup_gives_the_picked_overseer_job_to_the_first_selected_character_only()
+    {
+        Assert.Equal([OverseerJob.Type, .. Missions.Jobs.Select(j => j.Type)], DeskWindow.AssignJobs.Select(j => j.Type));
+
+        using var world = World(out int seat);
+        world.Buildings.Add(new BuildSite { Id = "ours", Record = DeskRecords.Desk, Owner = Clan, Complete = true, Materials = [] });
+        var first = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "First", Faction = Clan, IsPlayer = true }, 0);
+        var second = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Second", Faction = Clan, IsPlayer = true }, 0);
+        var selection = world.Players.Seat(seat)!.Selection;
+        selection.AddRange([first, second]);
+        var law = Missions.Jobs.Single(j => j.Mission == Mission.LawEnforcement).Type;
+
+        // A job that is no overseer job gives nothing.
+        OverseerJob.Assign(world, "ours", selection, GuardJob.Type);
+        Assert.Empty(Jobs(world, first));
+
+        OverseerJob.Assign(world, "ours", selection, law);
+        Assert.Equal([(law, "ours")], Jobs(world, first));
+        Assert.Empty(Jobs(world, second));
+
+        // The desk has its overseer now.
+        OverseerJob.Assign(world, "ours", [second], OverseerJob.Type);
+        Assert.Empty(Jobs(world, second));
     }
 
     [Fact]

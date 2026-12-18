@@ -1,3 +1,5 @@
+using Meitou.Data.Gameplay.Ai;
+using System.Globalization;
 using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Modding;
@@ -101,6 +103,7 @@ public sealed class DeskWindow
         _picking = null;
         _choosing = false;
         _helping = false;
+        _assigning = false;
     }
 
     /// <summary>
@@ -119,6 +122,7 @@ public sealed class DeskWindow
         _picking = null;
         _choosing = false;
         _helping = false;
+        _assigning = false;
     }
 
     /// <summary>
@@ -158,6 +162,7 @@ public sealed class DeskWindow
 
         if (view is not null) Picker(window, kit, view);
         if (view is not null) CagePicker(window, kit, view);
+        if (view is not null) JobPicker(window, kit, view);
         Help(window, kit);
         return window;
     }
@@ -181,9 +186,9 @@ public sealed class DeskWindow
     /// </summary>
     void Unstaffed(UiNode window, DeskKit kit)
     {
-        string tip = ModText.Mark("Gives the first selected character of yours the Overseer job here. Work as: Overseer on the desk's menu does the same.");
+        string tip = ModText.Mark("Lists the overseer jobs. The one you pick goes to the first selected character of yours. The desk's Work as rows do the same.");
         window.Children.Add(kit.Label(ModText.Mark("No overseer: nobody unlocks or locks the cages."), UnstaffedX, 12, AssignX - Gap - UnstaffedX, 30, _styles.Bad));
-        window.Children.Add(kit.Button(ModText.Mark("Assign"), DeskKit.Args("assign"), AssignX, 12, AssignWidth, 30, tooltip: tip));
+        window.Children.Add(kit.Button(ModText.Mark("Assign"), DeskKit.Args("jobs-open"), AssignX, 12, AssignWidth, 30, tooltip: tip));
     }
 
     /// <summary>
@@ -642,6 +647,57 @@ public sealed class DeskWindow
 
     #endregion
 
+    #region Job picker
+
+    /// <summary>
+    /// The job picker's width, pixels.
+    /// </summary>
+    const float JobBoxWidth = 520;
+
+    /// <summary>
+    /// Whether the job picker is open.
+    /// </summary>
+    bool _assigning;
+
+    /// <summary>
+    /// The jobs the Assign button lists: the overseer's, then each mission's, by their names in the jobs panel.
+    /// </summary>
+    public static IReadOnlyList<(TaskType Type, string Name)> AssignJobs { get; } =
+        [(OverseerJob.Type, OverseerJob.Name), .. Missions.Jobs.Select(j => (j.Type, j.Name))];
+
+    /// <summary>
+    /// The job picker over the tiles while it is open and the desk has no overseer: a button per overseer job.
+    /// </summary>
+    void JobPicker(UiNode window, DeskKit kit, DeskView desk)
+    {
+        if (!_assigning || desk.Overseer.Length > 0) return;
+
+        float height = 52 + AssignJobs.Count * (ButtonHeight + 4) + Margin;
+        var box = kit.Box((Width - JobBoxWidth) / 2, (Height - height) / 2, JobBoxWidth, height, _styles.Window);
+        box.Children.Add(kit.Label(ModText.Mark("Assign the selected character as"), Margin, 12, JobBoxWidth - Margin * 3 - 34, 30, _styles.Title));
+        box.Children.Add(kit.Button("×", DeskKit.Args("jobs-close"), JobBoxWidth - Margin - 34, 12, 34, 30));
+        for (int i = 0; i < AssignJobs.Count; i++)
+        {
+            var (type, name) = AssignJobs[i];
+            float top = 52 + i * (ButtonHeight + 4);
+            box.Children.Add(kit.Button(name, DeskKit.Args("assign", ((int)type).ToString(CultureInfo.InvariantCulture)), Margin, top,
+                JobBoxWidth - Margin * 2, ButtonHeight));
+        }
+
+        window.Children.Add(box);
+    }
+
+    /// <summary>
+    /// Gives the job picked to the first selected character, and closes the picker.
+    /// </summary>
+    void Assign(DeskView desk, TaskType job)
+    {
+        _assigning = false;
+        Send(new AssignOverseerCommand(desk.Site, job) { Tick = 0 });
+    }
+
+    #endregion
+
     #region Work picker
 
     /// <summary>
@@ -718,6 +774,7 @@ public sealed class DeskWindow
     {
         _choosing = false;
         _helping = false;
+        _assigning = false;
         _picking = (cage, slot);
         _page = 0;
     }
@@ -775,7 +832,7 @@ public sealed class DeskWindow
         var pen = desk.Pens.FirstOrDefault(p => p.Cage == cage);
         switch (parts[0])
         {
-            case "assign": Send(new AssignOverseerCommand(desk.Site) { Tick = 0 }); break;
+            case "assign" when int.TryParse(cage, out int job): Assign(desk, (TaskType)job); break;
             case "cage-add": Send(new AddPenCommand(desk.Site, cage) { Tick = 0 }); break;
             case "remove" or "cage-remove": Send(new RemovePenCommand(desk.Site, cage) { Tick = 0 }); break;
             case "name" when pen is not null: Rename(desk, pen, text); break;
@@ -797,10 +854,16 @@ public sealed class DeskWindow
         switch (parts[0])
         {
             case "cages-open":
-                (_choosing, _cagePage, _picking, _helping) = (true, 0, null, false);
+                (_choosing, _cagePage, _picking, _helping, _assigning) = (true, 0, null, false, false);
                 return true;
             case "help-open":
-                (_helping, _choosing, _picking) = (!_helping, false, null);
+                (_helping, _choosing, _picking, _assigning) = (!_helping, false, null, false);
+                return true;
+            case "jobs-open":
+                (_assigning, _choosing, _picking, _helping) = (true, false, null, false);
+                return true;
+            case "jobs-close":
+                _assigning = false;
                 return true;
             case "help-close":
                 _helping = false;

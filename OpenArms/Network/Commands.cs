@@ -44,13 +44,20 @@ public static class Commands
         sink.Add("rename-pen", Codec<RenamePenCommand>.Of(WriteRename, ReadRename), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-hours", Codec<SetHoursCommand>.Of(WriteHours, ReadHours), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-work", Codec<SetWorkCommand>.Of(WriteWork, ReadWork), static (world, c) => OwnsSite(world, c, c.Desk));
-        sink.Add("assign-overseer", Codec<AssignOverseerCommand>.Of(static (w, c) => w.Write(c.Desk),
-            static (r, t) => new AssignOverseerCommand(r.ReadString()) { Tick = t }), static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("assign-overseer", Codec<AssignOverseerCommand>.Of(WriteAssignOverseer, ReadAssignOverseer), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-ration", Codec<SetRationCommand>.Of(WriteRation, ReadRation), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-follows", Codec<SetFollowsCommand>.Of(WriteFollows, ReadFollows), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-irons", Codec<SetIronsCommand>.Of(WriteIrons, ReadIrons), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("take-offered-job", Codec<TakeOfferedJobCommand>.Of(WriteOffered, ReadOffered), static (world, c) => OwnsSite(world, c, c.Site));
     }
+
+    static void WriteAssignOverseer(BinaryWriter w, AssignOverseerCommand c)
+    {
+        w.Write(c.Desk);
+        w.Write((int)c.Type);
+    }
+
+    static AssignOverseerCommand ReadAssignOverseer(BinaryReader r, long tick) => new(r.ReadString(), (TaskType)r.ReadInt32()) { Tick = tick };
 
     static void WriteOffered(BinaryWriter w, TakeOfferedJobCommand c)
     {

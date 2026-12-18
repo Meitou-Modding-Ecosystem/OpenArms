@@ -562,7 +562,7 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 
 | Way | Chance | What it does |
 | --- | --- | --- |
-| Pick locks | 25 | Tries its locked shackles, then its cage, every 0.25 game hours; one try opens at 50 plus its lockpicking minus the lock level (5 to 95). Free of both, it sneaks out. |
+| Pick locks | 25 | Tries its locked shackles, then its cage, every 0.25 game hours; one try opens at 50 plus its lockpicking minus the lock level (1 to 95). Free of both, it sneaks out. |
 | Sneak out | 20 | Walks 800 m away from the player's nearest character. |
 | Arm | 20 | Without a weapon, goes for one (`FindWeapon`); armed, attacks the player's nearest character within 100 m. |
 | Attack | 25 | Attacks the player's nearest character within 100 m. |

@@ -1,3 +1,4 @@
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Network;
@@ -48,7 +49,16 @@ public static class Commands
         sink.Add("set-ration", Codec<SetRationCommand>.Of(WriteRation, ReadRation), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-follows", Codec<SetFollowsCommand>.Of(WriteFollows, ReadFollows), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-irons", Codec<SetIronsCommand>.Of(WriteIrons, ReadIrons), static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("take-offered-job", Codec<TakeOfferedJobCommand>.Of(WriteOffered, ReadOffered), static (world, c) => OwnsSite(world, c, c.Site));
     }
+
+    static void WriteOffered(BinaryWriter w, TakeOfferedJobCommand c)
+    {
+        w.Write((int)c.Type);
+        w.Write(c.Site);
+    }
+
+    static TakeOfferedJobCommand ReadOffered(BinaryReader r, long tick) => new((TaskType)r.ReadInt32(), r.ReadString()) { Tick = tick };
 
     static void Pen(BinaryWriter w, string desk, string cage)
     {

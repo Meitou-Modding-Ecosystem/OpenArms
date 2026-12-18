@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using OpenArms.Captivity;
 using OpenArms.Overseeing;
 
+using OpenArms.Ui;
+
 namespace OpenArms.Tests;
 
 /// <summary>
@@ -95,6 +97,26 @@ public sealed partial class LineTranslationTests
     private static partial Regex Token();
 
     #endregion
+
+    [Fact]
+    public void The_desk_headers_Assign_button_and_its_line_fit_beside_Choose_cages_in_every_language()
+    {
+        Assert.True(DeskWindow.AssignX + DeskWindow.AssignWidth < DeskWindow.CagesX);
+        Assert.True(DeskWindow.CagesX + DeskWindow.CagesWidth < DeskWindow.HelpX);
+
+        const string assign = "Assign", line = "No overseer: nobody unlocks or locks the cages.";
+        float lineWidth = DeskWindow.AssignX - 8 - DeskWindow.UnstaffedX;
+        foreach (var catalogue in Languages.Select(Catalogue).Append(new() { [assign] = assign, [line] = line }))
+        {
+            Assert.True(Wide(catalogue[assign]) + 16 <= DeskWindow.AssignWidth, catalogue[assign]);
+            Assert.True(Wide(catalogue[line]) <= lineWidth, catalogue[line]);
+        }
+    }
+
+    /// <summary>
+    /// About how wide a text is drawn: 7.2 units a letter, twice that for a CJK character.
+    /// </summary>
+    static float Wide(string text) => text.Sum(c => c >= 0x2E80 ? 14.4f : 7.2f);
 
     #region Catalogues
 

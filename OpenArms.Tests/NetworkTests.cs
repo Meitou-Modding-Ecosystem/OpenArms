@@ -1,10 +1,12 @@
 using System.Reflection;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Construction;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Network;
 using Meitou.Simulation.Player;
+using Meitou.Simulation.Production;
 using OpenArms.Captivity;
 using OpenArms.Capturing;
 using OpenArms.Network;
@@ -57,6 +59,7 @@ public sealed class NetworkTests
         new CaptureCommand([A, B], B, true, "cage") { Tick = 9 },
         new CaptureCommand([A], B, false) { Tick = 9 },
         new TakeOutCommand([A], B, null) { Tick = 9 },
+        new TakeOfferedJobCommand(OverseerJob.Type, "desk") { Tick = 9 },
     ];
 
     [Fact]
@@ -115,6 +118,66 @@ public sealed class NetworkTests
         Assert.False(Allows(world, types, new UnpoleCommand("hosts") { Tick = 1, Seat = seat }));
         Assert.False(Allows(world, types, new AddPenCommand("ours", "cage") { Tick = 1, Seat = 9 }));
     }
+
+    [Fact]
+    public void A_joined_players_desk_menu_job_goes_to_their_selection_on_their_own_desk()
+    {
+        using var world = World(out int seat);
+        world.Buildings.Add(new BuildSite { Id = "ours", Record = DeskRecords.Desk, Owner = Clan, Complete = true, Materials = [] });
+        world.Buildings.Add(new BuildSite { Id = "hosts", Record = DeskRecords.Desk, Owner = Host, Complete = true, Materials = [] });
+        var ours = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Ours", Faction = Clan, IsPlayer = true }, 0);
+        var hosts = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Host's", Faction = Host, IsPlayer = true }, 0);
+        world.Players.Seat(seat)!.Selection.AddRange([ours, hosts]);
+        var types = Registered().ToDictionary(t => t.Type);
+        ModJobOffer[] offers = [OverseerJob.Offer()];
+
+        var onHosts = new TakeOfferedJobCommand(OverseerJob.Type, "hosts") { Tick = 1, Seat = seat };
+        Assert.False(Allows(world, types, onHosts));
+        OfferedJobs.Apply(world, onHosts, offers);
+        Assert.Empty(Jobs(world, ours));
+
+        var onOurs = new TakeOfferedJobCommand(OverseerJob.Type, "ours") { Tick = 1, Seat = seat };
+        Assert.True(Allows(world, types, onOurs));
+        OfferedJobs.Apply(world, onOurs, offers);
+        Assert.Equal([(OverseerJob.Type, "ours")], Jobs(world, ours));
+        Assert.Empty(Jobs(world, hosts));
+
+        // A type the mod does not offer gives nothing.
+        OfferedJobs.Apply(world, onOurs with { Type = GuardJob.Type }, offers);
+        Assert.Equal([(OverseerJob.Type, "ours")], Jobs(world, ours));
+    }
+
+    [Fact]
+    public void The_desk_menu_rows_of_the_mod_send_its_command_and_others_stay_the_games()
+    {
+        var sent = new List<SimCommand>();
+        OfferedJobs.Remember([OverseerJob.Offer()], sent.Add, () => 4);
+        bool gameGave = false;
+        var rows = new List<(string Caption, Action Give)> { (OverseerJob.Offer().Caption, () => gameGave = true), ("Another mod's job", () => gameGave = true) };
+
+        OfferedJobs.Reroute(rows, "desk");
+        rows[0].Give();
+
+        Assert.False(gameGave);
+        var command = Assert.IsType<TakeOfferedJobCommand>(Assert.Single(sent));
+        Assert.Equal((OverseerJob.Type, "desk"), (command.Type, command.Site));
+
+        rows[1].Give();
+        Assert.True(gameGave);
+    }
+
+    [Fact]
+    public void The_menu_rows_the_patch_targets_are_in_the_engine()
+    {
+        var target = OfferedJobs.MenuTarget();
+        Assert.NotNull(target);
+
+        // RyuJIT never inlines a method of more than 100 bytes of IL, so its callers always reach the postfix.
+        Assert.True(target!.GetMethodBody()!.GetILAsByteArray()!.Length > 100);
+    }
+
+    static List<(TaskType, string?)> Jobs(World world, CharacterId who) =>
+        world.Characters.Cold(who.Slot)!.Jobs.Select(j => (j.Type, j.Site)).ToList();
 
     [Fact]
     public void A_joined_player_orders_only_their_own_characters()

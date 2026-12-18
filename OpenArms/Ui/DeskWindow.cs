@@ -168,12 +168,11 @@ public sealed class DeskWindow
     void Header(UiNode window, DeskKit kit, DeskView? view)
     {
         window.Children.Add(kit.Label(ModText.Format("Overseer desk: {1}", view?.Name ?? "…"), Margin, 12, 480, 30, _styles.Title));
-        if (view is { Overseer.Length: > 0 }) window.Children.Add(kit.Label(ModText.Format("Overseer: {1}", view.Overseer), 520, 12, 560, 30, _styles.Head));
+        if (view is { Overseer.Length: > 0 }) window.Children.Add(kit.Label(ModText.Format("Overseer: {1}", view.Overseer), UnstaffedX, 12, CagesX - Gap - UnstaffedX, 30, _styles.Head));
         else if (view is not null) Unstaffed(window, kit);
 
-        float help = Width - Margin - 34 - 8 - HelpWidth;
-        if (view is not null) window.Children.Add(kit.Button(ModText.Mark("Choose cages"), DeskKit.Args("cages-open"), help - 8 - 170, 12, 170, 30, tooltip: ChooseTip));
-        window.Children.Add(kit.Button(ModText.Mark("Help"), DeskKit.Args("help-open"), help, 12, HelpWidth, 30, tooltip: ModText.Mark("What this window shows and the overseer jobs.")));
+        if (view is not null) window.Children.Add(kit.Button(ModText.Mark("Choose cages"), DeskKit.Args("cages-open"), CagesX, 12, CagesWidth, 30, tooltip: ChooseTip));
+        window.Children.Add(kit.Button(ModText.Mark("Help"), DeskKit.Args("help-open"), HelpX, 12, HelpWidth, 30, tooltip: ModText.Mark("What this window shows and the overseer jobs.")));
         window.Children.Add(kit.Button("×", DeskKit.Args("close"), Width - Margin - 34, 12, 34, 30));
     }
 
@@ -183,9 +182,16 @@ public sealed class DeskWindow
     void Unstaffed(UiNode window, DeskKit kit)
     {
         string tip = ModText.Mark("Gives the first selected character of yours the Overseer job here. Work as: Overseer on the desk's menu does the same.");
-        window.Children.Add(kit.Label(ModText.Mark("No overseer: nobody unlocks or locks the cages."), 520, 12, 420, 30, _styles.Bad));
-        window.Children.Add(kit.Button(ModText.Mark("Assign selected"), DeskKit.Args("assign"), 950, 12, 156, 30, tooltip: tip));
+        window.Children.Add(kit.Label(ModText.Mark("No overseer: nobody unlocks or locks the cages."), UnstaffedX, 12, AssignX - Gap - UnstaffedX, 30, _styles.Bad));
+        window.Children.Add(kit.Button(ModText.Mark("Assign"), DeskKit.Args("assign"), AssignX, 12, AssignWidth, 30, tooltip: tip));
     }
+
+    /// <summary>
+    /// The header's right side, laid out from the close button leftward: Help, Choose cages, then a desk without an overseer's Assign and the line
+    /// before it.
+    /// </summary>
+    public const float HelpX = Width - Margin - 34 - Gap - HelpWidth, CagesWidth = 170, CagesX = HelpX - Gap - CagesWidth, AssignWidth = 90,
+        AssignX = CagesX - Gap - AssignWidth, UnstaffedX = 520;
 
     /// <summary>
     /// The room the problem line takes above the tiles; the window grows by it.

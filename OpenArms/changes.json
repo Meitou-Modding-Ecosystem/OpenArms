@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.76",
+    "lines": [
+      "Multiplayer: joined players can take the overseer desk's jobs from its right-click menu.",
+      "The overseer desk's Assign button is no longer hidden under Choose cages."
+    ]
+  },
+  {
     "version": "0.4.75",
     "lines": [
       "Works with Meitou 0.35.0: a pen's cage stays kept for its slave while the slave is out, as before."

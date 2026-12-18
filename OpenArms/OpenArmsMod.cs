@@ -137,7 +137,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
     /// <summary>
     /// The overseer desk (docs/open-arms.md "Overseer desk"): the slave duty goal, the overseer job and its offer on the desk, the system, the
-    /// caravan's loans and the desk's window.
+    /// lock's work clip, the caravan's loans and the desk's window.
     /// </summary>
     void Overseers(ModContext context, Func<OpenArmsView> view, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest,
         Func<ulong, bool> quell)
@@ -159,11 +159,12 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms overseers", build =>
         {
             var population = build.Data;
-            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log);
+            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log, () => Settings.Locking);
             relations = build.Data.Relations;
             built(system);
             return system;
         }, SystemAnchor.End);
+        context.AddCombatMove((world, id, _) => LockClip.Move(current()?.Locking, world, id));
         Loans.Register(context, () => current()?.Board, () => relations);
         context.AddUi(new DeskUi(view, context));
         CaravanErrands Errands() => current()?.Errands ?? CaravanErrands.Empty;

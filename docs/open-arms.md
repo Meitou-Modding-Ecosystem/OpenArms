@@ -127,6 +127,8 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   voice (`Lines.TalkReplies`, one reply per category tested on 5204, a robot's as a skeleton still fogged), and the answer carries effect 5215. It
   is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
 - Above 25 volatility, a slave's daily chance of rebelling is volatility minus 25 percent (`CaptiveRules.RebellionChance`, Rebellion below).
+- A slave above 25 volatility at any look of a game day practises on a lock once that day (`CaptiveLedger.Practise`, saved): it learns lockpicking
+  as from one lock picked (the engine's `XpService.Lockpicking`, 1.2 times its race's lockpicking multiplier on the core curve).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
 - A captive's character panel shows its resistance (RST) over a bar under State and Goal, and a slave's volatility beside its "Slave"
   status (`VOL 35`) through the engine's `UiRegistration.AddCharacterStatusValue`, found by reflection. On a game without that hook a slave's
@@ -265,8 +267,16 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     slave (`FixtureRegistry.Enslave`).
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
-  - It locks a cage left open on a slave inside (`Lines.OverseerLock`): a roll (0 to 99) under 50 plus half its dexterity keeps the cage's own
-    lock level, any other leaves it 20 lower (at least 1), shown as a sloppy lock until the next.
+  - It locks a cage left open on a slave inside (`Lines.OverseerLock`, `LockCheck`), working it for a third of its other work's time (about
+    2 s) with the crafting bench clip `generic use` (`LockClip`, a mod combat move; a fight or a stagger interrupts it and it tries again):
+    - Quality Q = 25 + the cage record's hardness + its `lock level bonus`, 10 to 95 (Prisoner Cage 75, prisoner pole 55, spiked cage 50).
+    - Skill S = 0.75 Engineering + 0.25 Dexterity (with modifiers); skill term T = (S - 40) / 5, rounded.
+    - Pass chance P = 50 + 1.2 (S - 40) - 0.5 (Q - 75) times the Lock check difficulty setting, 5 to 95. A roll (0 to 99) gives margin
+      m = P - roll: clean (m at least 50) adds 5 to 10, good (above 0) 0 to 5, sloppy (above -30) -20 to -10, botched -35 to -25.
+    - The lock is left at Q + T + that term, 5 to 100, and the tile shows "(clean lock)", "(sloppy lock)" or "(botched lock)" until the next.
+      The lock line's tooltip gives Q and the desk's overseer's P.
+    - It trains Engineering as a lockpicking roll trains Lockpicking: 1.2 passed, 0.24 failed, times the race's Engineering multiplier and the
+      Locking XP setting, through the engine's skill curve. Saves before layout 10 keep a sloppy lock as sloppy, any other as good.
   - With no pen work, it feeds the hungry captive in the nearest of the player's cages and poles in the base (`Captives`), prisoner or slave,
     the same way: one held there alive, below 1.5 hunger (150 on the panel) and with nothing to eat on it. A pen's own slave goes by its ration.
   - With no pen work and nobody to feed, it takes a body out of the nearest of the player's cages and poles within 100 m of the desk (a pen's or not) and leaves it
@@ -755,6 +765,8 @@ agrees at 50 percent plus half its trust.
 | Reboot code length | 3 to 8, default 6 | symbols in a robot's whole reboot code |
 | Capture only into a free cage | On, Off (default) | Capture given on a body picks nobody up while no cage or pole in reach is free; off, it carries them until one is. Capture in Town always waits for one |
 | Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
+| Locking XP | 0 to 300 %, default 100 | Engineering an overseer gains per lock, in percent of one lockpicking roll's training |
+| Lock check difficulty | 0 to 200 %, default 100 | how much a cage's quality over 75 lowers the overseer's pass chance (0: never) |
 
 ## Dialogue codes
 

@@ -109,6 +109,11 @@ public sealed class CaptiveRecord
     public long LastSwayDay { get; set; } = -1;
 
     /// <summary>
+    /// The game day it last practised on a lock for being restless (<see cref="CaptiveRules.Restless"/>); -1 before the first.
+    /// </summary>
+    public long LastPracticeDay { get; set; } = -1;
+
+    /// <summary>
     /// The other slaves it has met today.
     /// </summary>
     public SortedSet<ulong> MetToday { get; } = [];
@@ -399,6 +404,18 @@ public sealed class CaptiveLedger
     }
 
     /// <summary>
+    /// The slaves restless at <paramref name="now"/> (<see cref="CaptiveRules.Restless"/>) that have not practised on a lock yet this game day,
+    /// each marked as having practised today.
+    /// </summary>
+    public IReadOnlyList<ulong> Practise(double now)
+    {
+        long day = (long)Math.Floor(now / CaptiveRules.DayHours);
+        var due = _records.Where(r => CaptiveRules.Restless(r.Value) && r.Value.LastPracticeDay != day).Select(r => r.Key).ToList();
+        foreach (var id in due) _records[id].LastPracticeDay = day;
+        return due;
+    }
+
+    /// <summary>
     /// Runs a change on a known captive.
     /// </summary>
     void With(ulong id, Action<CaptiveRecord> change)
@@ -413,7 +430,12 @@ public sealed class CaptiveLedger
     /// <summary>
     /// The save layout's version.
     /// </summary>
-    const int SaveVersion = 3;
+    const int SaveVersion = 4;
+
+    /// <summary>
+    /// The layout before the day of practice, still read.
+    /// </summary>
+    const int NoPracticeVersion = 3;
 
     /// <summary>
     /// The layout before the daily history, still read.
@@ -461,6 +483,8 @@ public sealed class CaptiveLedger
             w.Write(volatility);
             w.Write(resistance);
         }
+
+        w.Write(r.LastPracticeDay);
     }
 
     /// <summary>
@@ -472,17 +496,17 @@ public sealed class CaptiveLedger
         _records.Clear();
         _lastHour = double.NaN;
         int version = r.ReadInt32();
-        if (version is not (SaveVersion or NoHistoryVersion)) return;
+        if (version is not (SaveVersion or NoPracticeVersion or NoHistoryVersion)) return;
 
         _lastHour = r.ReadDouble();
         int count = r.ReadInt32();
-        for (int i = 0; i < count; i++) _records[r.ReadUInt64()] = ReadRecord(r, version == SaveVersion);
+        for (int i = 0; i < count; i++) _records[r.ReadUInt64()] = ReadRecord(r, version);
     }
 
     /// <summary>
     /// One record.
     /// </summary>
-    static CaptiveRecord ReadRecord(BinaryReader r, bool history)
+    static CaptiveRecord ReadRecord(BinaryReader r, int version)
     {
         var record = new CaptiveRecord
         {
@@ -500,11 +524,14 @@ public sealed class CaptiveLedger
         for (int i = 0; i < met; i++) record.MetToday.Add(r.ReadUInt64());
 
         record.DayStart = (record.Volatility, record.Resistance);
-        if (!history) return record;
+        if (version == NoHistoryVersion) return record;
 
         record.DayStart = (r.ReadDouble(), r.ReadDouble());
         int days = r.ReadInt32();
         for (int i = 0; i < days; i++) record.Days.Add((r.ReadDouble(), r.ReadDouble()));
+        if (version == NoPracticeVersion) return record;
+
+        record.LastPracticeDay = r.ReadInt64();
         return record;
     }
 

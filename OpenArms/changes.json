@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.75",
+    "lines": [
+      "Works with Meitou 0.35.0: a pen's cage stays kept for its slave while the slave is out, as before."
+    ]
+  },
+  {
     "version": "0.4.74",
     "lines": [
       "Multiplayer: every player's prisoners and slaves now talk, recruit, sell, rent and rebel as the host's do, and each player's desks, cages, poles and Capture jobs work for their own faction.",

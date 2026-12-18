@@ -723,6 +723,19 @@ agrees at 50 percent plus half its trust.
   else nearby either while the captive lies there. The player's own looting and every captive job are untouched. Without a death item (no
   Execution) nothing changes.
 
+## Multiplayer
+
+- Needs Meitou 0.28.0 (`apiVersion` 9): networked commands and snapshot extras.
+- Every player faction counts as the player (`Played`): the host's (`world.Player`) and each of `world.Players.Factions`. A prisoner's
+  conversation, a slave's owner, a desk's, cage's and pole's owner, loans, sales and rebellion follow the faction that owns them; money goes to
+  that faction (`PlayerFaction.Money`, the host's `world.Player.Money`).
+- Only the server runs the mod's systems. `Network/ViewSource.cs` publishes `OpenArmsView` (captive numbers, slaves, playing as a slave,
+  Capture, desks, cage rows, caravan leaders, poles, errands) with each snapshot, registered as `open.arms:view`; every window, panel line,
+  menu row and map dot reads it from the shown snapshot (`ViewFeed`, once a frame), on the host too. Dialogue tokens are worked out on the server
+  and read the systems.
+- `Network/Commands.cs` registers every command the interface sends (`open.arms:<name>`). The server takes one from a joined player only when the
+  desk, cage or pole it names belongs to that player's faction, or every character it names does.
+
 ## Loading screens
 
 - Seven paintings ship as `OpenArms/gui/loading_screen_openarms_1.dds` to `_7.dds`: each fitted whole into 1920 x 1080 with black bars, never

@@ -58,7 +58,7 @@ public sealed class OverseerChase
         var table = world.Characters;
         var slave = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (slave.IsNone || !table.TryResolveNext(slave, out int slot) || !table.Next[slot].Alive) return;
-        if (table.Cold(slot) is not { SlaveState: Escaping, IsImprisoned: false } c || world.Player.Faction < 0 || c.SlaveOwner != world.Player.Faction) return;
+        if (table.Cold(slot) is not { SlaveState: Escaping, IsImprisoned: false } c || !Played.Faction(world, c.SlaveOwner)) return;
 
         var who = table.IdOf(overseer);
         if (c.Medical is { Unconscious: true } or { Crawling: true }) TakeBack(world, overseer, who, c);
@@ -85,7 +85,7 @@ public sealed class OverseerChase
     /// </summary>
     void TakeBack(World world, int slot, CharacterId overseer, CharacterCold slave)
     {
-        FixtureRegistry.Enslave(world, slave, world.Player.Faction);
+        FixtureRegistry.Enslave(world, slave, Played.Of(world, overseer));
         SlaveMasters.Hold(world, slave, world.Characters.Cold(slot)?.SquadId ?? -1);
         if (_after.Remove(overseer)) world.Bark(overseer, ModText.Get(Pick(Lines.OverseerCaught, world.Tick)));
     }

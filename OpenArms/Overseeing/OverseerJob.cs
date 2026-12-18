@@ -433,7 +433,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         if (!LockIrons(data, c, captive)) return;
 
-        if (!enslaved && world.Player.Faction >= 0) FixtureRegistry.Enslave(world, captive, world.Player.Faction);
+        if (!enslaved && Played.Of(world, overseer) is >= 0 and var side) FixtureRegistry.Enslave(world, captive, side);
         world.Bark(overseer, ModText.Get(Pick(Lines.OverseerIrons, world.Tick)));
     }
 
@@ -478,7 +478,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// </summary>
     static void LetOut(World world, CharacterId overseer, PenSight sight)
     {
-        if (!world.Fixtures.Release(world, sight.Inside, world.Player.Faction)) return;
+        if (!world.Fixtures.Release(world, sight.Inside, Played.Of(world, overseer))) return;
 
         if (world.Characters.TryResolveNext(sight.Inside, out int slave) && world.Characters.TryResolveNext(overseer, out int slot)
             && world.Characters.Cold(slave) is { } c)
@@ -493,7 +493,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     static void TakeOut(World world, CharacterId overseer, string cage)
     {
         if (world.Fixtures.Find(cage) is not { } fixture || Corpses.In(world, fixture) is not { } body) return;
-        if (!world.Fixtures.Release(world, body, world.Player.Faction)) return;
+        if (!world.Fixtures.Release(world, body, Played.Of(world, overseer))) return;
 
         world.Bark(overseer, ModText.Get(Pick(Lines.OverseerCorpse, world.Tick)));
     }
@@ -588,15 +588,18 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// Gives the first selected player character the job at the desk, unless the desk has an overseer.
+    /// Gives the first selected player character of the desk's faction the job at the desk, unless the desk has an overseer;
+    /// <paramref name="selection"/> is the asking seat's (null: the host's).
     /// </summary>
-    public static void Assign(World world, string desk)
+    public static void Assign(World world, string desk, IReadOnlyList<CharacterId>? selection = null)
     {
         if (HoldersAt(world, desk).Count > 0) return;
 
-        foreach (var who in world.Player.Selection)
+        int owner = world.Buildings.Find(desk)?.Owner ?? -1;
+        foreach (var who in selection ?? world.Player.Selection)
         {
             if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true } cold) continue;
+            if (cold.Faction != owner) continue;
 
             cold.Jobs.Add(new PermaJob(Type, desk));
             cold.Orders |= Meitou.Simulation.Player.CharacterOrders.Jobs;

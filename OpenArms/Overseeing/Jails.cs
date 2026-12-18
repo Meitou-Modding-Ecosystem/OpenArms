@@ -90,7 +90,8 @@ public sealed class Jails
         if (cage.Kind != FixtureKind.Cage || cage.Owner < 0) return false;
         if (world.Fixtures.RecordOf(cage.Building) is not { } record || !IsJailDesignation(record.Designation)) return false;
 
-        return Open(relations, cage.Owner, world.Player.Faction, Wanted(world, overseer, cage.Owner));
+        int side = overseer is not null && Played.Faction(world, overseer.Faction) ? overseer.Faction : world.Player.Faction;
+        return Open(relations, cage.Owner, side, Wanted(world, overseer, cage.Owner));
     }
 
     /// <summary>

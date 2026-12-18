@@ -37,9 +37,9 @@ public static class Enslaving
     {
         var world = act.World;
         var c = Held(world, act.Speaker) ?? Held(world, act.Target);
-        if (c is null || world.Player.Faction < 0) return;
+        if (c?.InWhat is not { } holder || world.Fixtures.Find(holder) is not { Owner: >= 0 } cage) return;
 
-        FixtureRegistry.Enslave(world, c, world.Player.Faction);
+        FixtureRegistry.Enslave(world, c, cage.Owner);
     }
 
     /// <summary>

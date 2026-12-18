@@ -2,6 +2,7 @@ using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Modding;
 using Meitou.Simulation;
+using OpenArms.Network;
 using OpenArms.Overseeing;
 
 namespace OpenArms.Ui;
@@ -32,9 +33,9 @@ public sealed class DeskWindow
     const float LineHeight = 26, ButtonHeight = 30;
 
     /// <summary>
-    /// The system of the running world.
+    /// The view on screen.
     /// </summary>
-    readonly Func<OverseerSystem?> _system;
+    readonly Func<OpenArmsView> _view;
 
     /// <summary>
     /// The mod's context: the command queue and the tick.
@@ -77,11 +78,11 @@ public sealed class DeskWindow
     readonly bool _fiefdom;
 
     /// <summary>
-    /// The window over <paramref name="system"/>'s views.
+    /// The window over <paramref name="view"/>'s desks.
     /// </summary>
-    public DeskWindow(Func<OverseerSystem?> system, ModContext context)
+    public DeskWindow(Func<OpenArmsView> view, ModContext context)
     {
-        _system = system;
+        _view = view;
         _context = context;
         _fiefdom = context.HasDependency(OpenArmsMod.Fiefdom);
     }
@@ -144,10 +145,10 @@ public sealed class DeskWindow
     /// </summary>
     UiNode Window(UiFrameContext frame)
     {
-        if (!_open || _system() is not { } system) return new UiNode("openarms-desk-window") { Visible = false };
+        if (!_open) return new UiNode("openarms-desk-window") { Visible = false };
 
         var kit = new DeskKit(_styles);
-        var view = system.Views.GetValueOrDefault(_desk);
+        var view = _view().Desks.GetValueOrDefault(_desk);
         float height = Height + (view?.Problem is { Length: > 0 } ? ProblemHeight : 0);
         var placement = new UiPlacement(Width, height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
         var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window };
@@ -754,7 +755,7 @@ public sealed class DeskWindow
 
         if (Choose(parts)) return;
 
-        if (_system()?.Views.GetValueOrDefault(_desk) is not { } desk) return;
+        if (_view().Desks.GetValueOrDefault(_desk) is not { } desk) return;
 
         Act(parts, action.Text, desk);
     }

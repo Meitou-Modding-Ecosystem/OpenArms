@@ -2,6 +2,7 @@ using System.Globalization;
 using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Simulation;
+using OpenArms.Network;
 using OpenArms.Captivity;
 
 namespace OpenArms.Ui;
@@ -11,8 +12,8 @@ namespace OpenArms.Ui;
 /// to its master, to fellow slaves (talk, the revolt and its hour) and to the slaves who escaped with it; Scrounge on containers; and standing on the
 /// character's panel. Every reply leaves the conversation: the other side answers over its head.
 /// </summary>
-/// <param name="system">The system of the running world.</param>
-public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
+/// <param name="view">The view on screen.</param>
+public sealed class CaptivityUi(Func<OpenArmsView> view) : IUiExtension
 {
     #region Registration
 
@@ -38,7 +39,7 @@ public sealed class CaptivityUi(Func<CaptivitySystem?> system) : IUiExtension
     /// <summary>
     /// What the interface reads now.
     /// </summary>
-    CaptivityView View => system()?.View ?? CaptivityView.Empty;
+    CaptivityView View => view().Captivity;
 
     #endregion
 

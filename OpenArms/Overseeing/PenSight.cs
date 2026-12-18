@@ -175,10 +175,16 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     }
 
     /// <summary>
-    /// Whether a character is a living slave (state 1) of the player's faction.
+    /// Whether a character is a living slave (state 1) of a faction a human plays (<see cref="Played"/>).
     /// </summary>
     public static bool IsPlayersSlave(World world, CharacterCold? c) =>
-        c is { SlaveState: 1, IsPlayer: false, Medical.Dead: false } && world.Player.Faction >= 0 && c.SlaveOwner == world.Player.Faction;
+        c is { SlaveState: 1, IsPlayer: false, Medical.Dead: false } && Played.Faction(world, c.SlaveOwner);
+
+    /// <summary>
+    /// Whether a character is a living slave (state 1) of <paramref name="faction"/>.
+    /// </summary>
+    public static bool IsSlaveOf(World world, CharacterCold? c, int faction) =>
+        c is { SlaveState: 1, IsPlayer: false, Medical.Dead: false } && faction >= 0 && c.SlaveOwner == faction;
 
     /// <summary>
     /// A building's shown name: the player's name for it, else its record's.
@@ -212,11 +218,10 @@ public static class Workplaces
         Stands(world, site) && Operable(data, world.Buildings.Find(site)!.Record);
 
     /// <summary>
-    /// Whether a site stands as a workplace can: built, whole and the player's.
+    /// Whether a site stands as a workplace can: built, whole and of a faction a human plays.
     /// </summary>
     public static bool Stands(World world, string site) =>
-        world.Buildings.Find(site) is { Complete: true, Destroyed: false, Ruined: false, Dismantling: false } b
-        && world.Player.Faction >= 0 && b.Owner == world.Player.Faction;
+        world.Buildings.Find(site) is { Complete: true, Destroyed: false, Ruined: false, Dismantling: false } b && Played.Faction(world, b.Owner);
 
     /// <summary>
     /// Whether a pen has a workplace that stands (<see cref="Stands"/>), so its slave is let out in its work hours; one without stays caged.
@@ -342,10 +347,11 @@ public static class Captives
 public static class Cages
 {
     /// <summary>
-    /// The player's cages and poles within <paramref name="reach"/> of <paramref name="at"/>, nearest first.
+    /// The cages and poles of <paramref name="faction"/> (-1: of any faction a human plays) within <paramref name="reach"/> of <paramref name="at"/>,
+    /// nearest first.
     /// </summary>
-    public static List<string> Near(World world, Vector3 at, float reach) => [.. world.Fixtures.CageSpots(world.Characters)
-        .Where(c => world.Player.Faction >= 0 && c.Owner == world.Player.Faction && Vector3.Distance(c.Position, at) <= reach)
+    public static List<string> Near(World world, Vector3 at, float reach, int faction = -1) => [.. world.Fixtures.CageSpots(world.Characters)
+        .Where(c => (faction >= 0 ? c.Owner == faction : Played.Faction(world, c.Owner)) && Vector3.Distance(c.Position, at) <= reach)
         .OrderBy(c => Vector3.DistanceSquared(c.Position, at))
         .ThenBy(c => c.Id, StringComparer.Ordinal)
         .Select(c => c.Id)];

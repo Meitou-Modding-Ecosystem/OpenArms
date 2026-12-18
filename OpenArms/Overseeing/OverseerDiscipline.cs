@@ -175,7 +175,7 @@ public sealed class OverseerDiscipline
         var table = world.Characters;
         var id = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (id.IsNone || !table.TryResolveNext(id, out int slot) || !table.Next[slot].Alive) return null;
-        if (table.Cold(slot) is not { SlaveState: Obedient, IsImprisoned: false } c || c.SlaveOwner != world.Player.Faction) return null;
+        if (table.Cold(slot) is not { SlaveState: Obedient, IsImprisoned: false } c || !Played.Faction(world, c.SlaveOwner)) return null;
         if (c.Medical is { Unconscious: true } or { Crawling: true }) return null;
 
         return (id, table.Next[slot].Position);

@@ -5,6 +5,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using OpenArms.Captivity;
 using OpenArms.Capturing;
+using OpenArms.Network;
 using OpenArms.Overseeing;
 using OpenArms.Rebellion;
 using OpenArms.Reboot;
@@ -69,13 +70,19 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddUi(new RebootUi(attempts));
 
         CaptiveChecks.Register(context, () => Ledger);
+        Commands.Register(context);
+        context.RegisterSnapshotExtra(ViewName, new OpenArmsViewCodec());
+        var feed = new ViewFeed();
+        context.AddFrame(frame => feed.Take(frame.Snapshot));
+        OpenArmsView View() => feed.Current;
+
         CaptiveSystem? captives = null;
         OverseerSystem? overseers = null;
         context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? []),
             SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
-        context.AddUi(new CaptivePanel(() => captives));
-        context.AddUi(new SlaveMap(() => captives, () => overseers?.Errands.Loans));
+        context.AddUi(new CaptivePanel(View));
+        context.AddUi(new SlaveMap(View));
 
         Enslaving.Register(context);
         SlaveLifts.Register(context, () => captives?.Slaves ?? new HashSet<CharacterId>());
@@ -85,45 +92,53 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms captive loot guard", _ => new CaptiveLootGuard(), SystemAnchor.End);
         RebellionSystem? rebellion = null;
         context.AddSystem("open arms rebellion", _ => rebellion = new RebellionSystem(() => Ledger), SystemAnchor.End);
-        Overseers(context, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
+        Overseers(context, View, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
         IReadOnlySet<string> Reserved() => overseers?.Reserved ?? new HashSet<string>();
         CageGuard.Register(context, () => overseers?.Kept ?? new Dictionary<string, CharacterId>());
         FiefdomFilter(context, () => overseers?.Run ?? new HashSet<string>());
-        Captivity(context, Reserved);
-        Capture(context, () => Settings.Capture, Reserved);
+        var captivity = Captivity(context, View, Reserved);
+        var capture = Capture(context, View, () => Settings.Capture, Reserved);
+        context.AddSystem("open arms view", _ => new ViewSource(() => captives, captivity, capture, () => overseers), SystemAnchor.End);
     }
 
     /// <summary>
-    /// The Capture job (docs/open-arms.md "Capturing"): the job type, its system and its menu row.
+    /// The name <see cref="OpenArmsView"/> crosses between machines under (<c>open.arms:view</c>).
     /// </summary>
-    static void Capture(ModContext context, Func<CaptureSettings> settings, Func<IReadOnlySet<string>> reserved)
+    public const string ViewName = "view";
+
+    /// <summary>
+    /// The Capture job (docs/open-arms.md "Capturing"): the job type, its system and its menu row; the system, for the view.
+    /// </summary>
+    static Func<CaptureSystem?> Capture(ModContext context, Func<OpenArmsView> view, Func<CaptureSettings> settings, Func<IReadOnlySet<string>> reserved)
     {
         context.AddJobType(CaptureRules.Type, CaptureRules.Name);
         context.AddJobType(CaptureRules.TownType, CaptureRules.TownName);
         var holding = CaptureCages.Records(context.Data);
         CaptureSystem? capture = null;
         context.AddSystem("open arms capture", build => capture = new CaptureSystem(build.Data, holding, settings, reserved), SystemAnchor.End);
-        context.AddUi(new CaptureUi(() => capture, holding));
+        context.AddUi(new CaptureUi(view, holding));
+        return () => capture;
     }
 
     /// <summary>
     /// Playing as a slave (docs/open-arms.md "Playing as a slave"): the system and its interface.
     /// </summary>
-    static void Captivity(ModContext context, Func<IReadOnlySet<string>> reserved)
+    static Func<CaptivitySystem?> Captivity(ModContext context, Func<OpenArmsView> view, Func<IReadOnlySet<string>> reserved)
     {
         if (context.Data.Find(CaptivityRecords.Irons) is null) context.Log("no shackles to copy: enslaved player characters keep the game's own");
 
         var finds = Finds.Of(context.Data);
         CaptivitySystem? captivity = null;
         context.AddSystem("open arms captivity", build => captivity = new CaptivitySystem(context.Id, build.Data, finds, reserved), SystemAnchor.End);
-        context.AddUi(new CaptivityUi(() => captivity));
+        context.AddUi(new CaptivityUi(view));
+        return () => captivity;
     }
 
     /// <summary>
     /// The overseer desk (docs/open-arms.md "Overseer desk"): the slave duty goal, the overseer job and its offer on the desk, the system, the
     /// caravan's loans and the desk's window.
     /// </summary>
-    void Overseers(ModContext context, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest,
+    void Overseers(ModContext context, Func<OpenArmsView> view, Func<OverseerSystem?> current, Action<OverseerSystem> built, Func<ulong, string?> unrest,
         Func<ulong, bool> quell)
     {
         context.AddGoalType(SlaveDuty.Row, ModText.Mark("Open Arms: slave duty"));
@@ -147,10 +162,10 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
             return system;
         }, SystemAnchor.End);
         Loans.Register(context, () => current()?.Board, () => relations);
-        context.AddUi(new DeskUi(current, context));
+        context.AddUi(new DeskUi(view, context));
         CaravanErrands Errands() => current()?.Errands ?? CaravanErrands.Empty;
         CaravanErrands.Register(context, Errands);
-        context.AddUi(new CaravanUi(Errands));
+        context.AddUi(new CaravanUi(view, Errands));
         context.AddDebugCommand(TripDebug.Label, run => TripDebug.Run(run, current()?.Trips));
     }
 

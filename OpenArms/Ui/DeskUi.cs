@@ -1,6 +1,7 @@
 using GutenStructure.Localisation;
 using Meitou.Game.Ui;
 using Meitou.Modding;
+using OpenArms.Network;
 using OpenArms.Overseeing;
 
 namespace OpenArms.Ui;
@@ -17,9 +18,9 @@ public sealed class DeskUi : IUiExtension
     public const string ExtensionId = OpenArmsMod.Id + ".desk";
 
     /// <summary>
-    /// The system of the running world.
+    /// The view on screen.
     /// </summary>
-    readonly Func<OverseerSystem?> _system;
+    readonly Func<OpenArmsView> _view;
 
     /// <summary>
     /// The desk's window.
@@ -32,12 +33,12 @@ public sealed class DeskUi : IUiExtension
     readonly Meitou.Data.GameDatabase _data;
 
     /// <summary>
-    /// The interface over <paramref name="system"/>.
+    /// The interface over <paramref name="view"/>.
     /// </summary>
-    public DeskUi(Func<OverseerSystem?> system, ModContext context)
+    public DeskUi(Func<OpenArmsView> view, ModContext context)
     {
-        _system = system;
-        _window = new DeskWindow(system, context);
+        _view = view;
+        _window = new DeskWindow(view, context);
         _data = context.Data;
     }
 
@@ -59,7 +60,7 @@ public sealed class DeskUi : IUiExtension
     IEnumerable<UiBuildingAction> Actions(UiBuildingContext context)
     {
         var building = context.Building;
-        if (!building.Owned || building.Record != DeskRecords.Desk || building.SiteId is not { } site || _system() is null) return [];
+        if (!building.Owned || building.Record != DeskRecords.Desk || building.SiteId is not { } site) return [];
 
         string caption = _window.Shows(site) ? "Close overseer desk" : "Manage overseer desk";
         return [new UiBuildingAction(caption, "The desk's overseer, its cages and poles, each slave's workplaces and work hours.", () => _window.Toggle(site)).At(PanelOrder.Own)];
@@ -70,7 +71,7 @@ public sealed class DeskUi : IUiExtension
     /// </summary>
     IEnumerable<UiBuildingAction> PoleActions(UiBuildingContext context)
     {
-        if (context.Building.SiteId is not { } site || _system()?.Poles.GetValueOrDefault(site) is not { } offer) return [];
+        if (context.Building.SiteId is not { } site || !_view().Poles.TryGetValue(site, out var offer)) return [];
 
         var actions = new List<UiBuildingAction>();
         if (offer.CanPole)
@@ -88,7 +89,7 @@ public sealed class DeskUi : IUiExtension
     IEnumerable<UiBuildingAction> AssignActions(UiBuildingContext context)
     {
         if (context.Building is not { SiteId: { } site, Record: { } record } || !Workplaces.Operable(_data, record)) return [];
-        if (_system()?.CaravanLeaders.ToHashSet() is not { Count: > 0 } leaders) return [];
+        if (_view().CaravanLeaders is not { Count: > 0 } leaders) return [];
         if (context.Snapshot.Characters.FirstOrDefault(c => c.Selected && leaders.Contains(c.Id)) is not { } overseer) return [];
 
         return [new UiBuildingAction(AssignCaption, "The overseer works this and its caravan's slaves work it too, as long as the overseer does.",
@@ -100,7 +101,7 @@ public sealed class DeskUi : IUiExtension
     /// </summary>
     IEnumerable<UiBuildingRow> CageRows(UiBuildingContext context)
     {
-        if (context.Building.SiteId is not { } site || _system()?.Assigned.GetValueOrDefault(site) is not { } assignment) return [];
+        if (context.Building.SiteId is not { } site || _view().Assigned.GetValueOrDefault(site) is not { } assignment) return [];
 
         return assignment.Rows().Select(row => new UiBuildingRow(row.Name, 0, "", row.Tooltip));
     }

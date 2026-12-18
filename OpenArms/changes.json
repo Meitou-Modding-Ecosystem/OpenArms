@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.80",
+    "lines": [
+      "Shackles bought from a trader or taken from a bench get their lock while carried or stored, so overseers and capturers use them from the drawer, storage or a pack."
+    ]
+  },
+  {
     "version": "0.4.79",
     "lines": [
       "A rebel slave's try at a lock far above its skill now opens 1 time in 100 instead of 5, so better locks hold weak pickers better."

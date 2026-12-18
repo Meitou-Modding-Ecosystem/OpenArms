@@ -200,6 +200,23 @@ public static class Lines
     ];
 
     /// <summary>
+    /// A law enforcement overseer at its desk in the morning with no jail to hand its prisoners in at.
+    /// </summary>
+    public static readonly string[] OverseerNoJail =
+    [
+        "No jail near that will take our prisoners. They stay in the cages for now.",
+        "I'm not walking a line of prisoners into a town that wants me hanged. We wait.",
+        "Nobody keeping the law around here will deal with us today.",
+        "No police station or garrison that's friendly. The prisoners stay put.",
+        "Can't hand anyone in if every guard post out there is hostile. Sit tight.",
+        "The only lawmen near would sooner arrest me than take a prisoner off my hands.",
+        "No jail today. Somebody tell the boss.",
+        "Not a friendly barracks for miles. The cages will have to hold them.",
+        "No one to pay out bounties around here. We wait for better roads.",
+        "Every jail in reach belongs to someone who hates us. They keep.",
+    ];
+
+    /// <summary>
     /// A market overseer calling out the town it walks its caravan to, <c>{0}</c> the town's name.
     /// </summary>
     public static readonly string[] OverseerToMarket =
@@ -293,6 +310,52 @@ public static class Lines
     ];
 
     /// <summary>
+    /// A law enforcement overseer calling out the town whose jail it walks its prisoners to, <c>{0}</c> the town's name.
+    /// </summary>
+    public static readonly string[] OverseerToJail =
+    [
+        "On your feet. The cells in {0} have your names on them.",
+        "{0} it is. The guards there will know what to do with you.",
+        "Walk. There's a bounty on some of you, and {0} pays it.",
+        "I'll see every one of you behind bars in {0}.",
+        "Keep moving. The law in {0} doesn't wait on thieves.",
+        "No running. The guards in {0} hunt down runaways for the fun of it.",
+        "You'll get a fair hearing in {0}. Or at least a dry cell.",
+        "Eyes down and feet moving. We're bound for {0}.",
+        "Anyone who stops walking gets dragged to {0}, and I won't be gentle about it.",
+        "Your crimes caught up with you. Next stop, {0}.",
+        "I want the cells in {0} full before dark.",
+        "The jailers in {0} have seen worse than you. Don't try to impress them.",
+        "Pick up your feet. {0} won't come to us.",
+        "Every head here is worth something in {0}. Walk like you know it.",
+        "Long road to {0}. Save your excuses for the guards.",
+        "Keep in a line. The gate guards at {0} get twitchy around a crowd of convicts.",
+        "Should have thought of {0} before you robbed honest folk.",
+        "I've handed in worse than you at {0}. They all go quiet in the end.",
+        "{0} has a cell for each of you, and a guard to watch it.",
+        "March. The law in {0} keeps its prisoners fed, which is more than you deserve.",
+        "Nobody wanders off. The road to {0} is full of things that eat stragglers.",
+        "A few days in a cell in {0} might teach you some manners.",
+        "Quiet in the line. Plead with the jailers in {0} if you must.",
+        "We'll be in {0} soon. Then you're the guards' problem, not mine.",
+    ];
+
+    /// <summary>
+    /// A law enforcement overseer handing its prisoners in at a jail.
+    /// </summary>
+    public static readonly string[] OverseerJailed =
+    [
+        "There. They're yours now. Lock them tight.",
+        "Another lot for your cells. Count them if you like.",
+        "Each one of these was caught fair. Do with them what the law says.",
+        "I'll take the irons back, thanks. Your cells will hold them.",
+        "Done. Feed them if you want, they're not my concern now.",
+        "Those are the ones. Mind the quiet one. That one bites.",
+        "All locked up. Back home we go.",
+        "Into the cells with you. You had it coming.",
+    ];
+
+    /// <summary>
     /// A caravan slave's first words when talked to on a trip, by what it is being taken to do (condition 5233): the lines anyone says, and a
     /// Hiver's, who speaks of itself as "this one". <c>/OPENARMS_TOWN/</c> names the town the caravan heads for, or reads "town" without one.
     /// </summary>
@@ -374,6 +437,27 @@ public static class Lines
                     "Back to the cage. This one knows the way.",
                     "This one is glad to walk home. The road is long.",
                     "Still yours. This one does not mind.",
+                ]
+            ),
+            [Overseeing.Errand.Law] =
+            (
+                [
+                    "So it's the cells in /OPENARMS_TOWN/ for me. I've seen worse places to sleep.",
+                    "Handing me to the law in /OPENARMS_TOWN/? You're no better than the guards.",
+                    "Is there a bounty on my head? Tell me how much. I'd like to know what I'm worth.",
+                    "The guards in /OPENARMS_TOWN/ won't be gentle. You know that.",
+                    "Lock me up then. Cages don't last forever.",
+                    "I never stole from anyone who didn't have it coming.",
+                    "Fine. A cell in /OPENARMS_TOWN/ beats another night in your irons.",
+                    "Whatever they pay you for me, it won't be enough.",
+                    "You think a few days in a cell will change anything out here?",
+                    "The law. Funny word for a pack of thugs with clubs.",
+                ],
+                [
+                    "This one is to be handed to the guards in /OPENARMS_TOWN/. This one did what the others did.",
+                    "A cell in /OPENARMS_TOWN/. This one has slept in smaller places.",
+                    "This one will not run. The guards are many.",
+                    "This one hopes the jailers feed their prisoners.",
                 ]
             ),
         };

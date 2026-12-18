@@ -82,6 +82,7 @@ public static class TripDebug
         Mission.MineCopper => "copper mining",
         Mission.MineIron => "iron mining",
         Mission.MineStone => "stone mining",
+        Mission.LawEnforcement => "law enforcement",
         _ => "overseer",
     };
 

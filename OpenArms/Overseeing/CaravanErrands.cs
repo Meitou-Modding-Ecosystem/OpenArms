@@ -33,6 +33,11 @@ public enum Errand
     /// Walking home with the overseer.
     /// </summary>
     Home = 4,
+
+    /// <summary>
+    /// Being taken to a jail to be handed in.
+    /// </summary>
+    Law = 5,
 }
 
 /// <summary>
@@ -58,6 +63,7 @@ public sealed record CaravanTrip(Mission Mission, TripLeg Leg, string? Town, str
             Mission.Market => Errand.Market,
             Mission.Rent => Errand.Rent,
             Mission.MineCopper or Mission.MineIron or Mission.MineStone => Errand.Mine,
+            Mission.LawEnforcement => Errand.Law,
             _ => Errand.None,
         },
     };
@@ -140,6 +146,7 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
     {
         Mission.Market => "Gathering slaves for market",
         Mission.Rent => "Gathering slaves to rent out",
+        Mission.LawEnforcement => "Gathering prisoners for the law",
         _ => $"Gathering slaves to mine {ore}",
     };
 
@@ -154,6 +161,8 @@ public sealed class CaravanErrands(IReadOnlyDictionary<CharacterId, CaravanTrip>
         Mission.Rent when trip.Town is { } town => $"Renting slaves out in {town}",
         Mission.Rent when trip.Dealer is { } dealer => $"Renting slaves out to {dealer}",
         Mission.Rent => "Looking for someone to rent slaves to",
+        Mission.LawEnforcement when trip.Town is { } town => $"Taking prisoners to the jail in {town}",
+        Mission.LawEnforcement => "Looking for a jail",
         _ => $"Taking slaves to mine {ore}",
     };
 

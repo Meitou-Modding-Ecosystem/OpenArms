@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.79",
+    "lines": [
+      "A rebel slave's try at a lock far above its skill now opens 1 time in 100 instead of 5, so better locks hold weak pickers better."
+    ]
+  },
+  {
     "version": "0.4.78",
     "lines": [
       "Overseers lock cages by skill: the cage's quality sets the lock, the overseer's Engineering moves it up or down with a check, and every lock trains Engineering.",

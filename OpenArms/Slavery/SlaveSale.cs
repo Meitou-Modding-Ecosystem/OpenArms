@@ -49,7 +49,7 @@ public static class SlaveSale
     /// </summary>
     public static void Register(ModContext context)
     {
-        context.AddDialogueCondition(SlavesNear, check => check.Compare(Near(check.World, check.Subject).Count));
+        context.AddDialogueCondition(SlavesNear, check => check.Compare(Near(check.World, check.Subject, Seller(check.World, check.Speaker, check.Subject)).Count));
         context.AddDialogueEffect(Sell, Sold);
     }
 
@@ -88,23 +88,29 @@ public static class SlaveSale
     static void Sold(DialogueAct act)
     {
         var world = act.World;
-        SellTo(world, Buyer(world, act.Speaker) is not null ? act.Speaker : act.Target);
+        SellTo(world, Buyer(world, act.Speaker) is not null ? act.Speaker : act.Target, Played.SideOf(world, act.Speaker, act.Target));
     }
 
     /// <summary>
-    /// Sells the player's slaves near <paramref name="slaver"/> to it, pays the player and has it say the total; answers the cats paid (0 when it
-    /// can't buy or none stands near).
+    /// The faction selling: the played side of the conversation (<see cref="Played.SideOf"/>), else the host's.
     /// </summary>
-    public static long SellTo(World world, CharacterId slaver)
+    static int Seller(World world, CharacterId a, CharacterId b) => Played.SideOf(world, a, b) is >= 0 and var f ? f : world.Player.Faction;
+
+    /// <summary>
+    /// Sells the slaves of <paramref name="seller"/> (a played faction, -1: the host's) near <paramref name="slaver"/> to it, pays the seller and has
+    /// the slaver say the total; answers the cats paid (0 when it can't buy or none stands near).
+    /// </summary>
+    public static long SellTo(World world, CharacterId slaver, int seller = -1)
     {
+        if (seller < 0) seller = world.Player.Faction;
         if (Buyer(world, slaver) is not { } buyer) return 0;
 
         long paid = 0;
-        foreach (int slot in Near(world, slaver)) paid += Hand(world, slot, buyer);
+        foreach (int slot in Near(world, slaver, seller)) paid += Hand(world, slot, buyer, seller);
 
         if (paid == 0) return 0;
 
-        world.Player.Money += paid;
+        Played.Pay(world, seller, paid);
         world.Bark(slaver, ModText.Get(Lines.SlaverPaid(paid)));
         return paid;
     }
@@ -112,31 +118,31 @@ public static class SlaveSale
     /// <summary>
     /// Hands one slave to the slaver: its slave, obeying its squad, out of the player's cage if it was in one; answers its price.
     /// </summary>
-    static long Hand(World world, int slot, CharacterCold buyer)
+    static long Hand(World world, int slot, CharacterCold buyer, int seller)
     {
         if (world.Characters.Cold(slot) is not { } c) return 0;
 
         long price = PriceOf(c);
         FixtureRegistry.Enslave(world, c, buyer.Faction, buyer.SquadId);
-        if (c.IsImprisoned) world.Fixtures.Release(world, world.Characters.IdOf(slot), world.Player.Faction);
+        if (c.IsImprisoned) world.Fixtures.Release(world, world.Characters.IdOf(slot), seller);
 
         return price;
     }
 
     /// <summary>
-    /// A character's cold record when it is not the player's, so it can be the buyer.
+    /// A character's cold record when no human plays it, so it can be the buyer.
     /// </summary>
     static CharacterCold? Buyer(World world, CharacterId character) =>
         world.Characters.TryResolveNext(character, out int slot) && world.Characters.Cold(slot) is { IsPlayer: false } c
-        && c.Faction != world.Player.Faction ? c : null;
+        && !Played.Faction(world, c.Faction) ? c : null;
 
     /// <summary>
-    /// The slots of the player's slaves the slaver could buy now.
+    /// The slots of <paramref name="seller"/>'s slaves the slaver could buy now.
     /// </summary>
-    static List<int> Near(World world, CharacterId slaver)
+    static List<int> Near(World world, CharacterId slaver, int seller)
     {
         var table = world.Characters;
-        if (world.Player.Faction < 0 || !table.TryResolveNext(slaver, out int s)) return [];
+        if (seller < 0 || !table.TryResolveNext(slaver, out int s)) return [];
 
         var at = table.Next[s].Position;
         var near = new List<int>();
@@ -145,7 +151,7 @@ public static class SlaveSale
             if (table.Cold(slot) is not { } c) continue;
 
             float distance = Vector3.Distance(table.Next[slot].Position, at);
-            if (Sellable(c.IsPlayer, c.SlaveState, c.SlaveOwner == world.Player.Faction, table.Next[slot].Alive, distance)) near.Add(slot);
+            if (Sellable(c.IsPlayer, c.SlaveState, c.SlaveOwner == seller, table.Next[slot].Alive, distance)) near.Add(slot);
         }
 
         return near;

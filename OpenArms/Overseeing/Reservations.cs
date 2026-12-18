@@ -53,7 +53,7 @@ public static class Reservations
         var who = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (who.IsNone || !table.TryResolveNext(who, out int slot) || table.Cold(slot) is not { } c) return CharacterId.None;
 
-        bool playersSlave = c.SlaveState is SlaveState or EscapingState && world.Player.Faction >= 0 && c.SlaveOwner == world.Player.Faction;
+        bool playersSlave = c.SlaveState is SlaveState or EscapingState && Played.Faction(world, c.SlaveOwner);
         bool inItsCage = c.IsImprisoned && c.InWhat == pen.Cage;
         return Keeps(true, table.Next[slot].Alive && c.Medical is not { Dead: true }, playersSlave, inItsCage) ? who : CharacterId.None;
     }

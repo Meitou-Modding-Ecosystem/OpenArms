@@ -13,16 +13,15 @@ namespace OpenArms.Tests;
 public sealed class CaptiveLootGuardTests
 {
     [Theory]
-    [InlineData(true, true, 3, 3, true, true)]
-    [InlineData(false, true, 3, 3, true, false)]
-    [InlineData(true, false, 3, 3, true, false)]
-    [InlineData(true, true, 4, 3, true, false)]
-    [InlineData(true, true, -1, -1, true, false)]
-    [InlineData(true, true, 3, 3, false, false)]
-    public void Only_a_downed_captive_in_the_players_cage_with_a_death_item_is_guarded(bool imprisoned, bool down, int holderOwner, int player,
+    [InlineData(true, true, true, true, true)]
+    [InlineData(false, true, true, true, false)]
+    [InlineData(true, false, true, true, false)]
+    [InlineData(true, true, false, true, false)]
+    [InlineData(true, true, true, false, false)]
+    public void Only_a_downed_captive_in_a_played_factions_cage_with_a_death_item_is_guarded(bool imprisoned, bool down, bool playedOwner,
         bool deathItem, bool guarded)
     {
-        Assert.Equal(guarded, CaptiveLootGuard.Guards(imprisoned, down, holderOwner, player, deathItem));
+        Assert.Equal(guarded, CaptiveLootGuard.Guards(imprisoned, down, playedOwner, deathItem));
     }
 
     [Theory]

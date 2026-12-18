@@ -68,8 +68,13 @@ public sealed class TakeOut
     public static Fixture? Cage(World world, TakeOutCommand command)
     {
         var cage = command.Prisoner.IsNone ? BySite(world, command.Site) : ByPrisoner(world, command.Prisoner);
-        return cage is { Kind: FixtureKind.Cage } && cage.Owner >= 0 && cage.Owner == world.Player.Faction ? cage : null;
+        return cage is { Kind: FixtureKind.Cage } && Played.Faction(world, cage.Owner) && (Seat(world, command) is not { } f || f == cage.Owner) ? cage : null;
     }
+
+    /// <summary>
+    /// The faction of the seat that sent the command, or null for one sent on this machine with no seat to go by.
+    /// </summary>
+    static int? Seat(World world, SimCommand command) => world.Players.SeatOf(command) is { Faction.Index: >= 0 and var f } ? f : null;
 
     /// <summary>
     /// The cage a prisoner sits in.

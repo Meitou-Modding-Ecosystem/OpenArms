@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using GutenStructure.Localisation;
 using Meitou.Game.Ui;
+using OpenArms.Network;
 using OpenArms.Slavery;
 
 namespace OpenArms.Ui;
@@ -11,8 +12,8 @@ namespace OpenArms.Ui;
 /// a slave's volatility beside its "Slave" status where the game can show it there. Clicking a cage or pole shows its prisoner there, so the
 /// numbers are in sight without an overseer desk.
 /// </summary>
-/// <param name="system">The captives' system of the running world.</param>
-public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
+/// <param name="view">The view on screen.</param>
+public sealed class CaptivePanel(Func<OpenArmsView> view) : IUiExtension
 {
     #region Registration
 
@@ -83,7 +84,7 @@ public sealed class CaptivePanel(Func<CaptiveSystem?> system) : IUiExtension
     /// The ledger's reading of the character the panel shows, or null.
     /// </summary>
     CaptiveReading? Reading(UiCharacterContext context) =>
-        system()?.Readings.TryGetValue(context.Id, out var reading) == true ? reading : null;
+        view().Readings.TryGetValue(context.Id, out var reading) ? reading : null;
 
     /// <summary>
     /// A slave's volatility beside its status ("VOL 35"); null for one without.

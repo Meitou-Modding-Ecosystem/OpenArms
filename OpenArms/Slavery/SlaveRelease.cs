@@ -86,14 +86,12 @@ public sealed class SlaveRelease : ITickSystem, IHeldStateObserver, ICombatEngag
     /// </summary>
     static void FreeRecruits(World world)
     {
-        int player = world.Player.Faction;
-        if (player < 0) return;
-
         var table = world.Characters;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Next[slot].Alive || table.Cold(slot) is not { } c) continue;
-            if (FreedOnJoining(c.IsPlayer, c.SlaveState, c.SlaveOwner == player)) FixtureRegistry.FreeSlave(world, slot, c);
+            bool owned = c.SlaveOwner == c.Faction && Played.Faction(world, c.SlaveOwner);
+            if (FreedOnJoining(c.IsPlayer, c.SlaveState, owned)) FixtureRegistry.FreeSlave(world, slot, c);
         }
     }
 
@@ -105,7 +103,7 @@ public sealed class SlaveRelease : ITickSystem, IHeldStateObserver, ICombatEngag
         var table = world.Characters;
         if (!table.TryResolveNext(character, out int slot) || table.Cold(slot) is not { } c) return;
 
-        bool owned = world.Player.Faction >= 0 && c.SlaveOwner == world.Player.Faction;
+        bool owned = Played.Faction(world, c.SlaveOwner);
         var outcome = Decide(c.IsPlayer, c.SlaveState, owned, LockSystem.WornShackles(c) is not null);
         if (outcome == ReleaseOutcome.LetOut) SlaveMasters.Hold(world, c, SlaveMasters.NearestPlayerSquad(world, table.Next[slot].Position));
         if (outcome != ReleaseOutcome.Freed) return;

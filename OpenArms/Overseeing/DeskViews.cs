@@ -14,13 +14,13 @@ namespace OpenArms.Overseeing;
 public static partial class DeskViews
 {
     /// <summary>
-    /// The view of every desk of the player's that stands.
+    /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>).
     /// </summary>
     public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
         Func<ulong, string?>? unrest = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
-        foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && b.Owner == world.Player.Faction))
+        foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && Played.Faction(world, b.Owner)))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
             views[site.Id] = Desk(world, data, board, desk, ledger, unrest);
@@ -39,7 +39,7 @@ public static partial class DeskViews
         var work = Workplaces.Near(world, data, at, reach).Select(w => Workplace(world, data, w)).ToList();
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
         var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
-        var cages = Cages.Near(world, at, reach).Select(c => Cage(world, data, board, desk, c)).ToList();
+        var cages = Cages.Near(world, at, reach, Missions.FactionOf(world, desk)).Select(c => Cage(world, data, board, desk, c)).ToList();
         return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work, desk.Problem);
     }
 
@@ -174,7 +174,7 @@ public static partial class DeskViews
         var who = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (who.IsNone || !world.Characters.TryResolveNext(who, out int slot) || !world.Characters.Next[slot].Alive) return CharacterId.None;
 
-        return world.Characters.Cold(slot) is { SlaveState: 2 } c && c.SlaveOwner == world.Player.Faction ? who : CharacterId.None;
+        return world.Characters.Cold(slot) is { SlaveState: 2 } c && Played.Faction(world, c.SlaveOwner) ? who : CharacterId.None;
     }
 
     /// <summary>

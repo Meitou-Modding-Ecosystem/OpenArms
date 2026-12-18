@@ -1,5 +1,6 @@
 using Meitou.Game.Ui;
 using Meitou.Localisation;
+using OpenArms.Network;
 using OpenArms.Overseeing;
 
 namespace OpenArms.Ui;
@@ -8,8 +9,9 @@ namespace OpenArms.Ui;
 /// A caravan on a mission's trip in the interface (docs/open-arms.md "Missions"): the overseer's status in its character panel names what it is
 /// doing and the town it heads for, and its slaves' lines name that town through <c>/OPENARMS_TOWN/</c>.
 /// </summary>
-/// <param name="errands">The errands the overseers' system published last.</param>
-public sealed class CaravanUi(Func<CaravanErrands> errands) : IUiExtension
+/// <param name="view">The view on screen, for the status.</param>
+/// <param name="errands">The errands the overseers' system published last, for the token: lines are worked out where the world runs.</param>
+public sealed class CaravanUi(Func<OpenArmsView> view, Func<CaravanErrands> errands) : IUiExtension
 {
     /// <summary>
     /// The extension's id: apart from the mod's other extensions.
@@ -20,7 +22,7 @@ public sealed class CaravanUi(Func<CaravanErrands> errands) : IUiExtension
 
     public void Register(UiRegistration registration)
     {
-        registration.AddCharacterStatus(context => errands().StatusOf(context.Id));
+        registration.AddCharacterStatus(context => view().Errands.StatusOf(context.Id));
         registration.AddDialogueToken(Token);
     }
 

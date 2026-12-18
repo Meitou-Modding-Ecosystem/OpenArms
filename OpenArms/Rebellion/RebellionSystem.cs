@@ -341,7 +341,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 0, IsImprisoned: false } friend) continue;
-            if (friend.Faction != c.Faction || friend.Faction == world.Player.Faction) continue;
+            if (friend.Faction != c.Faction || Played.Faction(world, friend.Faction)) continue;
             if (Vector3.Distance(table.Next[slot].Position, rebel.At) > RescueReach) continue;
 
             world.GiveOrder(table.IdOf(slot), TaskType.UnprovokedFocusedMeleeAttack, guard.Id);
@@ -394,7 +394,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
         var who = world.LastingIds.Find(new LastingId(id));
         var table = world.Characters;
         if (who.IsNone || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) return null;
-        if (table.Cold(slot) is not { IsPlayer: false } c || world.Player.Faction < 0 || c.SlaveOwner != world.Player.Faction) return null;
+        if (table.Cold(slot) is not { IsPlayer: false } c || !Played.Faction(world, c.SlaveOwner)) return null;
 
         return c.SlaveState == 1 || any && c.SlaveState == Escaping ? (who, slot, table.Next[slot].Position) : null;
     }
@@ -427,7 +427,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
         float nearest = SlaveReach;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
-            if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 1 } c || c.SlaveOwner != world.Player.Faction) continue;
+            if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 1 } c || !Played.Faction(world, c.SlaveOwner)) continue;
 
             float distance = Vector3.Distance(table.Next[slot].Position, at);
             if (distance > nearest || table.IdOf(slot) == self) continue;

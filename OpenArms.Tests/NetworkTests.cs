@@ -1,0 +1,266 @@
+using System.Reflection;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Simulation;
+using Meitou.Simulation.Construction;
+using Meitou.Simulation.Locks;
+using Meitou.Simulation.Network;
+using Meitou.Simulation.Player;
+using OpenArms.Captivity;
+using OpenArms.Capturing;
+using OpenArms.Network;
+using OpenArms.Overseeing;
+using OpenArms.Slavery;
+
+namespace OpenArms.Tests;
+
+/// <summary>
+/// Open Arms in a shared game (docs/open-arms.md "Multiplayer"): its commands and its view cross between machines, and a server takes a joined
+/// player's command only for that player's own faction.
+/// </summary>
+public sealed class NetworkTests
+{
+    /// <summary>
+    /// The host's faction and a clan's.
+    /// </summary>
+    const int Host = 2, Clan = 5;
+
+    static readonly CharacterId A = new(3, 1), B = new(7, 2);
+
+    /// <summary>
+    /// One command of every type the interface sends.
+    /// </summary>
+    static IReadOnlyList<SimCommand> Samples() =>
+    [
+        new AddPenCommand("desk", "cage") { Tick = 9 },
+        new RemovePenCommand("desk", "cage") { Tick = 9 },
+        new RenamePenCommand("desk", "cage", "Hold Ä") { Tick = 9 },
+        new SetHoursCommand("desk", "cage", 6, 18) { Tick = 9 },
+        new SetWorkCommand("desk", "cage", 1, "bench") { Tick = 9 },
+        new SetWorkCommand("desk", "cage", 0, null) { Tick = 9 },
+        new AssignOverseerCommand("desk") { Tick = 9 },
+        new SetRationCommand("desk", "cage", Ration.Meals) { Tick = 9 },
+        new SetFollowsCommand("desk", "cage", true) { Tick = 9 },
+        new SetIronsCommand("desk", "cage", true) { Tick = 9 },
+        new PoleCommand("pole") { Tick = 9 },
+        new UnpoleCommand("pole") { Tick = 9 },
+        new AssignSlavesCommand("bench", A) { Tick = 9 },
+        new StartTripCommand(A) { Tick = 9 },
+        new AskGuardCommand(A, B, 2) { Tick = 9 },
+        new BribeCommand(A, B, (Unlock)1) { Tick = 9 },
+        new AskMasterCommand(A, B) { Tick = 9 },
+        new ThankMasterCommand(A, B) { Tick = 9 },
+        new ScroungeCommand(A, "crate") { Tick = 9 },
+        new TalkSlaveCommand(A, B) { Tick = 9 },
+        new WhisperCommand(A, B) { Tick = 9 },
+        new SetHourCommand(A, B, 3) { Tick = 9 },
+        new TakeRunawayCommand(A, B) { Tick = 9 },
+        new CaptureCommand([A, B], B, true, "cage") { Tick = 9 },
+        new CaptureCommand([A], B, false) { Tick = 9 },
+        new TakeOutCommand([A], B, null) { Tick = 9 },
+    ];
+
+    [Fact]
+    public void Every_command_of_the_mod_is_registered_once_by_a_valid_name()
+    {
+        var types = Registered();
+        var commands = typeof(OpenArmsMod).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(SimCommand)) && !t.IsAbstract).ToHashSet();
+
+        Assert.Equal(commands.OrderBy(t => t.Name), types.Select(t => t.Type).OrderBy(t => t.Name));
+        Assert.Equal(types.Count, types.Select(t => t.Name).Distinct().Count());
+        Assert.All(types, t => Assert.Matches("^[a-z][a-z-]{0,63}$", t.Name));
+        Assert.All(types, t => Assert.NotNull(t.Allow));
+        Assert.Equal(commands, Samples().Select(c => c.GetType()).ToHashSet());
+    }
+
+    [Fact]
+    public void Every_command_comes_back_as_it_was_written()
+    {
+        var types = Registered().ToDictionary(t => t.Type);
+        foreach (var command in Samples())
+        {
+            var type = types[command.GetType()];
+            byte[] bytes = Bytes(type, command);
+            var read = type.Read(new BinaryReader(new MemoryStream(bytes)), 41);
+
+            Assert.IsType(command.GetType(), read);
+            Assert.Equal(41, read.Tick);
+            Assert.Equal(bytes, Bytes(type, read));
+        }
+    }
+
+    [Fact]
+    public void A_capture_keeps_its_characters_target_shift_and_site()
+    {
+        var type = Registered().Single(t => t.Type == typeof(CaptureCommand));
+        var read = (CaptureCommand)type.Read(new BinaryReader(new MemoryStream(Bytes(type, Samples().OfType<CaptureCommand>().First()))), 1);
+
+        Assert.Equal([A, B], read.Characters);
+        Assert.Equal(B, read.Target);
+        Assert.True(read.Shift);
+        Assert.Equal("cage", read.Site);
+    }
+
+    [Fact]
+    public void A_joined_player_changes_only_their_own_desks_and_poles()
+    {
+        using var world = World(out int seat);
+        world.Buildings.Add(new BuildSite { Id = "ours", Record = "desk", Owner = Clan, Complete = true, Materials = [] });
+        world.Buildings.Add(new BuildSite { Id = "hosts", Record = "desk", Owner = Host, Complete = true, Materials = [] });
+        var types = Registered().ToDictionary(t => t.Type);
+
+        Assert.True(Allows(world, types, new AddPenCommand("ours", "cage") { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new AddPenCommand("hosts", "cage") { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new RenamePenCommand("gone", "cage", "x") { Tick = 1, Seat = seat }));
+        Assert.True(Allows(world, types, new PoleCommand("ours") { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new UnpoleCommand("hosts") { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new AddPenCommand("ours", "cage") { Tick = 1, Seat = 9 }));
+    }
+
+    [Fact]
+    public void A_joined_player_orders_only_their_own_characters()
+    {
+        using var world = World(out int seat);
+        var ours = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Ours", Faction = Clan, IsPlayer = true }, 0);
+        var hosts = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Host's", Faction = Host, IsPlayer = true }, 0);
+        var types = Registered().ToDictionary(t => t.Type);
+
+        Assert.True(Allows(world, types, new CaptureCommand([ours], hosts, false) { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new CaptureCommand([ours, hosts], ours, false) { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new TakeOutCommand([], ours, null) { Tick = 1, Seat = seat }));
+        Assert.True(Allows(world, types, new BribeCommand(ours, hosts, (Unlock)1) { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new ScroungeCommand(hosts, "crate") { Tick = 1, Seat = seat }));
+        Assert.False(Allows(world, types, new StartTripCommand(hosts) { Tick = 1, Seat = seat }));
+    }
+
+    [Fact]
+    public void The_view_comes_back_as_it_was_written()
+    {
+        var view = Sample();
+        var codec = new OpenArmsViewCodec();
+        byte[] bytes = Bytes(codec, view);
+        var read = new OpenArmsViewCodec().Read(new BinaryReader(new MemoryStream(bytes)));
+
+        Assert.Equal(bytes, Bytes(new OpenArmsViewCodec(), read));
+        Assert.Equal(view.Readings[A], read.Readings[A]);
+        Assert.Contains(B, read.Slaves);
+        Assert.Equal(Clan, read.Captivity.Captives[A].Owner);
+        Assert.Equal(["cage"], read.Capture.Occupied);
+        Assert.Equal("Taban", read.Desks["desk"].Overseer);
+        Assert.Equal(0.5f, read.Desks["desk"].Pens[0].Hunger);
+        Assert.Equal(12f, read.Desks["desk"].Pens[0].Skills![StatsEnumerated.Strength]);
+        Assert.Null(read.Desks["desk"].Pens[0].Work[1]);
+        Assert.Equal("Lent", read.Errands.Loans[B]);
+        Assert.Equal(new PoleOffer(true, false), read.Poles["pole"]);
+        Assert.Equal(view.Assigned["cage"], read.Assigned["cage"]);
+    }
+
+    [Fact]
+    public void A_view_written_again_unchanged_gives_the_same_bytes()
+    {
+        var view = Sample();
+        var codec = new OpenArmsViewCodec();
+
+        Assert.Equal(Bytes(codec, view), Bytes(codec, view));
+        Assert.Equal(Bytes(codec, view), Bytes(new OpenArmsViewCodec(), view with { }));
+    }
+
+    [Fact]
+    public void The_source_keeps_its_view_while_nothing_changes()
+    {
+        var source = new ViewSource(() => null, () => null, () => null, () => null);
+        using var world = World(out _);
+
+        var first = source.Publish(world);
+        Assert.Same(first, source.Publish(world));
+        Assert.IsType<OpenArmsView>(first);
+    }
+
+    [Fact]
+    public void The_feed_reads_the_view_of_the_snapshot_shown()
+    {
+        var feed = new ViewFeed();
+        var view = Sample();
+
+        feed.Take(new WorldSnapshot(1, []) { Extras = [new object(), view] });
+        Assert.Same(view, feed.Current);
+        feed.Take(null);
+        Assert.Same(OpenArmsView.Empty, feed.Current);
+    }
+
+    static OpenArmsView Sample()
+    {
+        var pen = new PenView("cage", "Hold", "", "Cage", 3, true, false, "Rook", "Caged", (10, 20), null, (5, 6),
+            [new Choice("bench", "Bench", StatsEnumerated.Strength), null], 6, 18, Ration.Meals, 0.5f, true,
+            new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true);
+        var desk = new DeskView("desk", "Desk", "Taban", [pen], [new CageChoice("cage", "Cage", "Rook", "Desk", true)], [new Choice("bench", "Bench")],
+            "No slaver");
+        var captive = new CaptiveView { Player = A, Owner = Clan, Standing = 3, Stage = (Stage)1, Master = B, Guards = new HashSet<CharacterId> { B },
+            Unasked = new Dictionary<CharacterId, int[]> { [B] = [1, 2] } };
+        return new OpenArmsView
+        {
+            Readings = new Dictionary<CharacterId, CaptiveReading> { [A] = new(30, null) },
+            Slaves = new HashSet<CharacterId> { B },
+            Captivity = new CaptivityView(new Dictionary<CharacterId, CaptiveView> { [A] = captive }, new Dictionary<CharacterId, CharacterId> { [B] = A }),
+            Capture = new CaptureView(new HashSet<CharacterId> { A }, new HashSet<CharacterId>()) { Caged = new HashSet<CharacterId> { B },
+                Occupied = new HashSet<string> { "cage" } },
+            Desks = new Dictionary<string, DeskView> { ["desk"] = desk },
+            Assigned = new Dictionary<string, CageAssignment> { ["cage"] = new("Desk", "Taban", "Rook", null) },
+            CaravanLeaders = new HashSet<CharacterId> { A },
+            Poles = new Dictionary<string, PoleOffer> { ["pole"] = new(true, false) },
+            Errands = new CaravanErrands(new Dictionary<CharacterId, CaravanTrip> { [A] = new((Mission)1, (TripLeg)0, "Squin", null, true) },
+                new Dictionary<ulong, CaravanTrip>(), new Dictionary<CharacterId, string> { [B] = "Lent" }),
+        };
+    }
+
+    static byte[] Bytes(ModCommandType type, SimCommand command)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new BinaryWriter(buffer)) type.Write(writer, command);
+        return buffer.ToArray();
+    }
+
+    static byte[] Bytes(OpenArmsViewCodec codec, OpenArmsView view)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new BinaryWriter(buffer)) codec.Write(writer, view);
+        return buffer.ToArray();
+    }
+
+    static bool Allows(World world, Dictionary<Type, ModCommandType> types, SimCommand command) => types[command.GetType()].Allow!(world, command);
+
+    /// <summary>
+    /// The mod's command types as the game would hold them.
+    /// </summary>
+    static List<ModCommandType> Registered()
+    {
+        var sink = new ListSink();
+        Commands.Register(sink);
+        return sink.Types;
+    }
+
+    sealed class ListSink : ICommandSink
+    {
+        public List<ModCommandType> Types { get; } = [];
+
+        public void Add<T>(string name, ICommandCodec<T> codec, Func<World, T, bool> allow) where T : SimCommand =>
+            Types.Add(ModCommandType.Of(OpenArmsMod.Id, name, codec, allow));
+    }
+
+    /// <summary>
+    /// A world the host plays at <see cref="Host"/>, with a clan at <see cref="Clan"/> and a seat of the clan's (the roster's clans and seats are
+    /// added by the server only, so the test reaches its internal members).
+    /// </summary>
+    static World World(out int seat)
+    {
+        var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.Player.Faction = Host;
+        var roster = typeof(PlayerRoster);
+        var add = roster.GetMethod("AddFaction", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(int)])
+            ?? throw new InvalidOperationException("PlayerRoster.AddFaction(int) is gone: update the test's clan setup.");
+        var clan = (PlayerFaction)add.Invoke(world.Players, [Clan])!;
+        var addSeat = roster.GetMethod("AddSeat", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(PlayerFaction)])
+            ?? throw new InvalidOperationException("PlayerRoster.AddSeat(PlayerFaction) is gone: update the test's seat setup.");
+        seat = ((PlayerSeat)addSeat.Invoke(world.Players, [clan])!).Id;
+        return world;
+    }
+}

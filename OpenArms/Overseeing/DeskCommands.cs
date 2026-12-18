@@ -1,3 +1,4 @@
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 
 namespace OpenArms.Overseeing;
@@ -28,9 +29,11 @@ public sealed record SetHoursCommand(string Desk, string Cage, int Start, int St
 public sealed record SetWorkCommand(string Desk, string Cage, int Index, string? Site) : SimCommand;
 
 /// <summary>
-/// Gives the selected player characters the overseer job at a desk (one overseer per desk).
+/// Gives the first selected player character the overseer job, or a mission's, at a desk (one overseer per desk).
 /// </summary>
-public sealed record AssignOverseerCommand(string Desk) : SimCommand;
+/// <param name="Desk">The desk's site id.</param>
+/// <param name="Type">The job: <see cref="OverseerJob.Type"/> or a mission's (<see cref="Missions.Jobs"/>).</param>
+public sealed record AssignOverseerCommand(string Desk, TaskType Type) : SimCommand;
 
 /// <summary>
 /// Sets a pen's ration.

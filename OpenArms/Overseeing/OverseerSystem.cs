@@ -9,6 +9,8 @@ using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
 using OpenArms.Slavery;
 
+using OpenArms.Network;
+
 namespace OpenArms.Overseeing;
 
 /// <summary>
@@ -419,8 +421,9 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case PoleCommand p: _poles.Pole(world, Board, p.Site, Reservations.Of(world, Board)); break;
             case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
             case UnpoleCommand u: _poles.Unpole(world, Board, u.Site); break;
-            case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk, world.Players.SeatOf(o)?.Selection); break;
+            case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk, world.Players.SeatOf(o)?.Selection, o.Type); break;
             case StartTripCommand t: Missions.StartNow(world, Board, t.Overseer); break;
+            case TakeOfferedJobCommand j: OfferedJobs.Apply(world, j); break;
         }
     }
 

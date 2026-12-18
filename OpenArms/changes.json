@@ -1,8 +1,14 @@
 [
   {
-    "version": "0.4.78",
+    "version": "0.4.79",
     "lines": [
       "A rebel slave's try at a lock far above its skill now opens 1 time in 100 instead of 5, so better locks hold weak pickers better."
+    ]
+  },
+  {
+    "version": "0.4.77",
+    "lines": [
+      "A restless slave (volatility above 25) practises on its lock once a day and learns a little lockpicking, as from picking an easy lock."
     ]
   },
   {

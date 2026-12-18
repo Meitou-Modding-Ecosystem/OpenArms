@@ -82,6 +82,11 @@ public static class CaptiveRules
     /// </summary>
     public const double RebellionThreshold = 25;
 
+    /// <summary>
+    /// A slave above the rebellion threshold is restless: once a game day it practises on a lock, learning lockpicking as from one easy lock picked.
+    /// </summary>
+    public static bool Restless(CaptiveRecord record) => record.HasVolatility && record.Volatility > RebellionThreshold;
+
     #endregion
 
     #region Resistance

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Numerics;
 using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
@@ -5,6 +6,8 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Combat;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Movement;
@@ -39,15 +42,17 @@ public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Poin
 
 /// <summary>
 /// The overseer job (docs/open-arms.md "Overseer desk"): a player character given it at a desk goes round the desk's pens. In a pen's work hours it
-/// unlocks the cage and lets out a slave in locked irons; a slave that stays in, or comes back, it locks in, well or sloppily by its dexterity.
+/// unlocks the cage and lets out a slave in locked irons; a slave that stays in, or comes back, it locks in, as well as its Engineering and
+/// Dexterity manage (<see cref="LockCheck"/>), working the lock for two seconds.
 /// Between rounds it watches from the desk, and a captive within 30 m of it grows calmer.
 /// </summary>
 /// <param name="board">The desks.</param>
 /// <param name="pens">The pens of a desk as the world has them now.</param>
 /// <param name="leads">Whether a mission leads the desk's overseer now, so it makes no rounds (<see cref="Missions"/>).</param>
 /// <param name="population">The running world's population data, to dress a captive in irons.</param>
+/// <param name="locking">The lock settings.</param>
 public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens, Func<Desk, bool> leads,
-    Func<PopulationData?>? population = null) : IJobSource
+    Func<PopulationData?>? population = null, Func<LockSettings>? locking = null) : IJobSource
 {
     #region State
 
@@ -87,9 +92,19 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     public const double LookHours = 0.1;
 
     /// <summary>
-    /// Salt of the lock's roll.
+    /// Salts of the lock's check and of where its result lands in its range.
     /// </summary>
-    const ulong LockSalt = 0x4C6F636B53616665;
+    const ulong LockSalt = 0x4C6F636B53616665, TermSalt = 0x4C6F636B5465726D;
+
+    /// <summary>
+    /// The overseers working a lock now, each with the game hours its work started and ends: what <see cref="LockClip"/> plays.
+    /// </summary>
+    volatile FrozenDictionary<CharacterId, (double From, double Until)> _locking = FrozenDictionary<CharacterId, (double, double)>.Empty;
+
+    /// <summary>
+    /// The overseers working a lock, as of the last step.
+    /// </summary>
+    public IReadOnlyDictionary<CharacterId, (double From, double Until)> Locking => _locking;
 
     /// <summary>
     /// Each overseer on its rounds.
@@ -174,6 +189,21 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
             else if (CaravanOut(world, desk) || leads(desk)) Pause(world, slot, round.Job);
             else StepOne(world, slot, who, desk, round);
         }
+
+        Publish();
+    }
+
+    /// <summary>
+    /// Keeps <see cref="Locking"/> to the overseers standing at a lock.
+    /// </summary>
+    void Publish()
+    {
+        var locking = _rounds
+            .Where(e => e.Value.Action == PenAction.Lock && !double.IsNaN(e.Value.WorkUntil))
+            .ToDictionary(e => e.Key, e => (e.Value.WorkUntil - LockCheck.Hours, e.Value.WorkUntil));
+        if (locking.Count == 0 && _locking.Count == 0) return;
+
+        _locking = locking.ToFrozenDictionary();
     }
 
     /// <summary>
@@ -197,8 +227,14 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
             if (!Arrived(world, slot, round.Point, round.Store is null ? Reach : StoreReach)) return;
 
-            round.WorkUntil = world.GameHours + WorkHours;
+            round.WorkUntil = world.GameHours + (round.Action == PenAction.Lock ? LockCheck.Hours : WorkHours);
             Work(world, slot, round);
+        }
+
+        if (round.Action == PenAction.Lock && Interrupted(world, who))
+        {
+            Again(world, slot, who, desk, round.Job);
+            return;
         }
 
         if (world.GameHours < round.WorkUntil) return;
@@ -499,22 +535,41 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// Locks the cage: a good lock keeps the cage's own level, a sloppy one lowers it.
+    /// Locks the cage at the cage's quality plus what the overseer's skill and check add (<see cref="LockCheck"/>), and trains its Engineering.
     /// </summary>
     void Lock(World world, int slot, CharacterId overseer, PenSight sight)
     {
-        var pen = sight.Pen;
-        if (sight.Cage.Lock is not { } lockState) return;
-        if (pen.BaseLevel < 0) pen.BaseLevel = lockState.Level;
+        if (sight.Cage.Lock is not { } lockState || world.Characters.Cold(slot) is not { } cold) return;
 
-        double dexterity = world.Characters.Cold(slot)?.Stats is { } stats ? stats[StatsEnumerated.Dexterity] : 0;
-        int roll = CaptiveRules.Roll(world.LastingIds.GetOrGive(overseer).Value, world.Tick, LockSalt);
-        bool good = OverseerBoard.GoodLock(roll, dexterity);
+        var settings = locking?.Invoke() ?? LockSettings.Default;
+        int quality = LockCheck.QualityOf(world, population?.Invoke()?.Db, sight.Cage);
+        double skill = LockCheck.SkillOf(cold);
+        ulong id = world.LastingIds.GetOrGive(overseer).Value;
+        var result = LockCheck.ResultOf(CaptiveRules.Roll(id, world.Tick, LockSalt), LockCheck.PassChance(skill, quality, settings.Difficulty));
+        int term = LockCheck.CheckTerm(result, CaptiveRules.Roll(id, world.Tick, TermSalt));
+
         world.Fixtures.SetLocked(sight.Cage, true);
-        lockState.Level = OverseerBoard.LockLevel(pen.BaseLevel, good);
-        pen.Sloppy = !good;
+        lockState.Level = LockCheck.Level(quality, LockCheck.SkillTerm(skill), term);
+        sight.Pen.Lock = result;
+        Train(cold, result, settings.XpPercent);
         world.Bark(overseer, ModText.Get(Pick(Lines.OverseerLock, world.Tick)));
     }
+
+    /// <summary>
+    /// Trains the overseer's Engineering as one lockpicking roll trains Lockpicking, times its race's Engineering multiplier and
+    /// <paramref name="percent"/> percent.
+    /// </summary>
+    static void Train(CharacterCold cold, LockResult result, int percent)
+    {
+        float gain = LockCheck.Training(result, cold.Race?.StatMultiplier(StatsEnumerated.Engineering) ?? 1, percent);
+        if (gain > 0) cold.Stats?.Gain(StatsEnumerated.Engineering, gain);
+    }
+
+    /// <summary>
+    /// Whether the game has taken the overseer's body over mid-lock (a fight, a knockout, being carried), so the lock is not set.
+    /// </summary>
+    static bool Interrupted(World world, CharacterId who) =>
+        world.SystemOf<CombatSystem>() is { } combat && combat.ModMoveBlockOf(world, who) != ModMoveBlock.None;
 
     /// <summary>
     /// One of a few lines, picked by the tick.

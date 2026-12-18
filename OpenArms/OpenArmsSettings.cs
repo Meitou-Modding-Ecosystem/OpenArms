@@ -67,6 +67,25 @@ public sealed class OpenArmsSettings
     public Capturing.CaptureSettings Capture => new(CaptureNeedsCage, ShackleUncaged);
 
     /// <summary>
+    /// The Engineering an overseer's lock trains, in percent of one lockpicking roll's training of Lockpicking.
+    /// </summary>
+    [Setting("Locking XP", Hint = "How much Engineering an overseer gains for each cage it locks, in percent. At 100 a lock trains as much as one lockpicking try.",
+        Min = 0, Max = 300, Step = 25)]
+    public int LockingXp { get; set; } = 100;
+
+    /// <summary>
+    /// How much a better cage lowers an overseer's chance of locking it well, in percent of the usual.
+    /// </summary>
+    [Setting("Lock check difficulty", Hint = "How much a better cage makes an overseer's lock check harder, in percent. At 0 every cage is as easy to lock well as a Prisoner Cage.",
+        Min = 0, Max = 200, Step = 25)]
+    public int LockDifficulty { get; set; } = 100;
+
+    /// <summary>
+    /// The lock settings as the overseers read them.
+    /// </summary>
+    public Overseeing.LockSettings Locking => new(LockingXp, LockDifficulty);
+
+    /// <summary>
     /// The mod version whose What's new window the player closed ("" for none; GutenStructure docs/whats-new.md). Never shown in the menu.
     /// </summary>
     [Setting("What's new seen at", VisibleWhen = nameof(HideSeenVersion))]

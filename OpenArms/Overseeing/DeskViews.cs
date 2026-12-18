@@ -14,16 +14,16 @@ namespace OpenArms.Overseeing;
 public static partial class DeskViews
 {
     /// <summary>
-    /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>).
+    /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>), its lock odds by <paramref name="locking"/>.
     /// </summary>
     public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
-        Func<ulong, string?>? unrest = null)
+        Func<ulong, string?>? unrest = null, LockSettings? locking = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
         foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && Played.Faction(world, b.Owner)))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
-            views[site.Id] = Desk(world, data, board, desk, ledger, unrest);
+            views[site.Id] = Desk(world, data, board, desk, ledger, unrest, locking ?? LockSettings.Default);
         }
 
         return views;
@@ -32,13 +32,19 @@ public static partial class DeskViews
     /// <summary>
     /// One desk's view.
     /// </summary>
-    static DeskView Desk(World world, GameDatabase data, OverseerBoard board, Desk desk, CaptiveLedger ledger, Func<ulong, string?>? unrest)
+    static DeskView Desk(World world, GameDatabase data, OverseerBoard board, Desk desk, CaptiveLedger ledger, Func<ulong, string?>? unrest,
+        LockSettings locking)
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
         float reach = OverseerSystem.BaseReach(world, at);
         var work = Workplaces.Near(world, data, at, reach).Select(w => Workplace(world, data, w)).ToList();
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
-        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills)).ToList();
+        double? skill = OverseerSkill(world, desk.Site);
+        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills) with
+        {
+            Quality = LockCheck.QualityOf(world, data, s.Cage),
+            PassChance = skill is { } k ? LockCheck.PassChance(k, LockCheck.QualityOf(world, data, s.Cage), locking.Difficulty) : null,
+        }).ToList();
         var cages = Cages.Near(world, at, reach, Missions.FactionOf(world, desk)).Select(c => Cage(world, data, board, desk, c)).ToList();
         return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work, desk.Problem);
     }
@@ -88,7 +94,7 @@ public static partial class DeskViews
         string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled, shown);
         var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), CustomName(world, sight.Cage), CageName(world, data, pen.Cage),
-            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Sloppy, world.Characters.NameOf(shown), status,
+            sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Lock, world.Characters.NameOf(shown), status,
             record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
             pen.Ration, HungerOf(world, shown), pen.Follows, SkillsOf(world, shown, skills), pen.Irons, !slave.IsNone);
     }
@@ -261,6 +267,12 @@ public static partial class DeskViews
     /// The player's name for a cage's building, empty for none.
     /// </summary>
     static string CustomName(World world, Fixture cage) => world.Buildings.Find(cage.Building)?.CustomName ?? "";
+
+    /// <summary>
+    /// The lock skill score of the desk's overseer (<see cref="LockCheck.SkillOf"/>), null without one.
+    /// </summary>
+    static double? OverseerSkill(World world, string desk) =>
+        OverseerJob.HoldersAt(world, desk) is [var slot, ..] && world.Characters.Cold(slot) is { } cold ? LockCheck.SkillOf(cold) : null;
 
     /// <summary>
     /// The desk's overseer's name, empty for none.

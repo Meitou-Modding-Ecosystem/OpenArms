@@ -133,19 +133,20 @@ public sealed class DeskKit(DeskStyles styles)
     public string Id(string kind) => $"openarms-desk-{kind}-{_made++}";
 
     /// <summary>
-    /// A label.
+    /// A label, its <paramref name="tooltip"/> under its whole text when the label cuts it short.
     /// </summary>
-    public UiNode Label(string text, float left, float top, float width, float height, string? style = null)
+    public UiNode Label(string text, float left, float top, float width, float height, string? style = null, string tooltip = "")
     {
         text = ModText.Get(text);
         var (shown, scale) = Fit(text, width);
+        string full = shown == text ? "" : text;
         return new UiNode(Id("label"), UiNodeKind.Label)
         {
             Placement = new UiPlacement(width, height, Left: left, Top: top),
             Style = style ?? styles.Text,
             Text = shown,
             TextScale = scale,
-            Tooltip = shown == text ? "" : text,
+            Tooltip = tooltip.Length == 0 ? full : full.Length == 0 ? tooltip : full + "\n" + tooltip,
         };
     }
 

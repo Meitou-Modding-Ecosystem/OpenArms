@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.77",
+    "lines": [
+      "Overseers lock cages by skill: the cage's quality sets the lock, the overseer's Engineering moves it up or down with a check, and every lock trains Engineering.",
+      "Locking plays the crafting bench animation for about two seconds. The desk's lock line shows the cage's quality and the overseer's odds.",
+      "New settings: Locking XP and Lock check difficulty."
+    ]
+  },
+  {
     "version": "0.4.76",
     "lines": [
       "Multiplayer: joined players can take the overseer desk's jobs from its right-click menu.",

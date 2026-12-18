@@ -247,7 +247,7 @@ public sealed class DeskWindow
 
         top += ButtonHeight + 8;
         top = Line(tile, kit, pen.CageName, top, width, _styles.Head);
-        top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint);
+        top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint, LockTip(pen));
         top = Line(tile, kit, CaptiveText(pen.Slave), top + 6, width, _styles.Head);
         top = Enslaved(tile, kit, pen, top, width);
         top = Line(tile, kit, DeskViews.Shown(pen.Status), top + 4, width, StatusStyle(pen.Status));
@@ -274,10 +274,29 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// The cage's lock: its level, whether it holds and whether the last lock was sloppy.
+    /// The cage's lock: its level, whether it holds and how the overseer's last lock came out.
     /// </summary>
     public static string LockText(PenView pen) =>
-        ModText.Format(pen.Sloppy ? ModText.Mark("Lock {1}, {2} (sloppy lock)") : ModText.Mark("Lock {1}, {2}"), pen.LockLevel, ModText.Get(pen.Locked ? ModText.Mark("locked") : ModText.Mark("open")));
+        ModText.Format(LockFormat(pen.Lock), pen.LockLevel, ModText.Get(pen.Locked ? ModText.Mark("locked") : ModText.Mark("open")));
+
+    /// <summary>
+    /// The lock line's tooltip: the cage's quality and the overseer's chance of locking it well.
+    /// </summary>
+    public static string LockTip(PenView pen) => pen.PassChance is { } chance
+        ? ModText.Format("Cage quality {1}. The overseer locks it well {2}% of the time, more as its Engineering grows.", pen.Quality,
+            Math.Round(chance).ToString("0"))
+        : ModText.Format("Cage quality {1}. No overseer at the desk.", pen.Quality);
+
+    /// <summary>
+    /// The lock line's text for a lock result.
+    /// </summary>
+    static string LockFormat(LockResult result) => result switch
+    {
+        LockResult.Clean => ModText.Mark("Lock {1}, {2} (clean lock)"),
+        LockResult.Sloppy => ModText.Mark("Lock {1}, {2} (sloppy lock)"),
+        LockResult.Botched => ModText.Mark("Lock {1}, {2} (botched lock)"),
+        _ => ModText.Mark("Lock {1}, {2}"),
+    };
 
     /// <summary>
     /// A status's style: a slave at work reads well, one held back reads badly.
@@ -444,9 +463,9 @@ public sealed class DeskWindow
     /// <summary>
     /// One line of text; the top of the next.
     /// </summary>
-    float Line(UiNode tile, DeskKit kit, string text, float top, float width, string? style = null)
+    float Line(UiNode tile, DeskKit kit, string text, float top, float width, string? style = null, string tooltip = "")
     {
-        tile.Children.Add(kit.Label(text, 8, top, width, LineHeight, style));
+        tile.Children.Add(kit.Label(text, 8, top, width, LineHeight, style, tooltip));
         return top + LineHeight;
     }
 

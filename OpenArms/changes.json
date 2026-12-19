@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.81",
+    "lines": [
+      "The overseer desk's Assign list now switches the overseer's job (for example to mining copper) or hands the desk to the selected character, instead of doing nothing once the desk had an overseer."
+    ]
+  },
+  {
     "version": "0.4.79",
     "lines": [
       "A rebel slave's try at a lock far above its skill now opens 1 time in 100 instead of 5, so better locks hold weak pickers better."

@@ -534,6 +534,20 @@ public sealed class OverseerTests
     }
 
     [Fact]
+    public void A_slave_whose_work_stopped_by_itself_is_restarted_while_it_should_work()
+    {
+        var pen = new Pen("cage");
+        var leader = new Meitou.Simulation.CharacterId(3, 1);
+        var works = new Duty(pen, default, default, "mine", true);
+
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Operate, SlaveDuty.KeptTask(works));
+        Assert.Null(SlaveDuty.KeptTask(works with { Working = false }));
+        Assert.Null(SlaveDuty.KeptTask(works with { Workplace = null }));
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Operate, SlaveDuty.KeptTask(works with { Leader = leader, Node = "ore" }));
+        Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Follow, SlaveDuty.KeptTask(works with { Leader = leader }));
+    }
+
+    [Fact]
     public void A_caravan_slave_follows_catches_up_or_works_and_a_change_restarts_it()
     {
         var pen = new Pen("cage");

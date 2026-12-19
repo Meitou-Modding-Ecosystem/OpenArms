@@ -223,13 +223,14 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     }
 
     /// <summary>
-    /// Whether a caravan slave's act-out needs a restart: its follow or catch-up walk is not its task any more (something stopped it while the
-    /// goal held it), or it runs to catch up and its leader has walked on; at most once per <see cref="RefreshTicks"/>. Working a site is left to
-    /// its own walk there, and a slave on its overseer's shoulder to the carry.
+    /// Whether a slave's act-out needs a restart: the task it keeps (<see cref="KeptTask"/>) is not its task any more (something stopped it while
+    /// the goal held it: the game ends an operator's work by itself when an input runs empty with none to fetch, a farm needs no work or a haul
+    /// trip ends), or a caravan slave runs to catch up and its leader has walked on; at most once per <see cref="RefreshTicks"/>. A slave on its
+    /// overseer's shoulder is left to the carry.
     /// </summary>
     bool Stalled(World world, int slot, CharacterId who, Duty duty)
     {
-        if (duty.CaravanTask is not { } task || task == CharacterTask.Operate) return false;
+        if (KeptTask(duty) is not { } task) return false;
         if (world.Characters.Cold(slot) is { CarriedBy.IsNone: false }) return false;
         if (_kicked.TryGetValue(who, out long last) && world.Tick - last < RefreshTicks) return false;
 
@@ -240,6 +241,13 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         _kicked[who] = world.Tick;
         return true;
     }
+
+    /// <summary>
+    /// The task a duty's act-out keeps running while the goal holds the slave: the caravan's (<see cref="Duty.CaravanTask"/>), else operating its
+    /// workplace in the work hours; null for a walk to the cage or the desk, which ends where it should.
+    /// </summary>
+    public static CharacterTask? KeptTask(Duty duty) =>
+        duty.CaravanTask ?? (duty.Working && duty.Workplace is not null ? CharacterTask.Operate : null);
 
     /// <summary>
     /// Where a character stands; null when it is not in the world.

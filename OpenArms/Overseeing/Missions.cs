@@ -448,7 +448,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         {
             var overseer = Caravan.OverseerOf(world, desk.Site);
             desk.Mission = overseer.IsNone || !JobsOn(world, overseer) ? Mission.None : MissionAt(world, overseer, desk.Site);
-            if (!Deals(desk.Mission)) desk.Problem = null;
+            if (!Deals(desk.Mission) && Ore(desk.Mission) is null) desk.Problem = null;
             if (desk.Mission == Mission.None) Drop(world, desk, overseer);
             else StepDesk(world, board, desk, overseer, sights.Where(s => s.Desk == desk).ToList(), caravanOut(desk));
         }
@@ -468,7 +468,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             if (resting) return;
             if (!ShouldSetOut(desk.Mission, ready, over, workHours))
             {
-                desk.Problem = null;
+                desk.Problem = StaysHome(desk.Mission, sights.Any(s => Readies(s.Pen)), ready, workHours);
                 return;
             }
 
@@ -724,12 +724,36 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     };
 
     /// <summary>
+    /// Why a mining desk's caravan stays home, for the desk window: no pen on caravan duty, none of their slaves able to leave, or outside their
+    /// work hours; null when it goes, and for any other mission.
+    /// </summary>
+    public static string? StaysHome(Mission mission, bool caravanPens, int ready, bool workHours)
+    {
+        if (Ore(mission) is null) return null;
+        if (!caravanPens) return ModText.Mark("No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.");
+        if (ready == 0) return ModText.Mark("No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.");
+
+        return workHours ? null : ModText.Mark("Mining waits for the work hours of the pens on caravan duty.");
+    }
+
+    /// <summary>
+    /// What the desk window says while a mining overseer rests for want of a node of its ore.
+    /// </summary>
+    public static string? NoNode(Mission mission) => mission switch
+    {
+        Mission.MineCopper => ModText.Mark("No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day."),
+        Mission.MineIron => ModText.Mark("No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day."),
+        Mission.MineStone => ModText.Mark("No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day."),
+        _ => null,
+    };
+
+    /// <summary>
     /// Once each morning, an overseer by a desk with nobody to deal with says so (<see cref="Lines.OverseerNoSlaver"/>,
     /// <see cref="Lines.OverseerNoBorrower"/>, <see cref="Lines.OverseerNoJail"/>).
     /// </summary>
     void Tell(World world, Desk desk, CharacterId overseer)
     {
-        if (desk.Problem is null || !Tells(world.GameHours, _told.GetValueOrDefault(desk.Site, -1))) return;
+        if (!Deals(desk.Mission) || desk.Problem is null || !Tells(world.GameHours, _told.GetValueOrDefault(desk.Site, -1))) return;
         if (Distance(world, overseer, DeskSpot.Of(world, desk.Site)) > OverseerSystem.DeskReach) return;
 
         _told[desk.Site] = Day(world.GameHours);
@@ -969,6 +993,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         string? site = trip.Node is { } kept && world.Machines.Find(kept) is not null ? kept : Node(world, desk);
         if (site is null || world.Machines.Find(site) is not { } node)
         {
+            desk.Problem = NoNode(desk.Mission);
             Rest(world, desk, overseer, $"no {Ore(desk.Mission)} node of yours or nobody's");
             return;
         }

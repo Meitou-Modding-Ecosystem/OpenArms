@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.81",
+    "lines": [
+      "A mining overseer's desk says why its caravan stays home: no pen on caravan duty, no slave in locked irons, outside the work hours, or no ore nearby."
+    ]
+  },
+  {
     "version": "0.4.80",
     "lines": [
       "Shackles bought from a trader or taken from a bench get their lock while carried or stored, so overseers and capturers use them from the drawer, storage or a pack."

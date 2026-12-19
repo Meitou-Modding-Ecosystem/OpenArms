@@ -217,10 +217,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   every mission's and gives the one picked to the first selected character (`AssignOverseerCommand`): any overseer job at the desk is taken
   from whoever held it first, so picking another job for the overseer switches its mission and picking another character hands the desk over.
   A desk keeps one overseer: another who takes the job from the menu loses it with the line `Lines.DeskHasOverseer`.
-- **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
+- **Pens:** Manage overseer desk on its panel opens the window: up to 25 cages or poles of the player's in the desk's base
   (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
-  earlier; none when both are equal). Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
+  earlier; none when both are equal). The tiles sit in rows of 5 (`DeskWindow.Columns`), the pens then one that adds a cage while the desk has
+  room; past the first row they scroll top to bottom. Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
   cage, "Prisoner:" and its name), whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers, yesterday's change
   and the three day average, then its work, hours, ration, caravan and Remove from desk.
   - **Help** (the window's header, between Choose cages and the close button) explains each row of a tile and the desk's jobs

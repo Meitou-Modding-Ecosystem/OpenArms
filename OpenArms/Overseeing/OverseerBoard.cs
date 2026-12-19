@@ -139,9 +139,9 @@ public sealed class Pen(string cage)
 public sealed class Desk(string site)
 {
     /// <summary>
-    /// The cages and poles one desk runs.
+    /// The cages and poles one desk runs: five rows of five tiles in its window.
     /// </summary>
-    public const int MaxPens = 5;
+    public const int MaxPens = 25;
 
     /// <summary>
     /// The desk's building site id.

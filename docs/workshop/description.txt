@@ -21,7 +21,7 @@ Open Arms is a Meitou code mod and does not run on the original Kenshi executabl
 [*]Leg irons in four grades from Rusty to Masterwork, plus hive irons for races with no feet. They are sold wherever shackles are sold.
 [*]Built from the game's own records, so mods that retexture cages and shackles carry over.[/list]
 [h2]Slavery and the overseer desk[/h2][list][*]Turn a secured prisoner into your slave with a word.
-[*]Build an [b]Overseer Desk[/b] and assign an overseer. It manages up to 5 cages or poles nearby, each with up to two workplaces (mines, farms, research, refineries, crafting, furnaces) and its own work hours.
+[*]Build an [b]Overseer Desk[/b] and assign an overseer. It manages up to 25 cages or poles nearby, each with up to two workplaces (mines, farms, research, refineries, crafting, furnaces) and its own work hours.
 [*]The overseer makes rounds. It lets ironed slaves out to work, locks them in afterwards, feeds them by the ration you set and fetches food from storage.
 [*]Slaves learn labouring, cooking, farming and science twice as fast.
 [*]The overseer chases runaways and beats slaves who plot or lose their temper. A clumsy overseer leaves sloppy locks.

@@ -215,20 +215,62 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A tile per pen, then one to add a pen while the desk has room, from <paramref name="top"/> down.
+    /// Tiles in a row.
+    /// </summary>
+    public const int Columns = 5;
+
+    /// <summary>
+    /// The room a scroll view's bar takes at its right, pixels (the host's).
+    /// </summary>
+    const float ScrollBarRoom = 14;
+
+    /// <summary>
+    /// A tile's height: the window's body.
+    /// </summary>
+    const float TileHeight = Height - BodyTop - Margin;
+
+    /// <summary>
+    /// A tile per pen, then one to add a pen while the desk has room, in rows of <see cref="Columns"/> from <paramref name="top"/> down; past the
+    /// first row they scroll top to bottom.
     /// </summary>
     void Tiles(UiNode window, DeskKit kit, DeskView view, float top)
     {
-        float width = (Width - Margin * 2 - Gap * (Desk.MaxPens - 1)) / Desk.MaxPens, height = Height - BodyTop - Margin;
-        for (int i = 0; i < Desk.MaxPens; i++)
+        int slots = Slots(view.Pens.Count);
+        bool scrolls = slots > Columns;
+        float width = TileWidth(scrolls);
+        var scroll = new UiNode("openarms-desk-tiles-" + _desk, UiNodeKind.ScrollView)
         {
-            var tile = kit.Box(Margin + i * (width + Gap), top, width, height, _styles.Tile);
+            Placement = new UiPlacement(Width - Margin * 2, TileHeight, Left: Margin, Top: top),
+            ScrollStep = (TileHeight + Gap) / 8,
+        };
+
+        for (int i = 0; i < slots; i++)
+        {
+            var tile = kit.Box(i % Columns * (width + Gap), i / Columns * (TileHeight + Gap), width, TileHeight, _styles.Tile);
             if (i < view.Pens.Count) PenTile(tile, kit, view, view.Pens[i], width - 16);
             else if (i == view.Pens.Count) AddTile(tile, kit, width - 16);
 
-            window.Children.Add(tile);
+            scroll.Children.Add(tile);
         }
+
+        window.Children.Add(scroll);
     }
+
+    /// <summary>
+    /// The tiles shown for <paramref name="pens"/> pens: the pens and the tile that adds one while the desk has room, in whole rows of
+    /// <see cref="Columns"/>, at least one row.
+    /// </summary>
+    public static int Slots(int pens)
+    {
+        int used = Math.Min(pens + 1, Desk.MaxPens);
+        return Math.Max(1, (used + Columns - 1) / Columns) * Columns;
+    }
+
+    /// <summary>
+    /// A tile's width: a row of <see cref="Columns"/> across the window, less the scroll bar's room when the tiles scroll.
+    /// </summary>
+    public static float TileWidth(bool scrolls) =>
+        (Width - Margin * 2 - (scrolls ? ScrollBarRoom : 0) - Gap * (Columns - 1)) / Columns;
 
     #endregion
 
@@ -491,7 +533,7 @@ public sealed class DeskWindow
     /// <summary>
     /// The cage picker buttons' tooltip.
     /// </summary>
-    static readonly string ChooseTip = ModText.Mark("Lists every cage and pole of yours in this base. Pick up to 5 for this desk; one another desk runs moves here with its"
+    static readonly string ChooseTip = ModText.Mark("Lists every cage and pole of yours in this base. Pick up to 25 for this desk; one another desk runs moves here with its"
         + " settings.");
 
     /// <summary>
@@ -605,7 +647,8 @@ public sealed class DeskWindow
     public static readonly IReadOnlyList<(string Name, string Text)> HelpText =
     [
         (ModText.Mark("This window"), ""),
-        (ModText.Mark("Tiles"), ModText.Mark("Each tile is a cage or pole this desk runs, up to 5. Choose cages adds or removes one. A cage keeps its settings wherever it goes.")),
+        (ModText.Mark("Tiles"), ModText.Mark("Each tile is a cage or pole this desk runs, up to 25 in rows of 5. Scroll down for more. Choose cages adds or removes one. A cage keeps its"
+            + " settings wherever it goes.")),
         (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
         (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
         (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"

@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.89",
+    "lines": [
+      "An overseer desk runs up to 25 cages or poles. Its window shows them in rows of 5 that scroll down."
+    ]
+  },
+  {
     "version": "0.4.88",
     "lines": [
       "An NPC slave whose first job is a farm works its second job while the crop grows, and goes back when there is harvesting to do."

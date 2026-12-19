@@ -59,7 +59,7 @@ public static class DeskRecords
     /// The desk's build menu text.
     /// </summary>
     public static readonly string Description = ModText.Mark("Where an overseer keeps the slave rolls. Give someone the Overseer job here, then open the desk "
-        + "to choose up to five cages or poles, each slave's workplaces and its work hours. Its drawer holds shackles for the capturers.");
+        + "to choose up to 25 cages or poles, each slave's workplaces and its work hours. Its drawer holds shackles for the capturers.");
 
     /// <summary>
     /// How many pairs of the biggest shackles the desk's drawer holds: <see cref="DrawerColumns"/> by <see cref="DrawerRows"/>.

@@ -237,9 +237,10 @@ public sealed class OverseerTests
         Assert.True(System.Numerics.Vector3.Distance(expected, actual) < 0.01f, $"expected {expected}, got {actual}");
 
     [Fact]
-    public void A_desk_runs_five_cages_and_taking_one_pulls_it_off_its_desk()
+    public void A_desk_runs_25_cages_and_taking_one_pulls_it_off_its_desk()
     {
         var board = new OverseerBoard();
+        Assert.Equal(25, Desk.MaxPens);
 
         for (int i = 0; i < Desk.MaxPens; i++) Assert.True(board.AddPen("desk", "cage" + i));
 
@@ -248,6 +249,29 @@ public sealed class OverseerTests
         Assert.True(board.AddPen("other", "cage0"));
         Assert.Equal("other", board.PenOf("cage0")!.Value.Desk.Site);
         Assert.Equal(Desk.MaxPens - 1, board.Desks["desk"].Pens.Count);
+    }
+
+    [Theory]
+    [InlineData(0, 5)]
+    [InlineData(4, 5)]
+    [InlineData(5, 10)]
+    [InlineData(9, 10)]
+    [InlineData(10, 15)]
+    [InlineData(24, 25)]
+    [InlineData(25, 25)]
+    public void The_desk_window_shows_its_pens_and_the_add_tile_in_whole_rows_of_five(int pens, int tiles)
+    {
+        Assert.Equal(tiles, DeskWindow.Slots(pens));
+    }
+
+    [Fact]
+    public void A_row_of_tiles_fills_the_window_and_leaves_room_for_the_scroll_bar()
+    {
+        const float margin = 12, gap = 8, bar = 14;
+        float across = DeskWindow.Width - margin * 2;
+
+        Assert.Equal(across, DeskWindow.Columns * DeskWindow.TileWidth(false) + gap * (DeskWindow.Columns - 1), 2);
+        Assert.Equal(across - bar, DeskWindow.Columns * DeskWindow.TileWidth(true) + gap * (DeskWindow.Columns - 1), 2);
     }
 
     [Fact]

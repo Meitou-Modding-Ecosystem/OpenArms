@@ -547,6 +547,27 @@ public sealed class OverseerTests
         Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Follow, SlaveDuty.KeptTask(works with { Leader = leader }));
     }
 
+    [Theory]
+    [InlineData(true, "farm", "well", "well")]
+    [InlineData(true, "farm", "", "farm")]
+    [InlineData(true, "farm", "farm2", "farm")]
+    [InlineData(false, "farm", "well", "farm")]
+    [InlineData(true, "well", "farm", "well")]
+    public void An_NPC_slave_works_its_next_workplace_while_its_farm_grows(bool fallsBack, string first, string second, string worked)
+    {
+        string[] workplaces = second.Length == 0 ? [first] : [first, second];
+
+        Assert.Equal(worked, SlaveDuty.Pick(workplaces, fallsBack, site => site.StartsWith("farm", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_change_of_workplace_restarts_the_duty()
+    {
+        var works = new Duty(new Pen("cage"), default, default, "farm", true);
+
+        Assert.NotEqual(works.Mode, (works with { Workplace = "well" }).Mode);
+    }
+
     [Fact]
     public void A_caravan_slave_follows_catches_up_or_works_and_a_change_restarts_it()
     {

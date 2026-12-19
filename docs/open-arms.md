@@ -298,7 +298,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   - With no pen work and nobody to feed, it takes a body out of the nearest of the player's cages and poles within 100 m of the desk (a pen's or not) and leaves it
     in front of the cage for others to deal with (`Lines.OverseerCorpse`).
 - **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
-  race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands; after them it
+  race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands. An NPC slave whose first is a farm
+  that needs no work while it grows (nothing to harvest or clear, no empty input) works the pen's next workplace instead and goes back to the
+  farm once it has work again; a player's character stays at its farm (`SlaveDuty.WorkplaceOf`). After the work hours it
   walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work. The game
   ends an operator's work by itself (an input runs empty with none to fetch, a farm needs no work, a haul trip ends) while the duty still holds
   the slave, so a slave no longer operating in its work hours is started again, at most every 3 game seconds (`SlaveDuty.KeptTask`).

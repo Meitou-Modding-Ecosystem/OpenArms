@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.85",
+    "lines": [
+      "Slaves at a workplace go back to work when their work stops by itself (an input ran empty, a haul trip ended) instead of standing idle until the next shift."
+    ]
+  },
+  {
     "version": "0.4.84",
     "lines": [
       "A hungry slave with no food in the base is no longer kept in its cage: the overseer lets it out to work or travel, and its tile says \"No food in the base\"."

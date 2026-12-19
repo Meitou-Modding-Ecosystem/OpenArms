@@ -44,15 +44,17 @@ public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Poin
 /// The overseer job (docs/open-arms.md "Overseer desk"): a player character given it at a desk goes round the desk's pens. In a pen's work hours it
 /// unlocks the cage and lets out a slave in locked irons; a slave that stays in, or comes back, it locks in, as well as its Engineering and
 /// Dexterity manage (<see cref="LockCheck"/>), working the lock for two seconds.
-/// Between rounds it watches from the desk, and a captive within 30 m of it grows calmer.
+/// Between rounds it watches from the desk, and a captive within 30 m of it grows calmer. Once an hour it walks past each cage holding a captive and
+/// stops one it catches at its locks.
 /// </summary>
 /// <param name="board">The desks.</param>
 /// <param name="pens">The pens of a desk as the world has them now.</param>
 /// <param name="leads">Whether a mission leads the desk's overseer now, so it makes no rounds (<see cref="Missions"/>).</param>
 /// <param name="population">The running world's population data, to dress a captive in irons.</param>
 /// <param name="locking">The lock settings.</param>
+/// <param name="quell">Ends a slave's plot or rising, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when the overseer catches it.</param>
 public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens, Func<Desk, bool> leads,
-    Func<PopulationData?>? population = null, Func<LockSettings>? locking = null) : IJobSource
+    Func<PopulationData?>? population = null, Func<LockSettings>? locking = null, Func<ulong, bool>? quell = null) : IJobSource
 {
     #region State
 
@@ -431,7 +433,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         var who = world.Characters.IdOf(slot);
         if (round.Action == PenAction.Shackle) Shackle(world, slot, who, sight);
-        else if (round.Action == PenAction.Inspect) Inspect(world, slot, sight);
+        else if (round.Action == PenAction.Inspect) Inspect(world, slot, sight, quell);
         else if (round.Action == PenAction.LetOut) LetOut(world, who, sight);
         else if (round.Action == PenAction.Feed) Feed(world, slot, who, sight);
         else Lock(world, slot, who, sight);
@@ -478,15 +480,43 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     }
 
     /// <summary>
-    /// The hourly look over a pen's cage: takes its captives' unworn shackles into the overseer's pack and notes the look.
+    /// The game's escaping slave state: a caged captive in it is at its locks.
     /// </summary>
-    public static void Inspect(World world, int slot, PenSight sight)
+    const byte Escaping = 2;
+
+    /// <summary>
+    /// The hourly walk past a pen's cage: every captive caught in the act of escaping (<see cref="InTheAct"/>) is stopped (<see cref="Catch"/>);
+    /// then the walk is noted. It never checks the irons of a captive that is sitting still.
+    /// </summary>
+    public static void Inspect(World world, int slot, PenSight sight, Func<ulong, bool>? quell = null)
     {
         if (world.Characters.Cold(slot) is not { } overseer) return;
 
-        Confiscate(world, sight.Cage, overseer);
+        var caught = PenSight.HeldAll(world, sight.Cage).Where(InTheAct).ToList();
+        foreach (var captive in caught) Catch(world, sight.Cage, overseer, captive, quell);
+        if (caught.Count > 0) world.Bark(world.Characters.IdOf(slot), ModText.Get(Pick(Lines.OverseerCatchesPicking, world.Tick)));
+
         var shown = PenSight.HeldIn(world, sight.Cage);
         sight.Pen.Looked(world.GameHours, shown.IsNone ? 0 : world.LastingIds.GetOrGive(shown).Value);
+    }
+
+    /// <summary>
+    /// Whether a caged captive is in the act of escaping: the game takes it for an escaping slave (a rebel or a runaway at its shackles or its
+    /// cage's lock).
+    /// </summary>
+    public static bool InTheAct(CharacterCold captive) => captive.SlaveState == Escaping;
+
+    /// <summary>
+    /// Stops a captive caught at its locks: its rising or plot ends, the shackles it picked open are locked again, any loose pair it carries goes into
+    /// the overseer's pack, and a slave of the player's obeys again.
+    /// </summary>
+    static void Catch(World world, Fixture cage, CharacterCold overseer, CharacterCold captive, Func<ulong, bool>? quell)
+    {
+        quell?.Invoke(PenSight.LastingOf(captive));
+        if (LockSystem.OpenShackles(captive) is { Lock: { Broken: false } picked }) picked.Locked = true;
+
+        Confiscate(world, cage, overseer);
+        if (Played.Faction(world, captive.SlaveOwner)) FixtureRegistry.Enslave(world, captive, captive.SlaveOwner);
     }
 
     /// <summary>

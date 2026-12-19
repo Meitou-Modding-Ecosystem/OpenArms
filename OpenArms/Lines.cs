@@ -583,6 +583,16 @@ public static class Lines
     ];
 
     /// <summary>
+    /// An overseer walking past a cage who catches its captive at its locks.
+    /// </summary>
+    public static readonly string[] OverseerCatchesPicking =
+    [
+        "I can hear you scratching at that lock. Get your hands off it.",
+        "Caught you at it. That lock stays shut.",
+        "Did you think nobody walks past here? Back away from the door.",
+    ];
+
+    /// <summary>
     /// A second character told to oversee a desk that has one.
     /// </summary>
     public const string DeskHasOverseer = "This desk already has an overseer.";

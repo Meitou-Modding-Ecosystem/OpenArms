@@ -2,8 +2,9 @@
   {
     "version": "0.4.82",
     "lines": [
-      "Auto-shackle now checks a captive when it is caged, before it is let out and on the overseer's hourly look over each cage, so a captive who slips its irons has a window to escape.",
-      "The hourly look takes loose shackles off captives into the overseer's pack to use again.",
+      "Auto-shackle now shackles a captive only when it is caged and before it is let out, so a captive who slips its irons has a window to escape.",
+      "Once an hour the overseer walks past each cage and stops a captive it catches picking its locks.",
+      "Shackling takes loose shackles off captives into the overseer's pack to use again.",
       "Auto-shackle also shackles other players' characters held in your cages (they are never enslaved)."
     ]
   },

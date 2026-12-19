@@ -76,7 +76,7 @@ public sealed class Pen(string cage)
     public bool Irons { get; set; }
 
     /// <summary>
-    /// The game hour the overseer last looked over the cage (<see cref="PenAction.Inspect"/>); NaN before the first look.
+    /// The game hour the overseer last walked past the cage (<see cref="PenAction.Inspect"/>) or shackled in it; NaN before the first.
     /// </summary>
     public double Inspected { get; set; } = double.NaN;
 
@@ -86,12 +86,12 @@ public sealed class Pen(string cage)
     public ulong Checked { get; set; }
 
     /// <summary>
-    /// Whether the cage's hourly look is due at <paramref name="gameHours"/>.
+    /// Whether the overseer's hourly walk past the cage is due at <paramref name="gameHours"/>.
     /// </summary>
     public bool InspectionDue(double gameHours) => double.IsNaN(Inspected) || gameHours - Inspected >= OverseerBoard.InspectHours;
 
     /// <summary>
-    /// Notes a look over the cage at <paramref name="gameHours"/> that found <paramref name="captive"/> (its lasting id).
+    /// Notes a walk past or a shackling at <paramref name="gameHours"/> that found <paramref name="captive"/> (its lasting id).
     /// </summary>
     public void Looked(double gameHours, ulong captive)
     {
@@ -230,7 +230,7 @@ public enum PenAction : byte
     FeedCaptive,
 
     /// <summary>
-    /// The hourly look over a pen's cage: take every unworn pair of shackles off its captives into the overseer's pack.
+    /// The hourly walk past a pen's cage: a captive caught in the act of escaping (at its locks) is stopped and its irons locked again.
     /// </summary>
     Inspect,
 }
@@ -437,15 +437,15 @@ public sealed class OverseerBoard
     public static bool IronsDue(bool irons, bool held, bool lockedIrons, bool enslaved = true) => irons && held && (!lockedIrons || !enslaved);
 
     /// <summary>
-    /// Game hours between the overseer's looks over each pen's cage.
+    /// Game hours between the overseer's walks past each pen's cage.
     /// </summary>
     public const double InspectHours = 1;
 
     /// <summary>
-    /// Whether the overseer goes to shackle a captive that needs irons (<see cref="IronsDue"/>) now: it is new to the cage, it is about to be let out,
-    /// or the cage's hourly look is due. In between, a captive that got out of its irons keeps the chance to pick the cage and run.
+    /// Whether the overseer goes to shackle a captive that needs irons (<see cref="IronsDue"/>) now: it is new to the cage or about to be let out.
+    /// In between, a captive that got out of its irons keeps the chance to pick the cage and run.
     /// </summary>
-    public static bool ShackleNow(bool isNew, bool leaving, bool inspectionDue) => isNew || leaving || inspectionDue;
+    public static bool ShackleNow(bool isNew, bool leaving) => isNew || leaving;
 
     /// <summary>
     /// Where a captive's irons come from: the locked pair it wears, else the open pair it wears, else a fitting pair the overseer carries, else one
@@ -539,7 +539,7 @@ public sealed class OverseerBoard
     /// <summary>
     /// What an overseer does at a pen: feed a hungry slave inside; put irons on a captive in the cage that needs them (<paramref name="ironsDue"/>,
     /// prisoner or slave); let out a slave inside during its work hours when it wears locked irons (else letting it out frees it); lock a cage left
-    /// open on a slave that stays in; else look over a cage holding a captive once an hour (<paramref name="inspect"/>).
+    /// open on a slave that stays in; else walk past a cage holding a captive once an hour (<paramref name="inspect"/>).
     /// </summary>
     public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working, bool hungry = false, bool ironsDue = false,
         bool inspect = false)
@@ -578,7 +578,7 @@ public sealed class OverseerBoard
     const int SaveVersion = 11;
 
     /// <summary>
-    /// The last layout before the hourly looks over a cage.
+    /// The last layout before the hourly walks past a cage.
     /// </summary>
     const int NoInspectVersion = 10;
 
@@ -640,7 +640,7 @@ public sealed class OverseerBoard
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
     /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before kept cage settings keeps none for
     /// cages off a desk, one with the rent choice skips it, one before lock results takes the result from its sloppy flag, and one before the hourly
-    /// looks has every cage due for one); another layout
+    /// walks has every cage due for one); another layout
     /// reads as none.
     /// </summary>
     public void Read(Stream stream)

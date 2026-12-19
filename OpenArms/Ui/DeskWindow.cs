@@ -609,16 +609,16 @@ public sealed class DeskWindow
         (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
         (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
         (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"
-            + " them. It checks when a captive is caged, before letting it out and on its hourly look, which also takes any loose irons. In between,"
-            + " a captive who slips its irons has a chance to run. Irons come from the overseer's pack, the drawer or storage.")),
+            + " them. It shackles a captive when it is caged and again before letting it out, never in between, so one who slips its irons can still"
+            + " pick the cage. Irons come from the overseer's pack, the drawer or storage.")),
         (ModText.Mark("Numbers"), ModText.Mark("Volatility and resistance, with yesterday's change and the average of the last 3 days.")),
         (ModText.Mark("Work"), ModText.Mark("Work 1 and Work 2 pick where the slave works. Start and End move its work hours. Only a slave in locked leg irons is let out.")),
         (ModText.Mark("Food"), ModText.Mark("Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk.")),
         (ModText.Mark("Caravan"), ModText.Mark("The slave goes with the overseer when its job takes it out. A rental overseer rents out every caravan slave it takes.")),
         (ModText.Mark("Remove from desk"), ModText.Mark("The desk stops running the cage. Whoever is inside stays there.")),
         (ModText.Mark("Overseer jobs (Work as on the desk's menu)"), ""),
-        (ModText.Mark("Overseer"), ModText.Mark("Makes the rounds: feeds, shackles, lets slaves out to work, locks them in after and chases runaways. Every overseer job below"
-            + " makes these rounds too, and a desk keeps one overseer.")),
+        (ModText.Mark("Overseer"), ModText.Mark("Makes the rounds: feeds, shackles, lets slaves out to work, locks them in after and chases runaways. Once an hour it walks past"
+            + " each cage and stops anyone it catches at the locks. Every overseer job below makes these rounds too, and a desk keeps one overseer.")),
         (ModText.Mark("Market overseer"), ModText.Mark("Takes the caravan slaves to the nearest slaver and sells them.")),
         (ModText.Mark("Rental overseer"), ModText.Mark("Takes the caravan slaves to a borrower within 11 km and rents them all out for 72 hours, 400 cats each, then brings"
             + " them back.")),

@@ -11,8 +11,8 @@ using OpenArms.Overseeing;
 namespace OpenArms.Tests;
 
 /// <summary>
-/// When the overseer auto-shackles a pen's captive (docs/open-arms.md "Overseer"): on entering the cage, before being let out and at the cage's
-/// hourly look, never in between; the look takes unworn shackles off its captives.
+/// When the overseer auto-shackles a pen's captive (docs/open-arms.md "Overseer"): on entering the cage and before being let out, never in between;
+/// its hourly walk past each cage stops only a captive caught at its locks.
 /// </summary>
 public sealed class ShackleRulesTests
 {
@@ -22,17 +22,16 @@ public sealed class ShackleRulesTests
     const int Host = 2, Clan = 5, Stranger = 0;
 
     [Theory]
-    [InlineData(true, false, false, true)]
-    [InlineData(false, true, false, true)]
-    [InlineData(false, false, true, true)]
-    [InlineData(false, false, false, false)]
-    public void The_overseer_shackles_on_entry_on_leaving_and_at_the_hourly_look_only(bool isNew, bool leaving, bool inspect, bool now)
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public void The_overseer_shackles_on_entry_and_on_leaving_only(bool isNew, bool leaving, bool now)
     {
-        Assert.Equal(now, OverseerBoard.ShackleNow(isNew, leaving, inspect));
+        Assert.Equal(now, OverseerBoard.ShackleNow(isNew, leaving));
     }
 
     [Fact]
-    public void A_cage_is_looked_over_once_an_hour()
+    public void The_overseer_walks_past_each_cage_once_an_hour()
     {
         var pen = new Pen("cell");
         Assert.True(pen.InspectionDue(10));
@@ -45,7 +44,7 @@ public sealed class ShackleRulesTests
     }
 
     [Fact]
-    public void The_hourly_look_comes_after_feeding_and_shackling_and_before_letting_out()
+    public void The_hourly_walk_comes_after_feeding_and_shackling_and_before_letting_out()
     {
         Assert.Equal(PenAction.Inspect, OverseerBoard.ActionAt(true, true, true, true, inspect: true));
         Assert.Equal(PenAction.Inspect, OverseerBoard.ActionAt(false, true, false, false, inspect: true));
@@ -54,7 +53,7 @@ public sealed class ShackleRulesTests
     }
 
     [Fact]
-    public void A_new_prisoner_is_shackled_at_once_then_only_at_the_next_hourly_look()
+    public void A_new_prisoner_is_shackled_at_once_and_not_again_on_the_hourly_walk()
     {
         using var world = World();
         var (desk, pen, cage) = Pen(world, irons: true);
@@ -63,18 +62,17 @@ public sealed class ShackleRulesTests
 
         Assert.Equal(prisoner, PenSight.Of(world, desk, pen)!.Unironed);
 
-        // Looked over (it got out of its irons since): not again until the hour is up.
+        // Shackled (it got out of its irons since): the walk past an hour later leaves its irons alone.
         pen.Looked(world.GameHours, world.LastingIds.GetOrGive(prisoner).Value);
-        Assert.Null(PenSight.Of(world, desk, pen)!.Unironed);
-
         world.GameHours += OverseerBoard.InspectHours;
         var sight = PenSight.Of(world, desk, pen)!;
-        Assert.Equal(prisoner, sight.Unironed);
-        Assert.Equal(PenAction.Shackle, sight.Action);
+
+        Assert.Null(sight.Unironed);
+        Assert.Equal(PenAction.Inspect, sight.Action);
     }
 
     [Fact]
-    public void Without_auto_shackle_the_hourly_look_still_comes_but_shackles_nobody()
+    public void Without_auto_shackle_the_hourly_walk_still_comes_but_shackles_nobody()
     {
         using var world = World();
         var (desk, pen, cage) = Pen(world, irons: false);
@@ -107,29 +105,60 @@ public sealed class ShackleRulesTests
     }
 
     [Fact]
-    public void The_hourly_look_takes_unworn_shackles_into_the_overseers_pack_and_leaves_worn_ones()
+    public void The_walk_past_stops_a_slave_caught_at_its_locks()
+    {
+        using var world = World();
+        var (desk, pen, cage) = Pen(world, irons: false);
+        var slave = Spawn(world, "Slave", Stranger, player: false);
+        Assert.True(world.Fixtures.Imprison(world, slave, cage));
+        var captive = Cold(world, slave);
+        var picked = Irons("boots", locked: false);
+        var loose = Irons("main", locked: false);
+        captive.Inventory!.Items.AddRange([picked, loose]);
+        FixtureRegistry.Enslave(world, captive, Host);
+        FixtureRegistry.TagEscaped(world, captive);
+        ulong id = world.LastingIds.GetOrGive(slave).Value;
+        var overseer = Spawn(world, "Taban", Host, player: true);
+        world.Characters.TryResolveNext(overseer, out int slot);
+        var quelled = new List<ulong>();
+
+        Assert.True(OverseerJob.InTheAct(captive));
+        OverseerJob.Inspect(world, slot, PenSight.Of(world, desk, pen)!, id => { quelled.Add(id); return true; });
+
+        Assert.Equal(1, captive.SlaveState);
+        Assert.True(picked.Lock!.Locked);
+        Assert.Equal([picked], captive.Inventory.Items);
+        Assert.Contains(Cold(world, overseer).Inventory!.Items, i => i.Record == loose.Record);
+        Assert.Equal([id], quelled);
+        Assert.False(pen.InspectionDue(world.GameHours));
+    }
+
+    [Fact]
+    public void The_walk_past_leaves_a_captive_sitting_still_alone_even_out_of_its_irons()
     {
         using var world = World();
         var (desk, pen, cage) = Pen(world, irons: false);
         var prisoner = Spawn(world, "Prisoner", Stranger, player: false);
         Assert.True(world.Fixtures.Imprison(world, prisoner, cage));
         var captive = Cold(world, prisoner);
+        var open = Irons("boots", locked: false);
         var loose = Irons("main", locked: false);
-        var worn = Irons("boots", locked: true);
-        captive.Inventory!.Items.AddRange([loose, worn]);
+        captive.Inventory!.Items.AddRange([open, loose]);
         var overseer = Spawn(world, "Taban", Host, player: true);
         world.Characters.TryResolveNext(overseer, out int slot);
+        bool quelled = false;
 
-        OverseerJob.Inspect(world, slot, PenSight.Of(world, desk, pen)!);
+        Assert.False(OverseerJob.InTheAct(captive));
+        OverseerJob.Inspect(world, slot, PenSight.Of(world, desk, pen)!, _ => quelled = true);
 
-        Assert.Equal([worn], captive.Inventory.Items);
-        Assert.Contains(Cold(world, overseer).Inventory!.Items, i => i.Record == loose.Record && i.Section != "boots");
+        Assert.False(open.Lock!.Locked);
+        Assert.Equal([open, loose], captive.Inventory.Items);
+        Assert.False(quelled);
         Assert.Equal(world.GameHours, pen.Inspected);
-        Assert.False(pen.InspectionDue(world.GameHours));
     }
 
     [Fact]
-    public void A_pens_last_look_is_saved_and_an_older_save_looks_again_at_once()
+    public void A_pens_last_walk_is_saved_and_an_older_save_walks_past_again_at_once()
     {
         var board = new OverseerBoard();
         var pen = new Pen("cell");

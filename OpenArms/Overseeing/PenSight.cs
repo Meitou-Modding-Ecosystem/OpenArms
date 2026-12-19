@@ -27,7 +27,7 @@ namespace OpenArms.Overseeing;
 /// <param name="Crippled">Whether the slave can't walk on its own (<see cref="Cripples.Crippled(Meitou.Simulation.Bodies.MedicalState)"/>).</param>
 /// <param name="Carried">Whether the slave who can't walk is the one the desk's market or rental trip carries (<see cref="PenSight.CarriedCage"/>).</param>
 /// <param name="HeldBack">Whether a slave who can't walk is kept in its cage when it would have been let out (work hours or the caravan).</param>
-/// <param name="Inspect">Whether the cage holds a captive and its hourly look is due (<see cref="Pen.InspectionDue"/>).</param>
+/// <param name="Inspect">Whether the cage holds a captive and the overseer's hourly walk past it is due (<see cref="Pen.InspectionDue"/>).</param>
 public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
     bool Hungry = false, CharacterId? Unironed = null, bool Crippled = false, bool Carried = false, bool HeldBack = false, bool Inspect = false)
 {
@@ -119,19 +119,18 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
 
     /// <summary>
     /// The first captive the cage holds alive (<see cref="Held"/>), not an animal, that the overseer is to shackle now: it wears no locked shackles,
-    /// or is an NPC not yet the player's slave (a player character is shackled, never enslaved), and it is new to the cage, it is
-    /// <paramref name="leaving"/> (the slave about to be let out) or the cage's hourly look is due (<see cref="OverseerBoard.ShackleNow"/>); or null.
-    /// A captive with no lasting id yet counts as new until the overseer's first shackling or look gives it one.
+    /// or is an NPC not yet the player's slave (a player character is shackled, never enslaved), and it is new to the cage or it is
+    /// <paramref name="leaving"/> (the slave about to be let out) (<see cref="OverseerBoard.ShackleNow"/>); or null. A captive with no lasting id yet
+    /// counts as new until the overseer's first shackling or walk past gives it one.
     /// </summary>
     static CharacterId? UnironedIn(World world, Pen pen, Fixture cage, CharacterId leaving)
     {
-        bool inspect = pen.InspectionDue(world.GameHours);
         foreach (var who in cage.Occupants)
         {
             if (Held(world, cage, who) is not { } c || SquadRegistry.IsAnimal(c)) continue;
             if (!OverseerBoard.IronsDue(true, true, LockSystem.WornShackles(c) is not null, c.IsPlayer || IsPlayersSlave(world, c))) continue;
 
-            if (OverseerBoard.ShackleNow(LastingOf(c) is var id && (id == 0 || id != pen.Checked), who == leaving, inspect)) return who;
+            if (OverseerBoard.ShackleNow(LastingOf(c) is var id && (id == 0 || id != pen.Checked), who == leaving)) return who;
         }
 
         return null;

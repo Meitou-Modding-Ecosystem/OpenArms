@@ -27,9 +27,12 @@ namespace OpenArms.Overseeing;
 /// <param name="Crippled">Whether the slave can't walk on its own (<see cref="Cripples.Crippled(Meitou.Simulation.Bodies.MedicalState)"/>).</param>
 /// <param name="Carried">Whether the slave who can't walk is the one the desk's market or rental trip carries (<see cref="PenSight.CarriedCage"/>).</param>
 /// <param name="HeldBack">Whether a slave who can't walk is kept in its cage when it would have been let out (work hours or the caravan).</param>
+/// <param name="NoFood">Whether the slave is hungry but there is no food to be had: none on the desk's overseer and none in a storage of the
+/// player's in the base (<see cref="FoodAtHand"/>). Then it is not fed first, so it is still let out (<see cref="OverseerBoard.FeedsFirst"/>).</param>
 /// <param name="Inspect">Whether the cage holds a captive and the overseer's hourly walk past it is due (<see cref="Pen.InspectionDue"/>).</param>
 public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
-    bool Hungry = false, CharacterId? Unironed = null, bool Crippled = false, bool Carried = false, bool HeldBack = false, bool Inspect = false)
+    bool Hungry = false, CharacterId? Unironed = null, bool Crippled = false, bool Carried = false, bool HeldBack = false, bool NoFood = false,
+    bool Inspect = false)
 {
     /// <summary>
     /// Whether the cage's lock holds.
@@ -39,8 +42,8 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     /// <summary>
     /// What the overseer does here next.
     /// </summary>
-    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, Hungry, Unironed is not null,
-        Inspect);
+    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, OverseerBoard.FeedsFirst(Hungry, !NoFood),
+        Unironed is not null, Inspect);
 
     /// <summary>
     /// The slave, inside or out, or none.
@@ -90,9 +93,22 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         bool hours = pen.Working(world.GameHours) && Workplaces.Has(world, pen), goes = desk.Goes(pen);
         bool working = Cripples.LetsOut(hours, goes, crippled, carried);
         bool heldBack = crippled && !working && (hours || goes);
+        bool noFood = hungry && !FoodAtHand(world, desk);
         var unironed = pen.Irons ? UnironedIn(world, pen, cage, working ? inside : CharacterId.None) : null;
         bool inspect = pen.InspectionDue(world.GameHours) && !HeldIn(world, cage).IsNone;
-        return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, unironed, crippled, carried, heldBack, inspect);
+        return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, unironed, crippled, carried, heldBack, noFood, inspect);
+    }
+
+    /// <summary>
+    /// Whether the desk's overseer can feed a slave: it carries food, or a storage of the player's in the base holds some for it to fetch (the
+    /// same search its rounds make, <see cref="OverseerJob"/>).
+    /// </summary>
+    public static bool FoodAtHand(World world, Desk desk)
+    {
+        if (OverseerJob.HoldersAt(world, desk.Site).Any(slot => world.Characters.Cold(slot) is { } c && Food.Carries(c))) return true;
+        if (world.Buildings.Find(desk.Site) is not { } site) return false;
+
+        return Food.Store(world, site.Position, OverseerSystem.BaseReach(world, site.Position)) is not null;
     }
 
     /// <summary>

@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.84",
+    "lines": [
+      "A hungry slave with no food in the base is no longer kept in its cage: the overseer lets it out to work or travel, and its tile says \"No food in the base\"."
+    ]
+  },
+  {
     "version": "0.4.83",
     "lines": [
       "Auto-shackle now shackles a captive only when it is caged and before it is let out, so a captive who slips its irons has a window to escape.",

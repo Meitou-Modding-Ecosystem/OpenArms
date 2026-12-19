@@ -149,7 +149,7 @@ public sealed class NetworkTests
     }
 
     [Fact]
-    public void The_Assign_popup_gives_the_picked_overseer_job_to_the_first_selected_character_only()
+    public void The_Assign_popup_gives_the_picked_overseer_job_to_the_first_selected_character_and_switches_or_takes_over_the_desk()
     {
         Assert.Equal([OverseerJob.Type, .. Missions.Jobs.Select(j => j.Type)], DeskWindow.AssignJobs.Select(j => j.Type));
 
@@ -169,9 +169,15 @@ public sealed class NetworkTests
         Assert.Equal([(law, "ours")], Jobs(world, first));
         Assert.Empty(Jobs(world, second));
 
-        // The desk has its overseer now.
+        // Picking another job for the overseer switches its mission.
+        var copper = Missions.Jobs.Single(j => j.Mission == Mission.MineCopper).Type;
+        OverseerJob.Assign(world, "ours", [first], copper);
+        Assert.Equal([(copper, "ours")], Jobs(world, first));
+
+        // Another character picked takes the desk over: one overseer per desk.
         OverseerJob.Assign(world, "ours", [second], OverseerJob.Type);
-        Assert.Empty(Jobs(world, second));
+        Assert.Empty(Jobs(world, first));
+        Assert.Equal([(OverseerJob.Type, "ours")], Jobs(world, second));
     }
 
     [Fact]

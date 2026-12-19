@@ -22,13 +22,17 @@ namespace OpenArms.Overseeing;
 /// <param name="LockedIrons">Whether the slave (inside or out) wears locked shackles.</param>
 /// <param name="Working">Whether its slave is let out: the pen's work time with a workplace that stands, or its caravan going.</param>
 /// <param name="Hungry">Whether the slave needs feeding by its ration (<see cref="OverseerBoard.Hungry"/>).</param>
-/// <param name="Unironed">The captive in the cage (prisoner or slave) the overseer is to auto-shackle (<see cref="OverseerBoard.IronsDue"/>), or
-/// null.</param>
+/// <param name="Unironed">The captive in the cage (prisoner or slave) the overseer is to auto-shackle now (<see cref="OverseerBoard.IronsDue"/>,
+/// <see cref="OverseerBoard.ShackleNow"/>), or null.</param>
 /// <param name="Crippled">Whether the slave can't walk on its own (<see cref="Cripples.Crippled(Meitou.Simulation.Bodies.MedicalState)"/>).</param>
 /// <param name="Carried">Whether the slave who can't walk is the one the desk's market or rental trip carries (<see cref="PenSight.CarriedCage"/>).</param>
 /// <param name="HeldBack">Whether a slave who can't walk is kept in its cage when it would have been let out (work hours or the caravan).</param>
+/// <param name="NoFood">Whether the slave is hungry but there is no food to be had: none on the desk's overseer and none in a storage of the
+/// player's in the base (<see cref="FoodAtHand"/>). Then it is not fed first, so it is still let out (<see cref="OverseerBoard.FeedsFirst"/>).</param>
+/// <param name="Inspect">Whether the cage holds a captive and the overseer's hourly walk past it is due (<see cref="Pen.InspectionDue"/>).</param>
 public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Inside, CharacterId Out, bool LockedIrons, bool Working,
-    bool Hungry = false, CharacterId? Unironed = null, bool Crippled = false, bool Carried = false, bool HeldBack = false)
+    bool Hungry = false, CharacterId? Unironed = null, bool Crippled = false, bool Carried = false, bool HeldBack = false, bool NoFood = false,
+    bool Inspect = false)
 {
     /// <summary>
     /// Whether the cage's lock holds.
@@ -38,7 +42,8 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     /// <summary>
     /// What the overseer does here next.
     /// </summary>
-    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, Hungry, Unironed is not null);
+    public PenAction Action => OverseerBoard.ActionAt(!Inside.IsNone, Locked, LockedIrons, Working, OverseerBoard.FeedsFirst(Hungry, !NoFood),
+        Unironed is not null, Inspect);
 
     /// <summary>
     /// The slave, inside or out, or none.
@@ -88,8 +93,22 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         bool hours = pen.Working(world.GameHours) && Workplaces.Has(world, pen), goes = desk.Goes(pen);
         bool working = Cripples.LetsOut(hours, goes, crippled, carried);
         bool heldBack = crippled && !working && (hours || goes);
-        return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, pen.Irons ? UnironedIn(world, cage) : null, crippled, carried,
-            heldBack);
+        bool noFood = hungry && !FoodAtHand(world, desk);
+        var unironed = pen.Irons ? UnironedIn(world, pen, cage, working ? inside : CharacterId.None) : null;
+        bool inspect = pen.InspectionDue(world.GameHours) && !HeldIn(world, cage).IsNone;
+        return new PenSight(desk, pen, cage, inside, outside, irons, working, hungry, unironed, crippled, carried, heldBack, noFood, inspect);
+    }
+
+    /// <summary>
+    /// Whether the desk's overseer can feed a slave: it carries food, or a storage of the player's in the base holds some for it to fetch (the
+    /// same search its rounds make, <see cref="OverseerJob"/>).
+    /// </summary>
+    public static bool FoodAtHand(World world, Desk desk)
+    {
+        if (OverseerJob.HoldersAt(world, desk.Site).Any(slot => world.Characters.Cold(slot) is { } c && Food.Carries(c))) return true;
+        if (world.Buildings.Find(desk.Site) is not { } site) return false;
+
+        return Food.Store(world, site.Position, OverseerSystem.BaseReach(world, site.Position)) is not null;
     }
 
     /// <summary>
@@ -115,37 +134,50 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     }
 
     /// <summary>
-    /// The first captive the cage holds alive, not a player character nor an animal, that wears no locked shackles or is not yet the player's
-    /// slave, or null.
+    /// The first captive the cage holds alive (<see cref="Held"/>), not an animal, that the overseer is to shackle now: it wears no locked shackles,
+    /// or is an NPC not yet the player's slave (a player character is shackled, never enslaved), and it is new to the cage or it is
+    /// <paramref name="leaving"/> (the slave about to be let out) (<see cref="OverseerBoard.ShackleNow"/>); or null. A captive with no lasting id yet
+    /// counts as new until the overseer's first shackling or walk past gives it one.
     /// </summary>
-    static CharacterId? UnironedIn(World world, Fixture cage)
+    static CharacterId? UnironedIn(World world, Pen pen, Fixture cage, CharacterId leaving)
     {
-        var table = world.Characters;
         foreach (var who in cage.Occupants)
         {
             if (Held(world, cage, who) is not { } c || SquadRegistry.IsAnimal(c)) continue;
+            if (!OverseerBoard.IronsDue(true, true, LockSystem.WornShackles(c) is not null, c.IsPlayer || IsPlayersSlave(world, c))) continue;
 
-            if (OverseerBoard.IronsDue(true, true, LockSystem.WornShackles(c) is not null, IsPlayersSlave(world, c))) return who;
+            if (OverseerBoard.ShackleNow(LastingOf(c) is var id && (id == 0 || id != pen.Checked), who == leaving)) return who;
         }
 
         return null;
     }
 
     /// <summary>
-    /// The first captive the cage holds alive and not a player character, prisoner or slave, or none: whoever the desk's tile shows.
+    /// A character's lasting id, 0 for none.
+    /// </summary>
+    public static ulong LastingOf(CharacterCold c) => c.LastingId.IsNone ? 0 : c.LastingId.Value;
+
+    /// <summary>
+    /// The captives the cage holds alive (<see cref="Held"/>), animals too.
+    /// </summary>
+    public static IEnumerable<CharacterCold> HeldAll(World world, Fixture cage) =>
+        cage.Occupants.Select(who => Held(world, cage, who)).OfType<CharacterCold>();
+
+    /// <summary>
+    /// The first captive the cage holds alive (<see cref="Held"/>), prisoner or slave, or none: whoever the desk's tile shows.
     /// </summary>
     public static CharacterId HeldIn(World world, Fixture cage) =>
         cage.Occupants.FirstOrDefault(who => Held(world, cage, who) is not null, CharacterId.None);
 
     /// <summary>
-    /// A captive the cage holds alive and not a player character, or null.
+    /// A captive the cage holds alive, NPC or player character, but not one of the cage owner's own player characters; or null.
     /// </summary>
     static CharacterCold? Held(World world, Fixture cage, CharacterId who)
     {
         var table = world.Characters;
         if (!FixtureRegistry.Holds(table, cage, who) || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) return null;
 
-        return table.Cold(slot) is { IsPlayer: false, Medical.Dead: false } c ? c : null;
+        return table.Cold(slot) is { Medical.Dead: false } c && !(c.IsPlayer && c.Faction == cage.Owner) ? c : null;
     }
 
     /// <summary>

@@ -141,9 +141,10 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 - **Enslaving:** a prisoner in locked irons in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave`, each
   starting `[Enslave]` (`Lines.EnslaveMark`) so it never reads as talk. Its answer carries effect 5217, which makes it a slave of the
   player's faction (`FixtureRegistry.Enslave`, the game's own state 1). A player who never says it recruits by resistance alone.
-- **Lost locks** (`Slavery/ShackleLocks.cs`): every 60 ticks, worn lockable shackles (boots or body slot) with no lock get a locked one from
-  their record (`lock level`, `hardness`). The engine's item copy drops the lock, so shackles bought or taken from a bench came out lockless and
-  never counted as locked irons, and a save kept them that way. Picked, cut or broken locks are open locks, never missing ones, and stay as they are.
+- **Lost locks** (`Slavery/ShackleLocks.cs`): every 60 ticks, lockable shackles with no lock get a locked one from their record (`lock level`,
+  `hardness`): worn or carried by any character (bags included), or in a storage of a played faction (the desk's drawer included). The engine's
+  item copy drops the lock, so shackles bought or taken from a bench came out lockless: worn, they never counted as locked irons, unworn,
+  overseers and capturers passed them over, and a save kept them that way. Picked, cut or broken locks are open locks, never missing ones, and stay as they are.
 - **Letting out** (`Slavery/SlaveRelease.cs`): a slave of the player's that leaves its cage or pole while it wears locked shackles stays a slave,
   let out to work. One that leaves without them, or with their lock broken or picked, goes free (`FixtureRegistry.FreeSlave`) with a head start of
   10 game seconds in which no fight starts with it on either side (`ICombatEngageFilter`). A slave running away is left to the game.
@@ -213,8 +214,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   marker from its use nodes once it has two.
 
 - **Overseer:** Work as: Overseer on the desk's menu gives a player character job 5221 there. Assign in the window lists the overseer job and
-  every mission's and gives the one picked to the first selected character (`AssignOverseerCommand`). A desk keeps one overseer: another who
-  takes the job loses it with the line `Lines.DeskHasOverseer`.
+  every mission's and gives the one picked to the first selected character (`AssignOverseerCommand`): any overseer job at the desk is taken
+  from whoever held it first, so picking another job for the overseer switches its mission and picking another character hands the desk over.
+  A desk keeps one overseer: another who takes the job from the menu loses it with the line `Lines.DeskHasOverseer`.
 - **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
   (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
@@ -254,10 +256,16 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     the walk to the nearest floor, which can be a gap between the cage's back and a wall.
   - It feeds a hungry slave inside first (`Lines.OverseerFeed`): one unit of food (an ITEM of `item function` 3) from its own inventory into the
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
-    player's in the base that holds food; with none there, the slave waits. The base (`OverseerSystem.BaseReach`) is the band of the player's
+    player's in the base that holds food. With none there either, the slave is not fed first (`OverseerBoard.FeedsFirst`,
+    `PenSight.FoodAtHand`): the rounds go on as if it were fed, so it is still let out to work or travel, and its tile says "No food in the base"
+    (`DeskViews.NoFood`). The base (`OverseerSystem.BaseReach`) is the band of the player's
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
-  - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (not a player
-    character or an animal) that wears no locked shackles or is not yet the player's slave (`Lines.OverseerIrons`, "Waiting for leg irons" on
+  - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (an NPC, or
+    another faction's player character; not the cage owner's own player characters or an animal) that wears no locked shackles or is an NPC not
+    yet the player's slave, but only when it is new to the cage (`Pen.Checked`) or when it is the slave about to be let out (work hours or the
+    caravan) (`OverseerBoard.ShackleNow`). Never in between: a captive that slipped its irons keeps its chance to pick the cage and run. Shackling
+    first takes every unworn, unbroken pair its captives carry (not in a bag) into the overseer's pack (`OverseerJob.Confiscate`), so a captive's
+    own loose pair goes back on it. A player character is shackled, never enslaved (`Lines.OverseerIrons`, "Waiting for leg irons" on
     the tile, or "Needs leg or hive irons" / "Needs hive irons: none on the overseer, in the drawer or in storage" when no pair at hand fits it; a prisoner left alone
     shows "Prisoner, not enslaved"), through the bars with the cage left locked. A prisoner first drops its boots,
     body armour, helmet and weapons (hip and back) in front of the cage (`Shackling.Strip`). Its irons: a locked pair it wears stays, a worn pair
@@ -265,6 +273,13 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     shoes), else first fetches up to 2 fitting pairs from its desk's drawer, else from the nearest storage of the player's in the base holding
     one. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
     slave (`FixtureRegistry.Enslave`).
+  - **Hourly walk past** (`PenAction.Inspect`, every pen, `OverseerBoard.InspectHours`): once a game hour after feeding and shackling, it
+    walks to each pen's cage holding a captive. It never checks the irons of a captive sitting still. A captive caught in the act of escaping
+    (the game's escaping state, a rebel at its shackles or the cage's lock, `OverseerJob.InTheAct`) is stopped: its rising ends
+    (`RebellionSystem.Quell`), shackles it picked open are locked again, its loose irons go into the overseer's pack, it is the player's slave
+    again, and the overseer calls it out (`Lines.OverseerCatchesPicking`). A caged rebel tries a lock every quarter hour, so it gets about four
+    tries between walks. A runaway already out of its cage is chased at any time (below). The time of the last walk and the captive it found are
+    saved with the pen.
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`, `LockCheck`), working it for a third of its other work's time (about
@@ -415,6 +430,8 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
+  While it stays home the desk window says why in red above the tiles (`Missions.StaysHome`, `Missions.NoNode`): no pen on caravan duty,
+  none of their slaves able to leave (`CanLeave`), outside their work hours, or no node of its ore (while it rests a day).
 - A trip goes on through any other order: an overseer on a leg found with no walk under way 0.02 game hours after its last send (the
   player's move order done, a walk cut short) is sent on at once, else every game hour or when its goal moves 10 m (`Missions.Resends`). Only
   turning the overseer's jobs off (`CharacterOrders.Jobs`) or taking its mission job away ends the trip.

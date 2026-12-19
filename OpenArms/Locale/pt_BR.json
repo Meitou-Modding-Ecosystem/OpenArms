@@ -1117,5 +1117,11 @@
   "{0} it is. Keep up and keep quiet.": "Vai ser {0}. Acompanhem e fiquem quietos.",
   "{0} it is. The guards there will know what to do with you.": "Vai ser {0}. Os guardas de lá sabem o que fazer com vocês.",
   "{0} needs strong backs. Lucky for them, I brought some.": "{0} precisa de costas fortes. Sorte deles, eu trouxe algumas.",
-  "{0}, then a hot meal for me and a new master for you.": "{0}, depois uma refeição quente para mim e um novo senhor para vocês."
+  "{0}, then a hot meal for me and a new master for you.": "{0}, depois uma refeição quente para mim e um novo senhor para vocês.",
+  "No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.": "Nenhum escravo vai minerar. Marque Caravana no quadro de um cercado para mandar o escravo dele com o feitor.",
+  "No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.": "Nenhum escravo da caravana pode ir minerar. Ele precisa ser seu escravo com grilhões trancados, ou já estar fora da jaula.",
+  "Mining waits for the work hours of the pens on caravan duty.": "A mineração espera o horário de trabalho dos cercados da caravana.",
+  "No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day.": "Não há cobre para minerar. Nenhuma jazida de cobre sua ou de ninguém está perto. O feitor procura de novo daqui a um dia.",
+  "No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day.": "Não há ferro para minerar. Nenhuma jazida de ferro sua ou de ninguém está perto. O feitor procura de novo daqui a um dia.",
+  "No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day.": "Não há pedra para minerar. Nenhuma jazida de pedra sua ou de ninguém está perto. O feitor procura de novo daqui a um dia."
 }

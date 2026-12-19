@@ -1117,5 +1117,11 @@
   "{0} it is. Keep up and keep quiet.": "Si va a {0}. Tenete il passo e state zitti.",
   "{0} it is. The guards there will know what to do with you.": "Si va a {0}. Le guardie lì sapranno cosa fare di voi.",
   "{0} needs strong backs. Lucky for them, I brought some.": "{0} ha bisogno di schiene forti. Per fortuna loro, ne ho portate.",
-  "{0}, then a hot meal for me and a new master for you.": "{0}, poi un pasto caldo per me e un nuovo padrone per voi."
+  "{0}, then a hot meal for me and a new master for you.": "{0}, poi un pasto caldo per me e un nuovo padrone per voi.",
+  "No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.": "Nessuno schiavo va in miniera. Spunta Carovana sul riquadro di un recinto per mandare il suo schiavo con il sorvegliante.",
+  "No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.": "Nessuno schiavo della carovana può andare in miniera. Deve essere tuo schiavo con ceppi chiusi, oppure già fuori dalla gabbia.",
+  "Mining waits for the work hours of the pens on caravan duty.": "L'estrazione aspetta l'orario di lavoro dei recinti della carovana.",
+  "No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day.": "Niente rame da estrarre. Nessun giacimento di rame tuo o di nessuno è vicino. Il sorvegliante guarderà di nuovo fra un giorno.",
+  "No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day.": "Niente ferro da estrarre. Nessun giacimento di ferro tuo o di nessuno è vicino. Il sorvegliante guarderà di nuovo fra un giorno.",
+  "No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day.": "Niente pietra da estrarre. Nessun giacimento di pietra tuo o di nessuno è vicino. Il sorvegliante guarderà di nuovo fra un giorno."
 }

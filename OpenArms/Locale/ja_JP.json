@@ -1117,5 +1117,11 @@
   "{0} it is. Keep up and keep quiet.": "{0}に決まりだ。遅れず、黙ってついてこい。",
   "{0} it is. The guards there will know what to do with you.": "{0}だ。あそこの衛兵ならお前らの扱いを心得ている。",
   "{0} needs strong backs. Lucky for them, I brought some.": "{0}は頑丈な背中を欲しがってる。運のいいことに、俺が連れてきた。",
-  "{0}, then a hot meal for me and a new master for you.": "{0}に着いたら、俺には温かい飯、お前らには新しい主人だ。"
+  "{0}, then a hot meal for me and a new master for you.": "{0}に着いたら、俺には温かい飯、お前らには新しい主人だ。",
+  "No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.": "採掘に行く奴隷がいない。囲いのタイルでキャラバンにチェックを入れると、その奴隷が監督と一緒に行く。",
+  "No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.": "採掘に行けるキャラバンの奴隷がいない。施錠した足枷をつけたあなたの奴隷か、すでに檻から出ている奴隷でなければならない。",
+  "Mining waits for the work hours of the pens on caravan duty.": "採掘はキャラバンの囲いの作業時間を待っている。",
+  "No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day.": "採掘する銅がない。あなたのもの、または誰のものでもない銅の鉱床が近くにない。監督は一日後にまた探す。",
+  "No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day.": "採掘する鉄がない。あなたのもの、または誰のものでもない鉄の鉱床が近くにない。監督は一日後にまた探す。",
+  "No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day.": "採掘する石がない。あなたのもの、または誰のものでもない石の鉱床が近くにない。監督は一日後にまた探す。"
 }

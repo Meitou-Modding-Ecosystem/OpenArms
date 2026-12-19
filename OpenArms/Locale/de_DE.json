@@ -1117,5 +1117,11 @@
   "{0} it is. Keep up and keep quiet.": "Also {0}. Haltet Schritt und haltet den Mund.",
   "{0} it is. The guards there will know what to do with you.": "Also {0}. Die Wachen dort wissen, was mit euch zu tun ist.",
   "{0} needs strong backs. Lucky for them, I brought some.": "{0} braucht starke Rücken. Zum Glück für sie habe ich welche mitgebracht.",
-  "{0}, then a hot meal for me and a new master for you.": "{0}, dann ein warmes Essen für mich und ein neuer Herr für euch."
+  "{0}, then a hot meal for me and a new master for you.": "{0}, dann ein warmes Essen für mich und ein neuer Herr für euch.",
+  "No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.": "Kein Sklave geht in die Mine. Setze bei einem Gehege das Häkchen bei Karawane, damit sein Sklave mit dem Aufseher geht.",
+  "No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.": "Kein Karawanensklave kann in die Mine. Er muss dein Sklave in verschlossenen Fußeisen sein oder schon aus seinem Käfig heraus.",
+  "Mining waits for the work hours of the pens on caravan duty.": "Der Abbau wartet auf die Arbeitszeit der Gehege im Karawanendienst.",
+  "No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day.": "Kein Kupfer zum Abbauen. Kein Kupfervorkommen, das dir oder niemandem gehört, ist in der Nähe. Der Aufseher sieht in einem Tag wieder nach.",
+  "No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day.": "Kein Eisen zum Abbauen. Kein Eisenvorkommen, das dir oder niemandem gehört, ist in der Nähe. Der Aufseher sieht in einem Tag wieder nach.",
+  "No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day.": "Kein Stein zum Abbauen. Kein Steinvorkommen, das dir oder niemandem gehört, ist in der Nähe. Der Aufseher sieht in einem Tag wieder nach."
 }

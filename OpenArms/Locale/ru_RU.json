@@ -1117,5 +1117,11 @@
   "{0} it is. Keep up and keep quiet.": "Значит, {0}. Не отставайте и помалкивайте.",
   "{0} it is. The guards there will know what to do with you.": "Значит, {0}. Стража там знает, что с вами делать.",
   "{0} needs strong backs. Lucky for them, I brought some.": "{0} нужны крепкие спины. На их счастье, я привёл.",
-  "{0}, then a hot meal for me and a new master for you.": "{0}, а потом горячий ужин мне и новый хозяин вам."
+  "{0}, then a hot meal for me and a new master for you.": "{0}, а потом горячий ужин мне и новый хозяин вам.",
+  "No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.": "Ни один раб не идёт в шахту. Отметь «Караван» на плитке загона, чтобы его раб шёл с надсмотрщиком.",
+  "No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.": "Ни один раб каравана не может идти в шахту. Он должен быть твоим рабом в запертых кандалах или уже быть вне клетки.",
+  "Mining waits for the work hours of the pens on caravan duty.": "Добыча ждёт рабочих часов загонов каравана.",
+  "No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day.": "Нечего добывать: нет меди. Рядом нет медного месторождения, твоего или ничьего. Надсмотрщик поищет снова через день.",
+  "No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day.": "Нечего добывать: нет железа. Рядом нет железного месторождения, твоего или ничьего. Надсмотрщик поищет снова через день.",
+  "No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day.": "Нечего добывать: нет камня. Рядом нет каменного месторождения, твоего или ничьего. Надсмотрщик поищет снова через день."
 }

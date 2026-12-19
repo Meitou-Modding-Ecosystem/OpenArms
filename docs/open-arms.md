@@ -214,8 +214,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   marker from its use nodes once it has two.
 
 - **Overseer:** Work as: Overseer on the desk's menu gives a player character job 5221 there. Assign in the window lists the overseer job and
-  every mission's and gives the one picked to the first selected character (`AssignOverseerCommand`). A desk keeps one overseer: another who
-  takes the job loses it with the line `Lines.DeskHasOverseer`.
+  every mission's and gives the one picked to the first selected character (`AssignOverseerCommand`): any overseer job at the desk is taken
+  from whoever held it first, so picking another job for the overseer switches its mission and picking another character hands the desk over.
+  A desk keeps one overseer: another who takes the job from the menu loses it with the line `Lines.DeskHasOverseer`.
 - **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
   (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
@@ -427,6 +428,8 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
 - **Mine copper, iron or stone:** in the work hours of a pen on caravan duty, it walks them to the nearest mining node (a machine with the mine
   function, `function` 1, whose output's name holds copper, iron or stone, nobody's or the player's) and works it with them ("Assign slaves",
   [Caravan](#caravan)); after the hours it walks them home.
+  While it stays home the desk window says why in red above the tiles (`Missions.StaysHome`, `Missions.NoNode`): no pen on caravan duty,
+  none of their slaves able to leave (`CanLeave`), outside their work hours, or no node of its ore (while it rests a day).
 - A trip goes on through any other order: an overseer on a leg found with no walk under way 0.02 game hours after its last send (the
   player's move order done, a walk cut short) is sent on at once, else every game hour or when its goal moves 10 m (`Missions.Resends`). Only
   turning the overseer's jobs off (`CharacterOrders.Jobs`) or taking its mission job away ends the trip.

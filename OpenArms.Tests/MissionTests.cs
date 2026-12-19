@@ -134,6 +134,30 @@ public sealed class MissionTests
     }
 
     [Theory]
+    [InlineData(Mission.MineCopper, false, 0, true, "No slave goes mining")]
+    [InlineData(Mission.MineIron, true, 0, true, "No caravan slave can go mining")]
+    [InlineData(Mission.MineStone, true, 2, false, "Mining waits")]
+    [InlineData(Mission.MineCopper, true, 1, true, null)]
+    [InlineData(Mission.Market, false, 0, false, null)]
+    [InlineData(Mission.None, false, 0, false, null)]
+    public void A_mining_desk_says_why_its_caravan_stays_home(Mission mission, bool caravanPens, int ready, bool workHours, string? starts)
+    {
+        string? why = Missions.StaysHome(mission, caravanPens, ready, workHours);
+
+        if (starts is null) Assert.Null(why);
+        else Assert.StartsWith(starts, why);
+    }
+
+    [Fact]
+    public void Only_a_mining_desk_says_it_found_no_node_and_names_its_ore()
+    {
+        Assert.StartsWith("No copper", Missions.NoNode(Mission.MineCopper));
+        Assert.StartsWith("No iron", Missions.NoNode(Mission.MineIron));
+        Assert.StartsWith("No stone", Missions.NoNode(Mission.MineStone));
+        Assert.Null(Missions.NoNode(Mission.Rent));
+    }
+
+    [Theory]
     [InlineData(50, Pace.Lead, Pace.Lead)]
     [InlineData(200, Pace.Lead, Pace.Wait)]
     [InlineData(400, Pace.Lead, Pace.GoBack)]

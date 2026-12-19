@@ -213,7 +213,8 @@ public static partial class DeskViews
     /// The statuses of a slave in its cage.
     /// </summary>
     public const string WaitingLetOut = "Waiting to be let out", WaitingLock = "Waiting to be locked in", WaitingFeed = "Waiting to be fed",
-        NeedsIronsToTravel = "Needs locked leg irons to travel", NeedsIronsToWork = "Needs locked leg irons to work", LockedIn = "Locked in";
+        NeedsIronsToTravel = "Needs locked leg irons to travel", NeedsIronsToWork = "Needs locked leg irons to work", LockedIn = "Locked in",
+        NoFood = "No food in the base";
 
     /// <summary>
     /// A status as the window shows it: the statuses stay English (the window's colours and the tests read them) and are translated here, a
@@ -243,6 +244,7 @@ public static partial class DeskViews
         PenAction.Lock => WaitingLock,
         PenAction.Feed => WaitingFeed,
         PenAction.Shackle => Irons(world, sight),
+        _ when sight.NoFood => NoFood,
         _ when sight.HeldBack => CantWalk,
         _ when sight.Pen.Follows && !sight.LockedIrons => NeedsIronsToTravel,
         _ when sight.Working && !sight.LockedIrons => NeedsIronsToWork,

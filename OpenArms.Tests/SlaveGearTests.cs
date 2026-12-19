@@ -428,7 +428,7 @@ public sealed class SlaveGearTests
     #region Shackle locks
 
     [Fact]
-    public void Only_worn_lockable_shackles_without_a_lock_get_a_new_one()
+    public void Only_lockable_shackles_without_a_lock_get_a_new_one_worn_or_not()
     {
         static Meitou.Simulation.Items.ItemInstance Piece(string section, bool lockable, bool hasLock) => new()
         {
@@ -440,7 +440,8 @@ public sealed class SlaveGearTests
         Assert.True(ShackleLocks.Lost(Piece("armour", lockable: true, hasLock: false)));
         Assert.False(ShackleLocks.Lost(Piece("boots", lockable: true, hasLock: true)));
         Assert.False(ShackleLocks.Lost(Piece("boots", lockable: false, hasLock: false)));
-        Assert.False(ShackleLocks.Lost(Piece("main", lockable: true, hasLock: false)));
+        Assert.True(ShackleLocks.Lost(Piece("main", lockable: true, hasLock: false)));
+        Assert.False(ShackleLocks.Lost(Piece("main", lockable: true, hasLock: true)));
     }
 
     [Fact]
@@ -459,6 +460,29 @@ public sealed class SlaveGearTests
 
         Assert.Equal((10, 10f, true), (fresh.Level, fresh.Hardness, fresh.EffectivelyLocked));
         Assert.Equal(0, ShackleLocks.Fresh(null).Level);
+    }
+
+    [Fact]
+    public void Bought_shackles_in_a_pack_get_a_lock_and_count_as_a_usable_pair()
+    {
+        var irons = new FcsRecord { StringId = "5000-OpenArms.mod", RecordType = FcsRecordType.Armour, Name = "Rusty Leg Irons", Flags = 0x10 };
+        irons.Ints["lock level"] = 10;
+        irons.Bools["is locked"] = true;
+        var file = new FcsFile();
+        file.Records.Add(irons);
+        var db = new GameDatabase();
+        db.Apply(file, "OpenArms.mod");
+        using var world = new World(new WorldSettings { Seed = 7, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        var pack = new Meitou.Simulation.Items.Inventory();
+        var bought = new Meitou.Simulation.Items.ItemInstance { Record = irons.StringId, Section = "main", Type = FcsRecordType.Armour, IsLocked = true };
+        pack.Items.Add(bought);
+        world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Taban", Faction = 2, Inventory = pack }, 0);
+        Assert.Empty(OpenArms.Capturing.CaptureScan.Pairs(pack));
+
+        new ShackleLocks(db).SlowWorld(world);
+
+        Assert.Equal((10, true), (bought.Lock?.Level, bought.Lock?.Locked));
+        Assert.Same(bought, Assert.Single(OpenArms.Capturing.CaptureScan.Pairs(pack)));
     }
 
     #endregion

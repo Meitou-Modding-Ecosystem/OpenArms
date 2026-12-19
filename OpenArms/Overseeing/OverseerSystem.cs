@@ -21,7 +21,7 @@ namespace OpenArms.Overseeing;
 /// <param name="ledger">The captive ledger of the world running now.</param>
 /// <param name="unrest">What a slave in unrest is doing, by lasting id (<see cref="Rebellion.RebellionSystem.Unrest"/>), or null.</param>
 /// <param name="population">The running world's population data, for the missions (<see cref="Missions"/>); null runs none.</param>
-/// <param name="quell">Ends a slave's plot, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when an overseer overhears it.</param>
+/// <param name="quell">Ends a slave's plot or rising, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when an overseer overhears it or catches it at its locks.</param>
 /// <param name="log">Where the missions' trip decisions are written (<see cref="Missions.Log"/>), or null.</param>
 public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null,
     Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null, Action<string>? log = null, Func<LockSettings>? locking = null)
@@ -222,7 +222,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// The overseer job.
     /// </summary>
     OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk), population,
-        locking);
+        locking, quell);
 
     #endregion
 

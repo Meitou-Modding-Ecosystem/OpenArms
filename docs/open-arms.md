@@ -307,7 +307,7 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **Rations** (each pen, Food on its tile): Scraps, the overseer gives nothing and the game keeps the slave at hunger 1 (malnourished); Meals
   (default), fed when hunger is below 2 and it carries no food; Full, below 2.5.
 - **Runaways** (`OverseerChase`): a pen's slave the game tags escaping (state 2, still owned by the player) within 150 m of the desk is attacked by
-  the desk's overseer (`Lines.OverseerChase`); one sneaking off only once it is found (`Sneaking.Found`, Rebellion below). Once down it is the player's slave again (`Lines.OverseerCaught`), obeying the overseer's squad,
+  the desk's overseer (`Lines.OverseerChase`). Once down it is the player's slave again (`Lines.OverseerCaught`), obeying the overseer's squad,
   and when it wakes its duty walks it back to its cage. The desk shows it as "Ran away".
 - **Discipline** (`OverseerDiscipline`): an overseer on its rounds and on no chase beats a pen's slave out of its cage within 30 m of it and
   100 m of the desk when the slave misbehaves, until it is down, then stands down (`Lines.OverseerCaught`). It gives up after a game hour, or
@@ -583,17 +583,13 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 | Way | Chance | What it does |
 | --- | --- | --- |
 | Pick locks | 25 | Tries its locked shackles, then its cage, every 0.25 game hours; one try opens at 50 plus its lockpicking minus the lock level (1 to 95). Free of both, it sneaks out. |
-| Sneak out | 20 | Walks 800 m away from the player's nearest character, sneaking until found (below). |
+| Sneak out | 20 | Walks 800 m away from the player's nearest character. |
 | Arm | 20 | Without a weapon, goes for one (`FindWeapon`); armed, attacks the player's nearest character within 100 m. |
 | Attack | 25 | Attacks the player's nearest character within 100 m. |
 | Attack a slave | 5 | Attacks the nearest other slave of the player's within 50 m. |
 | Rescue | 5 | Its old faction's people within 300 m attack the player's nearest character while it sneaks out. |
 
 - A caged rebel works its locks (95) or waits for a rescue (5). A fighter with nobody in reach sneaks out instead.
-- **Sneaking off:** every fleeing rebel takes the game's sneak order, so the players' characters must spot it through the game's spot meters
-  (stealth, light, distance, the looker's task). It counts as found once it fights or the meter of a character of any faction a human plays is
-  full (`Sneaking.Found`); from then on it stops sneaking and runs, and its overseer may chase it. Its sneak order is taken off when it is found,
-  taken back, quelled or gets away.
 - **Success:** a character of the player's knocked out within 15 m of a fighting rebel makes the rebellion a success. Every fighter calls out
   (`Lines.RebelFlee`) and sneaks out.
 - **Ending:** a rebel is no longer followed once it is dead, a slave again, or more than 600 m from every character of the player's. A rebel out

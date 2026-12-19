@@ -150,38 +150,6 @@ public sealed class RebellionTests
         Assert.Equal(Way.Arm, system.Rebels[9].Way);
         Assert.Equal(165L, system.Rebels[9].Rising);
         Assert.Equal(2, system.Rebels[9].Tries);
-        Assert.False(system.Rebels[9].Seen);
-        Assert.Empty(system.Sneakers);
-    }
-
-    [Fact]
-    public void A_rebel_found_sneaking_off_and_the_sneakers_come_back_from_a_save()
-    {
-        byte[] saved = Saved(w =>
-        {
-            w.Write(2);
-            w.Write(150.5);
-            w.Write(0);
-            w.Write(2);
-            w.Write(9UL);
-            w.Write((byte)Way.SneakOut);
-            w.Write(165L);
-            w.Write(0);
-            w.Write(true);
-            w.Write(11UL);
-            w.Write((byte)Way.PickLocks);
-            w.Write(165L);
-            w.Write(3);
-            w.Write(false);
-            w.Write(1);
-            w.Write(11UL);
-        });
-
-        var system = Load(saved);
-
-        Assert.True(system.Rebels[9].Seen);
-        Assert.False(system.Rebels[11].Seen);
-        Assert.Equal([11UL], system.Sneakers);
 
         var copy = new MemoryStream();
         system.Write(copy);

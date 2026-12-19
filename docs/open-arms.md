@@ -275,7 +275,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     slave (`FixtureRegistry.Enslave`).
   - **Hourly walk past** (`PenAction.Inspect`, every pen, `OverseerBoard.InspectHours`): once a game hour after feeding and shackling, it
     walks to each pen's cage holding a captive. It never checks the irons of a captive sitting still. A captive caught in the act of escaping
-    (the game's escaping state, a rebel at its shackles or the cage's lock, `OverseerJob.InTheAct`) is stopped: its rising ends
+    (the game's escaping state, a rebel at its shackles or the cage's lock, `OverseerJob.InTheAct`) is stopped: it learns a level of stealth
+    (`PickingLesson`, up to 100), its rising ends
     (`RebellionSystem.Quell`), shackles it picked open are locked again, its loose irons go into the overseer's pack, it is the player's slave
     again, and the overseer calls it out (`Lines.OverseerCatchesPicking`). A caged rebel tries a lock every quarter hour, so it gets about four
     tries between walks. A runaway already out of its cage is chased at any time (below). The time of the last walk and the captive it found are
@@ -705,7 +706,8 @@ game's own call of an escapee waits for the warning.
 
 0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
-within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too.
+within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too. One caught picking
+the lock (not cutting or forcing its irons, `CageRounds.Picking`) learns a level of stealth, up to 100 (`PickingLesson`).
 
 ### Earned freedom
 

@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.86",
+    "lines": [
+      "A slave caught picking a lock learns a level of stealth, NPC slaves and players held captive alike."
+    ]
+  },
+  {
     "version": "0.4.85",
     "lines": [
       "Slaves at a workplace go back to work when their work stops by itself (an input ran empty, a haul trip ended) instead of standing idle until the next shift."

@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.87",
+    "lines": [
+      "A fleeing slave sneaks away and only runs once spotted. Overseers spot it the way guards spot a sneaking player: what they face, the light and its stealth all count."
+    ]
+  },
+  {
     "version": "0.4.86",
     "lines": [
       "A slave caught picking a lock learns a level of stealth, NPC slaves and players held captive alike."

@@ -68,6 +68,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     readonly SlaveDuty _duty = new(data);
 
     /// <summary>
+    /// The overseers' spot meters on slaves sneaking off.
+    /// </summary>
+    readonly OverseerLookout _lookout = new();
+
+    /// <summary>
+    /// The overseers' spot meters on slaves sneaking off: whether one was spotted (serial phases).
+    /// </summary>
+    public OverseerLookout Lookout => _lookout;
+
+    /// <summary>
     /// The overseers' chases after runaways.
     /// </summary>
     readonly OverseerChase _chase = new();
@@ -343,11 +353,13 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public static bool Owns(bool players, bool travelPole, bool empty) => players && !travelPole && !empty;
 
     /// <summary>
-    /// Runaways first, then the overseers on their rounds and on no chase look for slaves that misbehave.
+    /// Runaways first (the overseers look for slaves sneaking off, then chase the runaways they know of), then the overseers on their rounds and on
+    /// no chase look for slaves that misbehave.
     /// </summary>
     void Watch(World world)
     {
-        _chase.Step(world, Board);
+        _lookout.Step(world, Job.Overseers, ChaseEveryTicks * world.TickSeconds);
+        _chase.Step(world, Board, _lookout);
 
         var free = Job.Overseers.Where(o => !_chase.After.ContainsKey(o)).ToHashSet();
         _discipline.Step(world, Board, ledger(), free, unrest ?? (_ => null), quell ?? (_ => false));

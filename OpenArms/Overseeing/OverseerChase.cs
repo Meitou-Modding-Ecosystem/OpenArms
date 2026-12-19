@@ -9,7 +9,7 @@ namespace OpenArms.Overseeing;
 
 /// <summary>
 /// An overseer going after a desk's slave who runs (docs/open-arms.md "Overseer desk"): a slave of a pen tagged escaping (the game's state 2)
-/// within <see cref="Reach"/> of the desk is attacked by the desk's overseer until it is down, then made the player's slave again; when it wakes, its
+/// within <see cref="Reach"/> of the desk, and found if it sneaks, is attacked by the desk's overseer until it is down, then made the player's slave again; when it wakes, its
 /// duty walks it back to its cage.
 /// </summary>
 public sealed class OverseerChase
@@ -35,9 +35,9 @@ public sealed class OverseerChase
     public IReadOnlyDictionary<CharacterId, CharacterId> After => _after;
 
     /// <summary>
-    /// Brings down or takes back every desk's runaways.
+    /// Brings down or takes back every desk's runaways; one sneaking off only once <paramref name="lookout"/> spotted it.
     /// </summary>
-    public void Step(World world, OverseerBoard board)
+    public void Step(World world, OverseerBoard board, OverseerLookout? lookout = null)
     {
         foreach (var who in _after.Keys.Where(o => !world.Characters.IsAlive(o)).ToList()) _after.Remove(who);
 
@@ -46,14 +46,14 @@ public sealed class OverseerChase
             if (world.Buildings.Find(desk.Site) is not { Destroyed: false } site) continue;
             if (OverseerJob.HoldersAt(world, desk.Site) is not [var overseer, ..]) continue;
 
-            foreach (var pen in desk.Pens) Runaway(world, site.Position, overseer, pen);
+            foreach (var pen in desk.Pens) Runaway(world, site.Position, overseer, pen, lookout);
         }
     }
 
     /// <summary>
     /// What happens to one pen's slave if it ran: taken back once down, else chased while near the desk.
     /// </summary>
-    void Runaway(World world, Vector3 deskAt, int overseer, Pen pen)
+    void Runaway(World world, Vector3 deskAt, int overseer, Pen pen, OverseerLookout? lookout)
     {
         var table = world.Characters;
         var slave = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
@@ -62,8 +62,14 @@ public sealed class OverseerChase
 
         var who = table.IdOf(overseer);
         if (c.Medical is { Unconscious: true } or { Crawling: true }) TakeBack(world, overseer, who, c);
-        else if (Vector3.Distance(table.Next[slot].Position, deskAt) <= Reach) Chase(world, who, slave);
+        else if (Vector3.Distance(table.Next[slot].Position, deskAt) <= Reach && Noticed(world, slot, c, lookout)) Chase(world, who, slave);
     }
+
+    /// <summary>
+    /// Whether the overseer knows the runaway ran: one sneaking off only once it fights or an overseer spotted it (<see cref="Sneaking.Found"/>).
+    /// </summary>
+    static bool Noticed(World world, int slot, CharacterCold runaway, OverseerLookout? lookout) =>
+        !Sneaking.Sneaks(runaway) || Sneaking.Found(world, slot, lookout is null ? null : lookout.Spotted);
 
     /// <summary>
     /// Attacks the runaway unprovoked (the player's attack on someone not hostile, as a runaway of its own side is), calling out when the chase

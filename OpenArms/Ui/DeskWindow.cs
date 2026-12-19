@@ -305,7 +305,7 @@ public sealed class DeskWindow
     {
         DeskViews.Working or DeskViews.LockedIn or DeskViews.WithCaravan or DeskViews.OnPole or DeskViews.WorkingWithCaravan => _styles.Good,
         _ when status.StartsWith("On loan", StringComparison.Ordinal) => _styles.Good,
-        DeskViews.NeedsIronsToWork or DeskViews.NeedsIronsToTravel or DeskViews.RanAway or Rebellion.RebellionSystem.Rebelling
+        DeskViews.NeedsIronsToWork or DeskViews.NeedsIronsToTravel or DeskViews.NoFood or DeskViews.RanAway or Rebellion.RebellionSystem.Rebelling
             or Rebellion.RebellionSystem.Whispering => _styles.Bad,
         _ => _styles.Text,
     };

@@ -255,7 +255,9 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     the walk to the nearest floor, which can be a gap between the cage's back and a wall.
   - It feeds a hungry slave inside first (`Lines.OverseerFeed`): one unit of food (an ITEM of `item function` 3) from its own inventory into the
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
-    player's in the base that holds food; with none there, the slave waits. The base (`OverseerSystem.BaseReach`) is the band of the player's
+    player's in the base that holds food. With none there either, the slave is not fed first (`OverseerBoard.FeedsFirst`,
+    `PenSight.FoodAtHand`): the rounds go on as if it were fed, so it is still let out to work or travel, and its tile says "No food in the base"
+    (`DeskViews.NoFood`). The base (`OverseerSystem.BaseReach`) is the band of the player's
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
   - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (not a player
     character or an animal) that wears no locked shackles or is not yet the player's slave (`Lines.OverseerIrons`, "Waiting for leg irons" on

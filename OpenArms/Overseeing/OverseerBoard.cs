@@ -497,6 +497,12 @@ public sealed class OverseerBoard
     #region Rounds
 
     /// <summary>
+    /// Whether a hungry slave in its cage is fed before anything else: only while there is food to be had. With none, waiting for it would keep the
+    /// slave from work and the caravan for good, so the rounds go on as if it were fed.
+    /// </summary>
+    public static bool FeedsFirst(bool hungry, bool foodAtHand) => hungry && foodAtHand;
+
+    /// <summary>
     /// What an overseer does at a pen: feed a hungry slave inside; put irons on a captive in the cage that needs them (<paramref name="ironsDue"/>,
     /// prisoner or slave); let out a slave inside during its work hours when it wears locked irons (else letting it out frees it); lock a cage left
     /// open on a slave that stays in.

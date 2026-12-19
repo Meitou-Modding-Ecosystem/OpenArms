@@ -1,8 +1,29 @@
 [
   {
-    "version": "0.4.83",
+    "version": "0.4.84",
     "lines": [
       "A hungry slave with no food in the base is no longer kept in its cage: the overseer lets it out to work or travel, and its tile says \"No food in the base\"."
+    ]
+  },
+  {
+    "version": "0.4.83",
+    "lines": [
+      "Auto-shackle now shackles a captive only when it is caged and before it is let out, so a captive who slips its irons has a window to escape.",
+      "Once an hour the overseer walks past each cage and stops a captive it catches picking its locks.",
+      "Shackling takes loose shackles off captives into the overseer's pack to use again.",
+      "Auto-shackle also shackles other players' characters held in your cages (they are never enslaved)."
+    ]
+  },
+  {
+    "version": "0.4.82",
+    "lines": [
+      "The overseer desk's Assign list now switches the overseer's job (for example to mining copper) or hands the desk to the selected character, instead of doing nothing once the desk had an overseer."
+    ]
+  },
+  {
+    "version": "0.4.81",
+    "lines": [
+      "A mining overseer's desk says why its caravan stays home: no pen on caravan duty, no slave in locked irons, outside the work hours, or no ore nearby."
     ]
   },
   {

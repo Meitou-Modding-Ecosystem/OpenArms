@@ -341,7 +341,8 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         bool noShoes = NoShoes(captive);
         bool inDrawer = CaptureScan.Drawer(world, desk.Site) is { } drawer && Fitting(drawer, noShoes) is not null;
         bool worn = LockSystem.WornShackles(captive) is not null;
-        bool carries = overseer is not null && CaptureScan.Fitting(overseer, noShoes) is not null;
+        bool carries = overseer is not null && CaptureScan.Fitting(overseer, noShoes) is not null
+            || CaptureScan.Fitting(captive, noShoes) is not null;
         bool inStore = !inDrawer && IronsStore(world, desk, noShoes) is not null;
         return OverseerBoard.IronsSource(Relocks(captive), carries, inDrawer, worn, inStore);
     }
@@ -430,6 +431,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         var who = world.Characters.IdOf(slot);
         if (round.Action == PenAction.Shackle) Shackle(world, slot, who, sight);
+        else if (round.Action == PenAction.Inspect) Inspect(world, slot, sight);
         else if (round.Action == PenAction.LetOut) LetOut(world, who, sight);
         else if (round.Action == PenAction.Feed) Feed(world, slot, who, sight);
         else Lock(world, slot, who, sight);
@@ -464,13 +466,43 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
         if (sight.Unironed is not { } who || Captive(world, who) is not { } captive || world.Characters.Cold(slot) is not { } c) return;
 
         var data = population?.Invoke();
+        Confiscate(world, sight.Cage, c);
         bool enslaved = PenSight.IsPlayersSlave(world, captive);
         if (!enslaved) Shackling.Strip(world, data, captive, sight.At);
 
         if (!LockIrons(data, c, captive)) return;
 
-        if (!enslaved && Played.Of(world, overseer) is >= 0 and var side) FixtureRegistry.Enslave(world, captive, side);
+        sight.Pen.Looked(world.GameHours, world.LastingIds.GetOrGive(who).Value);
+        if (!enslaved && !captive.IsPlayer && Played.Of(world, overseer) is >= 0 and var side) FixtureRegistry.Enslave(world, captive, side);
         world.Bark(overseer, ModText.Get(Pick(Lines.OverseerIrons, world.Tick)));
+    }
+
+    /// <summary>
+    /// The hourly look over a pen's cage: takes its captives' unworn shackles into the overseer's pack and notes the look.
+    /// </summary>
+    public static void Inspect(World world, int slot, PenSight sight)
+    {
+        if (world.Characters.Cold(slot) is not { } overseer) return;
+
+        Confiscate(world, sight.Cage, overseer);
+        var shown = PenSight.HeldIn(world, sight.Cage);
+        sight.Pen.Looked(world.GameHours, shown.IsNone ? 0 : world.LastingIds.GetOrGive(shown).Value);
+    }
+
+    /// <summary>
+    /// Moves every unworn, unbroken pair of shackles the cage's captives carry (not in a bag) into the overseer's pack, as far as it has room, so it
+    /// can use them again.
+    /// </summary>
+    public static void Confiscate(World world, Fixture cage, CharacterCold overseer)
+    {
+        if (overseer.Inventory is not { } pack) return;
+
+        foreach (var captive in PenSight.HeldAll(world, cage))
+        {
+            if (captive.Inventory is not { } carried) continue;
+
+            foreach (var pair in CaptureScan.Pairs(carried).Where(carried.Items.Contains).ToList()) InventoryCommands.MoveUnits(carried, pair, 1, pack);
+        }
     }
 
     /// <summary>

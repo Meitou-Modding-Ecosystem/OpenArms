@@ -76,6 +76,30 @@ public sealed class Pen(string cage)
     public bool Irons { get; set; }
 
     /// <summary>
+    /// The game hour the overseer last looked over the cage (<see cref="PenAction.Inspect"/>); NaN before the first look.
+    /// </summary>
+    public double Inspected { get; set; } = double.NaN;
+
+    /// <summary>
+    /// The lasting id of the captive the overseer last shackled or looked over in the cage, 0 for none: one with another id is new to the cage.
+    /// </summary>
+    public ulong Checked { get; set; }
+
+    /// <summary>
+    /// Whether the cage's hourly look is due at <paramref name="gameHours"/>.
+    /// </summary>
+    public bool InspectionDue(double gameHours) => double.IsNaN(Inspected) || gameHours - Inspected >= OverseerBoard.InspectHours;
+
+    /// <summary>
+    /// Notes a look over the cage at <paramref name="gameHours"/> that found <paramref name="captive"/> (its lasting id).
+    /// </summary>
+    public void Looked(double gameHours, ulong captive)
+    {
+        Inspected = gameHours;
+        Checked = captive;
+    }
+
+    /// <summary>
     /// Whether the slave is out with the caravan now: set once it is let out to follow, cleared once the caravan is back by the desk after the
     /// player called the slave home.
     /// </summary>
@@ -204,6 +228,11 @@ public enum PenAction : byte
     /// Give a hungry captive in any of the player's cages in the base something to eat, prisoner or slave (<see cref="Captives"/>).
     /// </summary>
     FeedCaptive,
+
+    /// <summary>
+    /// The hourly look over a pen's cage: take every unworn pair of shackles off its captives into the overseer's pack.
+    /// </summary>
+    Inspect,
 }
 
 /// <summary>
@@ -408,6 +437,17 @@ public sealed class OverseerBoard
     public static bool IronsDue(bool irons, bool held, bool lockedIrons, bool enslaved = true) => irons && held && (!lockedIrons || !enslaved);
 
     /// <summary>
+    /// Game hours between the overseer's looks over each pen's cage.
+    /// </summary>
+    public const double InspectHours = 1;
+
+    /// <summary>
+    /// Whether the overseer goes to shackle a captive that needs irons (<see cref="IronsDue"/>) now: it is new to the cage, it is about to be let out,
+    /// or the cage's hourly look is due. In between, a captive that got out of its irons keeps the chance to pick the cage and run.
+    /// </summary>
+    public static bool ShackleNow(bool isNew, bool leaving, bool inspectionDue) => isNew || leaving || inspectionDue;
+
+    /// <summary>
     /// Where a captive's irons come from: the locked pair it wears, else the open pair it wears, else a fitting pair the overseer carries, else one
     /// in the desk's drawer, else one in another storage of the player's in the base.
     /// </summary>
@@ -499,12 +539,14 @@ public sealed class OverseerBoard
     /// <summary>
     /// What an overseer does at a pen: feed a hungry slave inside; put irons on a captive in the cage that needs them (<paramref name="ironsDue"/>,
     /// prisoner or slave); let out a slave inside during its work hours when it wears locked irons (else letting it out frees it); lock a cage left
-    /// open on a slave that stays in.
+    /// open on a slave that stays in; else look over a cage holding a captive once an hour (<paramref name="inspect"/>).
     /// </summary>
-    public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working, bool hungry = false, bool ironsDue = false)
+    public static PenAction ActionAt(bool inside, bool cageLocked, bool lockedIrons, bool working, bool hungry = false, bool ironsDue = false,
+        bool inspect = false)
     {
         if (inside && hungry) return PenAction.Feed;
         if (ironsDue) return PenAction.Shackle;
+        if (inspect) return PenAction.Inspect;
         if (!inside) return PenAction.None;
         if (working && lockedIrons) return PenAction.LetOut;
 
@@ -533,7 +575,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 10;
+    const int SaveVersion = 11;
+
+    /// <summary>
+    /// The last layout before the hourly looks over a cage.
+    /// </summary>
+    const int NoInspectVersion = 10;
 
     /// <summary>
     /// The last layout with the rent choice (now gone: every caravan slave of a rental overseer is lent).
@@ -585,12 +632,15 @@ public sealed class OverseerBoard
         w.Write(pen.LoanUntil);
         w.Write(pen.Borrower);
         w.Write(pen.Irons);
+        w.Write(pen.Inspected);
+        w.Write(pen.Checked);
     }
 
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
     /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before kept cage settings keeps none for
-    /// cages off a desk, one with the rent choice skips it, and one before lock results takes the result from its sloppy flag); another layout
+    /// cages off a desk, one with the rent choice skips it, one before lock results takes the result from its sloppy flag, and one before the hourly
+    /// looks has every cage due for one); another layout
     /// reads as none.
     /// </summary>
     public void Read(Stream stream)
@@ -646,6 +696,11 @@ public sealed class OverseerBoard
 
         if (version >= NoRentVersion) pen.Irons = r.ReadBoolean();
         if (version is >= NoLooseVersion and <= RentVersion) r.ReadBoolean();
+        if (version > NoInspectVersion)
+        {
+            pen.Inspected = r.ReadDouble();
+            pen.Checked = r.ReadUInt64();
+        }
 
         return pen;
     }

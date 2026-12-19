@@ -257,8 +257,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     slave's, which the slave eats by itself (engine `FeedSystem`). With none on it, it first fetches up to 5 units from the nearest storage of the
     player's in the base that holds food; with none there, the slave waits. The base (`OverseerSystem.BaseReach`) is the band of the player's
     town holding the desk (1.5 times its radius, 375 m outside one), never less than 100 m.
-  - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (not a player
-    character or an animal) that wears no locked shackles or is not yet the player's slave (`Lines.OverseerIrons`, "Waiting for leg irons" on
+  - **Auto-shackle** (each pen, off by default, the check box on its tile): after feeding, it goes to the captive held in the cage (an NPC, or
+    another faction's player character; not the cage owner's own player characters or an animal) that wears no locked shackles or is an NPC not
+    yet the player's slave, but only when it is new to the cage (`Pen.Checked`), when it is the slave about to be let out (work hours or the
+    caravan), or when the cage's hourly look is due (`OverseerBoard.ShackleNow`). In between, a captive that slipped its irons keeps its chance to
+    pick the cage and run. A player character is shackled, never enslaved (`Lines.OverseerIrons`, "Waiting for leg irons" on
     the tile, or "Needs leg or hive irons" / "Needs hive irons: none on the overseer, in the drawer or in storage" when no pair at hand fits it; a prisoner left alone
     shows "Prisoner, not enslaved"), through the bars with the cage left locked. A prisoner first drops its boots,
     body armour, helmet and weapons (hip and back) in front of the cage (`Shackling.Strip`). Its irons: a locked pair it wears stays, a worn pair
@@ -266,6 +269,10 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     shoes), else first fetches up to 2 fitting pairs from its desk's drawer, else from the nearest storage of the player's in the base holding
     one. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
     slave (`FixtureRegistry.Enslave`).
+  - **Hourly look** (`PenAction.Inspect`, every pen, `OverseerBoard.InspectHours`): once a game hour after feeding and shackling, it walks to
+    each pen's cage holding a captive and takes every unworn, unbroken pair of shackles its captives carry (not in a bag) into its own pack, to
+    use again (`OverseerJob.Confiscate`). Shackling also does this first, so a captive's own loose pair goes back on it. The time of the last
+    look and the captive it found are saved with the pen.
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
   - It locks a cage left open on a slave inside (`Lines.OverseerLock`, `LockCheck`), working it for a third of its other work's time (about

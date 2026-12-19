@@ -608,8 +608,9 @@ public sealed class DeskWindow
         (ModText.Mark("Tiles"), ModText.Mark("Each tile is a cage or pole this desk runs, up to 5. Choose cages adds or removes one. A cage keeps its settings wherever it goes.")),
         (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
         (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
-        (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks leg irons on them and enslaves"
-            + " them. A slave whose irons come off gets them locked on again. Irons come from the overseer's pack, else from the desk's drawer.")),
+        (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"
+            + " them. It checks when a captive is caged, before letting it out and on its hourly look, which also takes any loose irons. In between,"
+            + " a captive who slips its irons has a chance to run. Irons come from the overseer's pack, the drawer or storage.")),
         (ModText.Mark("Numbers"), ModText.Mark("Volatility and resistance, with yesterday's change and the average of the last 3 days.")),
         (ModText.Mark("Work"), ModText.Mark("Work 1 and Work 2 pick where the slave works. Start and End move its work hours. Only a slave in locked leg irons is let out.")),
         (ModText.Mark("Food"), ModText.Mark("Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk.")),

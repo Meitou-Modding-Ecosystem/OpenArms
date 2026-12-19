@@ -1114,5 +1114,11 @@
   "{0} it is. Keep up and keep quiet.": "去{0}。跟上，别出声。",
   "{0} it is. The guards there will know what to do with you.": "去{0}。那里的卫兵知道怎么处置你们。",
   "{0} needs strong backs. Lucky for them, I brought some.": "{0}需要壮劳力。算他们走运，我带来了。",
-  "{0}, then a hot meal for me and a new master for you.": "到了{0}，我吃顿热饭，你们换个新主人。"
+  "{0}, then a hot meal for me and a new master for you.": "到了{0}，我吃顿热饭，你们换个新主人。",
+  "No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.": "没有奴隶去采矿。在围栏的格子上勾选“商队”，它的奴隶就会跟着监工去。",
+  "No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.": "没有商队奴隶能去采矿。它必须是你的奴隶并戴着上锁的脚镣，或者已经出了笼子。",
+  "Mining waits for the work hours of the pens on caravan duty.": "采矿要等商队围栏的工作时间。",
+  "No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day.": "没有铜可采。附近没有属于你或无主的铜矿。监工一天后再找。",
+  "No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day.": "没有铁可采。附近没有属于你或无主的铁矿。监工一天后再找。",
+  "No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day.": "没有石头可采。附近没有属于你或无主的石矿。监工一天后再找。"
 }

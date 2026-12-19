@@ -1114,5 +1114,11 @@
   "{0} it is. Keep up and keep quiet.": "A {0}, pues. No os quedéis atrás y callad.",
   "{0} it is. The guards there will know what to do with you.": "A {0}, pues. Los guardias de allí sabrán qué hacer con vosotros.",
   "{0} needs strong backs. Lucky for them, I brought some.": "{0} necesita espaldas fuertes. Por suerte para ellos, he traído algunas.",
-  "{0}, then a hot meal for me and a new master for you.": "{0}, luego una comida caliente para mí y un nuevo amo para vosotros."
+  "{0}, then a hot meal for me and a new master for you.": "{0}, luego una comida caliente para mí y un nuevo amo para vosotros.",
+  "No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.": "Ningún esclavo va a la mina. Marca Caravana en la ficha de un corral para que su esclavo vaya con el capataz.",
+  "No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.": "Ningún esclavo de la caravana puede ir a la mina. Tiene que ser esclavo tuyo con grilletes cerrados, o estar ya fuera de su jaula.",
+  "Mining waits for the work hours of the pens on caravan duty.": "La minería espera al horario de trabajo de los corrales de la caravana.",
+  "No copper to mine. No copper node of yours or nobody's is near. The overseer looks again in a day.": "No hay cobre que extraer. No hay cerca ningún yacimiento de cobre tuyo ni de nadie. El capataz volverá a mirar dentro de un día.",
+  "No iron to mine. No iron node of yours or nobody's is near. The overseer looks again in a day.": "No hay hierro que extraer. No hay cerca ningún yacimiento de hierro tuyo ni de nadie. El capataz volverá a mirar dentro de un día.",
+  "No stone to mine. No stone node of yours or nobody's is near. The overseer looks again in a day.": "No hay piedra que extraer. No hay cerca ningún yacimiento de piedra tuyo ni de nadie. El capataz volverá a mirar dentro de un día."
 }

@@ -35,6 +35,11 @@ public sealed class Rebel
     /// The game hour of its next try at a lock, or of its next order.
     /// </summary>
     public double Next { get; set; }
+
+    /// <summary>
+    /// Whether the players' people found it while it sneaked off (<see cref="Sneaking.Found"/>): it runs from then on.
+    /// </summary>
+    public bool Seen { get; set; }
 }
 
 /// <summary>
@@ -83,6 +88,11 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
     readonly SortedDictionary<ulong, Rebel> _rebels = [];
 
     /// <summary>
+    /// The rebels this system set sneaking, by lasting id, so their sneak order is taken off once they are found, taken back or gone.
+    /// </summary>
+    readonly SortedSet<ulong> _sneakers = [];
+
+    /// <summary>
     /// Player characters knocked out since the last slow world.
     /// </summary>
     readonly List<CharacterId> _downed = [];
@@ -106,6 +116,11 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
     /// The rebels by lasting id.
     /// </summary>
     public IReadOnlyDictionary<ulong, Rebel> Rebels => _rebels;
+
+    /// <summary>
+    /// The rebels this system set sneaking, by lasting id.
+    /// </summary>
+    public IReadOnlySet<ulong> Sneakers => _sneakers;
 
     /// <summary>
     /// What a slave in unrest is doing ("Whispering with the others", "Rebelling"), or null.
@@ -134,6 +149,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
         foreach (var (slave, at) in _plots.Where(p => p.Value <= now).ToList()) Rise(world, slave, (long)Math.Floor(at));
         Succeed(world);
         foreach (var (slave, rebel) in _rebels.ToList()) Step(world, slave, rebel);
+        Unhide(world);
 
         _unrest = Publish();
     }
@@ -235,6 +251,7 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
             return;
         }
 
+        Watch(world, id, rebel, slot, c);
         if (c.Medical is { Unconscious: true } || world.GameHours < rebel.Next) return;
 
         var at = world.Characters.Next[slot].Position;
@@ -262,9 +279,11 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
         switch (rebel.Way)
         {
             case Way.Arm when !Armed(c): Order(world, who, TaskType.FindWeapon); break;
-            case Way.Arm or Way.AttackPlayer: Fight(world, rebel, who, slot, NearestPlayer(world, world.Characters.Next[slot].Position, AttackReach)?.Id); break;
-            case Way.AttackSlave: Fight(world, rebel, who, slot, NearestSlave(world, who, world.Characters.Next[slot].Position)); break;
-            default: Flee(world, who, slot); break;
+            case Way.Arm or Way.AttackPlayer:
+                Fight(world, id, rebel, who, slot, c, NearestPlayer(world, world.Characters.Next[slot].Position, AttackReach)?.Id);
+                break;
+            case Way.AttackSlave: Fight(world, id, rebel, who, slot, c, NearestSlave(world, who, world.Characters.Next[slot].Position)); break;
+            default: SneakOff(world, id, rebel, who, slot, c); break;
         }
     }
 
@@ -289,17 +308,59 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
     /// <summary>
     /// Attacks a target, or flees when there is none.
     /// </summary>
-    void Fight(World world, Rebel rebel, CharacterId who, int slot, CharacterId? target)
+    void Fight(World world, ulong id, Rebel rebel, CharacterId who, int slot, CharacterCold c, CharacterId? target)
     {
         if (target is not { } t)
         {
             rebel.Way = Way.SneakOut;
-            Flee(world, who, slot);
+            SneakOff(world, id, rebel, who, slot, c);
             return;
         }
 
         bool attacking = world.Characters.Cold(slot)?.Running is { Row: TaskType.UnprovokedFocusedMeleeAttack or TaskType.FocusedMeleeAttack };
         if (!attacking) world.GiveOrder(who, TaskType.UnprovokedFocusedMeleeAttack, t);
+    }
+
+    /// <summary>
+    /// Flees, sneaking until the players' people find it (<see cref="Watch"/>).
+    /// </summary>
+    void SneakOff(World world, ulong id, Rebel rebel, CharacterId who, int slot, CharacterCold c)
+    {
+        if (!rebel.Seen)
+        {
+            Sneaking.Hide(c, true);
+            _sneakers.Add(id);
+        }
+
+        Flee(world, who, slot);
+    }
+
+    /// <summary>
+    /// A sneaking rebel the players' people found stops sneaking and runs, and acts again at once.
+    /// </summary>
+    void Watch(World world, ulong id, Rebel rebel, int slot, CharacterCold c)
+    {
+        if (rebel.Seen || !_sneakers.Contains(id) || !Sneaking.Found(world, slot)) return;
+
+        rebel.Seen = true;
+        rebel.Next = world.GameHours;
+        Sneaking.Hide(c, false);
+        _sneakers.Remove(id);
+    }
+
+    /// <summary>
+    /// Takes the sneak order off every character this system set sneaking that no longer sneaks off as a rebel: found, taken back, quelled or gone.
+    /// </summary>
+    void Unhide(World world)
+    {
+        foreach (ulong id in _sneakers.ToList())
+        {
+            if (_rebels.TryGetValue(id, out var rebel) && !rebel.Seen && RebellionRules.Fleeing(rebel.Way)) continue;
+
+            _sneakers.Remove(id);
+            var who = world.LastingIds.Find(new LastingId(id));
+            if (!who.IsNone && world.Characters.TryResolveNext(who, out int slot) && world.Characters.Cold(slot) is { } c) Sneaking.Hide(c, false);
+        }
     }
 
     /// <summary>
@@ -467,7 +528,12 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 1;
+    const int SaveVersion = 2;
+
+    /// <summary>
+    /// The first layout, without <see cref="Rebel.Seen"/> and the sneakers; still read.
+    /// </summary>
+    const int FirstVersion = 1;
 
     public void Write(Stream stream)
     {
@@ -488,26 +554,46 @@ public sealed class RebellionSystem(Func<CaptiveLedger> ledger) : ITickSystem, I
             w.Write((byte)rebel.Way);
             w.Write(rebel.Rising);
             w.Write(rebel.Tries);
+            w.Write(rebel.Seen);
         }
+
+        w.Write(_sneakers.Count);
+        foreach (ulong id in _sneakers) w.Write(id);
     }
 
     /// <summary>
-    /// Reads what <see cref="Write"/> wrote; another layout reads as no unrest.
+    /// Reads what <see cref="Write"/> wrote, or the first layout; another layout reads as no unrest.
     /// </summary>
     public void Read(Stream stream)
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _plots.Clear();
         _rebels.Clear();
+        _sneakers.Clear();
         _last = double.NaN;
-        if (r.ReadInt32() != SaveVersion) return;
+        int version = r.ReadInt32();
+        if (version is not (SaveVersion or FirstVersion)) return;
 
         _last = r.ReadDouble();
         int plots = r.ReadInt32();
         for (int i = 0; i < plots; i++) _plots[r.ReadUInt64()] = r.ReadDouble();
 
         int rebels = r.ReadInt32();
-        for (int i = 0; i < rebels; i++) _rebels[r.ReadUInt64()] = new Rebel { Way = (Way)r.ReadByte(), Rising = r.ReadInt64(), Tries = r.ReadInt32() };
+        for (int i = 0; i < rebels; i++) _rebels[r.ReadUInt64()] = ReadRebel(r, version);
+        if (version == FirstVersion) return;
+
+        int sneakers = r.ReadInt32();
+        for (int i = 0; i < sneakers; i++) _sneakers.Add(r.ReadUInt64());
+    }
+
+    /// <summary>
+    /// One rebel as <see cref="Write"/> wrote it in <paramref name="version"/>.
+    /// </summary>
+    static Rebel ReadRebel(BinaryReader r, int version)
+    {
+        var rebel = new Rebel { Way = (Way)r.ReadByte(), Rising = r.ReadInt64(), Tries = r.ReadInt32() };
+        if (version != FirstVersion) rebel.Seen = r.ReadBoolean();
+        return rebel;
     }
 
     #endregion

@@ -8,6 +8,7 @@ using Meitou.Simulation.Ai;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Movement;
 using OpenArms.Captivity;
+using OpenArms.Slavery;
 using OpenArms.Ui;
 
 namespace OpenArms.Tests;
@@ -699,6 +700,22 @@ public sealed class CaptivityTests
     [InlineData(TaskType.BruteForceShackles, true)]
     [InlineData(TaskType.MoveCusOrdered, false)]
     public void A_guard_stops_a_slave_working_its_cage_or_its_irons(TaskType row, bool stopped) => Assert.Equal(stopped, CageRounds.AtLock(row));
+
+    [Theory]
+    [InlineData(TaskType.PickLock, true)]
+    [InlineData(TaskType.PickLockOnShackles, true)]
+    [InlineData(TaskType.CutShackles, false)]
+    [InlineData(TaskType.BruteForceShackles, false)]
+    public void Only_a_slave_caught_picking_a_lock_learns_stealth_from_it(TaskType row, bool learns) =>
+        Assert.Equal(learns, CageRounds.Picking(row));
+
+    [Theory]
+    [InlineData(10, 11)]
+    [InlineData(99.5f, 100)]
+    [InlineData(100, 100)]
+    [InlineData(120, 120)]
+    public void Being_caught_at_a_lock_teaches_a_full_level_of_stealth_up_to_100(float before, float after) =>
+        Assert.Equal(after, PickingLesson.Raised(before));
 
     [Theory]
     [InlineData(Stage.Captured, true)]

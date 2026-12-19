@@ -9,7 +9,7 @@ namespace OpenArms.Overseeing;
 
 /// <summary>
 /// An overseer going after a desk's slave who runs (docs/open-arms.md "Overseer desk"): a slave of a pen tagged escaping (the game's state 2)
-/// within <see cref="Reach"/> of the desk is attacked by the desk's overseer until it is down, then made the player's slave again; when it wakes, its
+/// within <see cref="Reach"/> of the desk, and found if it sneaks, is attacked by the desk's overseer until it is down, then made the player's slave again; when it wakes, its
 /// duty walks it back to its cage.
 /// </summary>
 public sealed class OverseerChase
@@ -62,8 +62,13 @@ public sealed class OverseerChase
 
         var who = table.IdOf(overseer);
         if (c.Medical is { Unconscious: true } or { Crawling: true }) TakeBack(world, overseer, who, c);
-        else if (Vector3.Distance(table.Next[slot].Position, deskAt) <= Reach) Chase(world, who, slave);
+        else if (Vector3.Distance(table.Next[slot].Position, deskAt) <= Reach && Noticed(world, slot, c)) Chase(world, who, slave);
     }
+
+    /// <summary>
+    /// Whether the overseer knows the runaway ran: one sneaking off only once the players' people found it (<see cref="Sneaking.Found"/>).
+    /// </summary>
+    static bool Noticed(World world, int slot, CharacterCold runaway) => !Sneaking.Sneaks(runaway) || Sneaking.Found(world, slot);
 
     /// <summary>
     /// Attacks the runaway unprovoked (the player's attack on someone not hostile, as a runaway of its own side is), calling out when the chase

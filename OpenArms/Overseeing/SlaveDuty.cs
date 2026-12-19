@@ -23,9 +23,10 @@ public sealed record Duty(Pen Pen, Vector3 CageAt, Vector3 DeskAt, string? Workp
     string? Node = null, bool Far = false)
 {
     /// <summary>
-    /// What its act-out does: works with the caravan, catches up with or follows its leader, works, or goes back; a change restarts it.
+    /// What its act-out does: works with the caravan, catches up with or follows its leader, works which workplace, or goes back; a change
+    /// restarts it.
     /// </summary>
-    public (bool Working, CharacterId? Leader, string? Node, bool Far) Mode => (Working, Leader, Node, Far);
+    public (bool Working, CharacterId? Leader, string? Node, bool Far, string? Workplace) Mode => (Working, Leader, Node, Far, Workplace);
 
     /// <summary>
     /// The task its act-out runs with the caravan: operating the caravan's site, walking to catch up, or following; null away from the caravan.
@@ -71,7 +72,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     /// <summary>
     /// Each slave's mode when its act-out started, to restart it when the hours turn or it joins or leaves the caravan.
     /// </summary>
-    readonly Dictionary<CharacterId, (bool Working, CharacterId? Leader, string? Node, bool Far)> _started = [];
+    readonly Dictionary<CharacterId, (bool Working, CharacterId? Leader, string? Node, bool Far, string? Workplace)> _started = [];
 
     /// <summary>
     /// How far behind its leader a caravan slave may fall before it stops following and runs to catch up: 12 m, short of the 15 m at which a
@@ -192,7 +193,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         {
             if (pen.Out.IsNone || world.Buildings.Find(pen.Desk.Site) is not { } desk) continue;
 
-            string? work = pen.Pen.Work.FirstOrDefault(w => w is not null && Workplaces.Is(world, data, w));
+            string? work = WorkplaceOf(world, pen);
             CharacterId? leader = pen.Pen.OnLoan ? Loans.BorrowerOf(world, pen.Pen)
                 : pen.Pen.Away && leaders.TryGetValue(pen.Desk.Site, out var overseer) ? overseer : null;
             string? node = pen.Pen.OnLoan ? null : nodes.GetValueOrDefault(pen.Desk.Site);
@@ -201,6 +202,45 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         }
 
         return duties;
+    }
+
+    /// <summary>
+    /// The workplace a let-out slave works: its pen's first that is one now; an NPC slave whose first is a farm with nothing to do while it grows
+    /// works its next instead, and goes back to the farm once it has work again. A player's character stays at its farm.
+    /// </summary>
+    string? WorkplaceOf(World world, PenSight pen)
+    {
+        var workplaces = pen.Pen.Work.OfType<string>().Where(w => Workplaces.Is(world, data, w));
+        bool fallsBack = world.Characters.TryResolveNext(pen.Out, out int slot) && world.Characters.Cold(slot) is { IsPlayer: false };
+        return Pick(workplaces, fallsBack, site => IdleFarm(world, site));
+    }
+
+    /// <summary>
+    /// The workplace worked of <paramref name="workplaces"/>, in the pen's order: the first, or with <paramref name="fallsBack"/> the first that is
+    /// not <paramref name="idle"/>, the first when all are; null for none.
+    /// </summary>
+    public static string? Pick(IEnumerable<string> workplaces, bool fallsBack, Func<string, bool> idle)
+    {
+        string? first = null;
+        foreach (string site in workplaces)
+        {
+            first ??= site;
+            if (!fallsBack || !idle(site)) return site;
+        }
+
+        return first;
+    }
+
+    /// <summary>
+    /// Whether a site is a farm that needs no work now: no plants to harvest or clear (grown, or dead past the farm's threshold), and no empty
+    /// input to fill. Mirrors the engine's internal <c>ProductionSystem.FarmNeedsNoWork</c>, whose operator ends its work there.
+    /// </summary>
+    static bool IdleFarm(World world, string site)
+    {
+        if (world.Machines.Find(site) is not { Farm: { } farm, Data.Farm: { } data } machine) return false;
+        if (farm.Harvested < farm.Plants.Length && (farm.Death >= data.DeathThreshold || farm.Growth >= 1)) return false;
+
+        return !machine.HasEmptyInputs;
     }
 
     /// <summary>

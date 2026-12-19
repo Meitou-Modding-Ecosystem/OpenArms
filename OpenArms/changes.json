@@ -1,8 +1,14 @@
 [
   {
-    "version": "0.4.81",
+    "version": "0.4.82",
     "lines": [
       "The overseer desk's Assign list now switches the overseer's job (for example to mining copper) or hands the desk to the selected character, instead of doing nothing once the desk had an overseer."
+    ]
+  },
+  {
+    "version": "0.4.81",
+    "lines": [
+      "A mining overseer's desk says why its caravan stays home: no pen on caravan duty, no slave in locked irons, outside the work hours, or no ore nearby."
     ]
   },
   {

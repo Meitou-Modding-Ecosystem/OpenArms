@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.89",
+    "lines": [
+      "The overseer desk's Work 1 and Work 2 are now Set Primary Work and Configure Auto-Work: an ordered list of fallback jobs you drag together, with search, copy and paste between cages, and an option to try the slave's best skills first.",
+      "A slave only goes to a workplace with work to do and a free place, and keeps at a fallback job for its stretch (until that work is done, or an hour) before going back up its list.",
+      "Workplaces have Enable Slave Work and Disable Slave Work buttons that add or take them off every cage's auto-work list in the base."
+    ]
+  },
+  {
     "version": "0.4.88",
     "lines": [
       "An NPC slave whose first job is a farm works its second job while the crop grows, and goes back when there is harvesting to do."

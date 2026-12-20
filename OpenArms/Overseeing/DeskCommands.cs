@@ -24,9 +24,20 @@ public sealed record RenamePenCommand(string Desk, string Cage, string Name) : S
 public sealed record SetHoursCommand(string Desk, string Cage, int Start, int Stop) : SimCommand;
 
 /// <summary>
-/// Sets one of a pen's workplaces (a building site id; null for none).
+/// Sets a pen's primary work (a building site id; null for none).
 /// </summary>
-public sealed record SetWorkCommand(string Desk, string Cage, int Index, string? Site) : SimCommand;
+public sealed record SetWorkCommand(string Desk, string Cage, string? Site) : SimCommand;
+
+/// <summary>
+/// Sets a pen's auto-work: the workplaces its slave falls back to, in order, and whether it tries them best skill first.
+/// </summary>
+public sealed record SetAutoWorkCommand(string Desk, string Cage, IReadOnlyList<string> Sites, bool BySkill) : SimCommand;
+
+/// <summary>
+/// A workplace's Enable or Disable Slave Work: adds it to the end of the auto-work list of every pen whose desk's base it is in, or takes it off
+/// every such list.
+/// </summary>
+public sealed record SlaveWorkCommand(string Site, bool Enable) : SimCommand;
 
 /// <summary>
 /// Gives the first selected player character the overseer job, or a mission's, at a desk (one overseer per desk).

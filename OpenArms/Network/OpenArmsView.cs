@@ -228,11 +228,8 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         WriteNumbers(w, p.Numbers);
         WriteNumbers(w, p.Yesterday);
         WriteNumbers(w, p.Average);
-        w.WriteList(p.Work, static (w, c) =>
-        {
-            w.Write(c is not null);
-            if (c is not null) WriteChoice(w, c);
-        });
+        w.Write(p.Primary is not null);
+        if (p.Primary is not null) WriteChoice(w, p.Primary);
         w.Write(p.Start);
         w.Write(p.Stop);
         w.Write((byte)p.Ration);
@@ -244,6 +241,8 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.Write(p.Enslaved);
         w.Write(p.Quality);
         w.WriteMaybe(p.PassChance);
+        w.WriteList(p.Auto ?? [], WriteChoice);
+        w.Write(p.BySkill);
     }
 
     static PenView ReadPen(BinaryReader r)
@@ -251,14 +250,14 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         var (cage, name, custom, cageName) = (r.ReadString(), r.ReadString(), r.ReadString(), r.ReadString());
         var (level, locked, result, slave, status) = (r.ReadInt32(), r.ReadBoolean(), (LockResult)r.ReadByte(), r.ReadString(), r.ReadString());
         var (numbers, yesterday, average) = (ReadNumbers(r), ReadNumbers(r), ReadNumbers(r));
-        var work = r.ReadList(static r => r.ReadBoolean() ? ReadChoice(r) : null);
+        var work = r.ReadBoolean() ? ReadChoice(r) : null;
         var (start, stop, ration) = (r.ReadInt32(), r.ReadInt32(), (Ration)r.ReadByte());
         float? hunger = r.ReadMaybeDouble() is { } h ? (float)h : null;
         bool follows = r.ReadBoolean();
         var skills = r.ReadBoolean() ? r.ReadMap(static r => (StatsEnumerated)r.ReadInt32(), static r => r.ReadSingle()) : null;
         var (irons, enslaved, quality) = (r.ReadBoolean(), r.ReadBoolean(), r.ReadInt32());
         return new PenView(cage, name, custom, cageName, level, locked, result, slave, status, numbers, yesterday, average, work, start, stop, ration,
-            hunger, follows, skills, irons, enslaved, quality, r.ReadMaybeDouble());
+            hunger, follows, skills, irons, enslaved, quality, r.ReadMaybeDouble(), r.ReadList(ReadChoice), r.ReadBoolean());
     }
 
     static void WriteNumbers(BinaryWriter w, (double Volatility, double Resistance)? numbers)

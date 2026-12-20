@@ -15,7 +15,7 @@ namespace OpenArms.Ui;
 /// picker over every cage in the base and Help explains the window. It reads only the system's published views and changes the world only through
 /// commands.
 /// </summary>
-public sealed class DeskWindow
+public sealed partial class DeskWindow
 {
     #region Window
 
@@ -65,9 +65,9 @@ public sealed class DeskWindow
     string _desk = "";
 
     /// <summary>
-    /// The pen and work slot the work picker is open for, null while it is closed.
+    /// The pen the primary work picker is open for, null while it is closed.
     /// </summary>
-    (string Cage, int Slot)? _picking;
+    string? _picking;
 
     /// <summary>
     /// The work picker's page.
@@ -104,6 +104,7 @@ public sealed class DeskWindow
         _choosing = false;
         _helping = false;
         _assigning = false;
+        _auto = null;
     }
 
     /// <summary>
@@ -123,6 +124,7 @@ public sealed class DeskWindow
         _choosing = false;
         _helping = false;
         _assigning = false;
+        _auto = null;
     }
 
     /// <summary>
@@ -163,6 +165,7 @@ public sealed class DeskWindow
         if (view is not null) Picker(window, kit, view);
         if (view is not null) CagePicker(window, kit, view);
         if (view is not null) JobPicker(window, kit, view);
+        if (view is not null) AutoWork(window, kit, view);
         Help(window, kit);
         return window;
     }
@@ -340,21 +343,54 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// The workplace buttons: each press opens the work picker for its slot.
+    /// The work buttons: Set Primary Work (once set, the workplace's name) opens the work picker; Configure Auto-Work opens the auto-work screen,
+    /// with the copy and paste icons beside it.
     /// </summary>
     float Work(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float top, float width)
     {
-        string tip = ModText.Mark("Click to pick a workplace in the desk's base: a mine, farm, research bench, refinery, crafting bench or furnace.");
-        for (int i = 0; i < pen.Work.Count; i++)
-        {
-            string caption = ModText.Format("Work {1}: {2}", i + 1, pen.Work[i]?.Name ?? ModText.Get("none"));
-            bool any = desk.Workplaces.Count > 0;
-            tile.Children.Add(kit.Button(caption, DeskKit.Args("pick-open", pen.Cage, i.ToString()), 8, top, width, ButtonHeight, any, tip));
-            top += ButtonHeight + 4;
-        }
+        string tip = ModText.Mark("Click to pick the slave's primary work in the desk's base: a mine, farm, research bench, refinery, crafting bench or furnace.");
+        bool any = desk.Workplaces.Count > 0;
+        string caption = pen.Primary?.Name ?? ModText.Get(PrimaryCaption);
+        tile.Children.Add(kit.Button(caption, DeskKit.Args("pick-open", pen.Cage), 8, top, width, ButtonHeight, any, tip));
+        top += ButtonHeight + 4;
 
-        if (desk.Workplaces.Count == 0) top = Line(tile, kit, ModText.Mark("No workplace in this base"), top, width, _styles.Hint);
+        float icon = ButtonHeight, configure = width - (icon + 4) * 2;
+        int count = pen.Auto?.Count ?? 0;
+        string auto = count == 0 ? ModText.Get(AutoCaption) : ModText.Format("Configure Auto-Work ({1})", count);
+        tile.Children.Add(kit.Button(auto, DeskKit.Args("auto-open", pen.Cage), 8, top, configure, ButtonHeight, any, AutoTip));
+        IconButton(tile, kit, "copy.png", DeskKit.Args("auto-copy", pen.Cage), 8 + configure + 4, top, icon, true,
+            ModText.Mark("Copies this cage's auto-work list."));
+        IconButton(tile, kit, "paste.png", DeskKit.Args("auto-paste", pen.Cage), 8 + width - icon, top, icon, _clipboard is not null,
+            ModText.Mark("Pastes the copied auto-work list onto this cage."));
+        top += ButtonHeight + 4;
+
+        if (!any) top = Line(tile, kit, ModText.Mark("No workplace in this base"), top, width, _styles.Hint);
         return top;
+    }
+
+    /// <summary>
+    /// The work buttons' captions.
+    /// </summary>
+    public static readonly string PrimaryCaption = ModText.Mark("Set Primary Work"), AutoCaption = ModText.Mark("Configure Auto-Work");
+
+    /// <summary>
+    /// The Configure Auto-Work button's tooltip.
+    /// </summary>
+    static readonly string AutoTip = ModText.Mark("The workplaces the slave falls back to, in order, while its primary work has nothing to do or no free place,"
+        + " or when it has none.");
+
+    /// <summary>
+    /// A square button showing an icon from the mod's gui folder.
+    /// </summary>
+    void IconButton(UiNode parent, DeskKit kit, string icon, string argument, float left, float top, float size, bool enabled, string tooltip)
+    {
+        parent.Children.Add(kit.Button("", argument, left, top, size, size, enabled, tooltip));
+        parent.Children.Add(new UiNode(kit.Id("icon"), UiNodeKind.Image)
+        {
+            Placement = new UiPlacement(size - 10, size - 10, Left: left + 5, Top: top + 5),
+            Image = Path.Combine(_context.Folder, "gui", icon),
+            Opacity = enabled ? 1 : 0.35f,
+        });
     }
 
     /// <summary>
@@ -612,7 +648,9 @@ public sealed class DeskWindow
             + " them. It shackles a captive when it is caged and again before letting it out, never in between, so one who slips its irons can still"
             + " pick the cage. Irons come from the overseer's pack, the drawer or storage.")),
         (ModText.Mark("Numbers"), ModText.Mark("Volatility and resistance, with yesterday's change and the average of the last 3 days.")),
-        (ModText.Mark("Work"), ModText.Mark("Work 1 and Work 2 pick where the slave works. Start and End move its work hours. Only a slave in locked leg irons is let out.")),
+        (ModText.Mark("Work"), ModText.Mark("Set Primary Work picks where the slave works. Configure Auto-Work lists, in order, where it works while that has"
+            + " nothing to do or no free place; the icons copy and paste that list between cages. Start and End move its work hours. Only a slave in"
+            + " locked leg irons is let out.")),
         (ModText.Mark("Food"), ModText.Mark("Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk.")),
         (ModText.Mark("Caravan"), ModText.Mark("The slave goes with the overseer when its job takes it out. A rental overseer rents out every caravan slave it takes.")),
         (ModText.Mark("Remove from desk"), ModText.Mark("The desk stops running the cage. Whoever is inside stays there.")),
@@ -735,48 +773,47 @@ public sealed class DeskWindow
     /// </summary>
     void Picker(UiNode window, DeskKit kit, DeskView desk)
     {
-        if (_picking is not { } picking || desk.Pens.FirstOrDefault(p => p.Cage == picking.Cage) is not { } pen) return;
+        if (_picking is not { } picking || desk.Pens.FirstOrDefault(p => p.Cage == picking) is not { } pen) return;
 
         float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
         var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
-        string title = pen.Slave.Length > 0 ? ModText.Format("Work {1} for {2} ({3})", picking.Slot + 1, pen.Name, pen.Slave)
-            : ModText.Format("Work {1} for {2}", picking.Slot + 1, pen.Name);
+        string title = pen.Slave.Length > 0 ? ModText.Format("Primary work for {1} ({2})", pen.Name, pen.Slave)
+            : ModText.Format("Primary work for {1}", pen.Name);
         box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("pick-close"), PickerWidth - Margin - 34, 12, 34, 30));
-        PickerRowButtons(box, kit, desk, pen, picking.Slot);
-        PickerFooter(box, kit, desk, pen, picking.Slot);
+        PickerRowButtons(box, kit, desk, pen);
+        PickerFooter(box, kit, desk, pen);
         window.Children.Add(box);
     }
 
     /// <summary>
-    /// The picker's page of workplaces, in columns; the one the slot has now is greyed.
+    /// The picker's page of workplaces, in columns; the primary work now is greyed.
     /// </summary>
-    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen, int slot)
+    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen)
     {
         var rows = WorkPicker.Rows(desk.Workplaces, pen.Skills);
         int perPage = PickerColumns * PickerRows;
         _page = Math.Clamp(_page, 0, WorkPicker.Pages(rows.Count, perPage) - 1);
-        string? now = (uint)slot < (uint)pen.Work.Count ? pen.Work[slot]?.Id : null;
+        string? now = pen.Primary?.Id;
         float column = (PickerWidth - Margin * 2 - Gap * (PickerColumns - 1)) / PickerColumns;
         var page = rows.Skip(_page * perPage).Take(perPage).ToList();
         for (int i = 0; i < page.Count; i++)
         {
             float left = Margin + i / PickerRows * (column + Gap), top = 52 + i % PickerRows * (ButtonHeight + 4);
             var row = page[i];
-            box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, slot.ToString(), row.Id), left, top, column, ButtonHeight, row.Id != now));
+            box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, row.Id), left, top, column, ButtonHeight, row.Id != now));
         }
 
         if (rows.Count == 0) box.Children.Add(kit.Label(ModText.Mark("No workplace in this base"), Margin, 52, column, LineHeight, _styles.Hint));
     }
 
     /// <summary>
-    /// The picker's foot: the button that clears the slot, and the page buttons when the workplaces fill more than one page.
+    /// The picker's foot: the button that clears the primary work, and the page buttons when the workplaces fill more than one page.
     /// </summary>
-    void PickerFooter(UiNode box, DeskKit kit, DeskView desk, PenView pen, int slot)
+    void PickerFooter(UiNode box, DeskKit kit, DeskView desk, PenView pen)
     {
         float top = PickerHeight - Margin - ButtonHeight;
-        bool any = (uint)slot < (uint)pen.Work.Count && pen.Work[slot] is not null;
-        box.Children.Add(kit.Button(ModText.Mark("No work in this slot"), DeskKit.Args("pick", pen.Cage, slot.ToString()), Margin, top, 260, ButtonHeight, any));
+        box.Children.Add(kit.Button(ModText.Mark("No primary work"), DeskKit.Args("pick", pen.Cage), Margin, top, 260, ButtonHeight, pen.Primary is not null));
 
         int pages = WorkPicker.Pages(desk.Workplaces.Count, PickerColumns * PickerRows);
         if (pages == 1) return;
@@ -788,23 +825,24 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// Opens the picker for a pen's work slot, on its first page.
+    /// Opens the picker for a pen's primary work, on its first page.
     /// </summary>
-    void OpenPicker(string cage, int slot)
+    void OpenPicker(string cage)
     {
         _choosing = false;
         _helping = false;
         _assigning = false;
-        _picking = (cage, slot);
+        _auto = null;
+        _picking = cage;
         _page = 0;
     }
 
     /// <summary>
-    /// Sets a pen's work slot to the picked workplace (none: no site) and closes the picker.
+    /// Sets a pen's primary work to the picked workplace (none: no site) and closes the picker.
     /// </summary>
-    void Pick(DeskView desk, string cage, int slot, string? site)
+    void Pick(DeskView desk, string cage, string? site)
     {
-        Send(new SetWorkCommand(desk.Site, cage, slot, site) { Tick = 0 });
+        Send(new SetWorkCommand(desk.Site, cage, site) { Tick = 0 });
         _picking = null;
     }
 
@@ -837,6 +875,7 @@ public sealed class DeskWindow
         }
 
         if (Choose(parts)) return;
+        if (AutoAction(action, parts)) return;
 
         if (_view().Desks.GetValueOrDefault(_desk) is not { } desk) return;
 
@@ -844,7 +883,8 @@ public sealed class DeskWindow
     }
 
     /// <summary>
-    /// A verb on the shown desk: assign, cage-add, remove or cage-remove, name, pick-open, pick, start, stop, ration, caravan or irons (auto-shackle).
+    /// A verb on the shown desk: assign, cage-add, remove or cage-remove, name, pick-open, pick, auto-open, auto-copy, auto-paste, start, stop,
+    /// ration, caravan or irons (auto-shackle).
     /// </summary>
     void Act(string[] parts, string text, DeskView desk)
     {
@@ -856,8 +896,13 @@ public sealed class DeskWindow
             case "cage-add": Send(new AddPenCommand(desk.Site, cage) { Tick = 0 }); break;
             case "remove" or "cage-remove": Send(new RemovePenCommand(desk.Site, cage) { Tick = 0 }); break;
             case "name" when pen is not null: Rename(desk, pen, text); break;
-            case "pick-open" when pen is not null && int.TryParse(parts[2], out int slot): OpenPicker(cage, slot); break;
-            case "pick" when pen is not null && int.TryParse(parts[2], out int slot): Pick(desk, cage, slot, parts.Length > 3 ? parts[3] : null); break;
+            case "pick-open" when pen is not null: OpenPicker(cage); break;
+            case "pick" when pen is not null: Pick(desk, cage, parts.Length > 2 ? parts[2] : null); break;
+            case "auto-open" when pen is not null: OpenAuto(pen); break;
+            case "auto-copy" when pen is not null: _clipboard = ([.. (pen.Auto ?? []).Select(c => c.Id)], pen.BySkill); break;
+            case "auto-paste" when pen is not null && _clipboard is { } copied:
+                Send(new SetAutoWorkCommand(desk.Site, cage, copied.Sites, copied.BySkill) { Tick = 0 });
+                break;
             case "start" when pen is not null && int.TryParse(parts[2], out int by): Send(new SetHoursCommand(desk.Site, cage, pen.Start + by, pen.Stop) { Tick = 0 }); break;
             case "ration" when pen is not null: Send(new SetRationCommand(desk.Site, cage, NextRation(pen.Ration)) { Tick = 0 }); break;
             case "caravan" when pen is not null: Send(new SetFollowsCommand(desk.Site, cage, !pen.Follows) { Tick = 0 }); break;
@@ -874,13 +919,13 @@ public sealed class DeskWindow
         switch (parts[0])
         {
             case "cages-open":
-                (_choosing, _cagePage, _picking, _helping, _assigning) = (true, 0, null, false, false);
+                (_choosing, _cagePage, _picking, _helping, _assigning, _auto) = (true, 0, null, false, false, null);
                 return true;
             case "help-open":
-                (_helping, _choosing, _picking, _assigning) = (!_helping, false, null, false);
+                (_helping, _choosing, _picking, _assigning, _auto) = (!_helping, false, null, false, null);
                 return true;
             case "jobs-open":
-                (_assigning, _choosing, _picking, _helping) = (true, false, null, false);
+                (_assigning, _choosing, _picking, _helping, _auto) = (true, false, null, false, null);
                 return true;
             case "jobs-close":
                 _assigning = false;

@@ -428,7 +428,9 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case RemovePenCommand r: Board.RemovePen(r.Desk, r.Cage); break;
             case RenamePenCommand n when PenOf(n.Desk, n.Cage) is { } pen: NameCage(world, pen, n.Name); break;
             case SetHoursCommand h when PenOf(h.Desk, h.Cage) is { } pen: OverseerBoard.SetHours(pen, h.Start, h.Stop); break;
-            case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Index, w.Site); break;
+            case SetWorkCommand w when PenOf(w.Desk, w.Cage) is { } pen: SetWork(world, w.Desk, pen, w.Site); break;
+            case SetAutoWorkCommand a when PenOf(a.Desk, a.Cage) is { } pen: SetAutoWork(world, a.Desk, pen, a.Sites, a.BySkill); break;
+            case SlaveWorkCommand s when Workplaces.Is(world, data, s.Site): SlaveWork(world, s.Site, s.Enable); break;
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
             case SetIronsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Irons = c.Irons; break;
@@ -453,16 +455,53 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     }
 
     /// <summary>
-    /// Sets a workplace, when it is one in the desk's base (<see cref="BaseReach(World, Vector3)"/>; or none).
+    /// Sets the primary work, when it is a workplace in the desk's base (<see cref="BaseReach(World, Vector3)"/>; or none); it leaves the auto-work
+    /// list.
     /// </summary>
-    void SetWork(World world, string desk, Pen pen, int index, string? site)
+    void SetWork(World world, string desk, Pen pen, string? site)
     {
-        if ((uint)index >= Pen.Workplaces) return;
+        if (site is not null && !InBase(world, desk).Contains(site)) return;
 
+        pen.Primary = site;
+        if (site is not null) pen.Auto.Remove(site);
+    }
+
+    /// <summary>
+    /// Sets the auto-work list to the workplaces of <paramref name="sites"/> in the desk's base, in order.
+    /// </summary>
+    void SetAutoWork(World world, string desk, Pen pen, IReadOnlyList<string> sites, bool bySkill)
+    {
+        var near = InBase(world, desk).ToHashSet(StringComparer.Ordinal);
+        pen.SetAuto(sites.Where(near.Contains));
+        pen.BySkill = bySkill;
+    }
+
+    /// <summary>
+    /// Enable or Disable Slave Work on a workplace: adds it to the end of the auto-work list of every pen of a desk whose base it is in (not one
+    /// whose primary work it is), or takes it off every such list.
+    /// </summary>
+    void SlaveWork(World world, string site, bool enable)
+    {
+        int owner = world.Buildings.Find(site)?.Owner ?? -1;
+        foreach (var desk in Board.Desks.Values)
+        {
+            if (world.Buildings.Find(desk.Site)?.Owner != owner || !InBase(world, desk.Site).Contains(site)) continue;
+
+            foreach (var pen in desk.Pens)
+            {
+                if (!enable) pen.Auto.Remove(site);
+                else if (pen.Primary != site && !pen.Auto.Contains(site) && pen.Auto.Count < Pen.MaxAuto) pen.Auto.Add(site);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The workplaces in a desk's base (<see cref="BaseReach(World, Vector3)"/>).
+    /// </summary>
+    List<string> InBase(World world, string desk)
+    {
         var at = DeskAt(world, desk);
-        if (site is not null && !Workplaces.Near(world, data, at, BaseReach(world, at)).Contains(site)) return;
-
-        pen.Work[index] = site;
+        return Workplaces.Near(world, data, at, BaseReach(world, at));
     }
 
     /// <summary>

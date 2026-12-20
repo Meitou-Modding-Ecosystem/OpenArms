@@ -38,8 +38,10 @@ public sealed class NetworkTests
         new RemovePenCommand("desk", "cage") { Tick = 9 },
         new RenamePenCommand("desk", "cage", "Hold Ä") { Tick = 9 },
         new SetHoursCommand("desk", "cage", 6, 18) { Tick = 9 },
-        new SetWorkCommand("desk", "cage", 1, "bench") { Tick = 9 },
-        new SetWorkCommand("desk", "cage", 0, null) { Tick = 9 },
+        new SetWorkCommand("desk", "cage", "bench") { Tick = 9 },
+        new SetWorkCommand("desk", "cage", null) { Tick = 9 },
+        new SetAutoWorkCommand("desk", "cage", ["well", "bench"], true) { Tick = 9 },
+        new SlaveWorkCommand("bench", false) { Tick = 9 },
         new AssignOverseerCommand("desk", OverseerJob.Type) { Tick = 9 },
         new SetRationCommand("desk", "cage", Ration.Meals) { Tick = 9 },
         new SetFollowsCommand("desk", "cage", true) { Tick = 9 },
@@ -244,7 +246,9 @@ public sealed class NetworkTests
         Assert.Equal("Taban", read.Desks["desk"].Overseer);
         Assert.Equal(0.5f, read.Desks["desk"].Pens[0].Hunger);
         Assert.Equal(12f, read.Desks["desk"].Pens[0].Skills![StatsEnumerated.Strength]);
-        Assert.Null(read.Desks["desk"].Pens[0].Work[1]);
+        Assert.Equal("bench", read.Desks["desk"].Pens[0].Primary?.Id);
+        Assert.Equal(["well"], read.Desks["desk"].Pens[0].Auto!.Select(c => c.Id));
+        Assert.True(read.Desks["desk"].Pens[0].BySkill);
         Assert.Equal((75, 62.5), (read.Desks["desk"].Pens[0].Quality, read.Desks["desk"].Pens[0].PassChance));
         Assert.Equal("Lent", read.Errands.Loans[B]);
         Assert.Equal(new PoleOffer(true, false), read.Poles["pole"]);
@@ -287,8 +291,8 @@ public sealed class NetworkTests
     static OpenArmsView Sample()
     {
         var pen = new PenView("cage", "Hold", "", "Cage", 3, true, LockResult.Botched, "Rook", "Caged", (10, 20), null, (5, 6),
-            [new Choice("bench", "Bench", StatsEnumerated.Strength), null], 6, 18, Ration.Meals, 0.5f, true,
-            new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true, 75, 62.5);
+            new Choice("bench", "Bench", StatsEnumerated.Strength), 6, 18, Ration.Meals, 0.5f, true,
+            new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true, 75, 62.5, [new Choice("well", "Well")], true);
         var desk = new DeskView("desk", "Desk", "Taban", [pen], [new CageChoice("cage", "Cage", "Rook", "Desk", true)], [new Choice("bench", "Bench")],
             "No slaver");
         var captive = new CaptiveView { Player = A, Owner = Clan, Standing = 3, Stage = (Stage)1, Master = B, Guards = new HashSet<CharacterId> { B },

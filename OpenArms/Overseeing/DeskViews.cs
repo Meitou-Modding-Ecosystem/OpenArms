@@ -92,11 +92,16 @@ public static partial class DeskViews
         var shown = slave.IsNone ? PenSight.HeldIn(world, sight.Cage) : slave;
         var record = Record(world, shown, ledger);
         string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled, shown);
-        var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
+        var primary = pen.Primary is { } p && Workplaces.Is(world, data, p) ? Workplace(world, data, p) : null;
+        var auto = pen.Auto.Where(w => Workplaces.Is(world, data, w)).Select(w => Workplace(world, data, w)).ToList();
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), CustomName(world, sight.Cage), CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Lock, world.Characters.NameOf(shown), status,
-            record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, shown), pen.Follows, SkillsOf(world, shown, skills), pen.Irons, !slave.IsNone);
+            record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, primary, pen.Start, pen.Stop,
+            pen.Ration, HungerOf(world, shown), pen.Follows, SkillsOf(world, shown, skills), pen.Irons, !slave.IsNone)
+        {
+            Auto = auto,
+            BySkill = pen.BySkill,
+        };
     }
 
     /// <summary>

@@ -3,16 +3,16 @@ using System.Text;
 namespace OpenArms.Overseeing;
 
 /// <summary>
-/// One cage or pole an overseer desk runs (docs/open-arms.md "Overseer desk"): its name, its slave's two workplaces and work hours, the lock level
-/// its cage had when first seen, and the slave last seen in it.
+/// One cage or pole an overseer desk runs (docs/open-arms.md "Overseer desk"): its name, its slave's primary work and auto-work list and its work
+/// hours, the lock level its cage had when first seen, and the slave last seen in it.
 /// </summary>
 /// <param name="cage">The cage's or pole's fixture id.</param>
 public sealed class Pen(string cage)
 {
     /// <summary>
-    /// Workplaces a pen's slave can have.
+    /// The most workplaces an auto-work list holds.
     /// </summary>
-    public const int Workplaces = 2;
+    public const int MaxAuto = 64;
 
     /// <summary>
     /// The work hours a new pen gets: 7 to 19.
@@ -30,9 +30,38 @@ public sealed class Pen(string cage)
     public string Name { get; set; } = "";
 
     /// <summary>
-    /// The slave's workplaces (building site ids), the first tried first; null for none.
+    /// The slave's primary work (a building site id), tried first; null for none.
     /// </summary>
-    public string?[] Work { get; } = new string?[Workplaces];
+    public string? Primary { get; set; }
+
+    /// <summary>
+    /// The slave's auto-work: the workplaces it falls back to, in order, while its primary work is idle, full or unset.
+    /// </summary>
+    public List<string> Auto { get; } = [];
+
+    /// <summary>
+    /// Whether the auto-work list is tried best skill first: workplaces whose work uses the slave's better skills come before the rest, the list's
+    /// order kept among equals.
+    /// </summary>
+    public bool BySkill { get; set; }
+
+    /// <summary>
+    /// Every workplace the pen names: the primary, then the auto-work list.
+    /// </summary>
+    public IEnumerable<string> AllWork => Primary is null ? Auto : Auto.Prepend(Primary);
+
+    /// <summary>
+    /// Sets the auto-work list: workplaces once each, at most <see cref="MaxAuto"/>, the primary left out.
+    /// </summary>
+    public void SetAuto(IEnumerable<string> sites)
+    {
+        Auto.Clear();
+        foreach (string site in sites)
+        {
+            if (Auto.Count >= MaxAuto) break;
+            if (site.Length > 0 && site != Primary && !Auto.Contains(site)) Auto.Add(site);
+        }
+    }
 
     /// <summary>
     /// The game hour work starts (0 to 23).
@@ -581,7 +610,12 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 11;
+    const int SaveVersion = 12;
+
+    /// <summary>
+    /// The last layout with two work slots (now the primary work and the auto-work list).
+    /// </summary>
+    const int TwoWorkVersion = 11;
 
     /// <summary>
     /// The last layout before the hourly walks past a cage.
@@ -627,7 +661,7 @@ public sealed class OverseerBoard
     {
         w.Write(pen.Cage);
         w.Write(pen.Name);
-        foreach (var work in pen.Work) w.Write(work ?? "");
+        w.Write(pen.Primary ?? "");
         w.Write(pen.Start);
         w.Write(pen.Stop);
         w.Write((byte)pen.Lock);
@@ -640,13 +674,16 @@ public sealed class OverseerBoard
         w.Write(pen.Irons);
         w.Write(pen.Inspected);
         w.Write(pen.Checked);
+        w.Write(pen.Auto.Count);
+        foreach (string site in pen.Auto) w.Write(site);
+        w.Write(pen.BySkill);
     }
 
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
     /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before kept cage settings keeps none for
     /// cages off a desk, one with the rent choice skips it, one before lock results takes the result from its sloppy flag, and one before the hourly
-    /// walks has every cage due for one); another layout
+    /// walks has every cage due for one, and one with two work slots makes the first the primary work and the second its auto-work); another layout
     /// reads as none.
     /// </summary>
     public void Read(Stream stream)
@@ -682,7 +719,8 @@ public sealed class OverseerBoard
     static Pen ReadPen(BinaryReader r, int version)
     {
         var pen = new Pen(r.ReadString()) { Name = r.ReadString() };
-        for (int i = 0; i < Pen.Workplaces; i++) pen.Work[i] = r.ReadString() is { Length: > 0 } work ? work : null;
+        pen.Primary = r.ReadString() is { Length: > 0 } primary ? primary : null;
+        string second = version <= TwoWorkVersion ? r.ReadString() : "";
         pen.Start = r.ReadInt32();
         pen.Stop = r.ReadInt32();
         pen.Lock = version > NoResultVersion ? (LockResult)r.ReadByte() : OldLock(r.ReadInt32(), r.ReadBoolean());
@@ -706,6 +744,20 @@ public sealed class OverseerBoard
         {
             pen.Inspected = r.ReadDouble();
             pen.Checked = r.ReadUInt64();
+        }
+
+        if (version > TwoWorkVersion)
+        {
+            int count = r.ReadInt32();
+            var auto = new List<string>(Math.Min(count, Pen.MaxAuto));
+            for (int i = 0; i < count; i++) auto.Add(r.ReadString());
+            pen.SetAuto(auto);
+            pen.BySkill = r.ReadBoolean();
+        }
+        else
+        {
+            if (pen.Primary is null && second.Length > 0) pen.Primary = second;
+            else pen.SetAuto([second]);
         }
 
         return pen;

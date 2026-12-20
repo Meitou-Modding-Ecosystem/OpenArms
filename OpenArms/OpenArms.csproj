@@ -21,6 +21,8 @@
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Loading screen pictures (docs/open-arms.md "Loading screens"), shipped in the mod's gui folder. -->
     <None Include="gui/*.dds" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The desk window's copy and paste icons (docs/open-arms.md "Auto-work"). -->
+    <None Include="gui/*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

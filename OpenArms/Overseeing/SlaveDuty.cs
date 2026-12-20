@@ -1,6 +1,7 @@
 using System.Numerics;
 using Meitou.Data;
 using Meitou.Data.Gameplay.Ai;
+using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Movement;
@@ -37,6 +38,20 @@ public sealed record Duty(Pen Pen, Vector3 CageAt, Vector3 DeskAt, string? Workp
     /// The site it works now, if any: the caravan's while it is out, else its workplace in the work hours.
     /// </summary>
     public string? WorkSite => Leader is not null ? Node : Working ? Workplace : null;
+}
+
+/// <summary>
+/// A workplace a slave may work now (<see cref="SlaveDuty.Choose"/>).
+/// </summary>
+/// <param name="Site">Its site id.</param>
+/// <param name="HasWork">Whether it has work for the slave.</param>
+/// <param name="Free">Whether it has a free place to work it.</param>
+public sealed record WorkOption(string Site, bool HasWork, bool Free)
+{
+    /// <summary>
+    /// Whether the slave can go to work it now: it has work and room.
+    /// </summary>
+    public bool Ready => HasWork && Free;
 }
 
 /// <summary>
@@ -160,12 +175,15 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     public List<CharacterId> Step(World world, IReadOnlyList<PenSight> pens, IReadOnlyDictionary<string, CharacterId> leaders,
         IReadOnlyDictionary<string, string> nodes)
     {
+        CountOperators(world);
         _duties = DutiesOf(world, pens, leaders, nodes);
         _tended = _duties.Keys.Where(who => _patients.Sought(world, who)).ToHashSet();
         foreach (var (who, duty) in _duties) SlaveOwners.Keep(world, who, duty.Leader);
         foreach (var who in _started.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _started.Remove(who);
         _far.IntersectWith(_duties.Where(d => d.Value.Far).Select(d => d.Key));
         foreach (var who in _kicked.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _kicked.Remove(who);
+        foreach (var who in _commits.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _commits.Remove(who);
+        foreach (var who in _rested.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _rested.Remove(who);
 
         var working = new List<CharacterId>();
         foreach (var (who, duty) in _duties)
@@ -193,7 +211,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         {
             if (pen.Out.IsNone || world.Buildings.Find(pen.Desk.Site) is not { } desk) continue;
 
-            string? work = WorkplaceOf(world, pen);
+            string? work = pen.Pen.OnLoan || pen.Pen.Away ? null : WorkplaceOf(world, pen);
             CharacterId? leader = pen.Pen.OnLoan ? Loans.BorrowerOf(world, pen.Pen)
                 : pen.Pen.Away && leaders.TryGetValue(pen.Desk.Site, out var overseer) ? overseer : null;
             string? node = pen.Pen.OnLoan ? null : nodes.GetValueOrDefault(pen.Desk.Site);
@@ -205,31 +223,156 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
     }
 
     /// <summary>
-    /// The workplace a let-out slave works: its pen's first that is one now; an NPC slave whose first is a farm with nothing to do while it grows
-    /// works its next instead, and goes back to the farm once it has work again. A player's character stays at its farm.
+    /// How long, in game hours, a slave keeps at a workplace it fell back to before it may go back to one higher on its list, and how long a
+    /// workplace whose work ended by itself is passed over.
     /// </summary>
-    string? WorkplaceOf(World world, PenSight pen)
+    public const double StretchHours = 1;
+
+    /// <summary>
+    /// Each working slave's workplace now and the game hour it went to it.
+    /// </summary>
+    readonly Dictionary<CharacterId, (string Site, double Since)> _commits = [];
+
+    /// <summary>
+    /// The workplaces each slave's work ended at by itself, and the game hour it did, passed over for <see cref="StretchHours"/>.
+    /// </summary>
+    readonly Dictionary<CharacterId, Dictionary<string, double>> _rested = [];
+
+    /// <summary>
+    /// The characters operating each site now, and the slaves sent to one this step that are not there yet.
+    /// </summary>
+    readonly Dictionary<string, int> _operators = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Counts the characters operating each site now (<see cref="_operators"/>).
+    /// </summary>
+    void CountOperators(World world)
     {
-        var workplaces = pen.Pen.Work.OfType<string>().Where(w => Workplaces.Is(world, data, w));
-        bool fallsBack = world.Characters.TryResolveNext(pen.Out, out int slot) && world.Characters.Cold(slot) is { IsPlayer: false };
-        return Pick(workplaces, fallsBack, site => IdleFarm(world, site));
+        _operators.Clear();
+        var table = world.Characters;
+        for (int i = 0; i < table.HighWater; i++)
+        {
+            if (!table.Next[i].Alive || table.Next[i].Task != (byte)CharacterTask.Operate || table.Cold(i)?.OperateSite is not { } site) continue;
+
+            _operators[site] = _operators.GetValueOrDefault(site) + 1;
+        }
     }
 
     /// <summary>
-    /// The workplace worked of <paramref name="workplaces"/>, in the pen's order: the first, or with <paramref name="fallsBack"/> the first that is
-    /// not <paramref name="idle"/>, the first when all are; null for none.
+    /// The workplace a let-out slave works in its work hours (docs/open-arms.md "Auto-work"): its primary work, else the first of its auto-work list
+    /// (best skill first when the pen says so) with work to do and a free place to work it. It keeps at a workplace it fell back to until its work
+    /// there ends by itself or it has worked there <see cref="StretchHours"/>; only then does it go back to one higher on its list. A player's
+    /// character keeps at its primary work while it has room, idle or not. With nothing to do anywhere it stays at the first with room; with no room
+    /// anywhere it waits at the desk.
     /// </summary>
-    public static string? Pick(IEnumerable<string> workplaces, bool fallsBack, Func<string, bool> idle)
+    string? WorkplaceOf(World world, PenSight pen)
     {
-        string? first = null;
-        foreach (string site in workplaces)
+        var who = pen.Out;
+        if (!pen.Working || !world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { } cold)
         {
-            first ??= site;
-            if (!fallsBack || !idle(site)) return site;
+            _commits.Remove(who);
+            return null;
         }
 
-        return first;
+        double now = world.GameHours;
+        var rested = _rested.GetValueOrDefault(who);
+        rested?.Where(r => now - r.Value >= StretchHours).Select(r => r.Key).ToList().ForEach(k => rested.Remove(k));
+
+        var commit = _commits.TryGetValue(who, out var c) ? c : ((string Site, double Since)?)null;
+        bool ended = commit is { } held && Ended(world, slot, who, held.Site);
+        if (ended && commit is { } done && !(cold.IsPlayer && done.Site == pen.Pen.Primary))
+            (_rested.TryGetValue(who, out var r) ? r : _rested[who] = new(StringComparer.Ordinal))[done.Site] = now;
+
+        var options = Order(pen.Pen, site => SkillAt(world, cold, site))
+            .Where(site => Workplaces.Is(world, data, site))
+            .Select(site => new WorkOption(site, HasWork(world, who, cold, pen.Pen, site), Free(world, slot, site)))
+            .ToList();
+        bool settled = commit is { } since && now - since.Since >= StretchHours;
+        string? chosen = Choose(options, commit?.Site, ended, settled);
+
+        if (chosen is null) _commits.Remove(who);
+        else
+        {
+            if (chosen != commit?.Site || ended) _commits[who] = (chosen, now);
+            if (!OperatesAt(world, slot, chosen)) _operators[chosen] = _operators.GetValueOrDefault(chosen) + 1;
+        }
+
+        return chosen;
     }
+
+    /// <summary>
+    /// The workplaces a pen's slave tries, in order: the primary work, then the auto-work list, by the slave's level in each workplace's skill
+    /// (best first, the list's order among equals) when the pen says so; each once.
+    /// </summary>
+    public static List<string> Order(Pen pen, Func<string, float> skill)
+    {
+        IEnumerable<string> auto = pen.BySkill ? pen.Auto.Select((s, i) => (s, i)).OrderByDescending(x => skill(x.s)).ThenBy(x => x.i).Select(x => x.s)
+            : pen.Auto;
+        return [.. (pen.Primary is null ? auto : auto.Prepend(pen.Primary)).Distinct(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// The workplace worked of <paramref name="options"/> (in order), from the one held now: kept while its work goes on and it is not yet
+    /// <paramref name="settled"/>; once settled, a higher one with work and room takes over. Otherwise (none held, or its work
+    /// <paramref name="ended"/>) the first with work and room, else the first with room, else none.
+    /// </summary>
+    public static string? Choose(IReadOnlyList<WorkOption> options, string? held, bool ended, bool settled)
+    {
+        int at = held is null ? -1 : options.ToList().FindIndex(o => o.Site == held);
+        if (at >= 0 && !ended)
+        {
+            if (!settled) return held;
+
+            for (int i = 0; i < at; i++)
+            {
+                if (options[i].Ready) return options[i].Site;
+            }
+
+            return held;
+        }
+
+        return options.FirstOrDefault(o => o.Ready)?.Site ?? options.FirstOrDefault(o => o.Free)?.Site;
+    }
+
+    /// <summary>
+    /// Whether a slave's work at the workplace it went to ended by itself: it was started on it and holds its duty, but no longer operates.
+    /// </summary>
+    bool Ended(World world, int slot, CharacterId who, string site) =>
+        _started.TryGetValue(who, out var mode) && mode.Working && mode.Workplace == site && ModGoals.Holds(world, slot, Row)
+        && world.Characters.Next[slot].Task != (byte)CharacterTask.Operate && world.Characters.Cold(slot) is not { CarriedBy.IsNone: false };
+
+    /// <summary>
+    /// Whether a workplace has work for the slave: a player's character always has at its primary work; otherwise not at a farm that needs none
+    /// (<see cref="IdleFarm"/>) or one whose work ended by itself within <see cref="StretchHours"/>.
+    /// </summary>
+    bool HasWork(World world, CharacterId who, CharacterCold cold, Pen pen, string site) =>
+        cold.IsPlayer && site == pen.Primary
+        || !IdleFarm(world, site) && !(_rested.TryGetValue(who, out var rested) && rested.ContainsKey(site));
+
+    /// <summary>
+    /// Whether a workplace has a free place to work it: fewer characters operate it, or are on their way, than it takes (the slave itself not
+    /// counted).
+    /// </summary>
+    bool Free(World world, int slot, string site)
+    {
+        if (world.Machines.Find(site) is not { } machine) return true;
+
+        int others = _operators.GetValueOrDefault(site) - (OperatesAt(world, slot, site) ? 1 : 0);
+        return others < Math.Max(1, machine.Data.MaxOperators);
+    }
+
+    /// <summary>
+    /// Whether a character operates a site now.
+    /// </summary>
+    static bool OperatesAt(World world, int slot, string site) =>
+        world.Characters.Next[slot].Task == (byte)CharacterTask.Operate && world.Characters.Cold(slot)?.OperateSite == site;
+
+    /// <summary>
+    /// A character's level in the skill a workplace's work uses; 0 for none.
+    /// </summary>
+    float SkillAt(World world, CharacterCold cold, string site) =>
+        world.Buildings.Find(site) is { } b && Workplaces.Skill(data, b.Record) is var skill and not StatsEnumerated.None && cold.Stats is { } stats
+            ? stats[skill] : 0;
 
     /// <summary>
     /// Whether a site is a farm that needs no work now: no plants to harvest or clear (grown, or dead past the farm's threshold), and no empty

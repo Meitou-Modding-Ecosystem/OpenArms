@@ -17,13 +17,13 @@ public sealed class CageTests
         var board = new OverseerBoard();
         board.AddPen("north", "cage");
         var pen = board.Desks["north"].Pens[0];
-        pen.Work[0] = "mine";
+        pen.Primary = "mine";
 
         Assert.True(board.AddPen("south", "cage"));
 
         Assert.Empty(board.Desks["north"].Pens);
         Assert.Same(pen, board.Desks["south"].Pens.Single());
-        Assert.Equal("mine", board.Desks["south"].Pens[0].Work[0]);
+        Assert.Equal("mine", board.Desks["south"].Pens[0].Primary);
     }
 
     [Fact]
@@ -160,7 +160,9 @@ public sealed class CageTests
         var board = new OverseerBoard();
         board.AddPen("north", "cage");
         var pen = board.Desks["north"].Pens[0];
-        (pen.Work[1], pen.Slave, pen.Irons) = ("farm", 12, true);
+        (pen.Primary, pen.Slave, pen.Irons) = ("farm", 12, true);
+        pen.SetAuto(["well", "mine"]);
+        pen.BySkill = true;
         board.Remove("north");
 
         using var stream = new MemoryStream();
@@ -170,7 +172,9 @@ public sealed class CageTests
         loaded.Read(stream);
 
         var back = loaded.Loose["cage"];
-        Assert.Equal(("farm", 12UL, true), (back.Work[1], back.Slave, back.Irons));
+        Assert.Equal(("farm", 12UL, true), (back.Primary, back.Slave, back.Irons));
+        Assert.Equal(["well", "mine"], back.Auto);
+        Assert.True(back.BySkill);
         Assert.Empty(loaded.Desks);
     }
 

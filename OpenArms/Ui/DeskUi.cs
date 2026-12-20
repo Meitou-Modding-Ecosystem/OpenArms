@@ -49,6 +49,7 @@ public sealed class DeskUi : IUiExtension
         registration.AddBuildingActions(Actions);
         registration.AddBuildingActions(PoleActions);
         registration.AddBuildingActions(AssignActions);
+        registration.AddBuildingActions(SlaveWorkActions);
         registration.AddBuildingRows(CageRows);
         registration.AddKeyInput(Key);
         _window.Register(registration);
@@ -95,6 +96,31 @@ public sealed class DeskUi : IUiExtension
         return [new UiBuildingAction(AssignCaption, "The overseer works this and its caravan's slaves work it too, as long as the overseer does.",
             () => context.Enqueue(new AssignSlavesCommand(site, overseer.Id) { Tick = context.Tick }))];
     }
+
+    /// <summary>
+    /// A workplace's panel buttons in a base with an overseer desk of the player's: Enable Slave Work adds it to the end of every cage's auto-work
+    /// list on those desks, Disable Slave Work takes it off every such list.
+    /// </summary>
+    IEnumerable<UiBuildingAction> SlaveWorkActions(UiBuildingContext context)
+    {
+        if (context.Building is not { Owned: true, SiteId: { } site, Record: { } record } || !Workplaces.Operable(_data, record)) return [];
+
+        var pens = _view().Desks.Values.Where(d => d.Workplaces.Any(w => w.Id == site)).SelectMany(d => d.Pens).ToList();
+        if (pens.Count == 0) return [];
+
+        return
+        [
+            new UiBuildingAction(EnableCaption, "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.",
+                () => context.Enqueue(new SlaveWorkCommand(site, true) { Tick = context.Tick })).At(PanelOrder.Own),
+            new UiBuildingAction(DisableCaption, "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.",
+                () => context.Enqueue(new SlaveWorkCommand(site, false) { Tick = context.Tick })).At(PanelOrder.Own),
+        ];
+    }
+
+    /// <summary>
+    /// A workplace's slave work buttons.
+    /// </summary>
+    public static readonly string EnableCaption = ModText.Mark("Enable Slave Work"), DisableCaption = ModText.Mark("Disable Slave Work");
 
     /// <summary>
     /// A cage's or pole's bars: the overseer desk that runs it, its overseer and the slave it belongs to (<see cref="CageAssignment"/>).

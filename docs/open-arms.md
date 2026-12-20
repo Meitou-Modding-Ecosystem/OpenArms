@@ -218,7 +218,7 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   from whoever held it first, so picking another job for the overseer switches its mission and picking another character hands the desk over.
   A desk keeps one overseer: another who takes the job from the menu loses it with the line `Lines.DeskHasOverseer`.
 - **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
-  (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
+  (`OverseerSystem.BaseReach` below), each with a primary work and an auto-work list of workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
   earlier; none when both are equal). Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
   cage, "Prisoner:" and its name), whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers, yesterday's change
@@ -245,9 +245,21 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     enslave, release or feed anyone there. The filter reads the desks live (`OverseerBoard.Run`, published each step and on load), so a cage
     leaves Fiefdom when a desk picks it and comes back when it is taken off. The cage picker shows a cage no desk runs as "controlled by
     Fiefdom" instead of "free". A Fiefdom without the call changes nothing (logged).
-  - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a page, with the slave's level in the
-    skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out of the world). The slot's current
-    workplace is greyed; "No work in this slot" clears it.
+  - Set Primary Work (once set, the workplace's name) opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a
+    page, with the slave's level in the skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out
+    of the world). The current one is greyed; "No primary work" clears it.
+  - **Auto-work** (Configure Auto-Work, with copy and paste icons beside it, `gui/copy.png` and `gui/paste.png`): a screen over the tiles
+    (`DeskWindow.AutoWork`). On the left, every workplace in the base by name in a scrolled panel as wide as the longest caption needs, filtered
+    by the search box above it (any case); those on the list ticked, the primary work greyed. On the right, the cage's ordered list: a workplace
+    dragged onto it goes before the entry it is dropped on (a marker shows where) or last over empty space, and a double click adds it; an entry
+    dragged moves, dragged back to the left or double-clicked comes off (`AutoList`). "Decide based on work skills" tries the list by the
+    slave's level in each workplace's skill, best first, list order among equals. Instructions sit at the foot. Each change is sent at once
+    (`SetAutoWorkCommand`), each cage keeps its own list (saved with the pen, at most 64), and the copy icon keeps one list and its box in the
+    window that the paste icon sets on another cage.
+  - A workplace's panel has **Enable Slave Work** and **Disable Slave Work** while one of the player's desks has it in its base: the first adds
+    it to the end of the auto-work list of every cage those desks run (not one whose primary work it is), the second takes it off every such
+    list (`SlaveWorkCommand`).
+  - A save from before auto-work makes Work 1 the primary work and Work 2 the auto-work list (Work 2 alone becomes the primary work).
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
   stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
   looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
@@ -298,9 +310,12 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   - With no pen work and nobody to feed, it takes a body out of the nearest of the player's cages and poles within 100 m of the desk (a pen's or not) and leaves it
     in front of the cage for others to deal with (`Lines.OverseerCorpse`).
 - **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
-  race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands. An NPC slave whose first is a farm
-  that needs no work while it grows (nothing to harvest or clear, no empty input) works the pen's next workplace instead and goes back to the
-  farm once it has work again; a player's character stays at its farm (`SlaveDuty.WorkplaceOf`). After the work hours it
+  race's `AI Goals`): in the work hours the slave works its primary work, else goes down its auto-work list (`SlaveDuty.WorkplaceOf`,
+  `Order`, `Choose`). It only goes where there is work (not a farm that needs none while it grows: nothing to harvest or clear, no empty input;
+  not a workplace whose work ended by itself for it within the hour) and a free place (fewer characters operating it, or sent there this step,
+  than its `max operators`). It keeps at a workplace it fell back to until that work ends by itself or for an hour (`StretchHours`), then
+  goes back to a higher one with work and room. With no work anywhere it stays at the first with room; with no room anywhere it waits at the
+  desk until a place frees. A player's character keeps at its primary work while it has room, idle farm or not. After the work hours it
   walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work. The game
   ends an operator's work by itself (an input runs empty with none to fetch, a farm needs no work, a haul trip ends) while the duty still holds
   the slave, so a slave no longer operating in its work hours is started again, at most every 3 game seconds (`SlaveDuty.KeptTask`).

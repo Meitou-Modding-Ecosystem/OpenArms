@@ -22,7 +22,7 @@ public sealed record Choice(string Id, string Name, StatsEnumerated Skill = Stat
 /// <param name="Numbers">The captive's volatility and resistance, if the ledger knows it.</param>
 /// <param name="Yesterday">Yesterday's change of both, if a day has passed.</param>
 /// <param name="Average">The average daily change over the last three days, if a day has passed.</param>
-/// <param name="Work">The workplaces (none: null).</param>
+/// <param name="Primary">The primary work, or null.</param>
 /// <param name="Start">The work hours' start.</param>
 /// <param name="Stop">The work hours' end.</param>
 /// <param name="Ration">How well the slave is fed.</param>
@@ -33,11 +33,13 @@ public sealed record Choice(string Id, string Name, StatsEnumerated Skill = Stat
 /// <param name="Enslaved">Whether the captive shown is the player's slave (not a prisoner).</param>
 /// <param name="Quality">The cage's quality (<see cref="LockCheck.Quality"/>).</param>
 /// <param name="PassChance">The desk's overseer's chance, in percent, of locking the cage well, null without an overseer.</param>
+/// <param name="Auto">The auto-work list, in order (null: empty).</param>
+/// <param name="BySkill">Whether the auto-work list is tried best skill first.</param>
 public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, LockResult Lock, string Slave,
     string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
-    (double Volatility, double Resistance)? Average, IReadOnlyList<Choice?> Work, int Start, int Stop, Ration Ration = Ration.Meals,
+    (double Volatility, double Resistance)? Average, Choice? Primary, int Start, int Stop, Ration Ration = Ration.Meals,
     float? Hunger = null, bool Follows = false, IReadOnlyDictionary<StatsEnumerated, float>? Skills = null, bool Irons = false,
-    bool Enslaved = false, int Quality = 0, double? PassChance = null)
+    bool Enslaved = false, int Quality = 0, double? PassChance = null, IReadOnlyList<Choice>? Auto = null, bool BySkill = false)
 {
     /// <summary>
     /// Whether the last lock failed the overseer's check.

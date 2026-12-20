@@ -209,10 +209,23 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.WriteList(d.Cages, WriteCage);
         w.WriteList(d.Workplaces, WriteChoice);
         w.WriteMaybe(d.Problem);
+        w.WriteList(d.Destinations, static (w, x) =>
+        {
+            w.Write((byte)x.Mission);
+            w.WriteList(x.Towns, WriteChoice);
+            w.WriteMaybe(x.Picked);
+        });
+        w.WriteList(d.Rotation, static (w, m) => w.Write((byte)m));
+        w.Write((byte)d.Today);
     }
 
     static DeskView ReadDesk(BinaryReader r) => new(r.ReadString(), r.ReadString(), r.ReadString(), r.ReadList(ReadPen), r.ReadList(ReadCage),
-        r.ReadList(ReadChoice), r.ReadMaybe());
+        r.ReadList(ReadChoice), r.ReadMaybe())
+    {
+        Destinations = r.ReadList(static r => new Destination((Mission)r.ReadByte(), r.ReadList(ReadChoice), r.ReadMaybe())),
+        Rotation = r.ReadList(static r => (Mission)r.ReadByte()),
+        Today = (Mission)r.ReadByte(),
+    };
 
     static void WritePen(BinaryWriter w, PenView p)
     {
@@ -243,6 +256,7 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.WriteMaybe(p.PassChance);
         w.WriteList(p.Auto ?? [], WriteChoice);
         w.Write(p.BySkill);
+        w.Write((byte)p.Caravan);
     }
 
     static PenView ReadPen(BinaryReader r)
@@ -257,7 +271,8 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         var skills = r.ReadBoolean() ? r.ReadMap(static r => (StatsEnumerated)r.ReadInt32(), static r => r.ReadSingle()) : null;
         var (irons, enslaved, quality) = (r.ReadBoolean(), r.ReadBoolean(), r.ReadInt32());
         return new PenView(cage, name, custom, cageName, level, locked, result, slave, status, numbers, yesterday, average, work, start, stop, ration,
-            hunger, follows, skills, irons, enslaved, quality, r.ReadMaybeDouble(), r.ReadList(ReadChoice), r.ReadBoolean());
+            hunger, follows, skills, irons, enslaved, quality, r.ReadMaybeDouble(), r.ReadList(ReadChoice), r.ReadBoolean(),
+            (CaravanKind)r.ReadByte());
     }
 
     static void WriteNumbers(BinaryWriter w, (double Volatility, double Resistance)? numbers)

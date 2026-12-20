@@ -288,6 +288,20 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public static Mission MissionOf(TaskType type) => Jobs.FirstOrDefault(j => j.Type == type).Mission;
 
     /// <summary>
+    /// The mission a pen's caravan behaviour names; none for staying home or going with the overseer (<see cref="Desk.MissionFor"/>).
+    /// </summary>
+    public static Mission MissionOf(CaravanKind kind) => kind switch
+    {
+        CaravanKind.MineCopper => Mission.MineCopper,
+        CaravanKind.MineStone => Mission.MineStone,
+        CaravanKind.MineIron => Mission.MineIron,
+        CaravanKind.Rent => Mission.Rent,
+        CaravanKind.Sell => Mission.Market,
+        CaravanKind.Police => Mission.LawEnforcement,
+        _ => Mission.None,
+    };
+
+    /// <summary>
     /// The offers on the desk's menu, one per mission.
     /// </summary>
     public static IEnumerable<ModJobOffer> Offers() => Jobs.Select(j => new ModJobOffer(j.Type, [DeskRecords.Desk], j.Caption, ModJobTakers.People));
@@ -440,14 +454,16 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public bool Leads(Desk desk) => desk.Trip && _trips.TryGetValue(desk.Site, out var trip) && trip.Leg != TripLeg.Going;
 
     /// <summary>
-    /// Sets each desk's mission from its overseer's job, and steps its trip.
+    /// Sets each desk's mission for the day (<see cref="Plan"/>), and steps its trip.
     /// </summary>
     public void Step(World world, OverseerBoard board, IReadOnlyList<PenSight> sights, Func<Desk, bool> caravanOut)
     {
         foreach (var desk in board.Desks.Values)
         {
             var overseer = Caravan.OverseerOf(world, desk.Site);
-            desk.Mission = overseer.IsNone || !JobsOn(world, overseer) ? Mission.None : MissionAt(world, overseer, desk.Site);
+            bool on = !overseer.IsNone && JobsOn(world, overseer);
+            desk.JobMission = on ? MissionAt(world, overseer, desk.Site) : Mission.None;
+            desk.Mission = on ? Plan(world, desk) : Mission.None;
             if (!Deals(desk.Mission) && Ore(desk.Mission) is null) desk.Problem = null;
             if (desk.Mission == Mission.None) Drop(world, desk, overseer);
             else StepDesk(world, board, desk, overseer, sights.Where(s => s.Desk == desk).ToList(), caravanOut(desk));
@@ -455,11 +471,47 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
+    /// The desk's caravan mission today (docs/open-arms.md "Caravan behaviour"): the one under way while on a trip; a rental's while a loan is
+    /// over and its slave waits to be fetched; otherwise the rotation's (<see cref="Next"/>), moved on once a day. Its caravan missions are those of
+    /// its pens, in pen order (<see cref="Desk.CaravanMissions"/>).
+    /// </summary>
+    Mission Plan(World world, Desk desk)
+    {
+        if (desk.Trip) return desk.Mission == Mission.None ? desk.JobMission : desk.Mission;
+
+        var missions = desk.CaravanMissions();
+        if (missions.Count == 0) return Mission.None;
+        if (LoansOver(world, desk) > 0) return Mission.Rent;
+
+        int day = Day(world.GameHours);
+        if (day != desk.Day)
+        {
+            desk.Day = day;
+            (desk.Turn, desk.BaseDay) = Next(desk.Turn, desk.BaseDay, missions.Count, desk.Pens.Any(p => Workplaces.Has(world, p)));
+        }
+
+        return desk.BaseDay || desk.Turn < 0 ? Mission.None : missions[desk.Turn % missions.Count];
+    }
+
+    /// <summary>
+    /// The rotation's next day, from the last (<paramref name="turn"/> the index of the caravan mission last run, -1 for none yet): with pens that
+    /// have work at the base, a day of base work follows each caravan day and the caravan missions take their turns in between; without, each day
+    /// is the next caravan mission's.
+    /// </summary>
+    public static (int Turn, bool BaseDay) Next(int turn, bool baseDay, int missions, bool baseWork)
+    {
+        if (missions == 0) return (turn, true);
+        if (baseWork && !baseDay) return (turn, true);
+
+        return ((Math.Max(turn, -1) + 1) % missions, false);
+    }
+
+    /// <summary>
     /// One desk with a mission: sets out when there is work, then walks its legs.
     /// </summary>
     void StepDesk(World world, OverseerBoard board, Desk desk, CharacterId overseer, List<PenSight> sights, bool caravanOut)
     {
-        bool workHours = sights.Any(s => s.Pen.Follows && s.Pen.Working(world.GameHours));
+        bool workHours = sights.Any(s => desk.OnDuty(s.Pen) && s.Pen.Working(world.GameHours));
         if (!desk.Trip)
         {
             bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
@@ -468,7 +520,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             if (resting) return;
             if (!ShouldSetOut(desk.Mission, ready, over, workHours))
             {
-                desk.Problem = StaysHome(desk.Mission, sights.Any(s => Readies(s.Pen)), ready, workHours);
+                desk.Problem = StaysHome(desk.Mission, sights.Any(s => Readies(desk, s.Pen)), ready, workHours);
                 return;
             }
 
@@ -653,7 +705,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
             var own = sights.Where(s => s.Desk == desk).ToList();
             bool resting = _resting.TryGetValue(desk.Site, out double until) && world.GameHours < until;
-            bool workHours = own.Any(s => s.Pen.Follows && s.Pen.Working(world.GameHours));
+            bool workHours = own.Any(s => desk.OnDuty(s.Pen) && s.Pen.Working(world.GameHours));
             list.Add(new MissionDebug(overseer, world.Characters.NameOf(overseer), PenSight.SiteName(world, data, desk.Site), desk.Mission, desk.Trip,
                 resting, Ready(world, desk, own), LoansOver(world, desk), workHours));
         }
@@ -710,7 +762,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// Whether the mission's dealer, or jail, is loaded near enough to choose.
     /// </summary>
     bool Finds(World world, Desk desk, CharacterId overseer) =>
-        desk.Mission == Mission.LawEnforcement ? Jail(world, overseer) is not null : Choose(world, desk, overseer) is not null;
+        desk.Mission == Mission.LawEnforcement ? Jail(world, desk, overseer) is not null : Choose(world, desk, overseer) is not null;
 
     /// <summary>
     /// What the desk's window says when its mission has nobody to deal with.
@@ -730,7 +782,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public static string? StaysHome(Mission mission, bool caravanPens, int ready, bool workHours)
     {
         if (Ore(mission) is null) return null;
-        if (!caravanPens) return ModText.Mark("No slave goes mining. Tick Caravan on a pen's tile to send its slave with the overseer.");
+        if (!caravanPens) return ModText.Mark("No slave goes mining. Pick a mining behavior under Configure Caravan Behavior on a cage.");
         if (ready == 0) return ModText.Mark("No caravan slave can go mining. It needs to be your slave in locked leg irons, or already out of its cage.");
 
         return workHours ? null : ModText.Mark("Mining waits for the work hours of the pens on caravan duty.");
@@ -917,12 +969,74 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     DealerTown? Town(World world, Desk desk, CharacterId overseer)
     {
         if (population() is not { } pop) return null;
+        if (Picked(world, desk, overseer) is { } picked) return picked;
         if (desk.Mission == Mission.LawEnforcement) return JailTown(world, pop, overseer);
 
         bool market = desk.Mission == Mission.Market;
         var towns = _towns.Of(data, pop, FactionOf(world, desk), market ? SlaveSale.Sell : Loans.Lend);
         var from = market ? PositionOf(world, overseer) : world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
         return DealerTowns.Choose(towns, from, market ? null : RentRange, _random);
+    }
+
+    /// <summary>
+    /// How many towns the caravan screen offers for a trip, and how far from the desk they may stand: the rental reach, 11 km (the nearest one is
+    /// offered whatever its distance).
+    /// </summary>
+    public const int MostTowns = 12;
+
+    /// <summary>
+    /// The towns a desk's player may pick for a dealing mission's trips (Configure Caravan Behavior): those that keep its dealer (a slaver, a
+    /// borrower, or a jail it may hand prisoners in at), within <see cref="RentRange"/> of the desk and the nearest always, nearest first.
+    /// </summary>
+    public List<DealerTown> Destinations(World world, Desk desk, Mission mission)
+    {
+        if (!Deals(mission) || population() is not { } pop || world.Buildings.Find(desk.Site) is not { } site) return [];
+
+        var towns = mission == Mission.LawEnforcement ? LawTowns(world, pop, Caravan.OverseerOf(world, desk.Site), FactionOf(world, desk))
+            : _towns.Of(data, pop, FactionOf(world, desk), mission == Mission.Market ? SlaveSale.Sell : Loans.Lend);
+        return DealerTowns.InRange(towns, site.Position, RentRange, MostTowns);
+    }
+
+    /// <summary>
+    /// The towns offered for each dealing mission, by desk and mission, and the game hour they were read (<see cref="Shown"/>).
+    /// </summary>
+    readonly Dictionary<(string Desk, Mission Mission), (double At, List<DealerTown> Towns)> _offered = [];
+
+    /// <summary>
+    /// How long the towns offered stand before they are read again, in game hours.
+    /// </summary>
+    const double OfferedHours = 1;
+
+    /// <summary>
+    /// What the desk's window shows of its caravan: the towns offered for each dealing mission with the one picked (read at most once an hour),
+    /// the rotation's missions and today's.
+    /// </summary>
+    public CaravanShown Shown(World world, Desk desk)
+    {
+        var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        var destinations = new List<Destination>();
+        foreach (var mission in (Mission[])[Mission.Market, Mission.Rent, Mission.LawEnforcement])
+        {
+            if (!_offered.TryGetValue((desk.Site, mission), out var offered) || world.GameHours - offered.At >= OfferedHours || world.GameHours < offered.At)
+                _offered[(desk.Site, mission)] = offered = (world.GameHours, Destinations(world, desk, mission));
+
+            var towns = offered.Towns.Select(t => new Choice(t.Id, $"{t.Name} ({Vector3.Distance(t.At, at) / 10000:0.0} km)")).ToList();
+            destinations.Add(new Destination(mission, towns, desk.Towns.GetValueOrDefault(mission)));
+        }
+
+        return new CaravanShown(destinations, desk.CaravanMissions(), desk.Mission);
+    }
+
+    /// <summary>
+    /// The town the player picked for the desk's mission today, while it still keeps the mission's dealer; null for the default.
+    /// </summary>
+    DealerTown? Picked(World world, Desk desk, CharacterId overseer)
+    {
+        if (!desk.Towns.TryGetValue(desk.Mission, out string? key) || population() is not { } pop) return null;
+
+        var towns = desk.Mission == Mission.LawEnforcement ? LawTowns(world, pop, overseer, FactionOf(world, desk))
+            : _towns.Of(data, pop, FactionOf(world, desk), desk.Mission == Mission.Market ? SlaveSale.Sell : Loans.Lend);
+        return towns.FirstOrDefault(t => t.Id == key);
     }
 
     /// <summary>
@@ -1209,7 +1323,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     void GoJail(World world, Desk desk, CharacterId overseer, Trip trip, List<PenSight> sights)
     {
         var cage = trip.Jail is { } kept && OpenCell(world, overseer, kept) is { } still ? still
-            : Looks(world, trip) ? Jail(world, overseer)
+            : Looks(world, trip) ? Jail(world, desk, overseer)
             : null;
         if (cage is null)
         {
@@ -1244,22 +1358,30 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
-    /// The free jail cage nearest the overseer; null with none loaded.
+    /// The free jail cage nearest the overseer, in the town picked for the desk's hand-ins if there is one; null with none loaded.
     /// </summary>
-    Fixture? Jail(World world, CharacterId overseer) => population() is { } pop
-        ? Jails.Nearest(world, pop.Relations, PositionOf(world, overseer), ColdOf(world, overseer))
-        : null;
+    Fixture? Jail(World world, Desk desk, CharacterId overseer)
+    {
+        if (population() is not { } pop) return null;
+        if (Picked(world, desk, overseer) is not { } picked) return Jails.Nearest(world, pop.Relations, PositionOf(world, overseer), ColdOf(world, overseer));
+
+        return Jails.Nearest(world, pop.Relations, picked.At, ColdOf(world, overseer)) is { } cage && picked.Holds(cage.Position) ? cage : null;
+    }
 
     /// <summary>
     /// The nearest town to the overseer that keeps a jail it may hand prisoners in at (<see cref="Jails.Of"/>).
     /// </summary>
-    DealerTown? JailTown(World world, PopulationData pop, CharacterId overseer)
+    DealerTown? JailTown(World world, PopulationData pop, CharacterId overseer) =>
+        DealerTowns.Choose(LawTowns(world, pop, overseer, Played.Of(world, overseer)), PositionOf(world, overseer), null, _random);
+
+    /// <summary>
+    /// The towns that keep a jail the overseer may hand prisoners in at, for side <paramref name="side"/> (<see cref="Jails.Of"/>).
+    /// </summary>
+    List<DealerTown> LawTowns(World world, PopulationData pop, CharacterId overseer, int side)
     {
         var cold = ColdOf(world, overseer);
         var law = world.SystemOf<Meitou.Simulation.Crime.CrimeSystem>();
-        int side = Played.Of(world, overseer);
-        var towns = _jails.Of(data, pop, side, f => cold is not null && law?.IsWantedBy(cold, f) == true);
-        return DealerTowns.Choose(towns, PositionOf(world, overseer), null, _random);
+        return _jails.Of(data, pop, side, f => cold is not null && law?.IsWantedBy(cold, f) == true);
     }
 
     /// <summary>
@@ -1581,7 +1703,9 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     {
         int effect = desk.Mission == Mission.Market ? SlaveSale.Sell : Loans.Lend;
         var from = desk.Mission == Mission.Market ? PositionOf(world, overseer) : world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
+        var picked = Picked(world, desk, overseer);
         var found = Dealers(world, effect, overseer)
+            .Where(d => picked is null || picked.Holds(d.At))
             .Select(d => (d.Id, Distance: Vector3.Distance(d.At, from)))
             .OrderBy(d => d.Distance)
             .ToList();
@@ -1662,7 +1786,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// (<see cref="CanLeave"/>; of the slaves who can't walk, only the one the trip carries, <see cref="Cripples"/>).
     /// </summary>
     static int Ready(World world, Desk desk, List<PenSight> sights) =>
-        sights.Count(s => Readies(s.Pen) && (!s.Crippled || s.Carried) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
+        sights.Count(s => Readies(desk, s.Pen) && (!s.Crippled || s.Carried) && CanLeave(!s.Out.IsNone, s.LockedIrons) && PlayersSlave(world, s.Pen));
 
     /// <summary>
     /// Whether a pen's slave can come along on a trip: it is out of its cage already, or wears locked shackles, so the overseer lets it out
@@ -1671,9 +1795,10 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     public static bool CanLeave(bool outAlready, bool lockedIrons) => outAlready || lockedIrons;
 
     /// <summary>
-    /// Whether a pen's slave counts toward setting out: it goes with the caravan and is not on loan (a rental overseer lends every one of them).
+    /// Whether a pen's slave counts toward setting out: it is on the desk's caravan duty today and is not on loan (a rental overseer lends every
+    /// one of them).
     /// </summary>
-    public static bool Readies(Pen pen) => pen.Follows && !pen.OnLoan;
+    public static bool Readies(Desk desk, Pen pen) => desk.OnDuty(pen) && !pen.OnLoan;
 
     /// <summary>
     /// How many of the desk's slaves on loan have a loan that is over.

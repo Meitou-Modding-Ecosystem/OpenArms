@@ -118,7 +118,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     public static string? CarriedCage(World world, Desk desk)
     {
         string? first = null;
-        foreach (var pen in desk.Pens.Where(p => p.Follows && !p.OnLoan))
+        foreach (var pen in desk.Pens.Where(p => desk.OnDuty(p) && !p.OnLoan))
         {
             if (world.Fixtures.Find(pen.Cage) is not { Kind: FixtureKind.Cage } cage) continue;
 

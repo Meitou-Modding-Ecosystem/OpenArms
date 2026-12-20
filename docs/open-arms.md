@@ -385,8 +385,19 @@ above other mods' building panel buttons (priority 10); Assign slaves keeps load
 
 ## Caravan
 
-`Overseeing/Caravan.cs`: a pen's Caravan button on the desk sends its slave with the desk's overseer, or calls it home. Its cage, work and hours stay
-its own.
+`Overseeing/Caravan.cs`: a pen's Configure Caravan Behavior button on the desk opens a screen (`Ui/DeskWindow.Caravan.cs`) that picks what its
+slave does with the desk's overseer (`Pen.Caravan`): Stay Home, Go with the Overseer (the mission of the overseer's job, or wherever the player
+leads it), Mine Nearby Copper, Stone or Iron, Rent, Sell, or Turn in to Police. Its cage, work and hours stay its own.
+
+- **Rotation** (`Missions.Plan`, `Missions.Next`): the desk's caravan missions are those of its pens, each once, in pen order. The overseer runs
+  one a day: when any pen has primary or auto-work, a day of base work (every slave at its work) comes between missions; without, the missions
+  follow each other. On a mission's day only that mission's pens go; the rest work at the base. A trip under way finishes before the next day is
+  planned, and a loan that is over makes the day a rental's until it is fetched. The screen shows the rotation and today's mission. Saves from
+  before keep a slave that went with the overseer on Go with the Overseer.
+- **Town** (`Missions.Destinations`, `Desk.Towns`): for Rent, Sell and Turn in to Police the screen lists the towns that keep that dealer (a
+  slaver, a borrower, a jail the overseer may use) within 11 km of the desk, and the nearest always, at most 12, nearest first. A picked town
+  (shared by the desk's pens with that behaviour) restricts the trip's town and its dealers or cells to that town; Nearest (default) keeps the
+  choices below.
 
 - **Leaving:** the overseer lets a slave that goes out of its cage whatever the hour, if it wears locked leg irons ("Needs locked leg irons to
   travel" without). Once every slave that goes is out, the overseer makes no rounds and is the player's to lead.
@@ -416,7 +427,7 @@ borrower; back home it answers to its master squad's leader again.
 
 `Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228 and 5238), on its menu as Work as: market, rental, copper, iron or
 stone overseer and Work as: law enforcement (Meitou refuses a caption over 32 characters, and the mod then does not start). Its holder is the desk's overseer
-and makes the same rounds, but the pens on caravan duty (the Caravan button) go out only when its mission has work, and it leads them itself. Fiefdom
+and makes the same rounds, but the pens on caravan duty (Go with the Overseer, or the day's mission in the rotation) go out only when its mission has work, and it leads them itself. Fiefdom
 lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one; the desk still keeps one overseer.
 
 - **Take slaves to market:** while a pen on caravan duty holds a slave of the player's, the overseer lets those slaves out, walks them to the

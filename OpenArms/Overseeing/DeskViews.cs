@@ -17,13 +17,16 @@ public static partial class DeskViews
     /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>), its lock odds by <paramref name="locking"/>.
     /// </summary>
     public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
-        Func<ulong, string?>? unrest = null, LockSettings? locking = null)
+        Func<ulong, string?>? unrest = null, LockSettings? locking = null, Func<Desk, CaravanShown>? caravan = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
         foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && Played.Faction(world, b.Owner)))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
-            views[site.Id] = Desk(world, data, board, desk, ledger, unrest, locking ?? LockSettings.Default);
+            var view = Desk(world, data, board, desk, ledger, unrest, locking ?? LockSettings.Default);
+            views[site.Id] = caravan?.Invoke(desk) is { } shown
+                ? view with { Destinations = shown.Destinations, Rotation = shown.Rotation, Today = shown.Today }
+                : view;
         }
 
         return views;
@@ -101,6 +104,7 @@ public static partial class DeskViews
         {
             Auto = auto,
             BySkill = pen.BySkill,
+            Caravan = pen.Caravan,
         };
     }
 
@@ -251,7 +255,7 @@ public static partial class DeskViews
         PenAction.Shackle => Irons(world, sight),
         _ when sight.NoFood => NoFood,
         _ when sight.HeldBack => CantWalk,
-        _ when sight.Pen.Follows && !sight.LockedIrons => NeedsIronsToTravel,
+        _ when sight.Desk.OnDuty(sight.Pen) && !sight.LockedIrons => NeedsIronsToTravel,
         _ when sight.Working && !sight.LockedIrons => NeedsIronsToWork,
         _ => LockedIn,
     };

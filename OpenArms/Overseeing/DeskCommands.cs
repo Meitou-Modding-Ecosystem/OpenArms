@@ -29,6 +29,16 @@ public sealed record SetHoursCommand(string Desk, string Cage, int Start, int St
 public sealed record SetWorkCommand(string Desk, string Cage, string? Site) : SimCommand;
 
 /// <summary>
+/// Sets what a pen's slave does with the overseer's caravan.
+/// </summary>
+public sealed record SetCaravanCommand(string Desk, string Cage, CaravanKind Kind) : SimCommand;
+
+/// <summary>
+/// Picks the town a desk's trips for a dealing mission go to (a town key, <see cref="DealerTowns.KeyOf"/>; null for the default).
+/// </summary>
+public sealed record SetTownCommand(string Desk, Mission Mission, string? Town) : SimCommand;
+
+/// <summary>
 /// Sets a pen's auto-work: the workplaces its slave falls back to, in order, and whether it tries them best skill first.
 /// </summary>
 public sealed record SetAutoWorkCommand(string Desk, string Cage, IReadOnlyList<string> Sites, bool BySkill) : SimCommand;

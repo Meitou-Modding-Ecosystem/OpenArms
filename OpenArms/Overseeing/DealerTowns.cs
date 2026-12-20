@@ -13,7 +13,14 @@ namespace OpenArms.Overseeing;
 /// <param name="Name">The town's name.</param>
 /// <param name="At">Where the town stands.</param>
 /// <param name="Reach">How near its middle the overseer counts as there: its radius, at least <see cref="DealerTowns.MinReach"/>.</param>
-public sealed record DealerTown(string Name, Vector3 At, float Reach);
+/// <param name="Id">The placed town's lasting key (<see cref="DealerTowns.KeyOf"/>), as a desk's picked town names it.</param>
+public sealed record DealerTown(string Name, Vector3 At, float Reach, string Id = "")
+{
+    /// <summary>
+    /// Whether a point stands in the town.
+    /// </summary>
+    public bool Holds(Vector3 at) => Vector3.Distance(At, at) <= Reach;
+}
 
 /// <summary>
 /// The towns whose people can deal with a caravan, read from the game data: a town keeps a slaver (or a borrower) when a squad it houses (its
@@ -45,7 +52,7 @@ public sealed class DealerTowns
             int faction = site.Index < pop.SiteFactions.Count ? pop.SiteFactions[site.Index] : -1;
             if (!Open(faction, player, pop.Relations.IsHostile) || !Keeps(data, pop.Dialogue, site.Town, effect)) continue;
 
-            towns.Add(new DealerTown(site.Town.ShownName(), site.Position, Math.Max(MinReach, site.Town.Radius)));
+            towns.Add(new DealerTown(site.Town.ShownName(), site.Position, Math.Max(MinReach, site.Town.Radius), KeyOf(site)));
         }
 
         return towns;
@@ -76,7 +83,22 @@ public sealed class DealerTowns
     /// Every placed town, whoever holds it.
     /// </summary>
     public static IEnumerable<DealerTown> All(PopulationData pop) =>
-        pop.Sites.Select(site => new DealerTown(site.Town.ShownName(), site.Position, Math.Max(MinReach, site.Town.Radius)));
+        pop.Sites.Select(site => new DealerTown(site.Town.ShownName(), site.Position, Math.Max(MinReach, site.Town.Radius), KeyOf(site)));
+
+    /// <summary>
+    /// A placed town's lasting key: its own town record (not a replacement's) and its place in the world's list of sites.
+    /// </summary>
+    public static string KeyOf(TownSite site) => $"{site.Record.Id}@{site.Index}";
+
+    /// <summary>
+    /// The towns a desk's player may pick for a trip, nearest first: those within <paramref name="range"/> of <paramref name="from"/>, and the
+    /// nearest always, at most <paramref name="most"/>.
+    /// </summary>
+    public static List<DealerTown> InRange(IEnumerable<DealerTown> towns, Vector3 from, float range, int most)
+    {
+        var byDistance = towns.OrderBy(t => Vector3.Distance(t.At, from)).ThenBy(t => t.Id, StringComparer.Ordinal).ToList();
+        return [.. byDistance.Where((t, i) => i == 0 || Vector3.Distance(t.At, from) <= range).Take(most)];
+    }
 
     /// <summary>
     /// The name of the nearest of <paramref name="towns"/> whose reach holds <paramref name="at"/>, or null when it stands in none.

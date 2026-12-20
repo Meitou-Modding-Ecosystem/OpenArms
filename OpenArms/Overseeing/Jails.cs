@@ -204,7 +204,7 @@ public sealed class Jails
             int faction = pop.FactionOfSite(site.Index);
             if (!Open(pop.Relations, faction, player, wanted(faction)) || !Keeps(data, pop.Relations.Factions[faction], site.Town)) continue;
 
-            towns.Add(new DealerTown(site.Town.ShownName(), site.Position, Math.Max(DealerTowns.MinReach, site.Town.Radius)));
+            towns.Add(new DealerTown(site.Town.ShownName(), site.Position, Math.Max(DealerTowns.MinReach, site.Town.Radius), DealerTowns.KeyOf(site)));
         }
 
         return towns;

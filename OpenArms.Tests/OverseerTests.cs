@@ -657,10 +657,35 @@ public sealed class OverseerTests
     }
 
     [Fact]
-    public void The_caravan_button_says_where_the_slave_goes()
+    public void The_caravan_screen_names_each_behaviour_and_the_rotation()
     {
-        Assert.Equal("Caravan: goes with the overseer", DeskWindow.CaravanCaption(true));
-        Assert.Equal("Caravan: stays home", DeskWindow.CaravanCaption(false));
+        Assert.Equal("Configure Caravan Behavior", DeskWindow.CaravanScreenCaption);
+        Assert.Equal(["Stay Home", "Go with the Overseer", "Mine Nearby Copper", "Mine Nearby Stone", "Mine Nearby Iron", "Rent", "Sell", "Turn in to Police"],
+            DeskWindow.Kinds.Select(DeskWindow.KindName));
+        Assert.Equal("Rotation: base work, mine copper, base work, rent, then again.", DeskWindow.RotationText([Mission.MineCopper, Mission.Rent], true));
+        Assert.Equal("Rotation: sell, then again.", DeskWindow.RotationText([Mission.Market], false));
+    }
+
+    [Fact]
+    public void Saving_keeps_each_pens_caravan_behaviour_and_the_desks_rotation_and_towns()
+    {
+        var board = new OverseerBoard();
+        board.AddPen("desk", "cage");
+        var desk = board.Desks["desk"];
+        desk.Pens[0].Caravan = CaravanKind.Police;
+        (desk.Day, desk.Turn, desk.BaseDay, desk.Mission) = (12, 1, true, Mission.Rent);
+        desk.Towns[Mission.Market] = "town@3";
+
+        using var stream = new MemoryStream();
+        board.Write(stream);
+        stream.Position = 0;
+        var loaded = new OverseerBoard();
+        loaded.Read(stream);
+
+        var back = loaded.Desks["desk"];
+        Assert.Equal(CaravanKind.Police, back.Pens[0].Caravan);
+        Assert.Equal((12, 1, true, Mission.Rent), (back.Day, back.Turn, back.BaseDay, back.Mission));
+        Assert.Equal("town@3", back.Towns[Mission.Market]);
     }
 
     #endregion

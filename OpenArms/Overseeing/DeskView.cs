@@ -35,11 +35,13 @@ public sealed record Choice(string Id, string Name, StatsEnumerated Skill = Stat
 /// <param name="PassChance">The desk's overseer's chance, in percent, of locking the cage well, null without an overseer.</param>
 /// <param name="Auto">The auto-work list, in order (null: empty).</param>
 /// <param name="BySkill">Whether the auto-work list is tried best skill first.</param>
+/// <param name="Caravan">What the slave does with the overseer's caravan.</param>
 public sealed record PenView(string Cage, string Name, string Custom, string CageName, int LockLevel, bool Locked, LockResult Lock, string Slave,
     string Status, (double Volatility, double Resistance)? Numbers, (double Volatility, double Resistance)? Yesterday,
     (double Volatility, double Resistance)? Average, Choice? Primary, int Start, int Stop, Ration Ration = Ration.Meals,
     float? Hunger = null, bool Follows = false, IReadOnlyDictionary<StatsEnumerated, float>? Skills = null, bool Irons = false,
-    bool Enslaved = false, int Quality = 0, double? PassChance = null, IReadOnlyList<Choice>? Auto = null, bool BySkill = false)
+    bool Enslaved = false, int Quality = 0, double? PassChance = null, IReadOnlyList<Choice>? Auto = null, bool BySkill = false,
+    CaravanKind Caravan = CaravanKind.Home)
 {
     /// <summary>
     /// Whether the last lock failed the overseer's check.
@@ -58,7 +60,36 @@ public sealed record PenView(string Cage, string Name, string Custom, string Cag
 /// <param name="Workplaces">The workplaces within reach.</param>
 /// <param name="Problem">Why the desk's sale or loan has nowhere to go (<see cref="Desk.Problem"/>), null when it has.</param>
 public sealed record DeskView(string Site, string Name, string Overseer, IReadOnlyList<PenView> Pens, IReadOnlyList<CageChoice> Cages,
-    IReadOnlyList<Choice> Workplaces, string? Problem = null);
+    IReadOnlyList<Choice> Workplaces, string? Problem = null)
+{
+    /// <summary>
+    /// The towns the player may pick for each dealing mission, and the one picked; empty before the first look.
+    /// </summary>
+    public IReadOnlyList<Destination> Destinations { get; init; } = [];
+
+    /// <summary>
+    /// The desk's caravan missions in rotation order, the one today (none on a day of base work), and whether its pens have base work.
+    /// </summary>
+    public IReadOnlyList<Mission> Rotation { get; init; } = [];
+
+    /// <summary>
+    /// The caravan mission today; none on a day of base work.
+    /// </summary>
+    public Mission Today { get; init; }
+}
+
+/// <summary>
+/// The towns a desk's player may pick for a dealing mission's trips (Configure Caravan Behavior), nearest first, and the one picked.
+/// </summary>
+/// <param name="Mission">The mission: market, rent or law enforcement.</param>
+/// <param name="Towns">Each town's key and its name with its distance.</param>
+/// <param name="Picked">The key of the town picked, null for the default.</param>
+public sealed record Destination(Mission Mission, IReadOnlyList<Choice> Towns, string? Picked);
+
+/// <summary>
+/// What a desk's view shows of its caravan (<see cref="Missions.Shown"/>).
+/// </summary>
+public sealed record CaravanShown(IReadOnlyList<Destination> Destinations, IReadOnlyList<Mission> Rotation, Mission Today);
 
 /// <summary>
 /// A cage or pole as the desk's cage picker offers it.

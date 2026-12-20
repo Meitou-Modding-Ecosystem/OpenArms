@@ -283,7 +283,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _overseers = [.. Job.Overseers];
         if (world.Tick % ViewEveryTicks != 0) return;
 
-        _views = DeskViews.Of(world, data, Board, ledger(), unrest, locking?.Invoke());
+        _views = DeskViews.Of(world, data, Board, ledger(), unrest, locking?.Invoke(), desk => Missions.Shown(world, desk));
         _trips = Missions.Debug(world, Board, sights);
         _assigned = CageAssignment.Of(world, data, Board);
         var kept = Reservations.For(world, Board);
@@ -433,6 +433,8 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case SlaveWorkCommand s when Workplaces.Is(world, data, s.Site): SlaveWork(world, s.Site, s.Enable); break;
             case SetRationCommand f when PenOf(f.Desk, f.Cage) is { } pen: OverseerBoard.SetRation(pen, f.Ration); break;
             case SetFollowsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Follows = c.Follows; break;
+            case SetCaravanCommand c when PenOf(c.Desk, c.Cage) is { } pen && Enum.IsDefined(c.Kind): pen.Caravan = c.Kind; break;
+            case SetTownCommand t when IsDesk(world, t.Desk) && Missions.Deals(t.Mission): SetTown(Board.Of(t.Desk), t.Mission, t.Town); break;
             case SetIronsCommand c when PenOf(c.Desk, c.Cage) is { } pen: pen.Irons = c.Irons; break;
             case PoleCommand p: _poles.Pole(world, Board, p.Site, Reservations.Of(world, Board)); break;
             case AssignSlavesCommand a: _caravan.Assign(world, a.Overseer, a.Site); break;
@@ -464,6 +466,15 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         pen.Primary = site;
         if (site is not null) pen.Auto.Remove(site);
+    }
+
+    /// <summary>
+    /// Picks the town for a desk's dealing mission (none: the default).
+    /// </summary>
+    static void SetTown(Desk desk, Mission mission, string? town)
+    {
+        if (town is { Length: > 0 }) desk.Towns[mission] = town;
+        else desk.Towns.Remove(mission);
     }
 
     /// <summary>

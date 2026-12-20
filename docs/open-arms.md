@@ -218,7 +218,7 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   from whoever held it first, so picking another job for the overseer switches its mission and picking another character hands the desk over.
   A desk keeps one overseer: another who takes the job from the menu loses it with the line `Lines.DeskHasOverseer`.
 - **Pens:** Manage overseer desk on its panel opens the window: up to 5 cages or poles of the player's in the desk's base
-  (`OverseerSystem.BaseReach` below), each with up to 2 workplaces (a finished building of the player's in the base with a mine, farm, research,
+  (`OverseerSystem.BaseReach` below), each with a primary work and an auto-work list of workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
   earlier; none when both are equal). Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
   cage, "Prisoner:" and its name), whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers, yesterday's change
@@ -245,9 +245,21 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     enslave, release or feed anyone there. The filter reads the desks live (`OverseerBoard.Run`, published each step and on load), so a cage
     leaves Fiefdom when a desk picks it and comes back when it is taken off. The cage picker shows a cage no desk runs as "controlled by
     Fiefdom" instead of "free". A Fiefdom without the call changes nothing (logged).
-  - Work 1 or Work 2 opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a page, with the slave's level in the
-    skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out of the world). The slot's current
-    workplace is greyed; "No work in this slot" clears it.
+  - Set Primary Work (once set, the workplace's name) opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a
+    page, with the slave's level in the skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out
+    of the world). The current one is greyed; "No primary work" clears it.
+  - **Auto-work** (Configure Auto-Work, with copy and paste icons beside it, `gui/copy.png` and `gui/paste.png`): a screen over the tiles
+    (`DeskWindow.AutoWork`). On the left, every workplace in the base by name in a scrolled panel as wide as the longest caption needs, filtered
+    by the search box above it (any case); those on the list ticked, the primary work greyed. On the right, the cage's ordered list: a workplace
+    dragged onto it goes before the entry it is dropped on (a marker shows where) or last over empty space, and a double click adds it; an entry
+    dragged moves, dragged back to the left or double-clicked comes off (`AutoList`). "Decide based on work skills" tries the list by the
+    slave's level in each workplace's skill, best first, list order among equals. Instructions sit at the foot. Each change is sent at once
+    (`SetAutoWorkCommand`), each cage keeps its own list (saved with the pen, at most 64), and the copy icon keeps one list and its box in the
+    window that the paste icon sets on another cage.
+  - A workplace's panel has **Enable Slave Work** and **Disable Slave Work** while one of the player's desks has it in its base: the first adds
+    it to the end of the auto-work list of every cage those desks run (not one whose primary work it is), the second takes it off every such
+    list (`SlaveWorkCommand`).
+  - A save from before auto-work makes Work 1 the primary work and Work 2 the auto-work list (Work 2 alone becomes the primary work).
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
   stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
   looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
@@ -275,7 +287,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     slave (`FixtureRegistry.Enslave`).
   - **Hourly walk past** (`PenAction.Inspect`, every pen, `OverseerBoard.InspectHours`): once a game hour after feeding and shackling, it
     walks to each pen's cage holding a captive. It never checks the irons of a captive sitting still. A captive caught in the act of escaping
-    (the game's escaping state, a rebel at its shackles or the cage's lock, `OverseerJob.InTheAct`) is stopped: its rising ends
+    (the game's escaping state, a rebel at its shackles or the cage's lock, `OverseerJob.InTheAct`) is stopped: it learns a level of stealth
+    (`PickingLesson`, up to 100), its rising ends
     (`RebellionSystem.Quell`), shackles it picked open are locked again, its loose irons go into the overseer's pack, it is the player's slave
     again, and the overseer calls it out (`Lines.OverseerCatchesPicking`). A caged rebel tries a lock every quarter hour, so it gets about four
     tries between walks. A runaway already out of its cage is chased at any time (below). The time of the last walk and the captive it found are
@@ -297,7 +310,12 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   - With no pen work and nobody to feed, it takes a body out of the nearest of the player's cages and poles within 100 m of the desk (a pen's or not) and leaves it
     in front of the cage for others to deal with (`Lines.OverseerCorpse`).
 - **Slave duty** (`SlaveDuty`, goal 5220, desire 0.9 in the urgent tier for the slaves a desk let out and 0 for anyone else, listed in every
-  race's `AI Goals`): in the work hours the slave operates its pen's first workplace that still stands; after them it
+  race's `AI Goals`): in the work hours the slave works its primary work, else goes down its auto-work list (`SlaveDuty.WorkplaceOf`,
+  `Order`, `Choose`). It only goes where there is work (not a farm that needs none while it grows: nothing to harvest or clear, no empty input;
+  not a workplace whose work ended by itself for it within the hour) and a free place (fewer characters operating it, or sent there this step,
+  than its `max operators`). It keeps at a workplace it fell back to until that work ends by itself or for an hour (`StretchHours`), then
+  goes back to a higher one with work and room. With no work anywhere it stays at the first with room; with no room anywhere it waits at the
+  desk until a place frees. A player's character keeps at its primary work while it has room, idle farm or not. After the work hours it
   walks back and steps into its cage within 5 m of it, left open for the overseer to lock. Each hour it operates counts as slave work. The game
   ends an operator's work by itself (an input runs empty with none to fetch, a farm needs no work, a haul trip ends) while the duty still holds
   the slave, so a slave no longer operating in its work hours is started again, at most every 3 game seconds (`SlaveDuty.KeptTask`).
@@ -306,7 +324,7 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **Rations** (each pen, Food on its tile): Scraps, the overseer gives nothing and the game keeps the slave at hunger 1 (malnourished); Meals
   (default), fed when hunger is below 2 and it carries no food; Full, below 2.5.
 - **Runaways** (`OverseerChase`): a pen's slave the game tags escaping (state 2, still owned by the player) within 150 m of the desk is attacked by
-  the desk's overseer (`Lines.OverseerChase`). Once down it is the player's slave again (`Lines.OverseerCaught`), obeying the overseer's squad,
+  the desk's overseer (`Lines.OverseerChase`); one sneaking off only once it is found (`Sneaking.Found`, Rebellion below). Once down it is the player's slave again (`Lines.OverseerCaught`), obeying the overseer's squad,
   and when it wakes its duty walks it back to its cage. The desk shows it as "Ran away".
 - **Discipline** (`OverseerDiscipline`): an overseer on its rounds and on no chase beats a pen's slave out of its cage within 30 m of it and
   100 m of the desk when the slave misbehaves, until it is down, then stands down (`Lines.OverseerCaught`). It gives up after a game hour, or
@@ -321,6 +339,27 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   none"), then for one on a desk "Overseer: <name>" (or none) and, when it belongs to a slave, "Belongs to: <slave>", with "(on loan)",
   "(with the caravan)" or "(out working)" while the slave is not inside. Refreshed with the desk windows (every 15 ticks).
 - The desks and pens are saved with the game.
+
+## Prisoners window
+
+A base of the player's with an overseer desk gets a **Prisoners** line on its town panel (`AddTownPanelLines`, `Ui/PrisonerUi.cs`): its value is
+the Open overview button, its tooltip "N held, N restless" (captives in the base's desks' cages and pens; restless = a slave above volatility 25).
+The window (`Ui/PrisonerWindow.cs`) has three tabs:
+
+- **Overview:** each desk of the base (name, cages used of 5, overseer, Open desk), a row per cage: name, captive, enslaved, status,
+  volatility (slaves only), resistance, and Move, which lists the base's other desks that reach the cage and have room; picking one sends
+  `AddPenCommand`, so the cage moves with its settings as from the desk's cage picker. Below, the base's cages no desk runs, each with Give to
+  desk.
+- **Work and income:** the hours the base's let-out slaves worked over the last 30 days by job, most first: the building they operate (by its
+  record's name), a caravan's mining when they operate a node, or Rented out while on loan. Beside it the money slaves earned the base's owner
+  over 30 days and today: Rented out (`Loans.LendTo`), Sold (`SlaveSale.SellTo`), Bounties (`Jails.HandOver`), counted for all the owner's
+  bases together.
+- **Volatility trends:** the average volatility of the newest day against a week before (rising, falling or steady within 1), a bar per day
+  (red on a day a slave was restless), and a row per day: average volatility, peak, average resistance, held, restless, hours worked.
+
+`Prisoners/PrisonerSystem.cs` samples every 30 ticks: desks belong to the outpost they are members of (`TownLookup.MemberTown`), hours are the
+game hours since the last sample, mood averages each sample's captives. `PrisonerRecords` keeps 30 days per base and per faction and is saved
+with the game (layout 1). The view crosses to joined players as `open.arms:prisoners`.
 
 ## Panel order
 
@@ -367,8 +406,19 @@ above other mods' building panel buttons (priority 10); Assign slaves keeps load
 
 ## Caravan
 
-`Overseeing/Caravan.cs`: a pen's Caravan button on the desk sends its slave with the desk's overseer, or calls it home. Its cage, work and hours stay
-its own.
+`Overseeing/Caravan.cs`: a pen's Configure Caravan Behavior button on the desk opens a screen (`Ui/DeskWindow.Caravan.cs`) that picks what its
+slave does with the desk's overseer (`Pen.Caravan`): Stay Home, Go with the Overseer (the mission of the overseer's job, or wherever the player
+leads it), Mine Nearby Copper, Stone or Iron, Rent, Sell, or Turn in to Police. Its cage, work and hours stay its own.
+
+- **Rotation** (`Missions.Plan`, `Missions.Next`): the desk's caravan missions are those of its pens, each once, in pen order. The overseer runs
+  one a day: when any pen has primary or auto-work, a day of base work (every slave at its work) comes between missions; without, the missions
+  follow each other. On a mission's day only that mission's pens go; the rest work at the base. A trip under way finishes before the next day is
+  planned, and a loan that is over makes the day a rental's until it is fetched. The screen shows the rotation and today's mission. Saves from
+  before keep a slave that went with the overseer on Go with the Overseer.
+- **Town** (`Missions.Destinations`, `Desk.Towns`): for Rent, Sell and Turn in to Police the screen lists the towns that keep that dealer (a
+  slaver, a borrower, a jail the overseer may use) within 11 km of the desk, and the nearest always, at most 12, nearest first. A picked town
+  (shared by the desk's pens with that behaviour) restricts the trip's town and its dealers or cells to that town; Nearest (default) keeps the
+  choices below.
 
 - **Leaving:** the overseer lets a slave that goes out of its cage whatever the hour, if it wears locked leg irons ("Needs locked leg irons to
   travel" without). Once every slave that goes is out, the overseer makes no rounds and is the player's to lead.
@@ -398,7 +448,7 @@ borrower; back home it answers to its master squad's leader again.
 
 `Overseeing/Missions.cs`: besides Work as: Overseer, the desk offers one job per mission (jobs 5224 to 5228 and 5238), on its menu as Work as: market, rental, copper, iron or
 stone overseer and Work as: law enforcement (Meitou refuses a caption over 32 characters, and the mod then does not start). Its holder is the desk's overseer
-and makes the same rounds, but the pens on caravan duty (the Caravan button) go out only when its mission has work, and it leads them itself. Fiefdom
+and makes the same rounds, but the pens on caravan duty (Go with the Overseer, or the day's mission in the rotation) go out only when its mission has work, and it leads them itself. Fiefdom
 lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one; the desk still keeps one overseer.
 
 - **Take slaves to market:** while a pen on caravan duty holds a slave of the player's, the overseer lets those slaves out, walks them to the
@@ -582,13 +632,22 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 | Way | Chance | What it does |
 | --- | --- | --- |
 | Pick locks | 25 | Tries its locked shackles, then its cage, every 0.25 game hours; one try opens at 50 plus its lockpicking minus the lock level (1 to 95). Free of both, it sneaks out. |
-| Sneak out | 20 | Walks 800 m away from the player's nearest character. |
+| Sneak out | 20 | Walks 800 m away from the player's nearest character, sneaking until found (below). |
 | Arm | 20 | Without a weapon, goes for one (`FindWeapon`); armed, attacks the player's nearest character within 100 m. |
 | Attack | 25 | Attacks the player's nearest character within 100 m. |
 | Attack a slave | 5 | Attacks the nearest other slave of the player's within 50 m. |
 | Rescue | 5 | Its old faction's people within 300 m attack the player's nearest character while it sneaks out. |
 
 - A caged rebel works its locks (95) or waits for a rescue (5). A fighter with nobody in reach sneaks out instead.
+- **Sneaking off:** every fleeing rebel takes the game's sneak order (slower, by its stealth). It counts as found once it fights or an overseer
+  spots it (`Sneaking.Found`); from then on it stops sneaking and runs, and its overseer may chase it. Its sneak order is taken off when it is
+  found, taken back, quelled or gets away.
+- **Overseers' spot meters** (`OverseerLookout`, every 10 ticks, not saved): the game gives a player's character no view cone and no stealth test,
+  so its own meter finds any sneaker within sight range in a few seconds. Instead each overseer on duty keeps Open Arms' own meter on each
+  sneaking runaway of a human's, filled as the game fills an NPC's on a sneaking player (engine docs/game/perception.md "Spotting a sneaker"):
+  in view (the overseer's facing, the range with the light of both, the runaway's stealth, half for a crawler, and the game's senses for the line
+  of sight) it fills by the seconds over the game's spot time for the overseer's task; out of view it empties over 260 s. The runaway is spotted
+  when the meter was already full. Other characters of the player's do not count.
 - **Success:** a character of the player's knocked out within 15 m of a fighting rebel makes the rebellion a success. Every fighter calls out
   (`Lines.RebelFlee`) and sneaks out.
 - **Ending:** a rebel is no longer followed once it is dead, a slave again, or more than 600 m from every character of the player's. A rebel out
@@ -705,7 +764,8 @@ game's own call of an escapee waits for the warning.
 
 0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
-within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too.
+within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too. One caught picking
+the lock (not cutting or forcing its irons, `CageRounds.Picking`) learns a level of stealth, up to 100 (`PickingLesson`).
 
 ### Earned freedom
 
@@ -760,7 +820,8 @@ agrees at 50 percent plus half its trust.
   conversation, a slave's owner, a desk's, cage's and pole's owner, loans, sales and rebellion follow the faction that owns them; money goes to
   that faction (`PlayerFaction.Money`, the host's `world.Player.Money`).
 - Only the server runs the mod's systems. `Network/ViewSource.cs` publishes `OpenArmsView` (captive numbers, slaves, playing as a slave,
-  Capture, desks, cage rows, caravan leaders, poles, errands) with each snapshot, registered as `open.arms:view`; every window, panel line,
+  Capture, desks, cage rows, caravan leaders, poles, errands) with each snapshot, registered as `open.arms:view` (the Prisoners window's
+  records as `open.arms:prisoners`); every window, panel line,
   menu row and map dot reads it from the shown snapshot (`ViewFeed`, once a frame), on the host too. Dialogue tokens are worked out on the server
   and read the systems.
 - `Network/Commands.cs` registers every command the interface sends (`open.arms:<name>`). The server takes one from a joined player only when the

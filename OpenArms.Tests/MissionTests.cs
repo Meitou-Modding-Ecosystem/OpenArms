@@ -223,9 +223,62 @@ public sealed class MissionTests
     [InlineData(Mission.Market, true, false, false)]
     public void A_pen_on_caravan_duty_goes_when_the_player_sends_it_or_a_mission_is_on_its_trip(Mission mission, bool trip, bool follows, bool goes)
     {
-        var desk = new Desk("desk") { Mission = mission, Trip = trip };
+        var desk = new Desk("desk") { Mission = mission, JobMission = mission, Trip = trip };
 
         Assert.Equal(goes, desk.Goes(new Pen("cage") { Follows = follows }));
+    }
+
+    [Fact]
+    public void Only_the_pens_of_todays_mission_go_and_go_with_the_overseer_follows_its_job()
+    {
+        var desk = new Desk("desk") { Mission = Mission.MineCopper, JobMission = Mission.None, Trip = true };
+        Pen copper = new("a") { Caravan = CaravanKind.MineCopper }, rent = new("b") { Caravan = CaravanKind.Rent }, follow = new("c") { Caravan = CaravanKind.Follow },
+            home = new("d");
+        desk.Pens.AddRange([copper, rent, follow, home]);
+
+        Assert.Equal((true, false, false, false), (desk.Goes(copper), desk.Goes(rent), desk.Goes(follow), desk.Goes(home)));
+        Assert.Equal([Mission.MineCopper, Mission.Rent], desk.CaravanMissions());
+        desk.JobMission = Mission.Market;
+        Assert.Equal([Mission.MineCopper, Mission.Rent, Mission.Market], desk.CaravanMissions());
+        Assert.Equal(Mission.LawEnforcement, Missions.MissionOf(CaravanKind.Police));
+        Assert.Equal(Mission.Market, Missions.MissionOf(CaravanKind.Sell));
+    }
+
+    [Fact]
+    public void The_overseer_takes_the_missions_in_turn_with_a_day_of_base_work_between()
+    {
+        var days = new List<string>();
+        (int turn, bool baseDay) = (-1, false);
+        for (int i = 0; i < 5; i++)
+        {
+            (turn, baseDay) = Missions.Next(turn, baseDay, 2, baseWork: true);
+            days.Add(baseDay ? "base" : turn.ToString());
+        }
+
+        Assert.Equal(["base", "0", "base", "1", "base"], days);
+
+        (turn, baseDay) = (-1, false);
+        days.Clear();
+        for (int i = 0; i < 3; i++)
+        {
+            (turn, baseDay) = Missions.Next(turn, baseDay, 2, baseWork: false);
+            days.Add(baseDay ? "base" : turn.ToString());
+        }
+
+        Assert.Equal(["0", "1", "0"], days);
+        Assert.Equal((-1, true), Missions.Next(-1, false, 0, true));
+    }
+
+    [Fact]
+    public void The_towns_offered_are_those_in_range_nearest_first_and_always_the_nearest()
+    {
+        DealerTown near = new("Near", new(1000, 0, 0), 500, "n"), far = new("Far", new(200000, 0, 0), 500, "f"), mid = new("Mid", new(5000, 0, 0), 500, "m");
+
+        Assert.Equal(["n", "m"], DealerTowns.InRange([far, near, mid], default, 110000, 12).Select(t => t.Id));
+        Assert.Equal(["f"], DealerTowns.InRange([far], default, 110000, 12).Select(t => t.Id));
+        Assert.Equal(["n"], DealerTowns.InRange([far, near, mid], default, 110000, 1).Select(t => t.Id));
+        Assert.True(near.Holds(new(1400, 0, 0)));
+        Assert.False(near.Holds(new(1600, 0, 0)));
     }
 
     [Fact]

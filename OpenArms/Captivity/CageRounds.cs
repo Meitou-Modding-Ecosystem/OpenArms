@@ -1,6 +1,7 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation.Player;
+using OpenArms.Slavery;
 
 namespace OpenArms.Captivity;
 
@@ -98,10 +99,16 @@ public sealed class CageRounds
         row is TaskType.PickLock or TaskType.PickLockOnShackles or TaskType.CutShackles or TaskType.BruteForceShackles;
 
     /// <summary>
-    /// A guard catches a slave at a lock: the slave stops and the guard says so.
+    /// Whether a slave at a lock picks it, rather than cutting or forcing its shackles.
+    /// </summary>
+    public static bool Picking(TaskType? row) => row is TaskType.PickLock or TaskType.PickLockOnShackles;
+
+    /// <summary>
+    /// A guard catches a slave at a lock: one picking it learns stealth from it (<see cref="PickingLesson"/>), the slave stops and the guard says so.
     /// </summary>
     public static void Stop(CaptiveWorld cw, Held held, Found guard)
     {
+        if (Picking(held.Who.Cold.Running?.Row)) PickingLesson.Learn(held.Who.Cold);
         PlayerOrders.Stop(cw.World, held.Who.Slot, held.Who.Cold);
         cw.Bark(guard.Id, CaptiveWorld.Pick(CaptivityLines.CaughtAtLock, (ulong)cw.World.Tick));
     }

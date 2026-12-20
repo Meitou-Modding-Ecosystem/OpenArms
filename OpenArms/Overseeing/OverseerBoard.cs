@@ -3,16 +3,16 @@ using System.Text;
 namespace OpenArms.Overseeing;
 
 /// <summary>
-/// One cage or pole an overseer desk runs (docs/open-arms.md "Overseer desk"): its name, its slave's two workplaces and work hours, the lock level
-/// its cage had when first seen, and the slave last seen in it.
+/// One cage or pole an overseer desk runs (docs/open-arms.md "Overseer desk"): its name, its slave's primary work and auto-work list and its work
+/// hours, the lock level its cage had when first seen, and the slave last seen in it.
 /// </summary>
 /// <param name="cage">The cage's or pole's fixture id.</param>
 public sealed class Pen(string cage)
 {
     /// <summary>
-    /// Workplaces a pen's slave can have.
+    /// The most workplaces an auto-work list holds.
     /// </summary>
-    public const int Workplaces = 2;
+    public const int MaxAuto = 64;
 
     /// <summary>
     /// The work hours a new pen gets: 7 to 19.
@@ -30,9 +30,38 @@ public sealed class Pen(string cage)
     public string Name { get; set; } = "";
 
     /// <summary>
-    /// The slave's workplaces (building site ids), the first tried first; null for none.
+    /// The slave's primary work (a building site id), tried first; null for none.
     /// </summary>
-    public string?[] Work { get; } = new string?[Workplaces];
+    public string? Primary { get; set; }
+
+    /// <summary>
+    /// The slave's auto-work: the workplaces it falls back to, in order, while its primary work is idle, full or unset.
+    /// </summary>
+    public List<string> Auto { get; } = [];
+
+    /// <summary>
+    /// Whether the auto-work list is tried best skill first: workplaces whose work uses the slave's better skills come before the rest, the list's
+    /// order kept among equals.
+    /// </summary>
+    public bool BySkill { get; set; }
+
+    /// <summary>
+    /// Every workplace the pen names: the primary, then the auto-work list.
+    /// </summary>
+    public IEnumerable<string> AllWork => Primary is null ? Auto : Auto.Prepend(Primary);
+
+    /// <summary>
+    /// Sets the auto-work list: workplaces once each, at most <see cref="MaxAuto"/>, the primary left out.
+    /// </summary>
+    public void SetAuto(IEnumerable<string> sites)
+    {
+        Auto.Clear();
+        foreach (string site in sites)
+        {
+            if (Auto.Count >= MaxAuto) break;
+            if (site.Length > 0 && site != Primary && !Auto.Contains(site)) Auto.Add(site);
+        }
+    }
 
     /// <summary>
     /// The game hour work starts (0 to 23).
@@ -65,9 +94,19 @@ public sealed class Pen(string cage)
     public Ration Ration { get; set; } = Ration.Meals;
 
     /// <summary>
-    /// Whether the slave goes with the overseer's caravan (the player's choice); its cage and work stay its own.
+    /// What the slave does with the overseer's caravan (the player's choice, Configure Caravan Behavior); its cage and work stay its own.
     /// </summary>
-    public bool Follows { get; set; }
+    public CaravanKind Caravan { get; set; }
+
+    /// <summary>
+    /// Whether the slave goes with the overseer's caravan at all: any caravan behaviour but staying home. Setting it on keeps a behaviour already
+    /// chosen, else goes with the overseer.
+    /// </summary>
+    public bool Follows
+    {
+        get => Caravan != CaravanKind.Home;
+        set => Caravan = !value ? CaravanKind.Home : Caravan == CaravanKind.Home ? CaravanKind.Follow : Caravan;
+    }
 
     /// <summary>
     /// Whether the overseer auto-shackles the captive in the cage (the player's choice): strips a prisoner's boots, armour and weapons, puts locked
@@ -159,7 +198,8 @@ public sealed class Desk(string site)
     public Pen? PenOf(string cage) => Pens.Find(p => p.Cage == cage);
 
     /// <summary>
-    /// The mission its overseer's job gives it now (<see cref="Missions"/>); none for the plain overseer job or no overseer.
+    /// The caravan mission the desk runs today (<see cref="Missions.Plan"/>); none on a day of work at the base, for no caravan pens, or with no
+    /// overseer.
     /// </summary>
     public Mission Mission { get; set; }
 
@@ -174,9 +214,102 @@ public sealed class Desk(string site)
     public string? Problem { get; set; }
 
     /// <summary>
+    /// The mission the overseer's job gives (Work as on the desk's menu), which pens that go with the overseer follow; not saved.
+    /// </summary>
+    public Mission JobMission { get; set; }
+
+    /// <summary>
+    /// The town picked for each dealing mission's trips (a town record id), none for the default (<see cref="Missions"/>).
+    /// </summary>
+    public Dictionary<Mission, string> Towns { get; } = [];
+
+    /// <summary>
+    /// The rotation (<see cref="Missions.Plan"/>): the day it last planned, the turn of the caravan mission last run, and whether that day is a
+    /// day of work at the base.
+    /// </summary>
+    public int Day { get; set; } = -1;
+
+    /// <summary>
+    /// The index, in the desk's caravan missions, of the one last run.
+    /// </summary>
+    public int Turn { get; set; } = -1;
+
+    /// <summary>
+    /// Whether the day planned last is a day of work at the base.
+    /// </summary>
+    public bool BaseDay { get; set; }
+
+    /// <summary>
+    /// The mission a pen's caravan behaviour gives: its own, the overseer's job's for one that goes with the overseer, none for one that stays home.
+    /// </summary>
+    public Mission MissionFor(Pen pen) => pen.Caravan switch
+    {
+        CaravanKind.Home => Mission.None,
+        CaravanKind.Follow => JobMission,
+        _ => Missions.MissionOf(pen.Caravan),
+    };
+
+    /// <summary>
+    /// Whether a pen is on caravan duty today: it goes with the caravan and its mission is the desk's today (a pen that goes with an overseer
+    /// whose job has none is on duty whenever the desk runs none).
+    /// </summary>
+    public bool OnDuty(Pen pen) => pen.Caravan != CaravanKind.Home && MissionFor(pen) == Mission;
+
+    /// <summary>
+    /// The caravan missions of the desk's pens, in pen order, each once (<see cref="Missions.Plan"/>).
+    /// </summary>
+    public List<Mission> CaravanMissions() => [.. Pens.Select(MissionFor).Where(m => m != Mission.None).Distinct()];
+
+    /// <summary>
     /// Whether a pen's slave goes with the caravan now: the pen is on caravan duty and the desk has no mission or is on a trip.
     /// </summary>
-    public bool Goes(Pen pen) => pen.Follows && (Mission == Mission.None || Trip);
+    public bool Goes(Pen pen) => OnDuty(pen) && (Mission == Mission.None || Trip);
+}
+
+/// <summary>
+/// What a pen's slave does with the overseer's caravan (docs/open-arms.md "Caravan behaviour").
+/// </summary>
+public enum CaravanKind : byte
+{
+    /// <summary>
+    /// Stays home and works at the base.
+    /// </summary>
+    Home,
+
+    /// <summary>
+    /// Goes with the overseer: on the mission its job gives, or wherever the player sends it.
+    /// </summary>
+    Follow,
+
+    /// <summary>
+    /// Mines the nearest copper node.
+    /// </summary>
+    MineCopper,
+
+    /// <summary>
+    /// Mines the nearest stone node.
+    /// </summary>
+    MineStone,
+
+    /// <summary>
+    /// Mines the nearest iron node.
+    /// </summary>
+    MineIron,
+
+    /// <summary>
+    /// Is rented out.
+    /// </summary>
+    Rent,
+
+    /// <summary>
+    /// Is sold.
+    /// </summary>
+    Sell,
+
+    /// <summary>
+    /// Is turned in to the police.
+    /// </summary>
+    Police,
 }
 
 /// <summary>
@@ -581,7 +714,17 @@ public sealed class OverseerBoard
     /// <summary>
     /// The layout written.
     /// </summary>
-    const int SaveVersion = 11;
+    const int SaveVersion = 13;
+
+    /// <summary>
+    /// The last layout with a pen's caravan a yes or no and no rotation or towns on the desk.
+    /// </summary>
+    const int FollowsVersion = 12;
+
+    /// <summary>
+    /// The last layout with two work slots (now the primary work and the auto-work list).
+    /// </summary>
+    const int TwoWorkVersion = 11;
 
     /// <summary>
     /// The last layout before the hourly walks past a cage.
@@ -614,6 +757,16 @@ public sealed class OverseerBoard
             w.Write(desk.Pens.Count);
             foreach (var pen in desk.Pens) WritePen(w, pen);
             w.Write(desk.Trip);
+            w.Write(desk.Day);
+            w.Write(desk.Turn);
+            w.Write(desk.BaseDay);
+            w.Write((byte)desk.Mission);
+            w.Write(desk.Towns.Count);
+            foreach (var (mission, town) in desk.Towns.OrderBy(t => t.Key))
+            {
+                w.Write((byte)mission);
+                w.Write(town);
+            }
         }
 
         w.Write(_loose.Count);
@@ -627,26 +780,29 @@ public sealed class OverseerBoard
     {
         w.Write(pen.Cage);
         w.Write(pen.Name);
-        foreach (var work in pen.Work) w.Write(work ?? "");
+        w.Write(pen.Primary ?? "");
         w.Write(pen.Start);
         w.Write(pen.Stop);
         w.Write((byte)pen.Lock);
         w.Write(pen.Slave);
         w.Write((byte)pen.Ration);
-        w.Write(pen.Follows);
+        w.Write((byte)pen.Caravan);
         w.Write(pen.Away);
         w.Write(pen.LoanUntil);
         w.Write(pen.Borrower);
         w.Write(pen.Irons);
         w.Write(pen.Inspected);
         w.Write(pen.Checked);
+        w.Write(pen.Auto.Count);
+        foreach (string site in pen.Auto) w.Write(site);
+        w.Write(pen.BySkill);
     }
 
     /// <summary>
     /// Reads the desks (a layout before rations gives every pen meals, one before caravans keeps every slave home, one before loans has none on
     /// loan, one before missions has no desk on a trip, one before irons has every pen's irons off, one before kept cage settings keeps none for
     /// cages off a desk, one with the rent choice skips it, one before lock results takes the result from its sloppy flag, and one before the hourly
-    /// walks has every cage due for one); another layout
+    /// walks has every cage due for one, and one with two work slots makes the first the primary work and the second its auto-work); another layout
     /// reads as none.
     /// </summary>
     public void Read(Stream stream)
@@ -664,6 +820,12 @@ public sealed class OverseerBoard
             int pens = r.ReadInt32();
             for (int k = 0; k < pens; k++) desk.Pens.Add(ReadPen(r, version));
             if (version >= NoIronsVersion) desk.Trip = r.ReadBoolean();
+            if (version > FollowsVersion)
+            {
+                (desk.Day, desk.Turn, desk.BaseDay, desk.Mission) = (r.ReadInt32(), r.ReadInt32(), r.ReadBoolean(), (Mission)r.ReadByte());
+                int towns = r.ReadInt32();
+                for (int t = 0; t < towns; t++) desk.Towns[(Mission)r.ReadByte()] = r.ReadString();
+            }
         }
 
         if (version <= NoLooseVersion) return;
@@ -682,7 +844,8 @@ public sealed class OverseerBoard
     static Pen ReadPen(BinaryReader r, int version)
     {
         var pen = new Pen(r.ReadString()) { Name = r.ReadString() };
-        for (int i = 0; i < Pen.Workplaces; i++) pen.Work[i] = r.ReadString() is { Length: > 0 } work ? work : null;
+        pen.Primary = r.ReadString() is { Length: > 0 } primary ? primary : null;
+        string second = version <= TwoWorkVersion ? r.ReadString() : "";
         pen.Start = r.ReadInt32();
         pen.Stop = r.ReadInt32();
         pen.Lock = version > NoResultVersion ? (LockResult)r.ReadByte() : OldLock(r.ReadInt32(), r.ReadBoolean());
@@ -690,7 +853,8 @@ public sealed class OverseerBoard
         if (version >= NoCaravanVersion) SetRation(pen, (Ration)r.ReadByte());
         if (version >= NoLoanVersion)
         {
-            pen.Follows = r.ReadBoolean();
+            if (version > FollowsVersion) pen.Caravan = (CaravanKind)r.ReadByte();
+            else pen.Follows = r.ReadBoolean();
             pen.Away = r.ReadBoolean();
         }
 
@@ -706,6 +870,20 @@ public sealed class OverseerBoard
         {
             pen.Inspected = r.ReadDouble();
             pen.Checked = r.ReadUInt64();
+        }
+
+        if (version > TwoWorkVersion)
+        {
+            int count = r.ReadInt32();
+            var auto = new List<string>(Math.Min(count, Pen.MaxAuto));
+            for (int i = 0; i < count; i++) auto.Add(r.ReadString());
+            pen.SetAuto(auto);
+            pen.BySkill = r.ReadBoolean();
+        }
+        else
+        {
+            if (pen.Primary is null && second.Length > 0) pen.Primary = second;
+            else pen.SetAuto([second]);
         }
 
         return pen;

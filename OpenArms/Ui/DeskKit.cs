@@ -8,7 +8,7 @@ namespace OpenArms.Ui;
 /// The desk window's styles and its one action.
 /// </summary>
 public sealed record DeskStyles(string Window, string Title, string Head, string Text, string Hint, string Good, string Bad, string Button,
-    string Tile, string Field, string Action)
+    string Tile, string Field, string Action, string Marker = "")
 {
     /// <summary>
     /// Registers the styles and the action.
@@ -24,7 +24,8 @@ public sealed record DeskStyles(string Window, string Title, string Head, string
         r.RegisterStyle("button", ButtonStyle(new Vector4(0.24f, 0.21f, 0.16f, 1))),
         r.RegisterStyle("tile", new UiStyle { Background = new Vector4(0.12f, 0.11f, 0.09f, 1) }),
         r.RegisterStyle("field", new UiStyle { Background = new Vector4(0.3f, 0.27f, 0.2f, 1), Text = new Vector4(0.95f, 0.95f, 0.9f, 1) }),
-        r.RegisterAction("act", dispatch));
+        r.RegisterAction("act", dispatch),
+        r.RegisterStyle("marker", new UiStyle { Background = new Vector4(0.95f, 0.8f, 0.4f, 1) }));
 
     /// <summary>
     /// A label's style.
@@ -151,14 +152,16 @@ public sealed class DeskKit(DeskStyles styles)
     }
 
     /// <summary>
-    /// A button.
+    /// A button; <paramref name="id"/> a fixed node id (a drop target's, or one held across frames), <paramref name="pointer"/> the pointer events
+    /// it gets besides the press.
     /// </summary>
-    public UiNode Button(string caption, string argument, float left, float top, float width, float height, bool enabled = true, string tooltip = "")
+    public UiNode Button(string caption, string argument, float left, float top, float width, float height, bool enabled = true, string tooltip = "",
+        string? id = null, UiPointerEvents pointer = UiPointerEvents.None)
     {
         caption = ModText.Get(caption);
         tooltip = ModText.Get(tooltip);
         var (shown, scale) = Fit(caption, width - 8, 0.9f);
-        return new UiNode(Id("button"), UiNodeKind.Button)
+        return new UiNode(id ?? Id("button"), UiNodeKind.Button)
         {
             Placement = new UiPlacement(width, height, Left: left, Top: top),
             Style = styles.Button,
@@ -168,6 +171,7 @@ public sealed class DeskKit(DeskStyles styles)
             Argument = argument,
             Enabled = enabled,
             Tooltip = tooltip.Length > 0 ? tooltip : shown == caption ? "" : caption,
+            Pointer = pointer,
         };
     }
 

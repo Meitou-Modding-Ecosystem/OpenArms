@@ -17,13 +17,16 @@ public static partial class DeskViews
     /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>), its lock odds by <paramref name="locking"/>.
     /// </summary>
     public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
-        Func<ulong, string?>? unrest = null, LockSettings? locking = null)
+        Func<ulong, string?>? unrest = null, LockSettings? locking = null, Func<Desk, CaravanShown>? caravan = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
         foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && Played.Faction(world, b.Owner)))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
-            views[site.Id] = Desk(world, data, board, desk, ledger, unrest, locking ?? LockSettings.Default);
+            var view = Desk(world, data, board, desk, ledger, unrest, locking ?? LockSettings.Default);
+            views[site.Id] = caravan?.Invoke(desk) is { } shown
+                ? view with { Destinations = shown.Destinations, Rotation = shown.Rotation, Today = shown.Today }
+                : view;
         }
 
         return views;
@@ -92,11 +95,17 @@ public static partial class DeskViews
         var shown = slave.IsNone ? PenSight.HeldIn(world, sight.Cage) : slave;
         var record = Record(world, shown, ledger);
         string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled, shown);
-        var work = pen.Work.Select(w => w is not null && Workplaces.Is(world, data, w) ? new Choice(w, PenSight.SiteName(world, data, w)) : null).ToList();
+        var primary = pen.Primary is { } p && Workplaces.Is(world, data, p) ? Workplace(world, data, p) : null;
+        var auto = pen.Auto.Where(w => Workplaces.Is(world, data, w)).Select(w => Workplace(world, data, w)).ToList();
         return new PenView(pen.Cage, PenSight.PenName(world, data, pen, sight.Cage), CustomName(world, sight.Cage), CageName(world, data, pen.Cage),
             sight.Cage.Lock?.Level ?? 0, sight.Locked, pen.Lock, world.Characters.NameOf(shown), status,
-            record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, work, pen.Start, pen.Stop,
-            pen.Ration, HungerOf(world, shown), pen.Follows, SkillsOf(world, shown, skills), pen.Irons, !slave.IsNone);
+            record is null ? null : (record.Volatility, record.Resistance), record?.Yesterday, record?.DailyAverage, primary, pen.Start, pen.Stop,
+            pen.Ration, HungerOf(world, shown), pen.Follows, SkillsOf(world, shown, skills), pen.Irons, !slave.IsNone)
+        {
+            Auto = auto,
+            BySkill = pen.BySkill,
+            Caravan = pen.Caravan,
+        };
     }
 
     /// <summary>
@@ -246,7 +255,7 @@ public static partial class DeskViews
         PenAction.Shackle => Irons(world, sight),
         _ when sight.NoFood => NoFood,
         _ when sight.HeldBack => CantWalk,
-        _ when sight.Pen.Follows && !sight.LockedIrons => NeedsIronsToTravel,
+        _ when sight.Desk.OnDuty(sight.Pen) && !sight.LockedIrons => NeedsIronsToTravel,
         _ when sight.Working && !sight.LockedIrons => NeedsIronsToWork,
         _ => LockedIn,
     };

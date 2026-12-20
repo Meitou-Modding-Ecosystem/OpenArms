@@ -1,5 +1,45 @@
 [
   {
+    "version": "0.4.91",
+    "lines": [
+      "The desk's caravan button is now Configure Caravan Behavior: each cage picks Stay Home, Go with the Overseer, Mine Nearby Copper, Stone or Iron, Rent, Sell or Turn in to Police.",
+      "An overseer with cages on different caravan missions runs one a day in cage order, with a day of base work for every slave in between.",
+      "Rent, Sell and Turn in to Police can go to a town you pick among those in range, or the nearest."
+    ]
+  },
+  {
+    "version": "0.4.90",
+    "lines": [
+      "Each base with an overseer desk has a Prisoners line on its town panel. It opens an overview of every desk and cage, where cages move between desks, 30 days of slave work hours by job with the money from rent, sales and bounties, and volatility trends."
+    ]
+  },
+  {
+    "version": "0.4.89",
+    "lines": [
+      "The overseer desk's Work 1 and Work 2 are now Set Primary Work and Configure Auto-Work: an ordered list of fallback jobs you drag together, with search, copy and paste between cages, and an option to try the slave's best skills first.",
+      "A slave only goes to a workplace with work to do and a free place, and keeps at a fallback job for its stretch (until that work is done, or an hour) before going back up its list.",
+      "Workplaces have Enable Slave Work and Disable Slave Work buttons that add or take them off every cage's auto-work list in the base."
+    ]
+  },
+  {
+    "version": "0.4.88",
+    "lines": [
+      "An NPC slave whose first job is a farm works its second job while the crop grows, and goes back when there is harvesting to do."
+    ]
+  },
+  {
+    "version": "0.4.87",
+    "lines": [
+      "A fleeing slave sneaks away and only runs once spotted. Overseers spot it the way guards spot a sneaking player: what they face, the light and its stealth all count."
+    ]
+  },
+  {
+    "version": "0.4.86",
+    "lines": [
+      "A slave caught picking a lock learns a level of stealth, NPC slaves and players held captive alike."
+    ]
+  },
+  {
     "version": "0.4.85",
     "lines": [
       "Slaves at a workplace go back to work when their work stops by itself (an input ran empty, a haul trip ended) instead of standing idle until the next shift."

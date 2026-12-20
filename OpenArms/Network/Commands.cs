@@ -44,6 +44,24 @@ public static class Commands
         sink.Add("rename-pen", Codec<RenamePenCommand>.Of(WriteRename, ReadRename), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-hours", Codec<SetHoursCommand>.Of(WriteHours, ReadHours), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-work", Codec<SetWorkCommand>.Of(WriteWork, ReadWork), static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("set-caravan", Codec<SetCaravanCommand>.Of(static (w, c) =>
+        {
+            Pen(w, c.Desk, c.Cage);
+            w.Write((byte)c.Kind);
+        }, static (r, t) => new SetCaravanCommand(r.ReadString(), r.ReadString(), (CaravanKind)r.ReadByte()) { Tick = t }),
+            static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("set-town", Codec<SetTownCommand>.Of(static (w, c) =>
+        {
+            w.Write(c.Desk);
+            w.Write((byte)c.Mission);
+            w.WriteMaybe(c.Town);
+        }, static (r, t) => new SetTownCommand(r.ReadString(), (Mission)r.ReadByte(), r.ReadMaybe()) { Tick = t }), static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("set-auto-work", Codec<SetAutoWorkCommand>.Of(WriteAutoWork, ReadAutoWork), static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("slave-work", Codec<SlaveWorkCommand>.Of(static (w, c) =>
+        {
+            w.Write(c.Site);
+            w.Write(c.Enable);
+        }, static (r, t) => new SlaveWorkCommand(r.ReadString(), r.ReadBoolean()) { Tick = t }), static (world, c) => OwnsSite(world, c, c.Site));
         sink.Add("assign-overseer", Codec<AssignOverseerCommand>.Of(WriteAssignOverseer, ReadAssignOverseer), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-ration", Codec<SetRationCommand>.Of(WriteRation, ReadRation), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-follows", Codec<SetFollowsCommand>.Of(WriteFollows, ReadFollows), static (world, c) => OwnsSite(world, c, c.Desk));
@@ -93,11 +111,20 @@ public static class Commands
     static void WriteWork(BinaryWriter w, SetWorkCommand c)
     {
         Pen(w, c.Desk, c.Cage);
-        w.Write(c.Index);
         w.WriteMaybe(c.Site);
     }
 
-    static SetWorkCommand ReadWork(BinaryReader r, long tick) => new(r.ReadString(), r.ReadString(), r.ReadInt32(), r.ReadMaybe()) { Tick = tick };
+    static SetWorkCommand ReadWork(BinaryReader r, long tick) => new(r.ReadString(), r.ReadString(), r.ReadMaybe()) { Tick = tick };
+
+    static void WriteAutoWork(BinaryWriter w, SetAutoWorkCommand c)
+    {
+        Pen(w, c.Desk, c.Cage);
+        w.WriteList(c.Sites, static (w, s) => w.Write(s));
+        w.Write(c.BySkill);
+    }
+
+    static SetAutoWorkCommand ReadAutoWork(BinaryReader r, long tick) =>
+        new(r.ReadString(), r.ReadString(), r.ReadList(static r => r.ReadString()), r.ReadBoolean()) { Tick = tick };
 
     static void WriteRation(BinaryWriter w, SetRationCommand c)
     {

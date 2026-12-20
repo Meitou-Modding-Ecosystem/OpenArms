@@ -45,6 +45,9 @@ public sealed class NetworkTests
         new AssignOverseerCommand("desk", OverseerJob.Type) { Tick = 9 },
         new SetRationCommand("desk", "cage", Ration.Meals) { Tick = 9 },
         new SetFollowsCommand("desk", "cage", true) { Tick = 9 },
+        new SetCaravanCommand("desk", "cage", CaravanKind.MineIron) { Tick = 9 },
+        new SetTownCommand("desk", Mission.Rent, "town@4") { Tick = 9 },
+        new SetTownCommand("desk", Mission.Market, null) { Tick = 9 },
         new SetIronsCommand("desk", "cage", true) { Tick = 9 },
         new PoleCommand("pole") { Tick = 9 },
         new UnpoleCommand("pole") { Tick = 9 },
@@ -249,6 +252,9 @@ public sealed class NetworkTests
         Assert.Equal("bench", read.Desks["desk"].Pens[0].Primary?.Id);
         Assert.Equal(["well"], read.Desks["desk"].Pens[0].Auto!.Select(c => c.Id));
         Assert.True(read.Desks["desk"].Pens[0].BySkill);
+        Assert.Equal(CaravanKind.Sell, read.Desks["desk"].Pens[0].Caravan);
+        Assert.Equal(("t@1", Mission.Rent), (read.Desks["desk"].Destinations[0].Picked, read.Desks["desk"].Today));
+        Assert.Equal([Mission.Market, Mission.Rent], read.Desks["desk"].Rotation);
         Assert.Equal((75, 62.5), (read.Desks["desk"].Pens[0].Quality, read.Desks["desk"].Pens[0].PassChance));
         Assert.Equal("Lent", read.Errands.Loans[B]);
         Assert.Equal(new PoleOffer(true, false), read.Poles["pole"]);
@@ -293,8 +299,13 @@ public sealed class NetworkTests
         var pen = new PenView("cage", "Hold", "", "Cage", 3, true, LockResult.Botched, "Rook", "Caged", (10, 20), null, (5, 6),
             new Choice("bench", "Bench", StatsEnumerated.Strength), 6, 18, Ration.Meals, 0.5f, true,
             new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true, 75, 62.5, [new Choice("well", "Well")], true);
-        var desk = new DeskView("desk", "Desk", "Taban", [pen], [new CageChoice("cage", "Cage", "Rook", "Desk", true)], [new Choice("bench", "Bench")],
-            "No slaver");
+        var desk = new DeskView("desk", "Desk", "Taban", [pen with { Caravan = CaravanKind.Sell }], [new CageChoice("cage", "Cage", "Rook", "Desk", true)],
+            [new Choice("bench", "Bench")], "No slaver")
+        {
+            Destinations = [new Destination(Mission.Market, [new Choice("t@1", "Town (1.0 km)")], "t@1")],
+            Rotation = [Mission.Market, Mission.Rent],
+            Today = Mission.Rent,
+        };
         var captive = new CaptiveView { Player = A, Owner = Clan, Standing = 3, Stage = (Stage)1, Master = B, Guards = new HashSet<CharacterId> { B },
             Unasked = new Dictionary<CharacterId, int[]> { [B] = [1, 2] } };
         return new OpenArmsView

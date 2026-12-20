@@ -41,8 +41,8 @@ public sealed class LoanTests
     [InlineData(true, true, false)]
     public void A_mission_sets_out_for_every_caravan_slave_not_on_loan(bool follows, bool onLoan, bool ready)
     {
-        var pen = new Pen("cage") { Follows = follows, LoanUntil = onLoan ? 100 : double.NaN };
-        Assert.Equal(ready, Missions.Readies(pen));
+        var pen = new Pen("cage") { Caravan = follows ? CaravanKind.Rent : CaravanKind.Home, LoanUntil = onLoan ? 100 : double.NaN };
+        Assert.Equal(ready, Missions.Readies(new Desk("desk") { Mission = Mission.Rent }, pen));
     }
 
     [Fact]

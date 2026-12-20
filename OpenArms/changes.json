@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.91",
+    "lines": [
+      "The desk's caravan button is now Configure Caravan Behavior: each cage picks Stay Home, Go with the Overseer, Mine Nearby Copper, Stone or Iron, Rent, Sell or Turn in to Police.",
+      "An overseer with cages on different caravan missions runs one a day in cage order, with a day of base work for every slave in between.",
+      "Rent, Sell and Turn in to Police can go to a town you pick among those in range, or the nearest."
+    ]
+  },
+  {
     "version": "0.4.90",
     "lines": [
       "Each base with an overseer desk has a Prisoners line on its town panel. It opens an overview of every desk and cage, where cages move between desks, 30 days of slave work hours by job with the money from rent, sales and bounties, and volatility trends."

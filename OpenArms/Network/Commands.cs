@@ -44,6 +44,18 @@ public static class Commands
         sink.Add("rename-pen", Codec<RenamePenCommand>.Of(WriteRename, ReadRename), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-hours", Codec<SetHoursCommand>.Of(WriteHours, ReadHours), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-work", Codec<SetWorkCommand>.Of(WriteWork, ReadWork), static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("set-caravan", Codec<SetCaravanCommand>.Of(static (w, c) =>
+        {
+            Pen(w, c.Desk, c.Cage);
+            w.Write((byte)c.Kind);
+        }, static (r, t) => new SetCaravanCommand(r.ReadString(), r.ReadString(), (CaravanKind)r.ReadByte()) { Tick = t }),
+            static (world, c) => OwnsSite(world, c, c.Desk));
+        sink.Add("set-town", Codec<SetTownCommand>.Of(static (w, c) =>
+        {
+            w.Write(c.Desk);
+            w.Write((byte)c.Mission);
+            w.WriteMaybe(c.Town);
+        }, static (r, t) => new SetTownCommand(r.ReadString(), (Mission)r.ReadByte(), r.ReadMaybe()) { Tick = t }), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("set-auto-work", Codec<SetAutoWorkCommand>.Of(WriteAutoWork, ReadAutoWork), static (world, c) => OwnsSite(world, c, c.Desk));
         sink.Add("slave-work", Codec<SlaveWorkCommand>.Of(static (w, c) =>
         {

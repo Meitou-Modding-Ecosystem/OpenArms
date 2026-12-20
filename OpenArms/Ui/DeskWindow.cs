@@ -105,6 +105,7 @@ public sealed partial class DeskWindow
         _helping = false;
         _assigning = false;
         _auto = null;
+        _caravanCage = null;
     }
 
     /// <summary>
@@ -125,6 +126,7 @@ public sealed partial class DeskWindow
         _helping = false;
         _assigning = false;
         _auto = null;
+        _caravanCage = null;
     }
 
     /// <summary>
@@ -166,6 +168,7 @@ public sealed partial class DeskWindow
         if (view is not null) CagePicker(window, kit, view);
         if (view is not null) JobPicker(window, kit, view);
         if (view is not null) AutoWork(window, kit, view);
+        if (view is not null) CaravanScreen(window, kit, view);
         Help(window, kit);
         return window;
     }
@@ -431,15 +434,20 @@ public sealed partial class DeskWindow
     }
 
     /// <summary>
-    /// The caravan button: each press sends the slave with the overseer or calls it home.
+    /// The caravan button: opens the caravan behaviour screen; its tooltip says what the slave does now.
     /// </summary>
     float CaravanButton(UiNode tile, DeskKit kit, PenView pen, float top, float width)
     {
-        string tip = ModText.Mark("Goes with the overseer: the overseer lets it out in locked leg irons and it follows in formation, eating from the overseer's"
-            + " pack. Called home, it follows the overseer back to the desk. Its cage and work stay its own.");
-        tile.Children.Add(kit.Button(CaravanCaption(pen.Follows), DeskKit.Args("caravan", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
+        string tip = ModText.Format("Now: {1}. Picks what this slave does with the overseer's caravan: stay home, go with the overseer, mine, be rented,"
+            + " sold or turned in to the police.", KindName(pen.Caravan));
+        tile.Children.Add(kit.Button(CaravanScreenCaption, DeskKit.Args("caravan-open", pen.Cage), 8, top, width, ButtonHeight, tooltip: tip));
         return top + ButtonHeight;
     }
+
+    /// <summary>
+    /// The caravan button's caption.
+    /// </summary>
+    public static readonly string CaravanScreenCaption = ModText.Mark("Configure Caravan Behavior");
 
     /// <summary>
     /// Whether the captive is enslaved, and beside it the auto-shackle check box: each press turns it on or off.
@@ -470,11 +478,6 @@ public sealed partial class DeskWindow
     /// The auto-shackle check box's caption.
     /// </summary>
     public static string AutoShackleCaption(bool on) => (on ? "[x] " : "[ ] ") + ModText.Get("Auto-shackle");
-
-    /// <summary>
-    /// The caravan button's caption.
-    /// </summary>
-    public static string CaravanCaption(bool follows) => ModText.Format("Caravan: {1}", ModText.Get(follows ? ModText.Mark("goes with the overseer") : ModText.Mark("stays home")));
 
     /// <summary>
     /// A ration's name in the window.
@@ -652,7 +655,9 @@ public sealed partial class DeskWindow
             + " nothing to do or no free place; the icons copy and paste that list between cages. Start and End move its work hours. Only a slave in"
             + " locked leg irons is let out.")),
         (ModText.Mark("Food"), ModText.Mark("Scraps, Meals or Full. The overseer feeds from its pack, then from your storages near the desk.")),
-        (ModText.Mark("Caravan"), ModText.Mark("The slave goes with the overseer when its job takes it out. A rental overseer rents out every caravan slave it takes.")),
+        (ModText.Mark("Caravan"), ModText.Mark("Configure Caravan Behavior picks what the slave does with the caravan: stay home, go with the overseer, mine copper,"
+            + " stone or iron, be rented, sold or turned in to the police, and to which town. The overseer runs one kind of trip a day in turn, with a"
+            + " day of base work between them.")),
         (ModText.Mark("Remove from desk"), ModText.Mark("The desk stops running the cage. Whoever is inside stays there.")),
         (ModText.Mark("Overseer jobs (Work as on the desk's menu)"), ""),
         (ModText.Mark("Overseer"), ModText.Mark("Makes the rounds: feeds, shackles, lets slaves out to work, locks them in after and chases runaways. Once an hour it walks past"
@@ -876,6 +881,11 @@ public sealed partial class DeskWindow
 
         if (Choose(parts)) return;
         if (AutoAction(action, parts)) return;
+        if (parts[0] == "caravan-close")
+        {
+            _caravanCage = null;
+            return;
+        }
 
         if (_view().Desks.GetValueOrDefault(_desk) is not { } desk) return;
 
@@ -899,6 +909,11 @@ public sealed partial class DeskWindow
             case "pick-open" when pen is not null: OpenPicker(cage); break;
             case "pick" when pen is not null: Pick(desk, cage, parts.Length > 2 ? parts[2] : null); break;
             case "auto-open" when pen is not null: OpenAuto(pen); break;
+            case "caravan-open" when pen is not null: (_caravanCage, _picking, _choosing, _helping, _assigning, _auto) = (cage, null, false, false, false, null); break;
+            case "caravan-set" when pen is not null && byte.TryParse(parts[2], out byte kind): Send(new SetCaravanCommand(desk.Site, cage, (CaravanKind)kind) { Tick = 0 }); break;
+            case "caravan-town" when byte.TryParse(cage, out byte mission):
+                Send(new SetTownCommand(desk.Site, (Mission)mission, parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null) { Tick = 0 });
+                break;
             case "auto-copy" when pen is not null: _clipboard = ([.. (pen.Auto ?? []).Select(c => c.Id)], pen.BySkill); break;
             case "auto-paste" when pen is not null && _clipboard is { } copied:
                 Send(new SetAutoWorkCommand(desk.Site, cage, copied.Sites, copied.BySkill) { Tick = 0 });

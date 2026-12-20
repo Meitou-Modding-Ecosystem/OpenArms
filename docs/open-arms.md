@@ -325,6 +325,27 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   "(with the caravan)" or "(out working)" while the slave is not inside. Refreshed with the desk windows (every 15 ticks).
 - The desks and pens are saved with the game.
 
+## Prisoners window
+
+A base of the player's with an overseer desk gets a **Prisoners** line on its town panel (`AddTownPanelLines`, `Ui/PrisonerUi.cs`): its value is
+the Open overview button, its tooltip "N held, N restless" (captives in the base's desks' cages and pens; restless = a slave above volatility 25).
+The window (`Ui/PrisonerWindow.cs`) has three tabs:
+
+- **Overview:** each desk of the base (name, cages used of 5, overseer, Open desk), a row per cage: name, captive, enslaved, status,
+  volatility (slaves only), resistance, and Move, which lists the base's other desks that reach the cage and have room; picking one sends
+  `AddPenCommand`, so the cage moves with its settings as from the desk's cage picker. Below, the base's cages no desk runs, each with Give to
+  desk.
+- **Work and income:** the hours the base's let-out slaves worked over the last 30 days by job, most first: the building they operate (by its
+  record's name), a caravan's mining when they operate a node, or Rented out while on loan. Beside it the money slaves earned the base's owner
+  over 30 days and today: Rented out (`Loans.LendTo`), Sold (`SlaveSale.SellTo`), Bounties (`Jails.HandOver`), counted for all the owner's
+  bases together.
+- **Volatility trends:** the average volatility of the newest day against a week before (rising, falling or steady within 1), a bar per day
+  (red on a day a slave was restless), and a row per day: average volatility, peak, average resistance, held, restless, hours worked.
+
+`Prisoners/PrisonerSystem.cs` samples every 30 ticks: desks belong to the outpost they are members of (`TownLookup.MemberTown`), hours are the
+game hours since the last sample, mood averages each sample's captives. `PrisonerRecords` keeps 30 days per base and per faction and is saved
+with the game (layout 1). The view crosses to joined players as `open.arms:prisoners`.
+
 ## Panel order
 
 On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Ui/PanelOrder.cs`), Manage overseer desk and a travel pole's buttons show
@@ -773,7 +794,8 @@ agrees at 50 percent plus half its trust.
   conversation, a slave's owner, a desk's, cage's and pole's owner, loans, sales and rebellion follow the faction that owns them; money goes to
   that faction (`PlayerFaction.Money`, the host's `world.Player.Money`).
 - Only the server runs the mod's systems. `Network/ViewSource.cs` publishes `OpenArmsView` (captive numbers, slaves, playing as a slave,
-  Capture, desks, cage rows, caravan leaders, poles, errands) with each snapshot, registered as `open.arms:view`; every window, panel line,
+  Capture, desks, cage rows, caravan leaders, poles, errands) with each snapshot, registered as `open.arms:view` (the Prisoners window's
+  records as `open.arms:prisoners`); every window, panel line,
   menu row and map dot reads it from the shown snapshot (`ViewFeed`, once a frame), on the host too. Dialogue tokens are worked out on the server
   and read the systems.
 - `Network/Commands.cs` registers every command the interface sends (`open.arms:<name>`). The server takes one from a joined player only when the

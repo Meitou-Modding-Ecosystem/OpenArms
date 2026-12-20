@@ -8,6 +8,7 @@ using OpenArms.Captivity;
 using OpenArms.Capturing;
 using OpenArms.Network;
 using OpenArms.Overseeing;
+using OpenArms.Prisoners;
 using OpenArms.Rebellion;
 using OpenArms.Reboot;
 using OpenArms.Slavery;
@@ -166,12 +167,31 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         }, SystemAnchor.End);
         context.AddCombatMove((world, id, _) => LockClip.Move(current()?.Locking, world, id));
         Loans.Register(context, () => current()?.Board, () => relations);
-        context.AddUi(new DeskUi(view, context));
+        var desks = new DeskUi(view, context);
+        context.AddUi(desks);
+        Prisoners(context, view, current, desks);
         CaravanErrands Errands() => current()?.Errands ?? CaravanErrands.Empty;
         CaravanErrands.Register(context, Errands);
         context.AddUi(new CaravanUi(view, Errands));
         context.AddDebugCommand(TripDebug.Label, run => TripDebug.Run(run, current()?.Trips));
     }
+
+    /// <summary>
+    /// The Prisoners window (docs/open-arms.md "Prisoners window"): its records' system, their view across the network and the town panel line.
+    /// </summary>
+    void Prisoners(ModContext context, Func<OpenArmsView> view, Func<OverseerSystem?> overseers, DeskUi desks)
+    {
+        context.RegisterSnapshotExtra(PrisonersName, new PrisonerViewCodec());
+        var feed = new PrisonerFeed();
+        context.AddFrame(frame => feed.Take(frame.Snapshot));
+        context.AddSystem("open arms prisoner records", _ => new PrisonerSystem(overseers, () => Ledger), SystemAnchor.End);
+        context.AddUi(new PrisonerUi(view, () => feed.Current, context, desks.Open));
+    }
+
+    /// <summary>
+    /// The name <see cref="PrisonerView"/> crosses between machines under (<c>open.arms:prisoners</c>).
+    /// </summary>
+    public const string PrisonersName = "prisoners";
 
     /// <summary>
     /// The caravan guard job's places: three per desk in Fiefdom's Work tab when Fiefdom is loaded (no offer), else the offer on the desk's menu.

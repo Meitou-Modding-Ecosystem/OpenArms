@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.89",
+    "lines": [
+      "Each base with an overseer desk has a Prisoners line on its town panel. It opens an overview of every desk and cage, where cages move between desks, 30 days of slave work hours by job with the money from rent, sales and bounties, and volatility trends."
+    ]
+  },
+  {
     "version": "0.4.88",
     "lines": [
       "An NPC slave whose first job is a farm works its second job while the crop grows, and goes back when there is harvesting to do."

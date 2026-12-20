@@ -118,7 +118,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     public static string? CarriedCage(World world, Desk desk)
     {
         string? first = null;
-        foreach (var pen in desk.Pens.Where(p => p.Follows && !p.OnLoan))
+        foreach (var pen in desk.Pens.Where(p => desk.OnDuty(p) && !p.OnLoan))
         {
             if (world.Fixtures.Find(pen.Cage) is not { Kind: FixtureKind.Cage } cage) continue;
 
@@ -258,7 +258,7 @@ public static class Workplaces
     /// <summary>
     /// Whether a pen has a workplace that stands (<see cref="Stands"/>), so its slave is let out in its work hours; one without stays caged.
     /// </summary>
-    public static bool Has(World world, Pen pen) => pen.Work.Any(w => w is not null && Stands(world, w));
+    public static bool Has(World world, Pen pen) => pen.AllWork.Any(w => Stands(world, w));
 
     /// <summary>
     /// Whether a building record has a function a character operates.

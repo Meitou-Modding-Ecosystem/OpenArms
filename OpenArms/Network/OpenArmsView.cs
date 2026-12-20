@@ -209,10 +209,23 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.WriteList(d.Cages, WriteCage);
         w.WriteList(d.Workplaces, WriteChoice);
         w.WriteMaybe(d.Problem);
+        w.WriteList(d.Destinations, static (w, x) =>
+        {
+            w.Write((byte)x.Mission);
+            w.WriteList(x.Towns, WriteChoice);
+            w.WriteMaybe(x.Picked);
+        });
+        w.WriteList(d.Rotation, static (w, m) => w.Write((byte)m));
+        w.Write((byte)d.Today);
     }
 
     static DeskView ReadDesk(BinaryReader r) => new(r.ReadString(), r.ReadString(), r.ReadString(), r.ReadList(ReadPen), r.ReadList(ReadCage),
-        r.ReadList(ReadChoice), r.ReadMaybe());
+        r.ReadList(ReadChoice), r.ReadMaybe())
+    {
+        Destinations = r.ReadList(static r => new Destination((Mission)r.ReadByte(), r.ReadList(ReadChoice), r.ReadMaybe())),
+        Rotation = r.ReadList(static r => (Mission)r.ReadByte()),
+        Today = (Mission)r.ReadByte(),
+    };
 
     static void WritePen(BinaryWriter w, PenView p)
     {
@@ -228,11 +241,8 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         WriteNumbers(w, p.Numbers);
         WriteNumbers(w, p.Yesterday);
         WriteNumbers(w, p.Average);
-        w.WriteList(p.Work, static (w, c) =>
-        {
-            w.Write(c is not null);
-            if (c is not null) WriteChoice(w, c);
-        });
+        w.Write(p.Primary is not null);
+        if (p.Primary is not null) WriteChoice(w, p.Primary);
         w.Write(p.Start);
         w.Write(p.Stop);
         w.Write((byte)p.Ration);
@@ -244,6 +254,9 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.Write(p.Enslaved);
         w.Write(p.Quality);
         w.WriteMaybe(p.PassChance);
+        w.WriteList(p.Auto ?? [], WriteChoice);
+        w.Write(p.BySkill);
+        w.Write((byte)p.Caravan);
     }
 
     static PenView ReadPen(BinaryReader r)
@@ -251,14 +264,15 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         var (cage, name, custom, cageName) = (r.ReadString(), r.ReadString(), r.ReadString(), r.ReadString());
         var (level, locked, result, slave, status) = (r.ReadInt32(), r.ReadBoolean(), (LockResult)r.ReadByte(), r.ReadString(), r.ReadString());
         var (numbers, yesterday, average) = (ReadNumbers(r), ReadNumbers(r), ReadNumbers(r));
-        var work = r.ReadList(static r => r.ReadBoolean() ? ReadChoice(r) : null);
+        var work = r.ReadBoolean() ? ReadChoice(r) : null;
         var (start, stop, ration) = (r.ReadInt32(), r.ReadInt32(), (Ration)r.ReadByte());
         float? hunger = r.ReadMaybeDouble() is { } h ? (float)h : null;
         bool follows = r.ReadBoolean();
         var skills = r.ReadBoolean() ? r.ReadMap(static r => (StatsEnumerated)r.ReadInt32(), static r => r.ReadSingle()) : null;
         var (irons, enslaved, quality) = (r.ReadBoolean(), r.ReadBoolean(), r.ReadInt32());
         return new PenView(cage, name, custom, cageName, level, locked, result, slave, status, numbers, yesterday, average, work, start, stop, ration,
-            hunger, follows, skills, irons, enslaved, quality, r.ReadMaybeDouble());
+            hunger, follows, skills, irons, enslaved, quality, r.ReadMaybeDouble(), r.ReadList(ReadChoice), r.ReadBoolean(),
+            (CaravanKind)r.ReadByte());
     }
 
     static void WriteNumbers(BinaryWriter w, (double Volatility, double Resistance)? numbers)

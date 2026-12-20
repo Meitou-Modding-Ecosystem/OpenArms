@@ -507,11 +507,12 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     public static bool InTheAct(CharacterCold captive) => captive.SlaveState == Escaping;
 
     /// <summary>
-    /// Stops a captive caught at its locks: its rising or plot ends, the shackles it picked open are locked again, any loose pair it carries goes into
-    /// the overseer's pack, and a slave of the player's obeys again.
+    /// Stops a captive caught at its locks: it learns stealth from it (<see cref="PickingLesson"/>), its rising or plot ends, the shackles it picked
+    /// open are locked again, any loose pair it carries goes into the overseer's pack, and a slave of the player's obeys again.
     /// </summary>
     static void Catch(World world, Fixture cage, CharacterCold overseer, CharacterCold captive, Func<ulong, bool>? quell)
     {
+        PickingLesson.Learn(captive);
         quell?.Invoke(PenSight.LastingOf(captive));
         if (LockSystem.OpenShackles(captive) is { Lock: { Broken: false } picked }) picked.Locked = true;
 

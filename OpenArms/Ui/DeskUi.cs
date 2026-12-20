@@ -44,6 +44,14 @@ public sealed class DeskUi : IUiExtension
 
     public string Id => ExtensionId;
 
+    /// <summary>
+    /// Opens the desk's window on <paramref name="site"/> (from the Prisoners window), unless it shows it already.
+    /// </summary>
+    public void Open(string site)
+    {
+        if (!_window.Shows(site)) _window.Toggle(site);
+    }
+
     public void Register(UiRegistration registration)
     {
         registration.AddBuildingActions(Actions);

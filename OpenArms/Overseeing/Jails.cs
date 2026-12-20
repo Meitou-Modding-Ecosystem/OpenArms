@@ -146,6 +146,7 @@ public sealed class Jails
             paid += bounty;
         }
 
+        if (cold is not null) Prisoners.Earnings.Add(world, cold.Faction, Prisoners.Income.Bounty, paid);
         return (jailed, paid);
     }
 

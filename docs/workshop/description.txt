@@ -25,7 +25,8 @@ Open Arms is a Meitou code mod and does not run on the original Kenshi executabl
 [*]The overseer makes rounds. It lets ironed slaves out to work, locks them in afterwards, feeds them by the ration you set and fetches food from storage.
 [*]Slaves learn labouring, cooking, farming and science twice as fast.
 [*]The overseer chases runaways and beats slaves who plot or lose their temper. A clumsy overseer leaves sloppy locks.
-[*]The desk's drawer holds shackles for your capturers. Set a hauler to keep it stocked.[/list]
+[*]The desk's drawer holds shackles for your capturers. Set a hauler to keep it stocked.
+[*]Each base's town panel has a [b]Prisoners[/b] overview: every desk and cage (move cages between desks), 30 days of work hours by job, income from rent, sales and bounties, and volatility trends.[/list]
 [h2]Caravans, sales and loans[/h2][list][*]Send a pen's slave out with the overseer. Slaves in irons follow it in formation and eat from its pack.
 [*]Stop at a travel pole to park them, or tell them to work any mine or machine alongside the overseer.
 [*][b]Sell[/b] your slaves to any slaver from any mod. The price follows their combat skill, from 400 cats for a fresh recruit to thousands for a veteran.

@@ -106,6 +106,7 @@ public static class Loans
         if (lent.Count == 0) return 0;
 
         Played.Pay(world, lender, Pay * lent.Count);
+        Prisoners.Earnings.Add(world, lender, Prisoners.Income.Rent, Pay * lent.Count);
         relations?.Add(them.Faction, lender, Relation * lent.Count);
         return lent.Count;
     }

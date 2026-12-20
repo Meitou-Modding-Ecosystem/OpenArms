@@ -111,6 +111,7 @@ public static class SlaveSale
         if (paid == 0) return 0;
 
         Played.Pay(world, seller, paid);
+        Prisoners.Earnings.Add(world, seller, Prisoners.Income.Sale, paid);
         world.Bark(slaver, ModText.Get(Lines.SlaverPaid(paid)));
         return paid;
     }

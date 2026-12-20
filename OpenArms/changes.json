@@ -1,8 +1,16 @@
 [
   {
-    "version": "0.4.89",
+    "version": "0.4.90",
     "lines": [
       "Each base with an overseer desk has a Prisoners line on its town panel. It opens an overview of every desk and cage, where cages move between desks, 30 days of slave work hours by job with the money from rent, sales and bounties, and volatility trends."
+    ]
+  },
+  {
+    "version": "0.4.89",
+    "lines": [
+      "The overseer desk's Work 1 and Work 2 are now Set Primary Work and Configure Auto-Work: an ordered list of fallback jobs you drag together, with search, copy and paste between cages, and an option to try the slave's best skills first.",
+      "A slave only goes to a workplace with work to do and a free place, and keeps at a fallback job for its stretch (until that work is done, or an hour) before going back up its list.",
+      "Workplaces have Enable Slave Work and Disable Slave Work buttons that add or take them off every cage's auto-work list in the base."
     ]
   },
   {

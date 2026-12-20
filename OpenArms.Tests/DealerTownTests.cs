@@ -81,7 +81,7 @@ public sealed class DealerTownTests
     static Pen Worked(string site)
     {
         var pen = new Pen("cage");
-        pen.Work[1] = site;
+        pen.SetAuto([site]);
         return pen;
     }
 

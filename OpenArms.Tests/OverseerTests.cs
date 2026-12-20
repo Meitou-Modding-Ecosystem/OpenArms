@@ -141,7 +141,7 @@ public sealed class OverseerTests
     /// <summary>
     /// A pen's view holding <paramref name="captive"/>.
     /// </summary>
-    static PenView Tile(string captive, bool enslaved) => new("cage", "Pen", "", "Cage", 1, true, LockResult.None, captive, "", null, null, null, [], 7, 19,
+    static PenView Tile(string captive, bool enslaved) => new("cage", "Pen", "", "Cage", 1, true, LockResult.None, captive, "", null, null, null, null, 7, 19,
         Enslaved: enslaved);
 
     [Fact]
@@ -257,7 +257,7 @@ public sealed class OverseerTests
         board.AddPen("desk", "cage");
         var pen = board.Desks["desk"].Pens[0];
         pen.Name = "North pen";
-        pen.Work[1] = "mine";
+        pen.SetAuto(["mine"]);
         OverseerBoard.SetHours(pen, 6, 20);
         (pen.Lock, pen.Slave, pen.Ration, pen.Follows, pen.Away) = (LockResult.Botched, 99, Ration.Scraps, true, true);
         (pen.LoanUntil, pen.Borrower, pen.Irons) = (130.5, 42, true);
@@ -269,7 +269,7 @@ public sealed class OverseerTests
         loaded.Read(stream);
 
         var back = loaded.Desks["desk"].Pens.Single();
-        Assert.Equal(("cage", "North pen", null, "mine"), (back.Cage, back.Name, back.Work[0], back.Work[1]));
+        Assert.Equal(("cage", "North pen", null, "mine"), (back.Cage, back.Name, back.Primary, back.Auto.Single()));
         Assert.Equal((6, 20, LockResult.Botched, 99UL, Ration.Scraps), (back.Start, back.Stop, back.Lock, back.Slave, back.Ration));
         Assert.Equal((true, true), (back.Follows, back.Away));
         Assert.Equal((130.5, 42UL, true), (back.LoanUntil, back.Borrower, back.OnLoan));
@@ -454,7 +454,7 @@ public sealed class OverseerTests
         board.Read(stream);
 
         var pen = board.Desks["desk"].Pens.Single();
-        Assert.Equal(("Pen", "mine", LockResult.Good, 5UL, Ration.Meals), (pen.Name, pen.Work[0], pen.Lock, pen.Slave, pen.Ration));
+        Assert.Equal(("Pen", "mine", LockResult.Good, 5UL, Ration.Meals), (pen.Name, pen.Primary, pen.Lock, pen.Slave, pen.Ration));
     }
 
     [Fact]
@@ -547,17 +547,90 @@ public sealed class OverseerTests
         Assert.Equal(Meitou.Simulation.Movement.CharacterTask.Follow, SlaveDuty.KeptTask(works with { Leader = leader }));
     }
 
-    [Theory]
-    [InlineData(true, "farm", "well", "well")]
-    [InlineData(true, "farm", "", "farm")]
-    [InlineData(true, "farm", "farm2", "farm")]
-    [InlineData(false, "farm", "well", "farm")]
-    [InlineData(true, "well", "farm", "well")]
-    public void An_NPC_slave_works_its_next_workplace_while_its_farm_grows(bool fallsBack, string first, string second, string worked)
+    [Fact]
+    public void A_slave_works_the_first_workplace_with_work_and_room_else_the_first_with_room_else_none()
     {
-        string[] workplaces = second.Length == 0 ? [first] : [first, second];
+        WorkOption farm = new("farm", true, true), well = new("well", true, true);
 
-        Assert.Equal(worked, SlaveDuty.Pick(workplaces, fallsBack, site => site.StartsWith("farm", StringComparison.Ordinal)));
+        Assert.Equal("well", SlaveDuty.Choose([farm with { HasWork = false }, well], null, false, false));
+        Assert.Equal("well", SlaveDuty.Choose([farm with { Free = false }, well], null, false, false));
+        Assert.Equal("farm", SlaveDuty.Choose([farm with { HasWork = false }, well with { Free = false }], null, false, false));
+        Assert.Null(SlaveDuty.Choose([farm with { Free = false }, well with { Free = false }], null, false, false));
+        Assert.Null(SlaveDuty.Choose([], null, false, false));
+    }
+
+    [Fact]
+    public void A_slave_finishes_its_stretch_of_fallback_work_before_going_back_up_its_list()
+    {
+        WorkOption farm = new("farm", true, true), well = new("well", true, true), mine = new("mine", true, true);
+
+        Assert.Equal("well", SlaveDuty.Choose([farm, well], "well", ended: false, settled: false));
+        Assert.Equal("farm", SlaveDuty.Choose([farm, well], "well", ended: false, settled: true));
+        Assert.Equal("well", SlaveDuty.Choose([farm with { HasWork = false }, well, mine], "well", ended: false, settled: true));
+        Assert.Equal("farm", SlaveDuty.Choose([farm, well], "well", ended: true, settled: false));
+        Assert.Equal("mine", SlaveDuty.Choose([farm with { Free = false }, well with { HasWork = false }, mine], "well", ended: true, settled: false));
+    }
+
+    [Fact]
+    public void The_primary_work_comes_first_then_the_auto_work_list_or_best_skill_first()
+    {
+        var pen = new Pen("cage") { Primary = "farm" };
+        pen.SetAuto(["well", "forge", "farm", "lab", "well"]);
+        var skills = new Dictionary<string, float> { ["well"] = 5, ["forge"] = 40, ["lab"] = 5 };
+
+        Assert.Equal(["well", "forge", "lab"], pen.Auto);
+        Assert.Equal(["farm", "well", "forge", "lab"], SlaveDuty.Order(pen, s => skills.GetValueOrDefault(s)));
+        pen.BySkill = true;
+        Assert.Equal(["farm", "forge", "well", "lab"], SlaveDuty.Order(pen, s => skills.GetValueOrDefault(s)));
+        pen.Primary = null;
+        Assert.Equal(["forge", "well", "lab"], SlaveDuty.Order(pen, s => skills.GetValueOrDefault(s)));
+    }
+
+    [Fact]
+    public void The_auto_work_screen_inserts_before_the_entry_dropped_on_and_double_clicks_add_or_take_off()
+    {
+        string[] list = ["a", "b", "c"];
+
+        Assert.Equal(["a", "x", "b", "c"], AutoList.Insert(list, "x", 1));
+        Assert.Equal(["a", "b", "c", "x"], AutoList.Insert(list, "x", 9));
+        Assert.Equal(["c", "a", "b"], AutoList.Insert(list, "c", 0));
+        Assert.Equal(["b", "a", "c"], AutoList.Insert(list, "a", 2));
+        Assert.Equal(["a", "b", "c", "x"], AutoList.Toggle(list, "x"));
+        Assert.Equal(["a", "c"], AutoList.Toggle(list, "b"));
+        Assert.Equal(["a", "c"], AutoList.Remove(list, "b"));
+        Assert.Equal(["Forge"], AutoList.Filter([new WorkRow("1", "Forge"), new WorkRow("2", "Well")], " for ").Select(r => r.Caption));
+    }
+
+    [Fact]
+    public void The_work_buttons_say_what_they_set()
+    {
+        Assert.Equal("Set Primary Work", DeskWindow.PrimaryCaption);
+        Assert.Equal("Configure Auto-Work", DeskWindow.AutoCaption);
+    }
+
+    [Theory]
+    [InlineData("mine", "well", "mine", "well")]
+    [InlineData("", "well", "well", "")]
+    public void A_two_slot_save_makes_the_first_the_primary_and_the_second_the_auto_work(string first, string second, string primary, string auto)
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            foreach (int value in (int[])[1, 1]) w.Write(value);
+            w.Write("desk");
+            w.Write(1);
+            foreach (string text in (string[])["cage", "Pen", first, second]) w.Write(text);
+            foreach (int value in (int[])[7, 19, 30]) w.Write(value);
+            w.Write(false);
+            w.Write(5UL);
+        }
+
+        stream.Position = 0;
+        var board = new OverseerBoard();
+        board.Read(stream);
+
+        var pen = board.Desks["desk"].Pens.Single();
+        Assert.Equal((primary, auto), (pen.Primary, string.Join(",", pen.Auto)));
     }
 
     [Fact]
@@ -597,7 +670,7 @@ public sealed class OverseerTests
     /// <summary>
     /// A desk view with two workplaces and one pen.
     /// </summary>
-    static (DeskView Desk, PenView Pen) View(params Choice?[] work)
+    static (DeskView Desk, PenView Pen) View(Choice? work = null)
     {
         var pen = new PenView("cage", "Cage", "", "Cage", 40, true, LockResult.None, "Ruka", "Locked in", (20, 80), null, null, work, 7, 19);
         var desk = new DeskView("desk", "Desk", "", [pen], [], [new Choice("mine", "Mine"), new Choice("farm", "Farm")]);
@@ -659,7 +732,7 @@ public sealed class OverseerTests
         Assert.Equal("no full day yet", DeskWindow.Change(null));
         Assert.Equal("07:00", DeskWindow.Hour(7));
 
-        var (_, pen) = View(null, null);
+        var (_, pen) = View();
         Assert.Equal("Lock 40, locked", DeskWindow.LockText(pen));
         Assert.Equal("Lock 40, open (sloppy lock)", DeskWindow.LockText(pen with { Locked = false, Lock = LockResult.Sloppy }));
         Assert.Equal("Lock 40, locked (clean lock)", DeskWindow.LockText(pen with { Lock = LockResult.Clean }));
@@ -670,7 +743,7 @@ public sealed class OverseerTests
     [Fact]
     public void The_lock_line_tells_the_cage_quality_and_the_overseer_odds()
     {
-        var (_, pen) = View(null, null);
+        var (_, pen) = View();
 
         Assert.Equal("Cage quality 75. No overseer at the desk.", DeskWindow.LockTip(pen with { Quality = 75 }));
         Assert.Equal("Cage quality 75. The overseer locks it well 63% of the time, more as its Engineering grows.",

@@ -314,7 +314,7 @@ public sealed class PrisonerTests
         new(site, site, "", [.. pens.Select(p => Pen(p, "", false, null))], [.. reach.Select(c => new CageChoice(c, c, "", pens.Contains(c) ? site : "", pens.Contains(c)))], []);
 
     static PenView Pen(string cage, string slave, bool enslaved, (double, double)? numbers) =>
-        new(cage, "Cage " + cage, "", "Cage", 10, true, LockResult.None, slave, DeskViews.LockedIn, numbers, null, null, [], 7, 19, Enslaved: enslaved);
+        new(cage, "Cage " + cage, "", "Cage", 10, true, LockResult.None, slave, DeskViews.LockedIn, numbers, null, null, null, 7, 19, Enslaved: enslaved);
 
     #endregion
 }

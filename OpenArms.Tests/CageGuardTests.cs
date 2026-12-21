@@ -20,6 +20,16 @@ public sealed class CageGuardTests
     }
 
     [Fact]
+    public void The_finder_patch_lands_on_the_finder_body_whose_sixth_argument_is_the_skip_filter()
+    {
+        var target = CageGuard.FinderTarget()!;
+        var parameters = target.GetParameters();
+
+        Assert.Equal(CageGuard.FinderAmong, target.Name);
+        Assert.Equal(typeof(Func<Fixture, bool>), parameters[5].ParameterType);
+    }
+
+    [Fact]
     public void The_caging_hands_the_prefix_the_prisoner_and_the_cage_in_either_shape()
     {
         var parameters = CageGuard.CagingTarget()!.GetParameters();

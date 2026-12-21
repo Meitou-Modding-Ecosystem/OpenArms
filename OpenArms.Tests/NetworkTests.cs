@@ -66,6 +66,7 @@ public sealed class NetworkTests
         new CaptureCommand([A], B, false) { Tick = 9 },
         new TakeOutCommand([A], B, null) { Tick = 9 },
         new ReturnToCageCommand([A, B], B) { Tick = 9 },
+        new ReturnToCageCommand([A], B, true) { Tick = 9 },
         new TakeOfferedJobCommand(OverseerJob.Type, "desk") { Tick = 9 },
     ];
 

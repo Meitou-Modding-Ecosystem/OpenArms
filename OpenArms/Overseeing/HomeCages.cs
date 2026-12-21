@@ -8,9 +8,9 @@ namespace OpenArms.Overseeing;
 
 /// <summary>
 /// The selection puts a slave of the player's back in its own cage (docs/open-arms.md "Put back in cage"): <paramref name="Characters"/> are the
-/// selection, <paramref name="Slave"/> the slave right-clicked.
+/// selection, <paramref name="Slave"/> the slave right-clicked; <paramref name="Shift"/> puts it behind the orders the carrier has.
 /// </summary>
-public sealed record ReturnToCageCommand(IReadOnlyList<CharacterId> Characters, CharacterId Slave) : SimCommand;
+public sealed record ReturnToCageCommand(IReadOnlyList<CharacterId> Characters, CharacterId Slave, bool Shift = false) : SimCommand;
 
 /// <summary>
 /// A slave's own cage as its right-click row shows it: the cage's fixture id, its shown name, and whether the slave can go in now (nobody else in
@@ -56,17 +56,18 @@ public static class HomeCages
             return false;
         if (board.AllPens.FirstOrDefault(p => p.Slave == c.LastingId.Value) is not { } pen) return false;
         if (Home(world, pen) is not { Free: true } home || !Sender(world, command, c.SlaveOwner)) return false;
-        if (TakeOut.Carrier(world, command.Characters, world.Characters.Next[slot].Position) is not { } carrier) return false;
+        if (TakeOut.Carrier(world, command.Characters, world.Characters.Next[slot].Position, command.Shift) is not { } carrier) return false;
 
-        if (!world.GiveOrder(carrier, TaskType.LiftPersonPlayerOrder, home.Slave).CanRun) return false;
+        // Behind other orders the lift's check now says nothing of its turn later (the carrier may hold another slave), so both are queued anyway.
+        if (!world.GiveOrder(carrier, TaskType.LiftPersonPlayerOrder, home.Slave, queued: command.Shift).CanRun && !command.Shift) return false;
 
         world.GiveOrder(carrier, TaskType.PutInCage, site: home.Cage.Id, queued: true);
         return true;
     }
 
     /// <summary>
-    /// A pen's slave when it is a living slave of a played faction out of any cage and not on loan, with the pen's cage and whether the slave
-    /// can go in; null otherwise.
+    /// A pen's slave when it is a living slave of a played faction, or its runaway once down (<see cref="Returns"/>), out of any cage and not on
+    /// loan, with the pen's cage and whether the slave can go in; null otherwise.
     /// </summary>
     static (CharacterId Slave, Fixture Cage, bool Free)? Home(World world, Pen pen)
     {
@@ -75,10 +76,16 @@ public static class HomeCages
         var who = world.LastingIds.Find(new LastingId(pen.Slave));
         var table = world.Characters;
         if (who.IsNone || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) return null;
-        if (table.Cold(slot) is not { IsImprisoned: false } c || !PenSight.IsPlayersSlave(world, c)) return null;
+        if (table.Cold(slot) is not { IsImprisoned: false, IsPlayer: false } c || c.Medical is { Dead: true }) return null;
+        if (!Played.Faction(world, c.SlaveOwner) || !Returns(c.SlaveState, c.Medical is { Incapacitated: true } or { Crawling: true })) return null;
 
         return (who, cage, FixtureRegistry.IsFreeFor(table, cage, who));
     }
+
+    /// <summary>
+    /// Whether a character of a slave state is put back: a slave (1), or an escaping one (2) once it is <paramref name="down"/>.
+    /// </summary>
+    public static bool Returns(int slaveState, bool down) => slaveState == 1 || slaveState == 2 && down;
 
     /// <summary>
     /// Whether the command's sender owns the slave: a joined player's seat faction, or any played faction for a command with no seat.

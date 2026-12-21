@@ -67,6 +67,25 @@ public sealed class HomeCageTests
         Assert.DoesNotContain(slave, HomeCages.Of(world, new GameDatabase(), board).Keys);
     }
 
+    [Theory]
+    [InlineData(1, false, true)]
+    [InlineData(1, true, true)]
+    [InlineData(2, true, true)]
+    [InlineData(2, false, false)]
+    [InlineData(0, true, false)]
+    public void A_slave_is_put_back_and_a_runaway_only_once_down(int state, bool down, bool returns) =>
+        Assert.Equal(returns, HomeCages.Returns(state, down));
+
+    [Fact]
+    public void A_runaway_on_its_feet_has_no_row()
+    {
+        using var world = World();
+        var (board, _) = Board(world);
+        Cold(world, Slave(world, board, Host)).SlaveState = 2;
+
+        Assert.Empty(HomeCages.Of(world, new GameDatabase(), board));
+    }
+
     [Fact]
     public void Nobody_selected_who_can_carry_gives_no_order()
     {
@@ -110,6 +129,12 @@ public sealed class HomeCageTests
         row.Choose();
         Assert.Equal(new ReturnToCageCommand(selected, slave) { Tick = 7 }, Assert.Single(sent), new CommandComparer());
 
+        bool shift = false;
+        var held = DeskUi.ReturnRow(view, Character(slave), selected, sent.Add, 7, () => shift)!;
+        shift = true;
+        held.Choose();
+        Assert.True(((ReturnToCageCommand)sent[^1]).Shift);
+
         Assert.True(DeskUi.ReturnRow(view, Character(new CharacterId(5, 1)), selected, sent.Add, 7)!.Unavailable);
         Assert.Null(DeskUi.ReturnRow(view, Character(new CharacterId(6, 1)), selected, sent.Add, 7));
         Assert.Null(DeskUi.ReturnRow(view, Character(slave), [slave], sent.Add, 7));
@@ -120,7 +145,7 @@ public sealed class HomeCageTests
     sealed class CommandComparer : IEqualityComparer<SimCommand>
     {
         public bool Equals(SimCommand? x, SimCommand? y) =>
-            x is ReturnToCageCommand a && y is ReturnToCageCommand b && a.Slave == b.Slave && a.Characters.SequenceEqual(b.Characters) && a.Tick == b.Tick;
+            x is ReturnToCageCommand a && y is ReturnToCageCommand b && a.Slave == b.Slave && a.Shift == b.Shift && a.Characters.SequenceEqual(b.Characters) && a.Tick == b.Tick;
 
         public int GetHashCode(SimCommand obj) => 0;
     }

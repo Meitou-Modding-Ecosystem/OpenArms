@@ -145,19 +145,21 @@ public sealed class DeskUi : IUiExtension
     /// A slave's Put Back in Cage row, when the selection right-clicks a slave of the player's out of its cage (<see cref="HomeCages"/>): greyed
     /// while someone else is in its cage.
     /// </summary>
-    IEnumerable<UiMenuVerb> ReturnRows(UiMenuTargetContext context) => ReturnRow(_view(), context.Target, context.Selected, context.Enqueue, context.Tick) is { } row ? [row] : [];
+    IEnumerable<UiMenuVerb> ReturnRows(UiMenuTargetContext context) =>
+        ReturnRow(_view(), context.Target, context.Selected, context.Enqueue, context.Tick, () => context.Shift) is { } row ? [row] : [];
 
     /// <summary>
-    /// The Put Back in Cage row for <paramref name="target"/>, or null when it is no slave of the player's out of its own cage.
+    /// The Put Back in Cage row for <paramref name="target"/>, or null when it is no slave of the player's out of its own cage; <paramref name="shift"/>
+    /// is read as the row is chosen, and puts it behind the carrier's orders.
     /// </summary>
     public static UiMenuVerb? ReturnRow(OpenArmsView view, UiMenuTarget target, IReadOnlyList<Meitou.Simulation.CharacterId> selected,
-        Action<Meitou.Simulation.SimCommand> enqueue, long tick)
+        Action<Meitou.Simulation.SimCommand> enqueue, long tick, Func<bool>? shift = null)
     {
         if (target is not { Kind: UiMenuTargetKind.Character, Character.Id: var slave } || !view.Homes.TryGetValue(slave, out var home)) return null;
         if (selected.Count == 0 || selected.Contains(slave)) return null;
 
         var characters = selected.ToList();
-        void Choose() => enqueue(new ReturnToCageCommand(characters, slave) { Tick = tick });
+        void Choose() => enqueue(new ReturnToCageCommand(characters, slave, shift?.Invoke() == true) { Tick = tick });
         return new UiMenuVerb(ModText.Format(HomeCages.Caption, home.Name), Choose) { Unavailable = !home.Free };
     }
 

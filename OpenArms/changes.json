@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.95",
+    "lines": [
+      "Point at Slave on a slave's character panel to see how volatility works: what raises it, what lowers it, and this slave's chance to rebel each day.",
+      "The overseer desk's Help fits its box again."
+    ]
+  },
+  {
     "version": "0.4.94",
     "lines": [
       "Cages kept for a slave who is out stay free for that slave again on the newest MeitouClient (0.43): town guards and arrests no longer fill them."

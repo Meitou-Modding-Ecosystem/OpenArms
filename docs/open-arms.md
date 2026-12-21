@@ -131,7 +131,10 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   as from one lock picked (the engine's `XpService.Lockpicking`, 1.2 times its race's lockpicking multiplier on the core curve).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
 - A captive's character panel shows its resistance (RST) over a bar under State and Goal, and a slave's volatility beside its "Slave"
-  status (`VOL 35`) through the engine's `UiRegistration.AddCharacterStatusValue`, found by reflection. On a game without that hook a slave's
+  status (`VOL 35`) through the engine's `UiRegistration.AddCharacterStatusValue`, found by reflection. Pointing at that status explains
+  volatility under the game's own text: each cause with its change, and the slave's daily chance to rebel (`Ui/VolatilityTooltip.cs`, a postfix on
+  the engine's `TooltipRuntime.BountyPanelRows`, since a value beside a game status has no tooltip of its own; where the game lacks that
+  method, the RST line's tooltip explains it in short, as the desk tile's numbers do). On a game without that hook a slave's
   row shows resistance then volatility (`RST/VOL`, `60 / 35`), since the panel has room for one row (`Ui/CaptivePanel.cs`, from the last
   look; the tooltips name them in full). Clicking a cage or pole shows its prisoner's panel, so the numbers are in sight before the overseer desk.
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).

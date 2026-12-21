@@ -42,6 +42,16 @@ public sealed class CaptivePanelTests
     }
 
     [Fact]
+    public void Volatility_is_explained_on_the_resistance_line_only_where_the_status_tooltip_does_not()
+    {
+        var slave = new CaptiveReading(35, 60);
+
+        Assert.Contains("Volatility", Assert.Single(CaptivePanel.Lines(slave, statusShown: true)).Tooltip);
+        Assert.DoesNotContain("Volatility", Assert.Single(CaptivePanel.Lines(slave, statusShown: true, explained: true)).Tooltip);
+        Assert.DoesNotContain("Volatility", Assert.Single(CaptivePanel.Lines(new CaptiveReading(null, 60), statusShown: true)).Tooltip);
+    }
+
+    [Fact]
     public void A_prisoner_has_no_status_value()
     {
         Assert.Null(CaptivePanel.Status(CaptiveReading.Of(new CaptiveRecord { Bond = Bond.HeldByPlayer, Resistance = 50 })));

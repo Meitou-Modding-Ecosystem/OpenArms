@@ -83,7 +83,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? []),
             SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
-        context.AddUi(new CaptivePanel(View));
+        bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));
+        context.AddUi(new CaptivePanel(View, explained));
         context.AddUi(new SlaveMap(View));
 
         Enslaving.Register(context);

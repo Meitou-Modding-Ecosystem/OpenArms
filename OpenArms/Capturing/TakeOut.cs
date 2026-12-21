@@ -98,7 +98,7 @@ public sealed class TakeOut
     /// <summary>
     /// The selected player character nearest the cage that can carry now.
     /// </summary>
-    static CharacterId? Carrier(World world, IEnumerable<CharacterId> selected, Vector3 at)
+    public static CharacterId? Carrier(World world, IEnumerable<CharacterId> selected, Vector3 at)
     {
         var table = world.Characters;
         CharacterId? best = null;

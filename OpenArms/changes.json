@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.92",
+    "lines": [
+      "Right click one of your slaves outside its cage with anyone selected to Put Back in Cage: the nearest selected character carries it to exactly the cage it belongs to, so it gets home even while its overseer is down."
+    ]
+  },
+  {
     "version": "0.4.91",
     "lines": [
       "The desk's caravan button is now Configure Caravan Behavior: each cage picks Stay Home, Go with the Overseer, Mine Nearby Copper, Stone or Iron, Rent, Sell or Turn in to Police.",

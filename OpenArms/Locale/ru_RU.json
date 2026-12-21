@@ -1225,5 +1225,6 @@
   "{1} c": "{1} c",
   "{1} h": "{1} ч",
   "{1} held, {2} restless": "{1} под стражей, {2} беспокойных",
-  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. Открывает обзор столов и клеток этой базы, работы и дохода рабов и динамики беспокойства."
+  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. Открывает обзор столов и клеток этой базы, работы и дохода рабов и динамики беспокойства.",
+  "Put Back in Cage ({1})": "Вернуть в клетку ({1})"
 }

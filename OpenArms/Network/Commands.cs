@@ -250,7 +250,16 @@ public static class Commands
     {
         sink.Add("capture", Codec<CaptureCommand>.Of(WriteCapture, ReadCapture), static (world, c) => OrdersAll(world, c, c.Characters));
         sink.Add("take-out", Codec<TakeOutCommand>.Of(WriteTakeOut, ReadTakeOut), static (world, c) => OrdersAll(world, c, c.Characters));
+        sink.Add("return-to-cage", Codec<ReturnToCageCommand>.Of(WriteReturn, ReadReturn), static (world, c) => OrdersAll(world, c, c.Characters));
     }
+
+    static void WriteReturn(BinaryWriter w, ReturnToCageCommand c)
+    {
+        w.WriteList(c.Characters, static (w, id) => w.Write(id));
+        w.Write(c.Slave);
+    }
+
+    static ReturnToCageCommand ReadReturn(BinaryReader r, long tick) => new(r.ReadList(static r => r.ReadId()), r.ReadId()) { Tick = tick };
 
     static void WriteCapture(BinaryWriter w, CaptureCommand c)
     {

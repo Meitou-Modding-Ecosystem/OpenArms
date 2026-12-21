@@ -62,6 +62,11 @@ public sealed record OpenArmsView
     /// The caravans out now and the slaves on loan.
     /// </summary>
     public CaravanErrands Errands { get; init; } = CaravanErrands.Empty;
+
+    /// <summary>
+    /// The own cage of each slave of the players' out of a cage, for its Put Back in Cage row.
+    /// </summary>
+    public IReadOnlyDictionary<CharacterId, HomeCage> Homes { get; init; } = new Dictionary<CharacterId, HomeCage>();
 }
 
 /// <summary>
@@ -89,6 +94,7 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         Part(writer, "leaders", extra.CaravanLeaders, static (w, p) => w.WriteIds(p));
         Part(writer, "poles", extra.Poles, static (w, p) => w.WriteMap(p, static (w, k) => w.Write(k), WritePole));
         Part(writer, "errands", extra.Errands, WriteErrands);
+        Part(writer, "homes", extra.Homes, static (w, p) => w.WriteMap(p, static (w, k) => w.Write(k), WriteHome));
     }
 
     /// <summary>
@@ -105,6 +111,7 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         CaravanLeaders = reader.ReadIds(),
         Poles = reader.ReadMap(static r => r.ReadString(), ReadPole, StringComparer.Ordinal),
         Errands = ReadErrands(reader),
+        Homes = reader.ReadMap(static r => r.ReadId(), ReadHome),
     };
 
     /// <summary>
@@ -323,6 +330,15 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
     }
 
     static PoleOffer ReadPole(BinaryReader r) => new(r.ReadBoolean(), r.ReadBoolean());
+
+    static void WriteHome(BinaryWriter w, HomeCage h)
+    {
+        w.Write(h.Cage);
+        w.Write(h.Name);
+        w.Write(h.Free);
+    }
+
+    static HomeCage ReadHome(BinaryReader r) => new(r.ReadString(), r.ReadString(), r.ReadBoolean());
 
     #endregion
 

@@ -257,9 +257,10 @@ public static class Commands
     {
         w.WriteList(c.Characters, static (w, id) => w.Write(id));
         w.Write(c.Slave);
+        w.Write(c.Shift);
     }
 
-    static ReturnToCageCommand ReadReturn(BinaryReader r, long tick) => new(r.ReadList(static r => r.ReadId()), r.ReadId()) { Tick = tick };
+    static ReturnToCageCommand ReadReturn(BinaryReader r, long tick) => new(r.ReadList(static r => r.ReadId()), r.ReadId(), r.ReadBoolean()) { Tick = tick };
 
     static void WriteCapture(BinaryWriter w, CaptureCommand c)
     {

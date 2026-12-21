@@ -1225,5 +1225,6 @@
   "{1} c": "{1} c",
   "{1} h": "{1} h",
   "{1} held, {2} restless": "{1} retenidos, {2} inquietos",
-  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. Abre el resumen de los escritorios y jaulas de esta base, el trabajo y los ingresos de los esclavos y las tendencias de volatilidad."
+  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. Abre el resumen de los escritorios y jaulas de esta base, el trabajo y los ingresos de los esclavos y las tendencias de volatilidad.",
+  "Put Back in Cage ({1})": "Devolver a la jaula ({1})"
 }

@@ -361,6 +361,15 @@ The window (`Ui/PrisonerWindow.cs`) has three tabs:
 game hours since the last sample, mood averages each sample's captives. `PrisonerRecords` keeps 30 days per base and per faction and is saved
 with the game (layout 1). The view crosses to joined players as `open.arms:prisoners`.
 
+## Put back in cage
+
+With any of the player's characters selected, right-clicking a slave of the player's that is out of every cage shows **Put Back in Cage
+(<cage>)** (`Overseeing/HomeCages.cs`, `DeskUi.ReturnRow`). The cage is the one that owns the slave (`Pen.Slave`), on a desk or loose. The
+nearest selected character that can carry lifts the slave (awake or downed) with the game's lift order and puts it in that cage with the game's
+put in cage order, so the slave gets home while its overseer is down. The row is greyed while someone else is in the cage, and absent for a
+slave on loan, one in a cage, or one no cage owns. The server takes the command only for the sender's own slave (`return-to-cage`). The view
+carries each slave's home as `OpenArmsView.Homes`, refreshed with the desk windows.
+
 ## Panel order
 
 On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Ui/PanelOrder.cs`), Manage overseer desk and a travel pole's buttons show

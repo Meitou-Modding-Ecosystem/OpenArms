@@ -1225,5 +1225,6 @@
   "{1} c": "{1} c",
   "{1} h": "{1} 小时",
   "{1} held, {2} restless": "关押 {1}，不安分 {2}",
-  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}。打开本据点监工桌与笼子、奴隶工作与收入以及躁动趋势的总览。"
+  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}。打开本据点监工桌与笼子、奴隶工作与收入以及躁动趋势的总览。",
+  "Put Back in Cage ({1})": "放回笼子 ({1})"
 }

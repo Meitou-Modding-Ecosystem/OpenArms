@@ -45,6 +45,7 @@ public sealed class ViewSource(Func<CaptiveSystem?> captives, Func<CaptivitySyst
             CaravanLeaders = Leaders(desks?.CaravanLeaders),
             Poles = desks?.Poles ?? OpenArmsView.Empty.Poles,
             Errands = desks?.Errands ?? CaravanErrands.Empty,
+            Homes = desks?.Homes ?? OpenArmsView.Empty.Homes,
         };
     }
 
@@ -65,7 +66,8 @@ public sealed class ViewSource(Func<CaptiveSystem?> captives, Func<CaptivitySyst
     public static bool Same(OpenArmsView a, OpenArmsView b) =>
         ReferenceEquals(a.Readings, b.Readings) && ReferenceEquals(a.Slaves, b.Slaves) && ReferenceEquals(a.Captivity, b.Captivity)
         && ReferenceEquals(a.Capture, b.Capture) && ReferenceEquals(a.Desks, b.Desks) && ReferenceEquals(a.Assigned, b.Assigned)
-        && ReferenceEquals(a.CaravanLeaders, b.CaravanLeaders) && ReferenceEquals(a.Poles, b.Poles) && ReferenceEquals(a.Errands, b.Errands);
+        && ReferenceEquals(a.CaravanLeaders, b.CaravanLeaders) && ReferenceEquals(a.Poles, b.Poles) && ReferenceEquals(a.Errands, b.Errands)
+        && ReferenceEquals(a.Homes, b.Homes);
 }
 
 /// <summary>

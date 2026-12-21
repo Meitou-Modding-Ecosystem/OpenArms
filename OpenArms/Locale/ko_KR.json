@@ -1225,5 +1225,6 @@
   "{1} c": "{1} c",
   "{1} h": "{1}시간",
   "{1} held, {2} restless": "수용 {1}, 불안 {2}",
-  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. 이 기지의 책상과 우리, 노예의 노동과 수입, 불안정 추이를 보여 주는 개요를 엽니다."
+  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. 이 기지의 책상과 우리, 노예의 노동과 수입, 불안정 추이를 보여 주는 개요를 엽니다.",
+  "Put Back in Cage ({1})": "우리에 다시 넣기 ({1})"
 }

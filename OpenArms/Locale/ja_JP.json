@@ -1225,5 +1225,6 @@
   "{1} c": "{1} c",
   "{1} h": "{1} 時間",
   "{1} held, {2} restless": "収容 {1}、荒れている {2}",
-  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}。この拠点の机と檻、奴隷の労働と収入、不穏の推移の概要を開きます。"
+  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}。この拠点の机と檻、奴隷の労働と収入、不穏の推移の概要を開きます。",
+  "Put Back in Cage ({1})": "檻に戻す ({1})"
 }

@@ -208,6 +208,16 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     public IReadOnlyDictionary<string, PoleOffer> Poles => _poles.Offers;
 
     /// <summary>
+    /// The own cage of each slave of the player's out of a cage, for its Put Back in Cage row (<see cref="HomeCages"/>), as of the last views.
+    /// </summary>
+    public IReadOnlyDictionary<CharacterId, HomeCage> Homes => _homes;
+
+    /// <summary>
+    /// The slaves' own cages, replaced whole.
+    /// </summary>
+    volatile IReadOnlyDictionary<CharacterId, HomeCage> _homes = new Dictionary<CharacterId, HomeCage>();
+
+    /// <summary>
     /// The cages kept for their pen's slave while it is out (<see cref="Reservations"/>), as of the last views.
     /// </summary>
     public IReadOnlySet<string> Reserved => _reserved;
@@ -290,6 +300,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _kept = kept;
         _reserved = new HashSet<string>(kept.Keys, StringComparer.Ordinal);
         _poles.Publish(world, Board, _reserved);
+        _homes = HomeCages.Of(world, data, Board);
     }
 
     public void Write(Stream stream) => Board.Write(stream);
@@ -442,6 +453,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
             case AssignOverseerCommand o when IsDesk(world, o.Desk): OverseerJob.Assign(world, o.Desk, world.Players.SeatOf(o)?.Selection, o.Type); break;
             case StartTripCommand t: Missions.StartNow(world, Board, t.Overseer); break;
             case TakeOfferedJobCommand j: OfferedJobs.Apply(world, j); break;
+            case ReturnToCageCommand r: HomeCages.Return(world, Board, r); break;
         }
     }
 

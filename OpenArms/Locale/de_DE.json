@@ -1225,5 +1225,6 @@
   "{1} c": "{1} c",
   "{1} h": "{1} Std.",
   "{1} held, {2} restless": "{1} gefangen, {2} unruhig",
-  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. Öffnet die Übersicht über Pulte und Käfige dieses Stützpunkts, Arbeit und Einnahmen der Sklaven und den Verlauf der Unruhe."
+  "{1}. Opens the overview of this base's desks and cages, the slaves' work and income, and volatility trends.": "{1}. Öffnet die Übersicht über Pulte und Käfige dieses Stützpunkts, Arbeit und Einnahmen der Sklaven und den Verlauf der Unruhe.",
+  "Put Back in Cage ({1})": "Zurück in den Käfig ({1})"
 }

@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "監督のキャラバン最低スタミナ",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "KenZzz使用時：スタミナがこの値より低い監督はキャラバンを率いて出発せず、家に残る。",
   "The overseer is asleep. The caravan sets out once it is up.": "監督は眠っている。起きたらキャラバンは出発する。",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "監督は疲れすぎてキャラバンを率いられない：スタミナ{1}、必要なのは{2}。"
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "監督は疲れすぎてキャラバンを率いられない：スタミナ{1}、必要なのは{2}。",
+  "Shackle Station": "枷の鍛冶台",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "枷とその錠を作る小さな炉と金床。研究で覚えた枷はどの等級もここで作れるが、ほかの物は作れない。"
 }

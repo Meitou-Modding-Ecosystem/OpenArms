@@ -182,11 +182,19 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   `build materials` and `construction`.
 - **Smithing** (`Slavery/IronsSmithy.cs`): the eight graded irons are added to the `armour crafts` of every Weapon Smith tier: Weapon Smith
   (`2033-gamedata.base`), Weapon Smith II (`2102`) and Weapon Smith III (`2105`), each through its functionality in the merged data and the
-  game's own one (`2035`, `2103`, `2104`; each tier has its own), and to every other functionality whose merged data has `weapon crafts`
-  (benches mods add, such as UWE's Weapon Smith IV and V and its faction forges). Each grade's research enables it (`enable armour`). A pair's recipe
+  game's own one (`2035`, `2103`, `2104`; each tier has its own), to every other functionality whose merged data has `weapon crafts`
+  (benches mods add, such as UWE's Weapon Smith IV and V and its faction forges), and to the Heavy Armour Smithy's (`2257`, the game's
+  functionality `2296` and its building's in the merged data; it keeps its own armour). Each grade's research enables it (`enable armour`). A pair's recipe
   is its `ingredients`: the original draws each listed item of an armour at its total coverage / 100 (1 for the irons, which cover nothing) and
   ignores the amounts, so each grade lists at most two items, one of each. A Meitou that still charges crafted armour from the bench's
   `consumes` makes every pair cost 1 Iron Plates.
+- **Shackle Station** (`4916-OpenArms.mod`, `Slavery/ShackleStation.cs`): a bench in the **OPEN ARMS** build menu category for 10 building
+  materials, unlocked by the Rusty Irons research. Its look is `OpenArms/Structures/shackle-station.glb` (the import's `900100-OpenArms.mod`,
+  1.25 m tall, its forge and open shelf at the front, the model's +Z side); without it, a copy of the Weapon Smith. Its functionality
+  (`4917-OpenArms.mod`) is a copy of the Weapon Smith's (`2035`: crafting, Weapon Smithing, one operator, its clip and sound) whose only crafts
+  are the eight irons; each grade shows once its research is done. With the model, two of the game's use nodes (`1183-gamedata.base`) stand
+  in front, 4.5 units either side of the middle and 8.5 units out, turned -90 degrees so their marker points at the bench, in place of any the
+  look had; the Weapon Smith copy keeps the smith's own.
 - The poles and cages are records of their own (`<number>-OpenArms.mod`, fixed), so another mod editing or renaming the game's cage and pole
   leaves them alone; only the look and the other fields come from the original when the game loads. They sit with the desk in the build menu
   category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the mod's research (below). The game's
@@ -201,7 +209,7 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | Reinforced Prisoner Cages | `4921` | 2 | 4 | 4 | Prisoner Cages | Reinforced Prisoner Cage |
 | Iron Prisoner Cages | `4922` | 3 | 4 | 4 | Reinforced Prisoner Cages | Iron Prisoner Cage |
 | Overseer Desk | `4923` | 2 | 5 | 4 | Prisoner Cages | Overseer Desk, Travel Prisoner Pole |
-| Rusty Irons | `4924` | 1 | 2 | 1 | | Rusty Leg Irons, Rusty Hive Irons |
+| Rusty Irons | `4924` | 1 | 2 | 1 | | Rusty Leg Irons, Rusty Hive Irons, Shackle Station |
 | Leg Irons | `4925` | 1 | 3 | 2 | Rusty Irons | Leg Irons, Hive Irons |
 | Heavy Irons | `4926` | 2 | 4 | 4 | Leg Irons | Heavy Leg Irons, Heavy Hive Irons |
 | Masterwork Irons | `4927` | 3 | 4 | 4 | Heavy Irons | Masterwork Leg Irons, Masterwork Hive Irons |

@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "监工带商队的最低体力",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "使用KenZzz时：体力低于此值的监工留在家里，不带商队出发。",
   "The overseer is asleep. The caravan sets out once it is up.": "监工在睡觉。他一起床商队就出发。",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "监工太累了，带不了商队：体力{1}，需要{2}。"
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "监工太累了，带不了商队：体力{1}，需要{2}。",
+  "Shackle Station": "镣铐工作台",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "一座小炉子和铁砧，用来打造镣铐和镣铐上的锁。研究学会的每一等镣铐都能在这里打造，别的什么都做不了。"
 }

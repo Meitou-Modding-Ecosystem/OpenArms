@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "Endurance minimale du surveillant pour les caravanes",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "Avec KenZzz : un surveillant qui a moins d'endurance que cela reste chez lui au lieu de mener une caravane.",
   "The overseer is asleep. The caravan sets out once it is up.": "Le surveillant dort. La caravane part dès qu'il est debout.",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Le surveillant est trop fatigué pour mener une caravane : endurance {1}, il lui faut {2}."
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Le surveillant est trop fatigué pour mener une caravane : endurance {1}, il lui faut {2}.",
+  "Shackle Station": "Forge à fers",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Une petite forge et une enclume pour faire des fers et leurs serrures. Chaque qualité de fers que la recherche a enseignée se fait ici, et rien d'autre."
 }

@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "감독관 카라반 최소 체력",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "KenZzz 사용 시: 체력이 이보다 낮은 감독관은 카라반을 이끌고 나가지 않고 집에 남는다.",
   "The overseer is asleep. The caravan sets out once it is up.": "감독관이 자고 있다. 일어나면 카라반이 출발한다.",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "감독관이 너무 지쳐서 카라반을 이끌 수 없다: 체력 {1}, 필요한 체력 {2}."
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "감독관이 너무 지쳐서 카라반을 이끌 수 없다: 체력 {1}, 필요한 체력 {2}.",
+  "Shackle Station": "족쇄 작업대",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "족쇄와 그 자물쇠를 만드는 작은 화로와 모루. 연구로 익힌 족쇄는 등급마다 여기서 만들 수 있지만, 다른 것은 만들 수 없다."
 }

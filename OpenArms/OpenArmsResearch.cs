@@ -8,7 +8,7 @@ namespace OpenArms;
 
 /// <summary>
 /// The mod's research (docs/open-arms.md "Research"), made in the late data phase: the basic cages first, then one topic per better cage, one
-/// for the overseer desk and one per grade of irons, each unlocking only the mod's own buildings and irons, so another mod moving or gating the
+/// for the overseer desk and one per grade of irons (the first also the Shackle Station), each unlocking only the mod's own buildings and irons, so another mod moving or gating the
 /// game's cage changes nothing.
 /// </summary>
 public static class OpenArmsResearch
@@ -61,7 +61,7 @@ public static class OpenArmsResearch
             [DeskRecords.Desk, SlaveGear.TravelPoleRecord], 4920),
         new(4924, ModText.Mark("Rusty Irons"), 1, 2, 1,
             ModText.Mark("Crude irons a smith can hammer out of a single iron plate. They hold a prisoner who has no tools and no patience."),
-            [], null, Irons(0)),
+            [ShackleStation.Station], null, Irons(0)),
         new(4925, ModText.Mark("Leg Irons"), 1, 3, 2,
             ModText.Mark("Proper irons with a copper lock that takes more than a bent nail to open."), [], 4924, Irons(1)),
         new(4926, ModText.Mark("Heavy Irons"), 2, 4, 4,

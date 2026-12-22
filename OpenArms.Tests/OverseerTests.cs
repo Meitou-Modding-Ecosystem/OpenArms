@@ -159,6 +159,21 @@ public sealed class OverseerTests
         Assert.DoesNotContain(DeskWindow.HelpText, h => h.Text.Contains("Rent out", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de_DE")]
+    [InlineData("es_ES")]
+    [InlineData("fr_FR")]
+    [InlineData("it_IT")]
+    [InlineData("pt_BR")]
+    [InlineData("ru_RU")]
+    public void The_help_fits_its_box_in_every_language(string language)
+    {
+        var (used, room) = DeskWindow.HelpFit(text => GutenStructure.Localisation.ModText.Lookup(language, text));
+
+        Assert.InRange(used, 0, room);
+    }
+
     [Fact]
     public void Help_text_wraps_at_spaces_within_the_width()
     {

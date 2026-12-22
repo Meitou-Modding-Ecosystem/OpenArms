@@ -131,7 +131,10 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   as from one lock picked (the engine's `XpService.Lockpicking`, 1.2 times its race's lockpicking multiplier on the core curve).
 - Each game day's change of both numbers is kept for three days (`CaptiveRecord.Yesterday`, `DailyAverage`), shown on the overseer desk.
 - A captive's character panel shows its resistance (RST) over a bar under State and Goal, and a slave's volatility beside its "Slave"
-  status (`VOL 35`) through the engine's `UiRegistration.AddCharacterStatusValue`, found by reflection. On a game without that hook a slave's
+  status (`VOL 35`) through the engine's `UiRegistration.AddCharacterStatusValue`, found by reflection. Pointing at that status explains
+  volatility under the game's own text: each cause with its change, and the slave's daily chance to rebel (`Ui/VolatilityTooltip.cs`, a postfix on
+  the engine's `TooltipRuntime.BountyPanelRows`, since a value beside a game status has no tooltip of its own; where the game lacks that
+  method, the RST line's tooltip explains it in short, as the desk tile's numbers do). On a game without that hook a slave's
   row shows resistance then volatility (`RST/VOL`, `60 / 35`), since the panel has room for one row (`Ui/CaptivePanel.cs`, from the last
   look; the tooltips name them in full). Clicking a cage or pole shows its prisoner's panel, so the numbers are in sight before the overseer desk.
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
@@ -179,11 +182,19 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   `build materials` and `construction`.
 - **Smithing** (`Slavery/IronsSmithy.cs`): the eight graded irons are added to the `armour crafts` of every Weapon Smith tier: Weapon Smith
   (`2033-gamedata.base`), Weapon Smith II (`2102`) and Weapon Smith III (`2105`), each through its functionality in the merged data and the
-  game's own one (`2035`, `2103`, `2104`; each tier has its own), and to every other functionality whose merged data has `weapon crafts`
-  (benches mods add, such as UWE's Weapon Smith IV and V and its faction forges). Each grade's research enables it (`enable armour`). A pair's recipe
+  game's own one (`2035`, `2103`, `2104`; each tier has its own), to every other functionality whose merged data has `weapon crafts`
+  (benches mods add, such as UWE's Weapon Smith IV and V and its faction forges), and to the Heavy Armour Smithy's (`2257`, the game's
+  functionality `2296` and its building's in the merged data; it keeps its own armour). Each grade's research enables it (`enable armour`). A pair's recipe
   is its `ingredients`: the original draws each listed item of an armour at its total coverage / 100 (1 for the irons, which cover nothing) and
   ignores the amounts, so each grade lists at most two items, one of each. A Meitou that still charges crafted armour from the bench's
   `consumes` makes every pair cost 1 Iron Plates.
+- **Shackle Station** (`4916-OpenArms.mod`, `Slavery/ShackleStation.cs`): a bench in the **OPEN ARMS** build menu category for 10 building
+  materials, unlocked by the Rusty Irons research. Its look is `OpenArms/Structures/shackle-station.glb` (the import's `900100-OpenArms.mod`,
+  1.25 m tall, its forge and open shelf at the front, the model's +Z side); without it, a copy of the Weapon Smith. Its functionality
+  (`4917-OpenArms.mod`) is a copy of the Weapon Smith's (`2035`: crafting, Weapon Smithing, one operator, its clip and sound) whose only crafts
+  are the eight irons; each grade shows once its research is done. With the model, two of the game's use nodes (`1183-gamedata.base`) stand
+  in front, 4.5 units either side of the middle and 8.5 units out, turned -90 degrees so their marker points at the bench, in place of any the
+  look had; the Weapon Smith copy keeps the smith's own.
 - The poles and cages are records of their own (`<number>-OpenArms.mod`, fixed), so another mod editing or renaming the game's cage and pole
   leaves them alone; only the look and the other fields come from the original when the game loads. They sit with the desk in the build menu
   category **OPEN ARMS**, each in a row of its own, without the original's upgrades, and are unlocked by the mod's research (below). The game's
@@ -198,7 +209,7 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | Reinforced Prisoner Cages | `4921` | 2 | 4 | 4 | Prisoner Cages | Reinforced Prisoner Cage |
 | Iron Prisoner Cages | `4922` | 3 | 4 | 4 | Reinforced Prisoner Cages | Iron Prisoner Cage |
 | Overseer Desk | `4923` | 2 | 5 | 4 | Prisoner Cages | Overseer Desk, Travel Prisoner Pole |
-| Rusty Irons | `4924` | 1 | 2 | 1 | | Rusty Leg Irons, Rusty Hive Irons |
+| Rusty Irons | `4924` | 1 | 2 | 1 | | Rusty Leg Irons, Rusty Hive Irons, Shackle Station |
 | Leg Irons | `4925` | 1 | 3 | 2 | Rusty Irons | Leg Irons, Hive Irons |
 | Heavy Irons | `4926` | 2 | 4 | 4 | Leg Irons | Heavy Leg Irons, Heavy Hive Irons |
 | Masterwork Irons | `4927` | 3 | 4 | 4 | Heavy Irons | Masterwork Leg Irons, Masterwork Hive Irons |
@@ -360,6 +371,17 @@ The window (`Ui/PrisonerWindow.cs`) has three tabs:
 `Prisoners/PrisonerSystem.cs` samples every 30 ticks: desks belong to the outpost they are members of (`TownLookup.MemberTown`), hours are the
 game hours since the last sample, mood averages each sample's captives. `PrisonerRecords` keeps 30 days per base and per faction and is saved
 with the game (layout 1). The view crosses to joined players as `open.arms:prisoners`.
+
+## Put back in cage
+
+With any of the player's characters selected, right-clicking a slave of the player's that is out of every cage shows **Put Back in Cage
+(<cage>)** (`Overseeing/HomeCages.cs`, `DeskUi.ReturnRow`). The cage is the one that owns the slave (`Pen.Slave`), on a desk or loose. The
+nearest selected character that can carry lifts the slave (awake or downed) with the game's lift order and puts it in that cage with the game's
+put in cage order, so the slave gets home while its overseer is down. Shift puts it behind the carrier's orders, so
+one character returns several slaves in turn. A runaway has the row once it is down (knocked out or crawling), and the overseer's hourly
+walk past makes a caged runaway obey again. The row is greyed while someone else is in the cage, and absent for a runaway on its feet, a
+slave on loan, one in a cage, or one no cage owns. The server takes the command only for the sender's own slave (`return-to-cage`). The view
+carries each slave's home as `OpenArmsView.Homes`, refreshed with the desk windows.
 
 ## Panel order
 
@@ -813,6 +835,19 @@ agrees at 50 percent plus half its trust.
   else nearby either while the captive lies there. The player's own looting and every captive job are untouched. Without a death item (no
   Execution) nothing changes.
 
+## With KenZzz
+
+With KenZzz (0.15.0 or newer) loaded, in either load order, Open Arms reads its `KenZzz.KenZzzApi` by reflection (`Overseeing/KenZzzLink.cs`),
+never through a reference; without it none of this applies.
+
+- **Setting out:** a mission's overseer with less stamina than **Overseer Caravan Minimum Stamina** (default 50), or one Auto-Sleep has in bed or
+  on its way there, stays home; the desk says why.
+- **On a trip:** once Auto-Sleep wants the overseer in bed (its faction's Auto-Sleep, Sleep by Day, Sleep at Night), the trip's order is dropped
+  and a carried slave put down, since Auto-Sleep sends only a member with no order queued. The leg gives no order while it walks to bed and
+  sleeps, and goes on once it is up. Without a bed within an hour (Auto-Sleep's own retry) it heads home and sleeps there.
+- **At home:** the overseer job's rounds are a job, which Auto-Sleep's Sleep order interrupts. An overseer Auto-Sleep sent to bed looks for no
+  sneaking slaves, chases no runaway and beats no slave, so no order of Open Arms gets it up.
+
 ## Multiplayer
 
 - Needs Meitou 0.28.0 (`apiVersion` 9): networked commands and snapshot extras.
@@ -847,6 +882,7 @@ agrees at 50 percent plus half its trust.
 | Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
 | Locking XP | 0 to 300 %, default 100 | Engineering an overseer gains per lock, in percent of one lockpicking roll's training |
 | Lock check difficulty | 0 to 200 %, default 100 | how much a cage's quality over 75 lowers the overseer's pass chance (0: never) |
+| Overseer Caravan Minimum Stamina | 0 to 100, default 50, shown only with KenZzz | an overseer under it stays home from a caravan ("With KenZzz") |
 
 ## Dialogue codes
 

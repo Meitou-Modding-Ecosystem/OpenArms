@@ -50,6 +50,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.Log($"slavers: {OpenArmsData.SlaverMenuCount(file)} slave trading choices offer the player's slaves too");
         context.Log($"loans: {OpenArmsData.LoanMenuCount(file)} trading, hiring and bounty choices offer the caravan's slaves on loan");
         if (!OpenArmsData.HasDesk(file)) context.Log("no look for the overseer desk: the game has no table to copy, so the desk is not offered");
+        if (!OpenArmsData.HasStation(file)) context.Log("no Shackle Station: the game has no Weapon Smith to copy, so irons are made only at the smiths");
     }
 
     /// <summary>
@@ -83,7 +84,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? []),
             SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
-        context.AddUi(new CaptivePanel(View));
+        bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));
+        context.AddUi(new CaptivePanel(View, explained));
         context.AddUi(new SlaveMap(View));
 
         Enslaving.Register(context);
@@ -160,7 +162,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms overseers", build =>
         {
             var population = build.Data;
-            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log, () => Settings.Locking);
+            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log, () => Settings.Locking,
+                () => Settings.CaravanStamina);
             relations = build.Data.Relations;
             built(system);
             return system;

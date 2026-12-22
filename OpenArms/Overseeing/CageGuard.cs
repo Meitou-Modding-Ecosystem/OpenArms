@@ -5,6 +5,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Locks;
+using Meitou.Simulation.Population;
 
 namespace OpenArms.Overseeing;
 
@@ -94,11 +95,17 @@ public static class CageGuard
         [typeof(World), typeof(CharacterCold), typeof(Vector3), typeof(string), typeof(Func<Fixture, bool>), typeof(bool)]), typeof(Fixture));
 
     /// <summary>
-    /// <see cref="FinderAmong"/>, or null.
+    /// <see cref="FinderAmong"/>, or null: its fifth parameter is the towns whose cages it weighs (<c>PopulationData</c>, Meitou 0.43) or, in
+    /// older games, a cage filter. The skip filter is the sixth in both.
     /// </summary>
-    static MethodInfo? AmongTarget() => Shaped(AccessTools.Method(typeof(FixtureRegistry), FinderAmong,
-        [typeof(World), typeof(CharacterCold), typeof(Vector3), typeof(string), typeof(Func<Fixture, bool>), typeof(Func<Fixture, bool>),
-            typeof(bool)]), typeof(Fixture));
+    static MethodInfo? AmongTarget() => AmongShaped(typeof(PopulationData)) ?? AmongShaped(typeof(Func<Fixture, bool>));
+
+    /// <summary>
+    /// <see cref="FinderAmong"/> with <paramref name="fifth"/> as its fifth parameter, or null.
+    /// </summary>
+    static MethodInfo? AmongShaped(Type fifth) => Shaped(AccessTools.Method(typeof(FixtureRegistry), FinderAmong,
+        [typeof(World), typeof(CharacterCold), typeof(Vector3), typeof(string), fifth, typeof(Func<Fixture, bool>), typeof(bool)]),
+        typeof(Fixture));
 
     /// <summary>
     /// The named cage check to patch; null when the running game has none of that shape.

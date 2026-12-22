@@ -7,7 +7,8 @@ namespace OpenArms;
 /// <summary>
 /// Everything the late data phase adds, as a data file's records: the conversation (<see cref="PrisonerDialogue"/>), one change per character
 /// or squad that gets it (<see cref="DialogueAttach"/>), then one per Recruit Prisoners root that the setting gates (<see cref="RecruitPrisoners"/>), then the slave gear
-/// (<see cref="SlaveGear"/>) and its place at the Weapon Smith (<see cref="IronsSmithy"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>), the research unlocking them
+/// (<see cref="SlaveGear"/>) and its place at the Weapon Smith and Heavy Armour Smithy (<see cref="IronsSmithy"/>) and the Shackle Station
+/// (<see cref="ShackleStation"/>), the overseer desk (<see cref="Overseeing.DeskRecords"/>), the research unlocking them
 /// (<see cref="OpenArmsResearch"/>) and the offer of slaves to slavers
 /// (<see cref="SlaverLines"/>) and the offer to lend the caravan's slaves (<see cref="Overseeing.LoanLines"/>).
 /// </summary>
@@ -28,6 +29,7 @@ public static class OpenArmsData
         var captivity = Captivity.CaptivityRecords.Build(db);
         file.Records.AddRange(gear);
         file.Records.AddRange(IronsSmithy.Build(db, SlaveGear.Made(gear)));
+        file.Records.AddRange(ShackleStation.Build(db, SlaveGear.Made(gear)));
         file.Records.AddRange(Overseeing.DeskRecords.Build(db, Overseeing.DeskRecords.Shackles(db, gear.Concat(captivity))));
         file.Records.AddRange(OpenArmsResearch.Build(db, Unlockable(file)));
         file.Records.AddRange(SlaverLines.Build(db));
@@ -53,12 +55,18 @@ public static class OpenArmsData
     /// How many leg irons, cages and poles the file adds.
     /// </summary>
     public static int GearCount(FcsFile file) =>
-        file.Records.Count(r => !r.IsModified && r.RecordType is FcsRecordType.Armour or FcsRecordType.Building && r.StringId != Overseeing.DeskRecords.Desk);
+        file.Records.Count(r => !r.IsModified && r.RecordType is FcsRecordType.Armour or FcsRecordType.Building
+            && r.StringId is not (Overseeing.DeskRecords.Desk or ShackleStation.Station));
 
     /// <summary>
     /// Whether the file adds the overseer desk.
     /// </summary>
     public static bool HasDesk(FcsFile file) => file.Records.Any(r => r.StringId == Overseeing.DeskRecords.Desk);
+
+    /// <summary>
+    /// Whether the file adds the Shackle Station.
+    /// </summary>
+    public static bool HasStation(FcsFile file) => file.Records.Any(r => r.StringId == ShackleStation.Station);
 
     /// <summary>
     /// How many slave trading choice lists get the offer of the player's slaves.

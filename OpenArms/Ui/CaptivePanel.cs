@@ -13,7 +13,8 @@ namespace OpenArms.Ui;
 /// numbers are in sight without an overseer desk.
 /// </summary>
 /// <param name="view">The view on screen.</param>
-public sealed class CaptivePanel(Func<OpenArmsView> view) : IUiExtension
+/// <param name="explained">Whether the status's tooltip explains volatility (<see cref="VolatilityTooltip"/>).</param>
+public sealed class CaptivePanel(Func<OpenArmsView> view, bool explained = false) : IUiExtension
 {
     #region Registration
 
@@ -61,7 +62,8 @@ public sealed class CaptivePanel(Func<OpenArmsView> view) : IUiExtension
     /// The volatility line's tooltip.
     /// </summary>
     public static readonly string VolatilityTip =
-        ModText.Mark("Volatility: how close this slave is to running or fighting back. Above 25 it may rebel any day.");
+        ModText.Mark("Volatility: how close this slave is to running or fighting back. Work, good health, meeting other slaves and combat skill raise it."
+            + " Talking, an overseer nearby, hunger, wounds and being knocked out lower it. Above 25 it may rebel any day.");
 
     /// <summary>
     /// The resistance line's tooltip.
@@ -73,7 +75,7 @@ public sealed class CaptivePanel(Func<OpenArmsView> view) : IUiExtension
     /// The lines of the character the panel shows: none unless the ledger keeps it.
     /// </summary>
     IEnumerable<UiCharacterLine> Lines(UiCharacterContext context, bool statusShown) =>
-        Reading(context) is { } reading ? Lines(reading, statusShown) : [];
+        Reading(context) is { } reading ? Lines(reading, statusShown, explained) : [];
 
     /// <summary>
     /// The value beside the status of the character the panel shows: none unless the ledger keeps it.
@@ -94,15 +96,15 @@ public sealed class CaptivePanel(Func<OpenArmsView> view) : IUiExtension
 
     /// <summary>
     /// A captive's line: resistance over a bar. Where the status shows volatility (<paramref name="statusShown"/>) that is all; otherwise a slave
-    /// gets both numbers on one row, resistance first (the panel has room for one row under the stats; a second is left out). Nothing for one
-    /// with neither.
+    /// gets both numbers on one row, resistance first (the panel has room for one row under the stats; a second is left out). A slave's
+    /// row explains volatility too unless the status's tooltip does (<paramref name="explained"/>). Nothing for one with neither.
     /// </summary>
-    public static IEnumerable<UiCharacterLine> Lines(CaptiveReading reading, bool statusShown = false)
+    public static IEnumerable<UiCharacterLine> Lines(CaptiveReading reading, bool statusShown = false, bool explained = false)
     {
         switch (reading)
         {
             case { Resistance: { } resistance } when statusShown:
-                yield return Line(ResistanceLabel, resistance, ResistanceTip);
+                yield return Line(ResistanceLabel, resistance, reading.Volatility is null || explained ? ResistanceTip : BothTips());
                 break;
             case { Volatility: { } volatility, Resistance: { } resistance }:
                 yield return Both(volatility, resistance);
@@ -120,12 +122,17 @@ public sealed class CaptivePanel(Func<OpenArmsView> view) : IUiExtension
     /// A slave's row: resistance then volatility, with no bar.
     /// </summary>
     static UiCharacterLine Both(double volatility, double resistance) =>
-        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, ModText.Get(ResistanceTip) + " " + ModText.Get(VolatilityTip));
+        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, BothTips());
+
+    /// <summary>
+    /// Both numbers' tooltips, resistance first.
+    /// </summary>
+    static string BothTips() => ModText.Get(ResistanceTip) + " " + ModText.Get(VolatilityTip);
 
     /// <summary>
     /// A number as a whole.
     /// </summary>
-    static string Whole(double value) => value.ToString("0", CultureInfo.InvariantCulture);
+    internal static string Whole(double value) => value.ToString("0", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// A line for a number from 0 to 100, over a bar.

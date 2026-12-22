@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.96",
+    "lines": [
+      "With KenZzz: a new setting, Overseer Caravan Minimum Stamina (50 by default), keeps a tired overseer home instead of leading a caravan out.",
+      "With KenZzz: overseers follow its Auto-Sleep bedtime. On a trip they stop for bed and go on when rested, and asleep at home they chase and punish no one."
+    ]
+  },
+  {
     "version": "0.4.95",
     "lines": [
       "Point at Slave on a slave's character panel to see how volatility works: what raises it, what lowers it, and this slave's chance to rebel each day.",

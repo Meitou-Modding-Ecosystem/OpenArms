@@ -35,9 +35,10 @@ public sealed class OverseerChase
     public IReadOnlyDictionary<CharacterId, CharacterId> After => _after;
 
     /// <summary>
-    /// Brings down or takes back every desk's runaways; one sneaking off only once <paramref name="lookout"/> spotted it.
+    /// Brings down or takes back every desk's runaways; one sneaking off only once <paramref name="lookout"/> spotted it. An overseer
+    /// <paramref name="asleep"/> (KenZzz's Auto-Sleep has it in bed or on its way) is left be.
     /// </summary>
-    public void Step(World world, OverseerBoard board, OverseerLookout? lookout = null)
+    public void Step(World world, OverseerBoard board, OverseerLookout? lookout = null, Func<CharacterId, bool>? asleep = null)
     {
         foreach (var who in _after.Keys.Where(o => !world.Characters.IsAlive(o)).ToList()) _after.Remove(who);
 
@@ -45,6 +46,7 @@ public sealed class OverseerChase
         {
             if (world.Buildings.Find(desk.Site) is not { Destroyed: false } site) continue;
             if (OverseerJob.HoldersAt(world, desk.Site) is not [var overseer, ..]) continue;
+            if (asleep?.Invoke(world.Characters.IdOf(overseer)) == true) continue;
 
             foreach (var pen in desk.Pens) Runaway(world, site.Position, overseer, pen, lookout);
         }

@@ -1238,5 +1238,9 @@
   "Hungry or starving, every 6 hours": "空腹または飢餓、6時間ごと",
   "Every {1} damage taken": "受けたダメージ{1}ごと",
   "Above {1} it may rebel, and each point more adds 1% to the daily chance. It also practises picking locks, and its overseer may beat it for its temper.": "{1}を超えると反乱することがあり、1上がるごとに1日の確率が1%増える。錠前破りの練習もし、反抗的だと監督に殴られることもある。",
-  "Chance to rebel each day": "1日の反乱確率"
+  "Chance to rebel each day": "1日の反乱確率",
+  "Overseer Caravan Minimum Stamina": "監督のキャラバン最低スタミナ",
+  "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "KenZzz使用時：スタミナがこの値より低い監督はキャラバンを率いて出発せず、家に残る。",
+  "The overseer is asleep. The caravan sets out once it is up.": "監督は眠っている。起きたらキャラバンは出発する。",
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "監督は疲れすぎてキャラバンを率いられない：スタミナ{1}、必要なのは{2}。"
 }

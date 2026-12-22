@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using GutenStructure.Localisation;
 using Meitou.Data;
@@ -198,6 +199,42 @@ public sealed record Trip(TripLeg Leg, double Since)
     /// The game hour it last called out where it heads.
     /// </summary>
     public double AnnouncedAt { get; set; } = double.NegativeInfinity;
+
+    /// <summary>
+    /// The game hour KenZzz's Auto-Sleep last wanted the overseer in bed or had it there (<see cref="Missions.Sleeps"/>); NaN while it is up.
+    /// </summary>
+    public double BedtimeSince { get; set; } = double.NaN;
+
+    /// <summary>
+    /// Whether Auto-Sleep found the overseer no bed on this leg, so it heads home and sleeps there.
+    /// </summary>
+    public bool NoBed { get; set; }
+}
+
+/// <summary>
+/// What a trip does about KenZzz's bedtime for its overseer (<see cref="Missions.BedtimeFor"/>).
+/// </summary>
+public enum BedStep : byte
+{
+    /// <summary>
+    /// The overseer is up: the leg goes on.
+    /// </summary>
+    Up,
+
+    /// <summary>
+    /// Auto-Sleep wants it in bed: the trip's order is dropped, so Auto-Sleep can send it.
+    /// </summary>
+    Stop,
+
+    /// <summary>
+    /// On its way to bed, in bed, or waiting for Auto-Sleep to find one: the leg gives no order.
+    /// </summary>
+    Wait,
+
+    /// <summary>
+    /// Auto-Sleep found it no bed within <see cref="Missions.BedSearchHours"/>: it heads home.
+    /// </summary>
+    NoBed,
 }
 
 /// <summary>
@@ -518,6 +555,12 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             int ready = Ready(world, desk, sights), over = LoansOver(world, desk);
             Tell(world, desk, overseer);
             if (resting) return;
+            if (TooTired(world, overseer) is { } tired)
+            {
+                desk.Problem = tired;
+                return;
+            }
+
             if (!ShouldSetOut(desk.Mission, ready, over, workHours))
             {
                 desk.Problem = StaysHome(desk.Mission, sights.Any(s => Readies(desk, s.Pen)), ready, workHours);
@@ -534,6 +577,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
 
         var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
         if (Defends(world, overseer, trip)) return;
+        if (Sleeps(world, desk, overseer, trip)) return;
         if (Tends(world, overseer, trip)) return;
         if (world.GameHours - trip.Since > LegHours && trip.Leg != TripLeg.Returning)
         {
@@ -1460,6 +1504,120 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
                 return false;
         }
     }
+
+    #region Bedtime with KenZzz
+
+    /// <summary>
+    /// Game hours a trip waits for KenZzz's Auto-Sleep to send its overseer to a bed before it heads home: Auto-Sleep's own retry.
+    /// </summary>
+    public const double BedSearchHours = 1;
+
+    /// <summary>
+    /// The default of the least stamina an overseer leads a caravan out with (Open Arms setting "Overseer Caravan Minimum Stamina").
+    /// </summary>
+    public const int DefaultCaravanStamina = 50;
+
+    /// <summary>
+    /// KenZzz, when loaded (<see cref="KenZzzLink.Loaded"/>); tests give their own.
+    /// </summary>
+    public Func<KenZzzLink?> KenZzz { get; init; } = () => KenZzzLink.Loaded;
+
+    /// <summary>
+    /// The least stamina an overseer leads a caravan out with, with KenZzz loaded.
+    /// </summary>
+    public Func<int> CaravanStamina { get; init; } = () => DefaultCaravanStamina;
+
+    /// <summary>
+    /// Why the overseer stays home with KenZzz loaded: Auto-Sleep has it in bed or on its way, or its stamina is under the minimum; null when it may
+    /// set out, and always without KenZzz.
+    /// </summary>
+    string? TooTired(World world, CharacterId overseer)
+    {
+        if (KenZzz() is not { } link) return null;
+        if (link.SentToBed(world, overseer)) return ModText.Mark("The overseer is asleep. The caravan sets out once it is up.");
+
+        int minimum = CaravanStamina();
+        if (!TooTired(link.Stamina(world, overseer), minimum)) return null;
+
+        return ModText.Format("The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.",
+            Math.Ceiling(link.Stamina(world, overseer) ?? 0).ToString("0", CultureInfo.InvariantCulture), minimum.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// Whether an overseer with <paramref name="stamina"/> is under <paramref name="minimum"/>; one KenZzz does not track (a robot) never is.
+    /// </summary>
+    public static bool TooTired(float? stamina, int minimum) => stamina is { } s && s < minimum;
+
+    /// <summary>
+    /// Leaves the overseer to KenZzz's Auto-Sleep on a trip (docs/open-arms.md "With KenZzz"): true while the leg must give no order. Once Auto-Sleep
+    /// wants it in bed the trip's order is dropped (and a carried slave put down), since Auto-Sleep sends only a member with no order queued; the
+    /// leg waits while it walks to bed and sleeps, and goes on once it is up. Without a bed within <see cref="BedSearchHours"/> it heads home.
+    /// </summary>
+    bool Sleeps(World world, Desk desk, CharacterId overseer, Trip trip)
+    {
+        if (trip.NoBed || KenZzz() is not { } link) return false;
+
+        bool sent = link.SentToBed(world, overseer);
+        bool wants = sent || link.WantsInBed(world, overseer);
+        switch (BedtimeFor(sent, wants, world.GameHours - trip.BedtimeSince))
+        {
+            case BedStep.Stop:
+                StopForBed(world, overseer, trip);
+                return true;
+            case BedStep.Wait:
+                if (sent) trip.BedtimeSince = world.GameHours;
+                return true;
+            case BedStep.NoBed:
+                Note(world, overseer, $"found no bed within {BedSearchHours} h and heads home to sleep");
+                trip.NoBed = true;
+                Leg(desk, TripLeg.Returning, world).NoBed = true;
+                return false;
+            default:
+                Up(world, overseer, trip);
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// What a trip does about bedtime: <paramref name="sent"/> to bed by Auto-Sleep, Auto-Sleep <paramref name="wants"/> it in bed, and
+    /// <paramref name="since"/> game hours since bedtime began (NaN: not yet).
+    /// </summary>
+    public static BedStep BedtimeFor(bool sent, bool wants, double since)
+    {
+        if (sent) return BedStep.Wait;
+        if (!wants) return BedStep.Up;
+        if (double.IsNaN(since)) return BedStep.Stop;
+
+        return since >= BedSearchHours ? BedStep.NoBed : BedStep.Wait;
+    }
+
+    /// <summary>
+    /// Drops the trip's order and puts a carried slave down, so Auto-Sleep sends the overseer to bed.
+    /// </summary>
+    void StopForBed(World world, CharacterId overseer, Trip trip)
+    {
+        trip.BedtimeSince = world.GameHours;
+        Note(world, overseer, "stops for the night: KenZzz's Auto-Sleep wants it in bed");
+        if (!world.Characters.TryResolveNext(overseer, out int slot) || world.Characters.Cold(slot) is not { } cold) return;
+
+        PutDown(world, overseer, trip);
+        bool ordered = cold.OrderQueue.Front is { } front && Array.IndexOf(TripOrders, front.Row) >= 0;
+        if (ordered) PlayerOrders.Stop(world, slot, cold);
+    }
+
+    /// <summary>
+    /// The overseer is up after bedtime: the leg sends it on at once.
+    /// </summary>
+    void Up(World world, CharacterId overseer, Trip trip)
+    {
+        if (double.IsNaN(trip.BedtimeSince)) return;
+
+        Note(world, overseer, "is up again and goes on");
+        trip.BedtimeSince = double.NaN;
+        trip.SentAt = double.NegativeInfinity;
+    }
+
+    #endregion
 
     /// <summary>
     /// The characters medics are treating now, and their carriers.

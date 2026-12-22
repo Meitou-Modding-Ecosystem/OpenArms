@@ -1238,5 +1238,9 @@
   "Hungry or starving, every 6 hours": "Hambriento o muriendo de hambre, cada 6 horas",
   "Every {1} damage taken": "Cada {1} de daño recibido",
   "Above {1} it may rebel, and each point more adds 1% to the daily chance. It also practises picking locks, and its overseer may beat it for its temper.": "Por encima de {1} puede rebelarse, y cada punto de más suma un 1% a la probabilidad diaria. Además practica forzando cerraduras, y su capataz puede golpearlo por su mal genio.",
-  "Chance to rebel each day": "Probabilidad de rebelarse cada día"
+  "Chance to rebel each day": "Probabilidad de rebelarse cada día",
+  "Overseer Caravan Minimum Stamina": "Aguante mínimo del capataz para caravanas",
+  "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "Con KenZzz: un capataz con menos aguante que este se queda en casa en vez de sacar una caravana.",
+  "The overseer is asleep. The caravan sets out once it is up.": "El capataz duerme. La caravana sale en cuanto se levante.",
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "El capataz está demasiado cansado para guiar una caravana: aguante {1}, necesita {2}."
 }

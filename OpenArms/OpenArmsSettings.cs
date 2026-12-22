@@ -86,6 +86,18 @@ public sealed class OpenArmsSettings
     public Overseeing.LockSettings Locking => new(LockingXp, LockDifficulty);
 
     /// <summary>
+    /// With KenZzz loaded, the least stamina an overseer leads a caravan out with (docs/open-arms.md "With KenZzz").
+    /// </summary>
+    [Setting("Overseer Caravan Minimum Stamina", Hint = "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.",
+        Min = 0, Max = 100, Step = 5, VisibleWhen = nameof(KenZzzLoaded))]
+    public int CaravanStamina { get; set; } = Overseeing.Missions.DefaultCaravanStamina;
+
+    /// <summary>
+    /// Whether KenZzz is loaded, in either load order: shows <see cref="CaravanStamina"/>.
+    /// </summary>
+    public bool KenZzzLoaded => Overseeing.KenZzzLink.Loaded is not null;
+
+    /// <summary>
     /// The mod version whose What's new window the player closed ("" for none; GutenStructure docs/whats-new.md). Never shown in the menu.
     /// </summary>
     [Setting("What's new seen at", VisibleWhen = nameof(HideSeenVersion))]

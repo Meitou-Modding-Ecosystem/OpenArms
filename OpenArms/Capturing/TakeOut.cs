@@ -96,9 +96,9 @@ public sealed class TakeOut
     }
 
     /// <summary>
-    /// The selected player character nearest the cage that can carry now.
+    /// The selected player character nearest the cage that can carry now; with <paramref name="later"/> also one carrying somebody, for its next turn.
     /// </summary>
-    static CharacterId? Carrier(World world, IEnumerable<CharacterId> selected, Vector3 at)
+    public static CharacterId? Carrier(World world, IEnumerable<CharacterId> selected, Vector3 at, bool later = false)
     {
         var table = world.Characters;
         CharacterId? best = null;
@@ -106,7 +106,7 @@ public sealed class TakeOut
         foreach (var id in selected)
         {
             if (!table.TryResolveNext(id, out int slot) || table.Cold(slot) is not { IsPlayer: true, Animal: null } c) continue;
-            if (!CarrySystem.CanCarry(world, c, ordered: true)) continue;
+            if (!CarrySystem.CanCarry(world, c, ordered: true) && !(later && !c.Carrying.IsNone)) continue;
 
             float d = Vector3.DistanceSquared(table.Next[slot].Position, at);
             if (d < bestD) (best, bestD) = (id, d);

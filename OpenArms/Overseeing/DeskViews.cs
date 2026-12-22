@@ -271,7 +271,7 @@ public static partial class DeskViews
     /// <summary>
     /// A cage's building name.
     /// </summary>
-    static string CageName(World world, GameDatabase data, string cage) =>
+    public static string CageName(World world, GameDatabase data, string cage) =>
         world.Fixtures.Find(cage) is { } f && PenSight.SiteName(world, data, f.Building) is { Length: > 0 } name ? name : "Cage";
 
     /// <summary>

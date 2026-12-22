@@ -323,7 +323,8 @@ public sealed partial class DeskWindow
     {
         if (pen.Numbers is not { } now) return Line(tile, kit, ModText.Mark("No record of this slave yet"), top, width, _styles.Hint);
 
-        top = Line(tile, kit, ModText.Format("Volatility {1}, resistance {2}", now.Volatility.ToString("0"), now.Resistance.ToString("0")), top, width);
+        top = Line(tile, kit, ModText.Format("Volatility {1}, resistance {2}", now.Volatility.ToString("0"), now.Resistance.ToString("0")), top, width,
+            tooltip: ModText.Get(CaptivePanel.VolatilityTip));
         top = Line(tile, kit, ModText.Format("Yesterday: {1}", Change(pen.Yesterday)), top, width, _styles.Hint);
         return Line(tile, kit, ModText.Format("3 day average: {1}", Change(pen.Average)), top, width, _styles.Hint);
     }
@@ -626,12 +627,12 @@ public sealed partial class DeskWindow
     /// <summary>
     /// The Help button's width, and the help box's size, pixels.
     /// </summary>
-    const float HelpWidth = 70, HelpBoxWidth = 1040, HelpBoxHeight = 690;
+    const float HelpWidth = 70, HelpBoxWidth = Width - Margin * 2, HelpBoxHeight = Height - 16;
 
     /// <summary>
     /// A help line's height.
     /// </summary>
-    const float HelpLine = 21;
+    const float HelpLine = 20;
 
     /// <summary>
     /// Whether the help is open.
@@ -650,7 +651,8 @@ public sealed partial class DeskWindow
         (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"
             + " them. It shackles a captive when it is caged and again before letting it out, never in between, so one who slips its irons can still"
             + " pick the cage. Irons come from the overseer's pack, the drawer or storage.")),
-        (ModText.Mark("Numbers"), ModText.Mark("Volatility and resistance, with yesterday's change and the average of the last 3 days.")),
+        (ModText.Mark("Numbers"), ModText.Mark("Volatility and resistance, with yesterday's change and the average of the last 3 days."
+            + " Point at Slave on the slave's character panel to see what moves volatility.")),
         (ModText.Mark("Work"), ModText.Mark("Set Primary Work picks where the slave works. Configure Auto-Work lists, in order, where it works while that has"
             + " nothing to do or no free place; the icons copy and paste that list between cages. Start and End move its work hours. Only a slave in"
             + " locked leg irons is let out.")),
@@ -671,6 +673,17 @@ public sealed partial class DeskWindow
     ];
 
     /// <summary>
+    /// How far down its box the help reaches with each text as <paramref name="shown"/> gives it (its translation), and the box's height.
+    /// </summary>
+    public static (float Used, float Room) HelpFit(Func<string, string> shown) =>
+        (HelpTop + HelpText.Sum(h => h.Text.Length == 0 ? HelpLine + 12 : DeskKit.Wrap(shown(h.Text), HelpTextWidth).Count * HelpLine + 4), HelpBoxHeight);
+
+    /// <summary>
+    /// The first help row's top, the names' width and the texts', pixels.
+    /// </summary>
+    const float HelpTop = 52, HelpNameWidth = 230, HelpTextWidth = HelpBoxWidth - Margin * 3 - HelpNameWidth;
+
+    /// <summary>
     /// The help over the tiles while it is open.
     /// </summary>
     void Help(UiNode window, DeskKit kit)
@@ -680,7 +693,7 @@ public sealed partial class DeskWindow
         var box = kit.Box((Width - HelpBoxWidth) / 2, (Height - HelpBoxHeight) / 2, HelpBoxWidth, HelpBoxHeight, _styles.Window);
         box.Children.Add(kit.Label(ModText.Mark("Overseer desk help"), Margin, 12, HelpBoxWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("help-close"), HelpBoxWidth - Margin - 34, 12, 34, 30));
-        float top = 52;
+        float top = HelpTop;
         foreach (var (name, text) in HelpText) top = HelpRow(box, kit, name, text, top);
         window.Children.Add(box);
     }
@@ -690,18 +703,16 @@ public sealed partial class DeskWindow
     /// </summary>
     float HelpRow(UiNode box, DeskKit kit, string name, string text, float top)
     {
-        const float nameWidth = 230;
         if (text.Length == 0)
         {
             box.Children.Add(kit.Label(name, Margin, top + 6, HelpBoxWidth - Margin * 2, HelpLine + 4, _styles.Head));
             return top + HelpLine + 12;
         }
 
-        float textWidth = HelpBoxWidth - Margin * 3 - nameWidth;
-        box.Children.Add(kit.Label(name, Margin, top, nameWidth, HelpLine, _styles.Good));
-        foreach (string line in DeskKit.Wrap(ModText.Get(text), textWidth))
+        box.Children.Add(kit.Label(name, Margin, top, HelpNameWidth, HelpLine, _styles.Good));
+        foreach (string line in DeskKit.Wrap(ModText.Get(text), HelpTextWidth))
         {
-            box.Children.Add(kit.Label(line, Margin * 2 + nameWidth, top, textWidth, HelpLine));
+            box.Children.Add(kit.Label(line, Margin * 2 + HelpNameWidth, top, HelpTextWidth, HelpLine));
             top += HelpLine;
         }
 

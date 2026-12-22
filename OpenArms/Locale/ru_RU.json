@@ -1238,5 +1238,9 @@
   "Hungry or starving, every 6 hours": "Голоден или умирает от голода, каждые 6 часов",
   "Every {1} damage taken": "Каждые {1} полученного урона",
   "Above {1} it may rebel, and each point more adds 1% to the daily chance. It also practises picking locks, and its overseer may beat it for its temper.": "Выше {1} он может взбунтоваться, и каждый лишний пункт добавляет 1% к ежедневному шансу. Он также упражняется во взломе замков, а надсмотрщик может избить его за норов.",
-  "Chance to rebel each day": "Шанс бунта за день"
+  "Chance to rebel each day": "Шанс бунта за день",
+  "Overseer Caravan Minimum Stamina": "Минимальная выносливость надсмотрщика для каравана",
+  "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "С KenZzz: надсмотрщик с выносливостью ниже этой остаётся дома и не ведёт караван.",
+  "The overseer is asleep. The caravan sets out once it is up.": "Надсмотрщик спит. Караван выйдет, как только он встанет.",
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Надсмотрщик слишком устал, чтобы вести караван: выносливость {1}, нужно {2}."
 }

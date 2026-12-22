@@ -23,8 +23,12 @@ namespace OpenArms.Overseeing;
 /// <param name="population">The running world's population data, for the missions (<see cref="Missions"/>); null runs none.</param>
 /// <param name="quell">Ends a slave's plot or rising, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when an overseer overhears it or catches it at its locks.</param>
 /// <param name="log">Where the missions' trip decisions are written (<see cref="Missions.Log"/>), or null.</param>
+/// <param name="locking">The lock settings, or null for the defaults.</param>
+/// <param name="caravanStamina">The least stamina an overseer leads a caravan out with, with KenZzz loaded; null for the default.</param>
+/// <param name="kenzzz">KenZzz, when loaded; null looks it up (<see cref="KenZzzLink.Loaded"/>).</param>
 public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null,
-    Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null, Action<string>? log = null, Func<LockSettings>? locking = null)
+    Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null, Action<string>? log = null, Func<LockSettings>? locking = null,
+    Func<int>? caravanStamina = null, Func<KenZzzLink?>? kenzzz = null)
     : ITickSystem, IModSaveData,
     IChooserOwner
 {
@@ -110,7 +114,17 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// <summary>
     /// The overseers' missions, made on first use.
     /// </summary>
-    Missions Missions => _missions ??= new Missions(data, population ?? (() => null), _caravan) { Log = log };
+    Missions Missions => _missions ??= new Missions(data, population ?? (() => null), _caravan)
+    {
+        Log = log,
+        KenZzz = Kenzzz,
+        CaravanStamina = caravanStamina ?? (() => Missions.DefaultCaravanStamina),
+    };
+
+    /// <summary>
+    /// KenZzz, when loaded.
+    /// </summary>
+    Func<KenZzzLink?> Kenzzz => kenzzz ?? (() => KenZzzLink.Loaded);
 
     /// <summary>
     /// The travel poles on the road.
@@ -365,14 +379,18 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
     /// <summary>
     /// Runaways first (the overseers look for slaves sneaking off, then chase the runaways they know of), then the overseers on their rounds and on
-    /// no chase look for slaves that misbehave.
+    /// no chase look for slaves that misbehave. An overseer KenZzz's Auto-Sleep sent to bed does neither, so no order gets it up.
     /// </summary>
     void Watch(World world)
     {
-        _lookout.Step(world, Job.Overseers, ChaseEveryTicks * world.TickSeconds);
-        _chase.Step(world, Board, _lookout);
+        var link = Kenzzz();
+        bool Asleep(CharacterId overseer) => link?.SentToBed(world, overseer) == true;
 
-        var free = Job.Overseers.Where(o => !_chase.After.ContainsKey(o)).ToHashSet();
+        var awake = Job.Overseers.Where(o => !Asleep(o)).ToList();
+        _lookout.Step(world, awake, ChaseEveryTicks * world.TickSeconds);
+        _chase.Step(world, Board, _lookout, Asleep);
+
+        var free = awake.Where(o => !_chase.After.ContainsKey(o)).ToHashSet();
         _discipline.Step(world, Board, ledger(), free, unrest ?? (_ => null), quell ?? (_ => false));
     }
 

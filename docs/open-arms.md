@@ -827,6 +827,19 @@ agrees at 50 percent plus half its trust.
   else nearby either while the captive lies there. The player's own looting and every captive job are untouched. Without a death item (no
   Execution) nothing changes.
 
+## With KenZzz
+
+With KenZzz (0.15.0 or newer) loaded, in either load order, Open Arms reads its `KenZzz.KenZzzApi` by reflection (`Overseeing/KenZzzLink.cs`),
+never through a reference; without it none of this applies.
+
+- **Setting out:** a mission's overseer with less stamina than **Overseer Caravan Minimum Stamina** (default 50), or one Auto-Sleep has in bed or
+  on its way there, stays home; the desk says why.
+- **On a trip:** once Auto-Sleep wants the overseer in bed (its faction's Auto-Sleep, Sleep by Day, Sleep at Night), the trip's order is dropped
+  and a carried slave put down, since Auto-Sleep sends only a member with no order queued. The leg gives no order while it walks to bed and
+  sleeps, and goes on once it is up. Without a bed within an hour (Auto-Sleep's own retry) it heads home and sleeps there.
+- **At home:** the overseer job's rounds are a job, which Auto-Sleep's Sleep order interrupts. An overseer Auto-Sleep sent to bed looks for no
+  sneaking slaves, chases no runaway and beats no slave, so no order of Open Arms gets it up.
+
 ## Multiplayer
 
 - Needs Meitou 0.28.0 (`apiVersion` 9): networked commands and snapshot extras.
@@ -861,6 +874,7 @@ agrees at 50 percent plus half its trust.
 | Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
 | Locking XP | 0 to 300 %, default 100 | Engineering an overseer gains per lock, in percent of one lockpicking roll's training |
 | Lock check difficulty | 0 to 200 %, default 100 | how much a cage's quality over 75 lowers the overseer's pass chance (0: never) |
+| Overseer Caravan Minimum Stamina | 0 to 100, default 50, shown only with KenZzz | an overseer under it stays home from a caravan ("With KenZzz") |
 
 ## Dialogue codes
 

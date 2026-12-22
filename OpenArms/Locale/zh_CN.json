@@ -1238,5 +1238,9 @@
   "Hungry or starving, every 6 hours": "饥饿或挨饿时，每6小时",
   "Every {1} damage taken": "每受到{1}点伤害",
   "Above {1} it may rebel, and each point more adds 1% to the daily chance. It also practises picking locks, and its overseer may beat it for its temper.": "超过{1}后可能造反，每多一点，每日几率增加1%。它还会练习撬锁，监工也可能因其脾气而殴打它。",
-  "Chance to rebel each day": "每日造反几率"
+  "Chance to rebel each day": "每日造反几率",
+  "Overseer Caravan Minimum Stamina": "监工带商队的最低体力",
+  "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "使用KenZzz时：体力低于此值的监工留在家里，不带商队出发。",
+  "The overseer is asleep. The caravan sets out once it is up.": "监工在睡觉。他一起床商队就出发。",
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "监工太累了，带不了商队：体力{1}，需要{2}。"
 }

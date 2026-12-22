@@ -161,7 +161,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms overseers", build =>
         {
             var population = build.Data;
-            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log, () => Settings.Locking);
+            var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log, () => Settings.Locking,
+                () => Settings.CaravanStamina);
             relations = build.Data.Relations;
             built(system);
             return system;

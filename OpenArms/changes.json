@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.97",
+    "lines": [
+      "New Shackle Station in the OPEN ARMS build menu, unlocked by the Rusty Irons research: every grade of irons you have researched is made there, with two work spots in front.",
+      "Irons can now be made at the Heavy Armour Smithy too, as well as at the Weapon Smith."
+    ]
+  },
+  {
     "version": "0.4.96",
     "lines": [
       "With KenZzz: a new setting, Overseer Caravan Minimum Stamina (50 by default), keeps a tired overseer home instead of leading a caravan out.",

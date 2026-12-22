@@ -50,6 +50,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.Log($"slavers: {OpenArmsData.SlaverMenuCount(file)} slave trading choices offer the player's slaves too");
         context.Log($"loans: {OpenArmsData.LoanMenuCount(file)} trading, hiring and bounty choices offer the caravan's slaves on loan");
         if (!OpenArmsData.HasDesk(file)) context.Log("no look for the overseer desk: the game has no table to copy, so the desk is not offered");
+        if (!OpenArmsData.HasStation(file)) context.Log("no Shackle Station: the game has no Weapon Smith to copy, so irons are made only at the smiths");
     }
 
     /// <summary>

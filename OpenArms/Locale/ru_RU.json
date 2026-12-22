@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "Минимальная выносливость надсмотрщика для каравана",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "С KenZzz: надсмотрщик с выносливостью ниже этой остаётся дома и не ведёт караван.",
   "The overseer is asleep. The caravan sets out once it is up.": "Надсмотрщик спит. Караван выйдет, как только он встанет.",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Надсмотрщик слишком устал, чтобы вести караван: выносливость {1}, нужно {2}."
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Надсмотрщик слишком устал, чтобы вести караван: выносливость {1}, нужно {2}.",
+  "Shackle Station": "Кузня оков",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Маленький горн с наковальней, чтобы ковать оковы и их замки. Здесь делают оковы любого сорта, какой уже открыт исследованием, и больше ничего."
 }

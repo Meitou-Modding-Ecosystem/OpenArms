@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "Aguante mínimo del capataz para caravanas",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "Con KenZzz: un capataz con menos aguante que este se queda en casa en vez de sacar una caravana.",
   "The overseer is asleep. The caravan sets out once it is up.": "El capataz duerme. La caravana sale en cuanto se levante.",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "El capataz está demasiado cansado para guiar una caravana: aguante {1}, necesita {2}."
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "El capataz está demasiado cansado para guiar una caravana: aguante {1}, necesita {2}.",
+  "Shackle Station": "Forja de grilletes",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Una pequeña fragua con yunque para forjar hierros y sus cerraduras. Aquí se hace cada clase de hierros que la investigación ha enseñado, y nada más."
 }

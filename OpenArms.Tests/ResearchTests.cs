@@ -105,7 +105,18 @@ public sealed class ResearchTests
             ["5003-OpenArms.mod", "5007-OpenArms.mod"]], grades.Select(g => g.References["enable armour"].Select(a => a.TargetStringId).ToList()));
         Assert.False(grades[0].References.ContainsKey("requirements"));
         Assert.Equal(["4924-OpenArms.mod", "4925-OpenArms.mod", "4926-OpenArms.mod"], grades.Skip(1).Select(g => g.References["requirements"].Single().TargetStringId));
-        Assert.All(grades, g => Assert.False(g.References.ContainsKey("enable buildings")));
+        Assert.Equal([ShackleStation.Station], Unlocks(grades[0]));
+        Assert.All(grades.Skip(1), g => Assert.False(g.References.ContainsKey("enable buildings")));
+    }
+
+    [Fact]
+    public void The_shackle_station_alone_brings_the_rusty_irons_topic()
+    {
+        var rusty = Assert.Single(OpenArmsResearch.Build(Game(), new HashSet<string> { ShackleStation.Station }));
+
+        Assert.Equal("Rusty Irons", rusty.Name);
+        Assert.Equal([ShackleStation.Station], Unlocks(rusty));
+        Assert.False(rusty.References.ContainsKey("enable armour"));
     }
 
     [Fact]

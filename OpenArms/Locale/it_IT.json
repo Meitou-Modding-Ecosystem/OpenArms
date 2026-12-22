@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "Resistenza minima del sorvegliante per le carovane",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "Con KenZzz: un sorvegliante con meno resistenza di così resta a casa invece di guidare fuori una carovana.",
   "The overseer is asleep. The caravan sets out once it is up.": "Il sorvegliante dorme. La carovana parte appena si alza.",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Il sorvegliante è troppo stanco per guidare una carovana: resistenza {1}, gliene serve {2}."
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Il sorvegliante è troppo stanco per guidare una carovana: resistenza {1}, gliene serve {2}.",
+  "Shackle Station": "Forgia dei ceppi",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Una piccola forgia con incudine per fare ceppi e le loro serrature. Qui si fa ogni grado di ceppi che la ricerca ha insegnato, e nient'altro."
 }

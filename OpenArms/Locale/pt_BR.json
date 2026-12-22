@@ -1242,5 +1242,7 @@
   "Overseer Caravan Minimum Stamina": "Vigor mínimo do feitor para caravanas",
   "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.": "Com KenZzz: um feitor com menos vigor que isto fica em casa em vez de levar uma caravana.",
   "The overseer is asleep. The caravan sets out once it is up.": "O feitor está dormindo. A caravana parte assim que ele acordar.",
-  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "O feitor está cansado demais para guiar uma caravana: vigor {1}, ele precisa de {2}."
+  "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "O feitor está cansado demais para guiar uma caravana: vigor {1}, ele precisa de {2}.",
+  "Shackle Station": "Forja de grilhões",
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Uma pequena forja com bigorna para fazer ferros e suas fechaduras. Todo grau de ferros que a pesquisa ensinou pode ser feito aqui, e nada mais."
 }

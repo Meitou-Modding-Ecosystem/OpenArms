@@ -366,6 +366,33 @@ public sealed class SlaveGearTests
     }
 
     [Fact]
+    public void The_Heavy_Armour_Smithy_lists_the_irons_beside_its_armour()
+    {
+        var db = Game();
+        var (building, functionality) = IronsSmithy.HeavyArmourSmithy;
+        var plate = Rec(functionality, FcsRecordType.BuildingFunctionality, "armour plate");
+        plate.References["armour crafts"] = [new FcsReference("62-base", 0, 0, 0)];
+        var other = Rec("63-base", FcsRecordType.BuildingFunctionality, "better plate");
+        var smithy = Rec(building, FcsRecordType.Building, "Heavy Armour Smithy");
+        smithy.References["functionality"] = [new FcsReference(other.StringId, 0, 0, 0)];
+        var file = new FcsFile();
+        file.Records.AddRange([plate, other, smithy]);
+        db.Apply(file, "gamedata.base");
+        var gear = SlaveGear.Build(db);
+        var irons = SlaveGear.Made(gear);
+
+        var changes = IronsSmithy.Build(db, irons).ToList();
+        var mod = new FcsFile();
+        mod.Records.AddRange(gear);
+        mod.Records.AddRange(changes);
+        db.Apply(mod, PrisonerDialogue.FileName);
+
+        Assert.Equal([functionality, other.StringId], changes.Select(c => c.StringId));
+        Assert.Equal(["62-base", .. irons], db.Find(functionality)!.GetReferences("armour crafts").Select(r => r.TargetStringId));
+        Assert.Equal(irons, db.Find(other.StringId)!.GetReferences("armour crafts").Select(r => r.TargetStringId));
+    }
+
+    [Fact]
     public void No_smith_or_no_irons_changes_nothing()
     {
         Assert.Empty(IronsSmithy.Build(Game(), ["5000-OpenArms.mod"]));

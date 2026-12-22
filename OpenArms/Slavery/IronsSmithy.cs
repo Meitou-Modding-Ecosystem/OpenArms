@@ -4,7 +4,8 @@ using Meitou.Data.Fcs;
 namespace OpenArms.Slavery;
 
 /// <summary>
-/// The irons at every weapon smithing bench (docs/open-arms.md "Enslaving and gear"): a bench lists only the armour its functionality's <c>armour crafts</c>
+/// The irons at every weapon smithing bench and the Heavy Armour Smithy (docs/open-arms.md "Enslaving and gear"; the Shackle Station is the mod's own,
+/// <see cref="ShackleStation"/>): a bench lists only the armour its functionality's <c>armour crafts</c>
 /// names (MeitouClient <c>CraftBench.From</c>, the original's bench too), and each grade's research enables it (<c>enable armour</c>,
 /// <see cref="OpenArmsResearch"/>).
 /// </summary>
@@ -32,15 +33,21 @@ public static class IronsSmithy
     ];
 
     /// <summary>
+    /// The game's Heavy Armour Smithy and its functionality (<c>armour plate</c>), checked against gamedata.base.
+    /// </summary>
+    public static readonly (string Building, string Functionality) HeavyArmourSmithy = ("2257-gamedata.base", "2296-gamedata.base");
+
+    /// <summary>
     /// One change per weapon smithing functionality the data has adding <paramref name="irons"/> to its <c>armour crafts</c>: each Weapon Smith
     /// tier's own (the game's), whatever each tier's building uses in the merged data, and every other functionality that crafts weapons (benches
-    /// mods add, such as UWE's Weapon Smith IV and V or its faction forges). Nothing without irons or a bench.
+    /// mods add, such as UWE's Weapon Smith IV and V or its faction forges), and the Heavy Armour Smithy's (the game's and whatever its building uses).
+    /// Nothing without irons or a bench.
     /// </summary>
     public static IEnumerable<FcsRecord> Build(GameDatabase db, IReadOnlyList<string> irons)
     {
         if (irons.Count == 0) yield break;
 
-        var tiers = WeaponSmiths.SelectMany(smith => Functionalities(db, smith.Building).Append(smith.Functionality));
+        var tiers = WeaponSmiths.Append(HeavyArmourSmithy).SelectMany(smith => Functionalities(db, smith.Building).Append(smith.Functionality));
         var functions = tiers
             .Concat(WeaponCrafters(db))
             .Distinct(StringComparer.Ordinal)

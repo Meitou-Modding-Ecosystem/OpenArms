@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "Le surveillant dort. La caravane part dès qu'il est debout.",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Le surveillant est trop fatigué pour mener une caravane : endurance {1}, il lui faut {2}.",
   "Shackle Station": "Forge à fers",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Une petite forge et une enclume pour faire des fers et leurs serrures. Chaque qualité de fers que la recherche a enseignée se fait ici, et rien d'autre."
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Une petite forge et une enclume pour faire des fers et leurs serrures. Chaque qualité de fers que la recherche a enseignée se fait ici, et rien d'autre.",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "Le surveillant du bureau, ses cages et poteaux, les postes de travail et les horaires de chaque esclave.",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "Attache à ce poteau l'esclave de caravane le plus proche, pour le garder ici un moment. Sa propre cage reste son foyer.",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "Détache l'esclave de caravane de ce poteau pour qu'il suive de nouveau le surveillant.",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "Le surveillant travaille ici et les esclaves de sa caravane aussi, tant que le surveillant le fait.",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Ajoute ce poste à la fin de la liste de travail automatique de chaque cage que gèrent vos bureaux de surveillant dans cette base.",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Retire ce poste de la liste de travail automatique de chaque cage que gèrent vos bureaux de surveillant dans cette base."
 }

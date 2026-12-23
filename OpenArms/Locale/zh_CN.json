@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "监工在睡觉。他一起床商队就出发。",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "监工太累了，带不了商队：体力{1}，需要{2}。",
   "Shackle Station": "镣铐工作台",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "一座小炉子和铁砧，用来打造镣铐和镣铐上的锁。研究学会的每一等镣铐都能在这里打造，别的什么都做不了。"
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "一座小炉子和铁砧，用来打造镣铐和镣铐上的锁。研究学会的每一等镣铐都能在这里打造，别的什么都做不了。",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "监工桌的监工、它的笼子和柱子、每个奴隶的工作地点和工作时间。",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "把离这根柱子最近的商队奴隶绑上去，让他在这里待一阵。他自己的笼子仍是他的家。",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "把商队奴隶从这根柱子上放下，让他重新跟随监工。",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "监工在这里干活，只要监工在干，他商队的奴隶也在这里干。",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "把这个工作地点加到你在本基地的监工桌所管理的每个笼子的自动工作列表末尾。",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "把这个工作地点从你在本基地的监工桌所管理的每个笼子的自动工作列表中移除。"
 }

@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "Надсмотрщик спит. Караван выйдет, как только он встанет.",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Надсмотрщик слишком устал, чтобы вести караван: выносливость {1}, нужно {2}.",
   "Shackle Station": "Кузня оков",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Маленький горн с наковальней, чтобы ковать оковы и их замки. Здесь делают оковы любого сорта, какой уже открыт исследованием, и больше ничего."
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Маленький горн с наковальней, чтобы ковать оковы и их замки. Здесь делают оковы любого сорта, какой уже открыт исследованием, и больше ничего.",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "Надсмотрщик стола, его клетки и столбы, рабочие места и часы работы каждого раба.",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "Ставит к этому столбу ближайшего к нему раба каравана, чтобы подержать его здесь. Своя клетка остаётся его домом.",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "Снимает раба каравана с этого столба, чтобы он снова шёл за надсмотрщиком.",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "Надсмотрщик работает здесь, и рабы его каравана тоже, пока работает надсмотрщик.",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Добавляет это рабочее место в конец списка автоработы каждой клетки, которую ведут ваши столы надсмотрщика на этой базе.",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Убирает это рабочее место из списка автоработы каждой клетки, которую ведут ваши столы надсмотрщика на этой базе."
 }

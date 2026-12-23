@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "Il sorvegliante dorme. La carovana parte appena si alza.",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "Il sorvegliante è troppo stanco per guidare una carovana: resistenza {1}, gliene serve {2}.",
   "Shackle Station": "Forgia dei ceppi",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Una piccola forgia con incudine per fare ceppi e le loro serrature. Qui si fa ogni grado di ceppi che la ricerca ha insegnato, e nient'altro."
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Una piccola forgia con incudine per fare ceppi e le loro serrature. Qui si fa ogni grado di ceppi che la ricerca ha insegnato, e nient'altro.",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "Il sorvegliante della scrivania, le sue gabbie e i suoi pali, i posti di lavoro e gli orari di ogni schiavo.",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "Mette a questo palo lo schiavo della carovana più vicino, per tenerlo qui per un po'. La sua gabbia resta la sua casa.",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "Toglie lo schiavo della carovana da questo palo perché torni a seguire il sorvegliante.",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "Il sorvegliante lavora qui e anche gli schiavi della sua carovana, finché lo fa il sorvegliante.",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Aggiunge questo posto di lavoro in fondo alla lista di lavoro automatico di ogni gabbia gestita dalle tue scrivanie del sorvegliante in questa base.",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Toglie questo posto di lavoro dalla lista di lavoro automatico di ogni gabbia gestita dalle tue scrivanie del sorvegliante in questa base."
 }

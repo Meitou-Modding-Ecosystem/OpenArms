@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "O feitor está dormindo. A caravana parte assim que ele acordar.",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "O feitor está cansado demais para guiar uma caravana: vigor {1}, ele precisa de {2}.",
   "Shackle Station": "Forja de grilhões",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Uma pequena forja com bigorna para fazer ferros e suas fechaduras. Todo grau de ferros que a pesquisa ensinou pode ser feito aqui, e nada mais."
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Uma pequena forja com bigorna para fazer ferros e suas fechaduras. Todo grau de ferros que a pesquisa ensinou pode ser feito aqui, e nada mais.",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "O feitor da escrivaninha, suas jaulas e postes, os locais de trabalho e o horário de cada escravo.",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "Prende neste poste o escravo da caravana mais próximo, para que fique aqui por um tempo. A própria jaula continua sendo a casa dele.",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "Tira o escravo da caravana deste poste para que volte a seguir o feitor.",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "O feitor trabalha aqui e os escravos da caravana dele também, enquanto o feitor trabalhar.",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Coloca este local de trabalho no fim da lista de trabalho automático de cada jaula que suas escrivaninhas de feitor cuidam nesta base.",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Tira este local de trabalho da lista de trabalho automático de cada jaula que suas escrivaninhas de feitor cuidam nesta base."
 }

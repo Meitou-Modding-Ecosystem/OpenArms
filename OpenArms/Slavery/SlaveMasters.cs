@@ -22,16 +22,17 @@ public static class SlaveMasters
         slave.SlaveMaster = Pick(slave.SlaveMaster, Led(world, slave.SlaveMaster), squad);
 
     /// <summary>
-    /// The squad of the player's living character nearest <paramref name="at"/>, or -1.
+    /// The squad of the living player character of <paramref name="faction"/> (the slave's owner) nearest <paramref name="at"/>, or -1: in a
+    /// shared game a slave never obeys another clan's squad.
     /// </summary>
-    public static int NearestPlayerSquad(World world, Vector3 at)
+    public static int NearestPlayerSquad(World world, Vector3 at, int faction)
     {
         var table = world.Characters;
         int best = -1;
         float nearest = float.MaxValue;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
-            if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: true, SquadId: >= 0 } c) continue;
+            if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: true, SquadId: >= 0 } c || c.Faction != faction) continue;
 
             float distance = Vector3.DistanceSquared(table.Next[slot].Position, at);
             if (distance >= nearest) continue;

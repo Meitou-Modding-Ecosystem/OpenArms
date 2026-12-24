@@ -71,6 +71,21 @@ public sealed class ClanBaseTests
         Assert.Same(body, Corpses.Near(world, Vector3.Zero, OverseerSystem.DeskReach, Clan));
     }
 
+    [Fact]
+    public void A_slave_let_out_obeys_its_own_factions_nearest_squad()
+    {
+        using var world = World();
+        var hosts = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(10, 0, 0) },
+            new CharacterCold { Name = "Host", Faction = Host, IsPlayer = true, SquadId = 1 }, 0);
+        var clans = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(100, 0, 0) },
+            new CharacterCold { Name = "Clansman", Faction = Clan, IsPlayer = true, SquadId = 2 }, 0);
+        Assert.False(hosts.IsNone || clans.IsNone);
+
+        Assert.Equal(2, SlaveMasters.NearestPlayerSquad(world, Vector3.Zero, Clan));
+        Assert.Equal(1, SlaveMasters.NearestPlayerSquad(world, Vector3.Zero, Host));
+        Assert.Equal(-1, SlaveMasters.NearestPlayerSquad(world, Vector3.Zero, 0));
+    }
+
     /// <summary>
     /// A character of no played faction with <paramref name="hunger"/>.
     /// </summary>

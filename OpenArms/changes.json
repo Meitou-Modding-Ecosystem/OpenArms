@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.100",
+    "lines": [
+      "Multiplayer: a slave let out of its cage in locked irons now follows the nearest squad of its own owner, never another player's."
+    ]
+  },
+  {
     "version": "0.4.99",
     "lines": [
       "Multiplayer: an overseer desk works only its own faction's base. It no longer offers another clan's workplaces or takes food and irons from their storages, feeds their captives or empties their cages."

@@ -156,7 +156,7 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   character in slave state that the player's faction owns (`FixtureRegistry.FreeSlave`), recruits from older saves included.
 - **Master squad** (`Slavery/SlaveMasters.cs`): the game takes a slave with no master squad for escaped once it is out of an owned cage, and one
   more than about 350 m from its master squad's leader outside every town (engine `ArrestSystem.EscapeFarFromOwner`). A slave let out in irons
-  therefore obeys the squad of the overseer who let it out, or of the player's nearest character, unless it already has a led master squad.
+  therefore obeys the squad of the overseer who let it out, or of the nearest character of its owner's faction, unless it already has a led master squad.
 - **Gear** (`Slavery/SlaveGear.cs`), made in the late data pass from the game's own records, so any mod's look carries over:
 
 | Gear | Made from | Lock | Hardness | Other |

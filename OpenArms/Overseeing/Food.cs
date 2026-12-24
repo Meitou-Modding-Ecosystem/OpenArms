@@ -53,7 +53,7 @@ public static class Food
         {
             int got = InventoryCommands.MoveUnits(grid, item, Math.Min(Carry - taken, item.Quantity), carrier);
             taken += got;
-            if (taken >= Carry || got == 0) break;
+            if (taken >= Carry) break;
         }
 
         if (taken > 0) world.Machines.Touch();

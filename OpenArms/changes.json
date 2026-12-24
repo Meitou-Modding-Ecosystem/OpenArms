@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.101",
+    "lines": [
+      "Multiplayer: a travel pole only takes slaves from its own owner's caravans, never another player's."
+    ]
+  },
+  {
     "version": "0.4.100",
     "lines": [
       "Multiplayer: a slave let out of its cage in locked irons now follows the nearest squad of its own owner, never another player's."

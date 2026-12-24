@@ -449,7 +449,7 @@ leads it), Mine Nearby Copper, Stone or Iron, Rent, Sell, or Turn in to Police. 
   or catch-up that something stopped while the duty still holds the slave starts again (`SlaveDuty.FallsBehind`). The overseer hands a hungry
   one a unit of food from its own pack within 10 m, by the pen's ration.
 - **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole (known by its id, `4911-OpenArms.mod`) of the player's offers "Put a caravan slave on the pole" on its panel while a
-  slave of a caravan is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
+  slave of a caravan of the pole's owner is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
   slave stays with the caravan ("On a travel pole"); its own cage stays its home and the game doesn't take it for escaped (it is held by its owner).
 - **Working** (Assign slaves): with a character leading a caravan selected, a machine's panel (a building with a mine, research, refinery,
   crafting or furnace function, `function` 1, 3, 4, 10 or 14, anyone's) offers "Assign slaves". The overseer is ordered to operate it, and while it

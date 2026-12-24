@@ -86,6 +86,29 @@ public sealed class ClanBaseTests
         Assert.Equal(-1, SlaveMasters.NearestPlayerSquad(world, Vector3.Zero, 0));
     }
 
+    [Fact]
+    public void A_travel_pole_takes_only_its_own_factions_caravan_slaves()
+    {
+        using var world = World();
+        var pole = Cage(world, "pole", Clan, new Vector3(10, 0, 0), SlaveGear.TravelPoleRecord);
+        var slave = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(20, 0, 0) },
+            new CharacterCold { Name = "Hosts slave", Faction = 0, SlaveState = 1, SlaveOwner = Host, Medical = new MedicalState([]) }, 0);
+        var board = new OverseerBoard();
+        board.AddPen("desk", "cell");
+        var pen = board.Desks["desk"].PenOf("cell")!;
+        pen.Slave = world.LastingIds.GetOrGive(slave).Value;
+        pen.Away = true;
+        var poles = new TravelPoles();
+
+        poles.Pole(world, board, pole.Building, new HashSet<string>());
+        Assert.True(world.Characters.TryResolveNext(slave, out int slot));
+        Assert.False(world.Characters.Cold(slot)!.IsImprisoned);
+
+        world.Characters.Cold(slot)!.SlaveOwner = Clan;
+        poles.Pole(world, board, pole.Building, new HashSet<string>());
+        Assert.Equal(pole.Id, world.Characters.Cold(slot)!.InWhat);
+    }
+
     /// <summary>
     /// A character of no played faction with <paramref name="hunger"/>.
     /// </summary>
@@ -126,11 +149,12 @@ public sealed class ClanBaseTests
     }
 
     /// <summary>
-    /// A cage of <paramref name="owner"/> at <paramref name="at"/>, indexed in the world's fixtures.
+    /// A cage of <paramref name="owner"/> at <paramref name="at"/> (its building's record <paramref name="record"/>), indexed in the world's
+    /// fixtures.
     /// </summary>
-    static Fixture Cage(World world, string id, int owner, Vector3 at)
+    static Fixture Cage(World world, string id, int owner, Vector3 at, string record = "")
     {
-        var cage = new Fixture { Id = id, Building = id + "-building", Kind = FixtureKind.Cage, Owner = owner, Position = at };
+        var cage = new Fixture { Id = id, Building = id + "-building", Kind = FixtureKind.Cage, Owner = owner, Position = at, RecordId = record };
         var index = typeof(FixtureRegistry).GetMethod("IndexBuilding", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("FixtureRegistry.IndexBuilding is gone: update the test's cage setup.");
         index.Invoke(world.Fixtures, [cage.Building, new List<Fixture> { cage }]);

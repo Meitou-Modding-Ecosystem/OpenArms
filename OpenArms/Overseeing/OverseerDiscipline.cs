@@ -119,7 +119,7 @@ public sealed class OverseerDiscipline
         var at = world.Characters.Next[slot].Position;
         foreach (var pen in desk.Pens)
         {
-            if (Slave(world, pen) is not { } slave || Vector3.Distance(slave.At, at) > Reach || Vector3.Distance(slave.At, deskAt) > DeskReach) continue;
+            if (Slave(world, pen, Missions.FactionOf(world, desk)) is not { } slave || Vector3.Distance(slave.At, at) > Reach || Vector3.Distance(slave.At, deskAt) > DeskReach) continue;
 
             bool whispering = unrest(pen.Slave) == Rebellion.RebellionSystem.Whispering;
             double since = _beaten.TryGetValue(pen.Slave, out double last) ? world.GameHours - last : double.PositiveInfinity;
@@ -168,14 +168,14 @@ public sealed class OverseerDiscipline
     }
 
     /// <summary>
-    /// A pen's slave out of its cage, the player's obedient slave, if alive.
+    /// A pen's slave out of its cage, an obedient slave of the desk's <paramref name="faction"/>, if alive.
     /// </summary>
-    static (CharacterId Id, Vector3 At)? Slave(World world, Pen pen)
+    static (CharacterId Id, Vector3 At)? Slave(World world, Pen pen, int faction)
     {
         var table = world.Characters;
         var id = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (id.IsNone || !table.TryResolveNext(id, out int slot) || !table.Next[slot].Alive) return null;
-        if (table.Cold(slot) is not { SlaveState: Obedient, IsImprisoned: false } c || !Played.Faction(world, c.SlaveOwner)) return null;
+        if (table.Cold(slot) is not { SlaveState: Obedient, IsImprisoned: false } c || c.SlaveOwner != faction) return null;
         if (c.Medical is { Unconscious: true } or { Crawling: true }) return null;
 
         return (id, table.Next[slot].Position);

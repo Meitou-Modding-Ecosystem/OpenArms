@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
@@ -16,9 +17,9 @@ namespace OpenArms.Tests;
 public sealed class OverseerLookoutTests
 {
     /// <summary>
-    /// The host's faction and an NPC faction.
+    /// The host's faction, an NPC faction and another human's clan.
     /// </summary>
-    const int Host = 2, Stranger = 0;
+    const int Host = 2, Stranger = 0, Clan = 5;
 
     /// <summary>
     /// The seconds between two looks (the overseer system's 10 ticks at 30 a second).
@@ -89,6 +90,21 @@ public sealed class OverseerLookoutTests
 
         Assert.Equal(0, lookout.Meter(overseer, walking));
         Assert.Equal(0, lookout.Meter(overseer, theirs));
+    }
+
+    [Fact]
+    public void An_overseer_watches_only_its_own_factions_runaways()
+    {
+        var world = World();
+        var add = typeof(PlayerRoster).GetMethod("AddFaction", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(int)])
+            ?? throw new InvalidOperationException("PlayerRoster.AddFaction(int) is gone: update the test's clan setup.");
+        add.Invoke(world.Players, [Clan]);
+        var overseer = Overseer(world);
+        var clans = Runaway(world, new Vector3(0, 0, 100), stealth: 5, owner: Clan);
+        var lookout = new OverseerLookout();
+
+        Assert.False(Watch(world, lookout, overseer, clans, seconds: 10));
+        Assert.Equal(0, lookout.Meter(overseer, clans));
     }
 
     [Fact]

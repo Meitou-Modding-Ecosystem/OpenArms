@@ -74,12 +74,13 @@ public sealed class OverseerLookout
     }
 
     /// <summary>
-    /// One overseer's look at one runaway: in view, its meter fills and the runaway is seen if the meter was already full; else the meter empties.
+    /// One overseer's look at one runaway of its own faction's: in view, its meter fills and the runaway is seen if the meter was already full; else
+    /// the meter empties. Another clan's runaway in a shared game is not its to watch.
     /// </summary>
     void Look(World world, (CharacterId Id, int Slot, CharacterCold Cold) overseer, (CharacterId Id, int Slot) runaway, float seconds,
         HashSet<(CharacterId, CharacterId)> looked)
     {
-        if (world.Characters.Cold(runaway.Slot) is not { } target) return;
+        if (world.Characters.Cold(runaway.Slot) is not { } target || target.SlaveOwner != overseer.Cold.Faction) return;
 
         var key = (overseer.Id, runaway.Id);
         float stealth = Orders.Stealth(target);

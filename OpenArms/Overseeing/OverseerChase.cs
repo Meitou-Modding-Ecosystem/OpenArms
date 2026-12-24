@@ -48,23 +48,25 @@ public sealed class OverseerChase
             if (OverseerJob.HoldersAt(world, desk.Site) is not [var overseer, ..]) continue;
             if (asleep?.Invoke(world.Characters.IdOf(overseer)) == true) continue;
 
-            foreach (var pen in desk.Pens) Runaway(world, site.Position, overseer, pen, lookout);
+            int faction = Missions.FactionOf(world, desk);
+            foreach (var pen in desk.Pens) Runaway(world, (site.Position, faction), overseer, pen, lookout);
         }
     }
 
     /// <summary>
-    /// What happens to one pen's slave if it ran: taken back once down, else chased while near the desk.
+    /// What happens to one pen's slave if it ran: taken back once down, else chased while near the desk. Only a slave of the desk's own faction: in a
+    /// shared game another clan's slave held in its cage is not the overseer's to take.
     /// </summary>
-    void Runaway(World world, Vector3 deskAt, int overseer, Pen pen, OverseerLookout? lookout)
+    void Runaway(World world, (Vector3 At, int Faction) desk, int overseer, Pen pen, OverseerLookout? lookout)
     {
         var table = world.Characters;
         var slave = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
         if (slave.IsNone || !table.TryResolveNext(slave, out int slot) || !table.Next[slot].Alive) return;
-        if (table.Cold(slot) is not { SlaveState: Escaping, IsImprisoned: false } c || !Played.Faction(world, c.SlaveOwner)) return;
+        if (table.Cold(slot) is not { SlaveState: Escaping, IsImprisoned: false } c || c.SlaveOwner != desk.Faction) return;
 
         var who = table.IdOf(overseer);
         if (c.Medical is { Unconscious: true } or { Crawling: true }) TakeBack(world, overseer, who, c);
-        else if (Vector3.Distance(table.Next[slot].Position, deskAt) <= Reach && Noticed(world, slot, c, lookout)) Chase(world, who, slave);
+        else if (Vector3.Distance(table.Next[slot].Position, desk.At) <= Reach && Noticed(world, slot, c, lookout)) Chase(world, who, slave);
     }
 
     /// <summary>

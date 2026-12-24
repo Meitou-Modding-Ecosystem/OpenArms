@@ -7,6 +7,7 @@ using Meitou.Simulation.Construction;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Player;
+using Meitou.Simulation.Production;
 using OpenArms.Overseeing;
 using OpenArms.Slavery;
 
@@ -107,6 +108,57 @@ public sealed class ClanBaseTests
         world.Characters.Cold(slot)!.SlaveOwner = Clan;
         poles.Pole(world, board, pole.Building, new HashSet<string>());
         Assert.Equal(pole.Id, world.Characters.Cold(slot)!.InWhat);
+    }
+
+    [Fact]
+    public void A_desks_overseer_takes_back_only_its_own_factions_runaway()
+    {
+        using var world = World();
+        world.Buildings.Add(new BuildSite { Id = "desk", Record = DeskRecords.Desk, Owner = Host, Complete = true, Materials = [] });
+        var overseer = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(5, 0, 0) },
+            new CharacterCold { Name = "Overseer", Faction = Host, IsPlayer = true, SquadId = 1 }, 0);
+        Assert.True(world.Characters.TryResolveNext(overseer, out int boss));
+        world.Characters.Cold(boss)!.Jobs.Add(new PermaJob(OverseerJob.Type, "desk"));
+        var medical = new MedicalState([]);
+        var runaway = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(20, 0, 0) },
+            new CharacterCold { Name = "Runaway", Faction = 0, SlaveState = 2, SlaveOwner = Clan, Medical = medical }, 0);
+        Assert.True(world.Characters.TryResolveNext(runaway, out int slot));
+        world.Characters.Cold(slot)!.Medical!.KnockOut(90);
+        var board = new OverseerBoard();
+        board.AddPen("desk", "cell");
+        board.Desks["desk"].PenOf("cell")!.Slave = world.LastingIds.GetOrGive(runaway).Value;
+        var chase = new OverseerChase();
+
+        chase.Step(world, board);
+        Assert.Equal(Clan, world.Characters.Cold(slot)!.SlaveOwner);
+        Assert.Equal(2, world.Characters.Cold(slot)!.SlaveState);
+
+        world.Characters.Cold(slot)!.SlaveOwner = Host;
+        chase.Step(world, board);
+        Assert.Equal(Host, world.Characters.Cold(slot)!.SlaveOwner);
+        Assert.Equal(1, world.Characters.Cold(slot)!.SlaveState);
+    }
+
+    [Fact]
+    public void A_cage_owns_only_its_own_factions_slave()
+    {
+        using var world = World();
+        world.Buildings.Add(new BuildSite { Id = "desk", Record = DeskRecords.Desk, Owner = Host, Complete = true, Materials = [] });
+        var cell = Cage(world, "cell", Host, new Vector3(10, 0, 0));
+        var slave = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(10, 0, 0) },
+            new CharacterCold { Name = "Clans slave", Faction = 0, SlaveState = 1, SlaveOwner = Clan, Medical = new MedicalState([]) }, 0);
+        Assert.True(world.Fixtures.Imprison(world, slave, cell));
+        var system = new OverseerSystem(Data(), () => new CaptiveLedger());
+        system.Board.AddPen("desk", "cell");
+        var pen = system.Board.Desks["desk"].PenOf("cell")!;
+
+        system.SlowWorld(world);
+        Assert.Equal(0UL, pen.Slave);
+
+        Assert.True(world.Characters.TryResolveNext(slave, out int slot));
+        world.Characters.Cold(slot)!.SlaveOwner = Host;
+        system.SlowWorld(world);
+        Assert.Equal(world.LastingIds.GetOrGive(slave).Value, pen.Slave);
     }
 
     /// <summary>

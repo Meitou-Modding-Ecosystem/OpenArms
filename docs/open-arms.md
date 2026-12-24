@@ -854,7 +854,8 @@ never through a reference; without it none of this applies.
 - Every player faction counts as the player (`Played`): the host's (`world.Player`) and each of `world.Players.Factions`. A prisoner's
   conversation, a slave's owner, a desk's, cage's and pole's owner, loans, sales and rebellion follow the faction that owns them; money goes to
   that faction (`PlayerFaction.Money`, the host's `world.Player.Money`). A desk works only its own faction's base (`Missions.FactionOf`): its
-  cages and poles, workplaces, storages (food and irons), hungry captives and bodies, never those of another faction standing near it.
+  cages and poles, workplaces, storages (food and irons), hungry captives and bodies, never those of another faction standing near it. A cage owns, and its desk's overseer watches, chases, takes
+  back and beats, only a slave of its own faction: another clan's slave held in it stays that clan's.
 - Only the server runs the mod's systems. `Network/ViewSource.cs` publishes `OpenArmsView` (captive numbers, slaves, playing as a slave,
   Capture, desks, cage rows, caravan leaders, poles, errands) with each snapshot, registered as `open.arms:view` (the Prisoners window's
   records as `open.arms:prisoners`); every window, panel line,

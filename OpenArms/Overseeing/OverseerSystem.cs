@@ -356,7 +356,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     }
 
     /// <summary>
-    /// The player's cages and poles holding a slave of the player's, and the slave; travel poles left out, since a caravan's stop on one leaves the
+    /// The player's cages and poles holding a slave of the cage's own faction, and the slave; travel poles left out, since a caravan's stop on one leaves the
     /// slave's own cage its home.
     /// </summary>
     static IEnumerable<(string Cage, CharacterId Slave)> HeldSlaves(World world)
@@ -366,7 +366,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         {
             if (!Owns(Played.Faction(world, spot.Owner), TravelPoles.IsTravelPole(spot.Record), spot.Occupant.IsNone)) continue;
             if (world.Fixtures.Find(spot.Id) is not { } cage || !FixtureRegistry.Holds(table, cage, spot.Occupant)) continue;
-            if (!table.TryResolveNext(spot.Occupant, out int slot) || !PenSight.IsPlayersSlave(world, table.Cold(slot))) continue;
+            if (!table.TryResolveNext(spot.Occupant, out int slot) || !PenSight.IsSlaveOf(world, table.Cold(slot), spot.Owner)) continue;
 
             yield return (spot.Id, spot.Occupant);
         }

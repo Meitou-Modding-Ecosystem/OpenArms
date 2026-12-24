@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.102",
+    "lines": [
+      "Multiplayer: an overseer only watches, chases, takes back and beats its own faction's slaves. Another player's slave held in your cage stays theirs."
+    ]
+  },
+  {
     "version": "0.4.101",
     "lines": [
       "Multiplayer: a travel pole only takes slaves from its own owner's caravans, never another player's."

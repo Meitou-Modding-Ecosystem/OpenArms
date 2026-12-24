@@ -126,15 +126,15 @@ public static class SlaveLifts
         slave && uncaged && notCarried && carriesNobody && !hasPickUp;
 
     /// <summary>
-    /// Whether the character in <paramref name="carrier"/> is one of the player's and the one in <paramref name="body"/> a slave of the player's
-    /// that is free to lift: not caged, not carried and carrying no one.
+    /// Whether the character in <paramref name="carrier"/> is one of the player's and the one in <paramref name="body"/> a slave of the carrier's
+    /// own faction that is free to lift: not caged, not carried and carrying no one. Another clan's slave in a shared game is not its to lift.
     /// </summary>
     static bool Lifts(World world, int carrier, int body)
     {
         var table = world.Characters;
-        if (table.Cold(carrier) is not { IsPlayer: true } || table.Cold(body) is not { } slave) return false;
+        if (table.Cold(carrier) is not { IsPlayer: true } lifter || table.Cold(body) is not { } slave) return false;
 
-        return Free(slave) && CaptiveSystem.BondOf(world, slave) == Bond.OwnedByPlayer;
+        return Free(slave) && CaptiveSystem.BondOf(world, slave) == Bond.OwnedByPlayer && slave.SlaveOwner == lifter.Faction;
     }
 
     /// <summary>

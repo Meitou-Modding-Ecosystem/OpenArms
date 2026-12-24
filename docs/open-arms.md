@@ -574,7 +574,7 @@ too ([Picking up slaves](#picking-up-slaves)).
 ## Picking up slaves
 
 `Slavery/SlaveLifts.cs`: the game lets a player's character pick up only a body that is down or a standing friend. Open Arms lets any of the
-player's characters pick up a slave of the player's, awake or not, that is not caged, carried or carrying anyone, with two Harmony postfixes:
+player's characters pick up a slave of its own faction, awake or not, that is not caged, carried or carrying anyone, with two Harmony postfixes:
 
 - on the carry system's standing-friend check (`CarrySystem.AwakeFriend`), which the Pick Up order (225) and a lift's approach each tick ask for a
   player's carrier. It is over 100 bytes of IL, so the JIT never inlines it and the postfix always runs;

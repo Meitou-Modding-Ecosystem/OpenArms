@@ -380,7 +380,7 @@ nearest selected character that can carry lifts the slave (awake or downed) with
 put in cage order, so the slave gets home while its overseer is down. Shift puts it behind the carrier's orders, so
 one character returns several slaves in turn. A runaway has the row once it is down (knocked out or crawling), and the overseer's hourly
 walk past makes a caged runaway obey again. The row is greyed while someone else is in the cage, and absent for a runaway on its feet, a
-slave on loan, one in a cage, or one no cage owns. The server takes the command only for the sender's own slave (`return-to-cage`). The view
+slave on loan, one in a cage, one no cage owns, or one now of another faction than its cage's. The server takes the command only for the sender's own slave (`return-to-cage`). The view
 carries each slave's home as `OpenArmsView.Homes`, refreshed with the desk windows.
 
 ## Panel order

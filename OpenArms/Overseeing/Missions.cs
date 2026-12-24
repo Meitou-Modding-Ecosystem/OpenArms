@@ -1086,8 +1086,13 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// <summary>
     /// The faction a desk works for: the played faction that owns it (<see cref="Played"/>), else the host's.
     /// </summary>
-    public static int FactionOf(World world, Desk desk) =>
-        world.Buildings.Find(desk.Site) is { Owner: var owner } && Played.Faction(world, owner) ? owner : world.Player.Faction;
+    public static int FactionOf(World world, Desk desk) => FactionOf(world, desk.Site);
+
+    /// <summary>
+    /// The faction the desk at <paramref name="site"/> works for: the played faction that owns it (<see cref="Played"/>), else the host's.
+    /// </summary>
+    public static int FactionOf(World world, string site) =>
+        world.Buildings.Find(site) is { Owner: var owner } && Played.Faction(world, owner) ? owner : world.Player.Faction;
 
     /// <summary>
     /// The name of the town standing at <paramref name="at"/> (<see cref="DealerTowns.At"/>), or null.

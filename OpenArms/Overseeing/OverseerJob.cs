@@ -291,6 +291,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     {
         var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
         float bases = OverseerSystem.BaseReach(world, at);
+        int faction = Missions.FactionOf(world, desk);
         bool carries = world.Characters.Cold(slot) is { } c && Food.Carries(c);
         foreach (var pen in pens(world, desk))
         {
@@ -302,16 +303,16 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
             }
 
             if (pen.Action != PenAction.Feed || carries) return Leg(world, job, pen.Pen.Cage, pen.Action, pen.At);
-            if (Food.Store(world, at, bases) is { } store) return Fetch(world, job, store);
+            if (Food.Store(world, at, bases, faction) is { } store) return Fetch(world, job, store);
         }
 
-        if (Captives.Near(world, at, bases, IsPen) is { } hungry)
+        if (Captives.Near(world, at, bases, IsPen, faction) is { } hungry)
         {
             if (carries) return Leg(world, job, hungry.Id, PenAction.FeedCaptive, hungry.Position);
-            if (Food.Store(world, at, bases) is { } store) return Fetch(world, job, store);
+            if (Food.Store(world, at, bases, faction) is { } store) return Fetch(world, job, store);
         }
 
-        if (Corpses.Near(world, at, OverseerSystem.DeskReach) is { } cage) return Leg(world, job, cage.Id, PenAction.Corpse, cage.Position);
+        if (Corpses.Near(world, at, OverseerSystem.DeskReach, faction) is { } cage) return Leg(world, job, cage.Id, PenAction.Corpse, cage.Position);
 
         return Leg(world, job, null, PenAction.None, DeskSpot.Of(world, desk.Site));
     }
@@ -356,7 +357,8 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     static (string Site, Vector3 At)? IronsStore(World world, Desk desk, bool noShoes)
     {
         var at = world.Buildings.Find(desk.Site)?.Position ?? Vector3.Zero;
-        return Food.Nearest(world, at, OverseerSystem.BaseReach(world, at), grid => Fitting(grid, noShoes) is not null);
+        int faction = Missions.FactionOf(world, desk);
+        return Food.Nearest(world, at, OverseerSystem.BaseReach(world, at), grid => Fitting(grid, noShoes) is not null, faction);
     }
 
     /// <summary>

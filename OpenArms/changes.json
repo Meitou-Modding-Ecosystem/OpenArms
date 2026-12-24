@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.99",
+    "lines": [
+      "Multiplayer: an overseer desk works only its own faction's base. It no longer offers another clan's workplaces or takes food and irons from their storages, feeds their captives or empties their cages."
+    ]
+  },
+  {
     "version": "0.4.98",
     "lines": [
       "The overseer desk, pole and workplace buttons now explain themselves in every language Kenshi ships."

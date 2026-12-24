@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "El capataz duerme. La caravana sale en cuanto se levante.",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "El capataz está demasiado cansado para guiar una caravana: aguante {1}, necesita {2}.",
   "Shackle Station": "Forja de grilletes",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Una pequeña fragua con yunque para forjar hierros y sus cerraduras. Aquí se hace cada clase de hierros que la investigación ha enseñado, y nada más."
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "Una pequeña fragua con yunque para forjar hierros y sus cerraduras. Aquí se hace cada clase de hierros que la investigación ha enseñado, y nada más.",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "El capataz del escritorio, sus jaulas y postes, los puestos de trabajo y el horario de cada esclavo.",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "Pone en este poste al esclavo de caravana más cercano, para dejarlo aquí un tiempo. Su propia jaula sigue siendo su hogar.",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "Quita del poste al esclavo de caravana para que vuelva a seguir al capataz.",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "El capataz trabaja aquí y los esclavos de su caravana también, mientras el capataz lo haga.",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Añade este puesto al final de la lista de trabajo automático de cada jaula que llevan tus escritorios de capataz en esta base.",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Quita este puesto de la lista de trabajo automático de cada jaula que llevan tus escritorios de capataz en esta base."
 }

@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.103",
+    "lines": [
+      "Multiplayer: your characters can pick up only your own standing slaves, never another player's."
+    ]
+  },
+  {
     "version": "0.4.102",
     "lines": [
       "Multiplayer: an overseer only watches, chases, takes back and beats its own faction's slaves. Another player's slave held in your cage stays theirs."

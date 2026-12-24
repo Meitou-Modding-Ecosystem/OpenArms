@@ -139,7 +139,8 @@ public sealed class TravelPoles
     }
 
     /// <summary>
-    /// The caravan's slave nearest the pole within <see cref="Reach"/>, out and following.
+    /// The caravan's slave nearest the pole within <see cref="Reach"/>, out and following, of the pole's owner: in a shared game a clan's pole never
+    /// takes another player's slave.
     /// </summary>
     static CharacterId? Nearest(World world, Fixture pole, List<Pen> away)
     {
@@ -149,7 +150,7 @@ public sealed class TravelPoles
         {
             var who = pen.Slave == 0 ? CharacterId.None : world.LastingIds.Find(new LastingId(pen.Slave));
             if (who.IsNone || !world.Characters.TryResolveNext(who, out int slot)) continue;
-            if (world.Characters.Cold(slot) is not { IsImprisoned: false } c || !PenSight.IsPlayersSlave(world, c)) continue;
+            if (world.Characters.Cold(slot) is not { IsImprisoned: false } c || !PenSight.IsSlaveOf(world, c, pole.Owner)) continue;
 
             float distance = Vector3.Distance(world.Characters.Next[slot].Position, pole.Position);
             if (distance <= nearest) (best, nearest) = (who, distance);

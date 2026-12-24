@@ -159,7 +159,7 @@ public static class Loans
 
     /// <summary>
     /// Ends each loan that is over where the desk's overseer stands by the slave: it obeys the overseer's squad again and rejoins the caravan. A
-    /// slave dead, gone or no longer the player's ends its loan, and so does a borrower dead or gone: the slave obeys the overseer again at once.
+    /// slave dead, gone or no longer the desk's faction's ends its loan, and so does a borrower dead or gone: the slave obeys the overseer again at once.
     /// </summary>
     public static void Collect(World world, OverseerBoard board)
     {
@@ -174,7 +174,7 @@ public static class Loans
     /// </summary>
     static void CollectOne(World world, Desk desk, Pen pen)
     {
-        if (SlaveSlot(world, pen) is not { } slot || world.Characters.Cold(slot) is not { } c || !PenSight.IsPlayersSlave(world, c))
+        if (SlaveSlot(world, pen) is not { } slot || world.Characters.Cold(slot) is not { } c || !PenSight.IsSlaveOf(world, c, Missions.FactionOf(world, desk)))
         {
             End(pen);
             return;

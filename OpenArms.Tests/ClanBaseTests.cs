@@ -140,6 +140,33 @@ public sealed class ClanBaseTests
     }
 
     [Fact]
+    public void A_loan_of_a_slave_now_another_clans_ends_and_the_overseer_keeps_off_it()
+    {
+        using var world = World();
+        world.Buildings.Add(new BuildSite { Id = "desk", Record = DeskRecords.Desk, Owner = Host, Complete = true, Materials = [] });
+        var overseer = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(5, 0, 0) },
+            new CharacterCold { Name = "Overseer", Faction = Host, IsPlayer = true, SquadId = 1 }, 0);
+        Assert.True(world.Characters.TryResolveNext(overseer, out int boss));
+        world.Characters.Cold(boss)!.Jobs.Add(new PermaJob(OverseerJob.Type, "desk"));
+        var borrower = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(3000, 0, 0) },
+            new CharacterCold { Name = "Borrower", Faction = 0, SquadId = 7 }, 0);
+        var slave = world.Characters.Spawn(new CharacterHot { Health = 100, Position = new Vector3(3000, 0, 0) },
+            new CharacterCold { Name = "Slave", Faction = 0, SlaveState = 1, SlaveOwner = Clan, SlaveMaster = 7, Medical = new MedicalState([]) }, 0);
+        var board = new OverseerBoard();
+        board.AddPen("desk", "cell");
+        var pen = board.Desks["desk"].PenOf("cell")!;
+        pen.Slave = world.LastingIds.GetOrGive(slave).Value;
+        pen.Borrower = world.LastingIds.GetOrGive(borrower).Value;
+        pen.LoanUntil = world.GameHours - 1;
+
+        Loans.Collect(world, board);
+
+        Assert.False(pen.OnLoan);
+        Assert.True(world.Characters.TryResolveNext(slave, out int slot));
+        Assert.Equal(7, world.Characters.Cold(slot)!.SlaveMaster);
+    }
+
+    [Fact]
     public void A_cage_owns_only_its_own_factions_slave()
     {
         using var world = World();

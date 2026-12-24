@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.105",
+    "lines": [
+      "Multiplayer: a loan ends when its slave comes to belong to another player, and your overseer no longer takes that slave back to your caravan."
+    ]
+  },
+  {
     "version": "0.4.104",
     "lines": [
       "An overseer fetching food no longer walks back and forth empty handed when the first food in the storage is too big to carry. It takes the food that fits."

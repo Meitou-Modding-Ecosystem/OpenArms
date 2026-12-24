@@ -637,7 +637,7 @@ character, the late data pass adds the player's offer to lend the caravan's slav
   borrower is out of the world).
 - Once the loan is over, the player walks the desk's overseer to the slave: within 10 m it obeys the overseer's squad again and rejoins the
   caravan (`Lines.LoanCollected`). A borrower that dies or leaves the world ends the loan at once and the slave obeys the overseer again; a slave
-  that dies or stops being the player's ends it too.
+  that dies or stops being the desk's faction's ends it too, and the overseer leaves it be.
 - The overseer doesn't feed a slave on loan.
 
 ## Rebellion

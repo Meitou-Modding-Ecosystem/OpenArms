@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "監督は眠っている。起きたらキャラバンは出発する。",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "監督は疲れすぎてキャラバンを率いられない：スタミナ{1}、必要なのは{2}。",
   "Shackle Station": "枷の鍛冶台",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "枷とその錠を作る小さな炉と金床。研究で覚えた枷はどの等級もここで作れるが、ほかの物は作れない。"
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "枷とその錠を作る小さな炉と金床。研究で覚えた枷はどの等級もここで作れるが、ほかの物は作れない。",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "机の監督、その檻と柱、各奴隷の作業場と作業時間。",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "この柱にいちばん近いキャラバンの奴隷をつなぎ、しばらくここに留めます。その奴隷の檻は変わらず住まいのままです。",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "キャラバンの奴隷をこの柱から外し、また監督について行かせます。",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "監督がここで働き、監督が働く限りそのキャラバンの奴隷もここで働きます。",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "この拠点であなたの監督の机が管理するすべての檻の自動作業リストの最後に、この作業場を加えます。",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "この拠点であなたの監督の机が管理するすべての檻の自動作業リストから、この作業場を外します。"
 }

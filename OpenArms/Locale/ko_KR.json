@@ -1244,5 +1244,11 @@
   "The overseer is asleep. The caravan sets out once it is up.": "감독관이 자고 있다. 일어나면 카라반이 출발한다.",
   "The overseer is too tired to lead a caravan: stamina {1}, it needs {2}.": "감독관이 너무 지쳐서 카라반을 이끌 수 없다: 체력 {1}, 필요한 체력 {2}.",
   "Shackle Station": "족쇄 작업대",
-  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "족쇄와 그 자물쇠를 만드는 작은 화로와 모루. 연구로 익힌 족쇄는 등급마다 여기서 만들 수 있지만, 다른 것은 만들 수 없다."
+  "A small forge and anvil for making irons and their locks. Every grade of irons the research has taught can be made here, and nothing else.": "족쇄와 그 자물쇠를 만드는 작은 화로와 모루. 연구로 익힌 족쇄는 등급마다 여기서 만들 수 있지만, 다른 것은 만들 수 없다.",
+  "The desk's overseer, its cages and poles, each slave's workplaces and work hours.": "책상의 감독관, 그 우리와 기둥, 노예마다의 작업장과 작업 시간.",
+  "Puts the caravan's slave nearest this pole on it, to keep it here a while. Its own cage stays its home.": "이 기둥에 가장 가까운 카라반 노예를 묶어 한동안 여기 둡니다. 원래 우리는 그대로 그의 집입니다.",
+  "Takes the caravan's slave off this pole to follow the overseer again.": "카라반 노예를 이 기둥에서 풀어 다시 감독관을 따르게 합니다.",
+  "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "감독관이 여기서 일하고, 감독관이 일하는 동안 그 카라반의 노예도 여기서 일합니다.",
+  "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "이 기지에서 네 감독관 책상이 맡은 모든 우리의 자동 작업 목록 끝에 이 작업장을 넣습니다.",
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "이 기지에서 네 감독관 책상이 맡은 모든 우리의 자동 작업 목록에서 이 작업장을 뺍니다."
 }

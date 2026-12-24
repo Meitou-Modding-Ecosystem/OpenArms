@@ -66,8 +66,8 @@ public static class HomeCages
     }
 
     /// <summary>
-    /// A pen's slave when it is a living slave of a played faction, or its runaway once down (<see cref="Returns"/>), out of any cage and not on
-    /// loan, with the pen's cage and whether the slave can go in; null otherwise.
+    /// A pen's slave when it is a living slave of the cage's own faction, or its runaway once down (<see cref="Returns"/>), out of any cage and not
+    /// on loan, with the pen's cage and whether the slave can go in; null otherwise: a slave now another clan's has no home in the old owner's cage.
     /// </summary>
     static (CharacterId Slave, Fixture Cage, bool Free)? Home(World world, Pen pen)
     {
@@ -77,7 +77,7 @@ public static class HomeCages
         var table = world.Characters;
         if (who.IsNone || !table.TryResolveNext(who, out int slot) || !table.Next[slot].Alive) return null;
         if (table.Cold(slot) is not { IsImprisoned: false, IsPlayer: false } c || c.Medical is { Dead: true }) return null;
-        if (!Played.Faction(world, c.SlaveOwner) || !Returns(c.SlaveState, c.Medical is { Incapacitated: true } or { Crawling: true })) return null;
+        if (c.SlaveOwner != cage.Owner || !Played.Faction(world, c.SlaveOwner) || !Returns(c.SlaveState, c.Medical is { Incapacitated: true } or { Crawling: true })) return null;
 
         return (who, cage, FixtureRegistry.IsFreeFor(table, cage, who));
     }

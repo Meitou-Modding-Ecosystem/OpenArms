@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.106",
+    "lines": [
+      "Multiplayer: Put Back in Cage no longer offers to put a slave that now belongs to another player into its old owner's cage."
+    ]
+  },
+  {
     "version": "0.4.105",
     "lines": [
       "Multiplayer: a loan ends when its slave comes to belong to another player, and your overseer no longer takes that slave back to your caravan."

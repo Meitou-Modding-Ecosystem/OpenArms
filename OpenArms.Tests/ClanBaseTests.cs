@@ -1,0 +1,124 @@
+using System.Numerics;
+using System.Reflection;
+using Meitou.Data;
+using Meitou.Data.Fcs;
+using Meitou.Simulation;
+using Meitou.Simulation.Construction;
+using Meitou.Simulation.Locks;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Player;
+using OpenArms.Overseeing;
+using OpenArms.Slavery;
+
+namespace OpenArms.Tests;
+
+/// <summary>
+/// A shared game's desks (docs/open-arms.md "Multiplayer"): a desk works its own faction's base only, never the buildings and cages of another clan
+/// that stands near it.
+/// </summary>
+public sealed class ClanBaseTests
+{
+    /// <summary>
+    /// The host's faction and a clan's.
+    /// </summary>
+    const int Host = 2, Clan = 5;
+
+    /// <summary>
+    /// The workplaces' building record and its functionality.
+    /// </summary>
+    const string Bench = "bench", BenchFunction = "bench-function";
+
+    [Fact]
+    public void A_desk_offers_and_takes_only_its_own_factions_workplaces()
+    {
+        using var world = World();
+        world.Buildings.Add(new BuildSite { Id = "desk", Record = DeskRecords.Desk, Owner = Host, Complete = true, Materials = [] });
+        world.Buildings.Add(new BuildSite { Id = "ours", Record = Bench, Owner = Host, Complete = true, Materials = [], Position = new Vector3(50, 0, 0) });
+        world.Buildings.Add(new BuildSite { Id = "theirs", Record = Bench, Owner = Clan, Complete = true, Materials = [], Position = new Vector3(40, 0, 0) });
+        var system = new OverseerSystem(Data(), () => new CaptiveLedger());
+        system.Board.AddPen("desk", "cell");
+        var pen = system.Board.Desks["desk"].PenOf("cell")!;
+
+        system.Inputs(world, [new SetWorkCommand("desk", "cell", "theirs") { Tick = 0 }]);
+        Assert.Null(pen.Primary);
+
+        system.Inputs(world, [new SetAutoWorkCommand("desk", "cell", ["theirs", "ours"], false) { Tick = 0 }]);
+        Assert.Equal(["ours"], pen.Auto);
+
+        system.Inputs(world, [new SetWorkCommand("desk", "cell", "ours") { Tick = 0 }]);
+        Assert.Equal("ours", pen.Primary);
+        Assert.Equal(["ours"], Workplaces.Near(world, Data(), Vector3.Zero, OverseerSystem.DeskReach, Host));
+    }
+
+    [Fact]
+    public void An_overseer_feeds_and_clears_only_its_own_factions_cages()
+    {
+        using var world = World();
+        var theirs = Cage(world, "theirs", Clan, new Vector3(20, 0, 0));
+        var hungry = Spawn(world, "Hungry", hunger: 0.5f);
+        Assert.True(world.Fixtures.Imprison(world, hungry, theirs));
+
+        Assert.Null(Captives.Near(world, Vector3.Zero, OverseerSystem.DeskReach, _ => false, Host));
+        Assert.Same(theirs, Captives.Near(world, Vector3.Zero, OverseerSystem.DeskReach, _ => false, Clan));
+
+        var body = Cage(world, "grave", Clan, new Vector3(30, 0, 0));
+        var dead = Spawn(world, "Dead", hunger: 3);
+        Assert.True(world.Fixtures.Imprison(world, dead, body));
+        Assert.True(world.Characters.TryResolveNext(dead, out int slot));
+        world.Characters.Cold(slot)!.Medical!.Kill();
+
+        Assert.Null(Corpses.Near(world, Vector3.Zero, OverseerSystem.DeskReach, Host));
+        Assert.Same(body, Corpses.Near(world, Vector3.Zero, OverseerSystem.DeskReach, Clan));
+    }
+
+    /// <summary>
+    /// A character of no played faction with <paramref name="hunger"/>.
+    /// </summary>
+    static CharacterId Spawn(World world, string name, float hunger)
+    {
+        var medical = new MedicalState([]) { Hunger = hunger };
+        return world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = name, Faction = 0, Medical = medical }, 0);
+    }
+
+    /// <summary>
+    /// The game data with the workplaces' building: a bench whose functionality a character operates (function 1).
+    /// </summary>
+    static GameDatabase Data()
+    {
+        var function = new FcsRecord { StringId = BenchFunction, Flags = 0x10, Name = "bench work", RecordType = FcsRecordType.BuildingFunctionality };
+        function.Ints["function"] = 1;
+        var bench = new FcsRecord { StringId = Bench, Flags = 0x10, Name = "Bench", RecordType = FcsRecordType.Building };
+        bench.References["functionality"] = [new FcsReference(BenchFunction, 0, 0, 0)];
+
+        var file = new FcsFile();
+        file.Records.AddRange([function, bench]);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+        return db;
+    }
+
+    /// <summary>
+    /// A world the host plays at <see cref="Host"/> with a clan at <see cref="Clan"/>.
+    /// </summary>
+    static World World()
+    {
+        var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.Player.Faction = Host;
+        var add = typeof(PlayerRoster).GetMethod("AddFaction", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(int)])
+            ?? throw new InvalidOperationException("PlayerRoster.AddFaction(int) is gone: update the test's clan setup.");
+        add.Invoke(world.Players, [Clan]);
+        return world;
+    }
+
+    /// <summary>
+    /// A cage of <paramref name="owner"/> at <paramref name="at"/>, indexed in the world's fixtures.
+    /// </summary>
+    static Fixture Cage(World world, string id, int owner, Vector3 at)
+    {
+        var cage = new Fixture { Id = id, Building = id + "-building", Kind = FixtureKind.Cage, Owner = owner, Position = at };
+        var index = typeof(FixtureRegistry).GetMethod("IndexBuilding", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("FixtureRegistry.IndexBuilding is gone: update the test's cage setup.");
+        index.Invoke(world.Fixtures, [cage.Building, new List<Fixture> { cage }]);
+        return cage;
+    }
+}

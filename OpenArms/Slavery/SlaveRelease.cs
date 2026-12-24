@@ -105,7 +105,8 @@ public sealed class SlaveRelease : ITickSystem, IHeldStateObserver, ICombatEngag
 
         bool owned = Played.Faction(world, c.SlaveOwner);
         var outcome = Decide(c.IsPlayer, c.SlaveState, owned, LockSystem.WornShackles(c) is not null);
-        if (outcome == ReleaseOutcome.LetOut) SlaveMasters.Hold(world, c, SlaveMasters.NearestPlayerSquad(world, table.Next[slot].Position));
+        if (outcome == ReleaseOutcome.LetOut)
+            SlaveMasters.Hold(world, c, SlaveMasters.NearestPlayerSquad(world, table.Next[slot].Position, c.SlaveOwner));
         if (outcome != ReleaseOutcome.Freed) return;
 
         FixtureRegistry.FreeSlave(world, slot, c);

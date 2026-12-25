@@ -258,9 +258,19 @@ public sealed class PrisonerTests
         var prisoner = Pen("cell", "Lark", enslaved: false, (10, 90));
         var empty = Pen("pole", "", enslaved: false, null);
 
-        Assert.Equal(["Cage cage", "Rook", "yes", "Locked in", "30", "70"], PrisonerWindow.PenCells(slave));
-        Assert.Equal(["Cage cell", "Lark", "no", "Locked in", "", "90"], PrisonerWindow.PenCells(prisoner));
-        Assert.Equal(["Cage pole", "nobody", "", "Locked in", "", ""], PrisonerWindow.PenCells(empty));
+        Assert.Equal(["Cage cage", "Rook", "yes", "none", "Locked in", "30", "70"], PrisonerWindow.PenCells(slave));
+        Assert.Equal(["Cage cell", "Lark", "no", "none", "Locked in", "", "90"], PrisonerWindow.PenCells(prisoner));
+        Assert.Equal(["Cage pole", "nobody", "", "", "Locked in", "", ""], PrisonerWindow.PenCells(empty));
+    }
+
+    [Fact]
+    public void A_cages_bounty_cell_adds_up_the_bounties_and_its_tooltip_names_each_faction()
+    {
+        var wanted = Pen("cell", "Lark", enslaved: false, null) with { Bounties = [new("Holy Nation", 5000), new("United Cities", 1200)] };
+
+        Assert.Equal("c.6200", PrisonerWindow.PenCells(wanted)[3]);
+        Assert.Equal("Wanted by:\nHoly Nation: c.5000\nUnited Cities: c.1200", PrisonerWindow.PenTips(wanted)[3]);
+        Assert.Equal("", PrisonerWindow.PenTips(Pen("pole", "", enslaved: false, null))[3]);
     }
 
     [Fact]

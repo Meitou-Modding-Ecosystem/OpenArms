@@ -1250,5 +1250,13 @@
   "Takes the caravan's slave off this pole to follow the overseer again.": "Снимает раба каравана с этого столба, чтобы он снова шёл за надсмотрщиком.",
   "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "Надсмотрщик работает здесь, и рабы его каравана тоже, пока работает надсмотрщик.",
   "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Добавляет это рабочее место в конец списка автоработы каждой клетки, которую ведут ваши столы надсмотрщика на этой базе.",
-  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Убирает это рабочее место из списка автоработы каждой клетки, которую ведут ваши столы надсмотрщика на этой базе."
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Убирает это рабочее место из списка автоработы каждой клетки, которую ведут ваши столы надсмотрщика на этой базе.",
+  "Bounty: none": "Награда: нет",
+  "Bounty: c.{1}": "Награда: c.{1}",
+  "No faction has a bounty on this captive.": "Ни одна фракция не назначила награду за этого пленника.",
+  "Wanted by:": "Разыскивают:",
+  "{1}: c.{2}": "{1}: c.{2}",
+  "Bounty": "Награда",
+  "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Сколько в сумме дают за пленника все фракции. Наведите курсор, чтобы увидеть каждую фракцию и сумму.",
+  "c.{1}": "c.{1}"
 }

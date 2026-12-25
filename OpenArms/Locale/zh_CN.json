@@ -1250,5 +1250,13 @@
   "Takes the caravan's slave off this pole to follow the overseer again.": "把商队奴隶从这根柱子上放下，让他重新跟随监工。",
   "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "监工在这里干活，只要监工在干，他商队的奴隶也在这里干。",
   "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "把这个工作地点加到你在本基地的监工桌所管理的每个笼子的自动工作列表末尾。",
-  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "把这个工作地点从你在本基地的监工桌所管理的每个笼子的自动工作列表中移除。"
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "把这个工作地点从你在本基地的监工桌所管理的每个笼子的自动工作列表中移除。",
+  "Bounty: none": "赏金：无",
+  "Bounty: c.{1}": "赏金：c.{1}",
+  "No faction has a bounty on this captive.": "没有势力悬赏这名俘虏。",
+  "Wanted by:": "悬赏方：",
+  "{1}: c.{2}": "{1}：c.{2}",
+  "Bounty": "赏金",
+  "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "所有势力对这名俘虏的赏金合计。把鼠标移上去可以看到每个势力和金额。",
+  "c.{1}": "c.{1}"
 }

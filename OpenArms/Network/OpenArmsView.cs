@@ -264,6 +264,11 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.WriteList(p.Auto ?? [], WriteChoice);
         w.Write(p.BySkill);
         w.Write((byte)p.Caravan);
+        w.WriteList(p.Bounties, static (w, b) =>
+        {
+            w.Write(b.Faction);
+            w.Write(b.Amount);
+        });
     }
 
     static PenView ReadPen(BinaryReader r)
@@ -279,7 +284,10 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         var (irons, enslaved, quality) = (r.ReadBoolean(), r.ReadBoolean(), r.ReadInt32());
         return new PenView(cage, name, custom, cageName, level, locked, result, slave, status, numbers, yesterday, average, work, start, stop, ration,
             hunger, follows, skills, irons, enslaved, quality, r.ReadMaybeDouble(), r.ReadList(ReadChoice), r.ReadBoolean(),
-            (CaravanKind)r.ReadByte());
+            (CaravanKind)r.ReadByte())
+        {
+            Bounties = r.ReadList(static r => new BountyView(r.ReadString(), r.ReadInt32())),
+        };
     }
 
     static void WriteNumbers(BinaryWriter w, (double Volatility, double Resistance)? numbers)

@@ -1250,5 +1250,13 @@
   "Takes the caravan's slave off this pole to follow the overseer again.": "Toglie lo schiavo della carovana da questo palo perché torni a seguire il sorvegliante.",
   "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "Il sorvegliante lavora qui e anche gli schiavi della sua carovana, finché lo fa il sorvegliante.",
   "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Aggiunge questo posto di lavoro in fondo alla lista di lavoro automatico di ogni gabbia gestita dalle tue scrivanie del sorvegliante in questa base.",
-  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Toglie questo posto di lavoro dalla lista di lavoro automatico di ogni gabbia gestita dalle tue scrivanie del sorvegliante in questa base."
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Toglie questo posto di lavoro dalla lista di lavoro automatico di ogni gabbia gestita dalle tue scrivanie del sorvegliante in questa base.",
+  "Bounty: none": "Taglia: nessuna",
+  "Bounty: c.{1}": "Taglia: c.{1}",
+  "No faction has a bounty on this captive.": "Nessuna fazione ha una taglia su questo prigioniero.",
+  "Wanted by:": "Ricercato da:",
+  "{1}: c.{2}": "{1}: c.{2}",
+  "Bounty": "Taglia",
+  "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "La somma delle taglie di tutte le fazioni sul prigioniero. Passaci sopra per vedere ogni fazione e quanto offre.",
+  "c.{1}": "c.{1}"
 }

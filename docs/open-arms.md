@@ -156,7 +156,7 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   character in slave state that the player's faction owns (`FixtureRegistry.FreeSlave`), recruits from older saves included.
 - **Master squad** (`Slavery/SlaveMasters.cs`): the game takes a slave with no master squad for escaped once it is out of an owned cage, and one
   more than about 350 m from its master squad's leader outside every town (engine `ArrestSystem.EscapeFarFromOwner`). A slave let out in irons
-  therefore obeys the squad of the overseer who let it out, or of the player's nearest character, unless it already has a led master squad.
+  therefore obeys the squad of the overseer who let it out, or of the nearest character of its owner's faction, unless it already has a led master squad.
 - **Gear** (`Slavery/SlaveGear.cs`), made in the late data pass from the game's own records, so any mod's look carries over:
 
 | Gear | Made from | Lock | Hardness | Other |
@@ -380,7 +380,7 @@ nearest selected character that can carry lifts the slave (awake or downed) with
 put in cage order, so the slave gets home while its overseer is down. Shift puts it behind the carrier's orders, so
 one character returns several slaves in turn. A runaway has the row once it is down (knocked out or crawling), and the overseer's hourly
 walk past makes a caged runaway obey again. The row is greyed while someone else is in the cage, and absent for a runaway on its feet, a
-slave on loan, one in a cage, or one no cage owns. The server takes the command only for the sender's own slave (`return-to-cage`). The view
+slave on loan, one in a cage, one no cage owns, or one now of another faction than its cage's. The server takes the command only for the sender's own slave (`return-to-cage`). The view
 carries each slave's home as `OpenArmsView.Homes`, refreshed with the desk windows.
 
 ## Panel order
@@ -449,7 +449,7 @@ leads it), Mine Nearby Copper, Stone or Iron, Rent, Sell, or Turn in to Police. 
   or catch-up that something stopped while the duty still holds the slave starts again (`SlaveDuty.FallsBehind`). The overseer hands a hungry
   one a unit of food from its own pack within 10 m, by the pen's ration.
 - **Travel pole** (`Overseeing/TravelPoles.cs`): a Travel Prisoner Pole (known by its id, `4911-OpenArms.mod`) of the player's offers "Put a caravan slave on the pole" on its panel while a
-  slave of a caravan is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
+  slave of a caravan of the pole's owner is out of its cage within 30 m of it, and puts the nearest on it. "Take the slave off the pole" lets it follow again. A poled
   slave stays with the caravan ("On a travel pole"); its own cage stays its home and the game doesn't take it for escaped (it is held by its owner).
 - **Working** (Assign slaves): with a character leading a caravan selected, a machine's panel (a building with a mine, research, refinery,
   crafting or furnace function, `function` 1, 3, 4, 10 or 14, anyone's) offers "Assign slaves". The overseer is ordered to operate it, and while it
@@ -574,7 +574,7 @@ too ([Picking up slaves](#picking-up-slaves)).
 ## Picking up slaves
 
 `Slavery/SlaveLifts.cs`: the game lets a player's character pick up only a body that is down or a standing friend. Open Arms lets any of the
-player's characters pick up a slave of the player's, awake or not, that is not caged, carried or carrying anyone, with two Harmony postfixes:
+player's characters pick up a slave of its own faction, awake or not, that is not caged, carried or carrying anyone, with two Harmony postfixes:
 
 - on the carry system's standing-friend check (`CarrySystem.AwakeFriend`), which the Pick Up order (225) and a lift's approach each tick ask for a
   player's carrier. It is over 100 bytes of IL, so the JIT never inlines it and the postfix always runs;
@@ -637,7 +637,7 @@ character, the late data pass adds the player's offer to lend the caravan's slav
   borrower is out of the world).
 - Once the loan is over, the player walks the desk's overseer to the slave: within 10 m it obeys the overseer's squad again and rejoins the
   caravan (`Lines.LoanCollected`). A borrower that dies or leaves the world ends the loan at once and the slave obeys the overseer again; a slave
-  that dies or stops being the player's ends it too.
+  that dies or stops being the desk's faction's ends it too, and the overseer leaves it be.
 - The overseer doesn't feed a slave on loan.
 
 ## Rebellion
@@ -853,7 +853,9 @@ never through a reference; without it none of this applies.
 - Needs Meitou 0.28.0 (`apiVersion` 9): networked commands and snapshot extras.
 - Every player faction counts as the player (`Played`): the host's (`world.Player`) and each of `world.Players.Factions`. A prisoner's
   conversation, a slave's owner, a desk's, cage's and pole's owner, loans, sales and rebellion follow the faction that owns them; money goes to
-  that faction (`PlayerFaction.Money`, the host's `world.Player.Money`).
+  that faction (`PlayerFaction.Money`, the host's `world.Player.Money`). A desk works only its own faction's base (`Missions.FactionOf`): its
+  cages and poles, workplaces, storages (food and irons), hungry captives and bodies, never those of another faction standing near it. A cage owns, and its desk's overseer watches, chases, takes
+  back and beats, only a slave of its own faction: another clan's slave held in it stays that clan's.
 - Only the server runs the mod's systems. `Network/ViewSource.cs` publishes `OpenArmsView` (captive numbers, slaves, playing as a slave,
   Capture, desks, cage rows, caravan leaders, poles, errands) with each snapshot, registered as `open.arms:view` (the Prisoners window's
   records as `open.arms:prisoners`); every window, panel line,

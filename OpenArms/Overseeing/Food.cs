@@ -21,18 +21,20 @@ public static class Food
     public static bool Carries(CharacterCold c) => c.Inventory?.Searched(false).Any(Edible) == true;
 
     /// <summary>
-    /// The nearest storage of the player's within <paramref name="reach"/> of <paramref name="at"/> holding food, and where it stands; null for none.
+    /// The nearest storage of <paramref name="faction"/> (-1: of any faction a human plays) within <paramref name="reach"/> of <paramref name="at"/>
+    /// holding food, and where it stands; null for none.
     /// </summary>
-    public static (string Site, Vector3 At)? Store(World world, Vector3 at, float reach) => Nearest(world, at, reach, grid => grid.Items.Any(Edible));
+    public static (string Site, Vector3 At)? Store(World world, Vector3 at, float reach, int faction = -1) =>
+        Nearest(world, at, reach, grid => grid.Items.Any(Edible), faction);
 
     /// <summary>
-    /// The nearest finished storage of a played faction within <paramref name="reach"/> of <paramref name="at"/> whose inventory passes
-    /// <paramref name="holds"/>, and where it stands; null for none.
+    /// The nearest finished storage of <paramref name="faction"/> (-1: of any played faction) within <paramref name="reach"/> of
+    /// <paramref name="at"/> whose inventory passes <paramref name="holds"/>, and where it stands; null for none.
     /// </summary>
-    public static (string Site, Vector3 At)? Nearest(World world, Vector3 at, float reach, Func<Inventory, bool> holds)
+    public static (string Site, Vector3 At)? Nearest(World world, Vector3 at, float reach, Func<Inventory, bool> holds, int faction = -1)
     {
         var stores = world.Buildings.All
-            .Where(b => b is { Complete: true, Destroyed: false } && Played.Faction(world, b.Owner))
+            .Where(b => b is { Complete: true, Destroyed: false } && (faction >= 0 ? b.Owner == faction : Played.Faction(world, b.Owner)))
             .Where(b => Vector3.Distance(b.Position, at) <= reach && Grid(world, b.Id) is { } grid && holds(grid))
             .OrderBy(b => Vector3.DistanceSquared(b.Position, at))
             .ThenBy(b => b.Id, StringComparer.Ordinal);
@@ -51,7 +53,7 @@ public static class Food
         {
             int got = InventoryCommands.MoveUnits(grid, item, Math.Min(Carry - taken, item.Quantity), carrier);
             taken += got;
-            if (taken >= Carry || got == 0) break;
+            if (taken >= Carry) break;
         }
 
         if (taken > 0) world.Machines.Touch();

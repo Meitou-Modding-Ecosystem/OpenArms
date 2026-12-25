@@ -108,7 +108,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         if (OverseerJob.HoldersAt(world, desk.Site).Any(slot => world.Characters.Cold(slot) is { } c && Food.Carries(c))) return true;
         if (world.Buildings.Find(desk.Site) is not { } site) return false;
 
-        return Food.Store(world, site.Position, OverseerSystem.BaseReach(world, site.Position)) is not null;
+        return Food.Store(world, site.Position, OverseerSystem.BaseReach(world, site.Position), Missions.FactionOf(world, desk)) is not null;
     }
 
     /// <summary>
@@ -281,10 +281,13 @@ public static class Workplaces
     }
 
     /// <summary>
-    /// The workplaces within <paramref name="reach"/> of <paramref name="at"/>, nearest first.
+    /// The workplaces of <paramref name="faction"/> (-1: of any faction a human plays) within <paramref name="reach"/> of <paramref name="at"/>,
+    /// nearest first.
     /// </summary>
-    public static List<string> Near(World world, GameDatabase data, Vector3 at, float reach) =>
-        Within(world.Buildings.All.Where(b => Is(world, data, b.Id)).Select(b => (b.Id, b.Position)), at, reach);
+    public static List<string> Near(World world, GameDatabase data, Vector3 at, float reach, int faction = -1) =>
+        Within(world.Buildings.All
+            .Where(b => (faction < 0 || b.Owner == faction) && Is(world, data, b.Id))
+            .Select(b => (b.Id, b.Position)), at, reach);
 
     /// <summary>
     /// The <paramref name="sites"/> within <paramref name="reach"/> of <paramref name="at"/>, nearest first (then by id).
@@ -302,9 +305,10 @@ public static class Workplaces
 public static class Corpses
 {
     /// <summary>
-    /// The player's nearest cage or pole within <paramref name="reach"/> of <paramref name="at"/> that holds a body, or null.
+    /// The nearest cage or pole of <paramref name="faction"/> (-1: of any faction a human plays) within <paramref name="reach"/> of
+    /// <paramref name="at"/> that holds a body, or null.
     /// </summary>
-    public static Fixture? Near(World world, Vector3 at, float reach) => Cages.Near(world, at, reach)
+    public static Fixture? Near(World world, Vector3 at, float reach, int faction = -1) => Cages.Near(world, at, reach, faction)
         .Select(world.Fixtures.Find)
         .FirstOrDefault(f => f is not null && In(world, f) is not null);
 
@@ -341,10 +345,11 @@ public static class Captives
     public const float FeedBelow = 1.5f;
 
     /// <summary>
-    /// The player's nearest cage or pole within <paramref name="reach"/> of <paramref name="at"/> holding a hungry captive, or null.
-    /// <paramref name="isPen"/> names the cages that are some desk's pens.
+    /// The nearest cage or pole of <paramref name="faction"/> (-1: of any faction a human plays) within <paramref name="reach"/> of
+    /// <paramref name="at"/> holding a hungry captive, or null. <paramref name="isPen"/> names the cages that are some desk's pens.
     /// </summary>
-    public static Fixture? Near(World world, Vector3 at, float reach, Func<string, bool> isPen) => Cages.Near(world, at, reach)
+    public static Fixture? Near(World world, Vector3 at, float reach, Func<string, bool> isPen, int faction = -1) =>
+        Cages.Near(world, at, reach, faction)
         .Select(world.Fixtures.Find)
         .FirstOrDefault(f => f is not null && In(world, f, isPen(f.Id)) is not null);
 

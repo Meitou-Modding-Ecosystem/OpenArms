@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.107",
+    "lines": [
+      "Cage tiles on the overseer desk and the Prisoners window now show a captive's bounty. Point at it to see which factions want them and for how much.",
+      "The overseer desk window is wider, and long lines on its cage tiles wrap onto more lines instead of running off the tile."
+    ]
+  },
+  {
     "version": "0.4.106",
     "lines": [
       "Multiplayer: Put Back in Cage no longer offers to put a slave that now belongs to another player into its old owner's cage."

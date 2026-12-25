@@ -47,7 +47,17 @@ public sealed record PenView(string Cage, string Name, string Custom, string Cag
     /// Whether the last lock failed the overseer's check.
     /// </summary>
     public bool Sloppy => LockCheck.Failed(Lock);
+
+    /// <summary>
+    /// The bounties on the captive shown, largest first (<see cref="DeskViews.BountiesOf"/>); none for an empty cage.
+    /// </summary>
+    public IReadOnlyList<BountyView> Bounties { get; init; } = [];
 }
+
+/// <summary>
+/// One faction's bounty on a captive: the faction's name and the amount in cats.
+/// </summary>
+public sealed record BountyView(string Faction, int Amount);
 
 /// <summary>
 /// A desk as its window shows it.

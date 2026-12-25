@@ -232,8 +232,14 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   (`OverseerSystem.BaseReach` below), each with a primary work and an auto-work list of workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
   earlier; none when both are equal). Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
-  cage, "Prisoner:" and its name), whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers, yesterday's change
-  and the three day average, then its work, hours, ration, caravan and Remove from desk.
+  cage, "Prisoner:" and its name), its bounty, whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers,
+  yesterday's change and the three day average, then its work, hours, ration, caravan and Remove from desk. The window is 1474 pixels wide and at
+  least 716 tall; a tile's text that runs past its width wraps onto up to 3 lines (the last shrunk or cut, its whole text in the tooltip), and
+  the window grows taller to fit the tallest tile.
+  - **Bounty** (`DeskViews.BountiesOf`): "Bounty: c.N", what every faction's bounties on the captive add up to, or "Bounty: none"; its tooltip
+    lists each faction and amount, largest first. It counts only bounties a jail still pays: an entry with an amount, not yet claimed
+    (`BountyEntry.Claimed`), and not the null key no faction books, which the game's bounty panel leaves out too. The Prisoners window's
+    Bounty column shows the same, with the same tooltip.
   - **Help** (the window's header, between Choose cages and the close button) explains each row of a tile and the desk's jobs
     (`DeskWindow.HelpText`). A pen's name is the cage's building name (engine `RenameSite`), so a rename there or on the desk shows in both; names
   set on a desk before 0.4.44 are moved onto the building once, when it has none.
@@ -357,7 +363,7 @@ A base of the player's with an overseer desk gets a **Prisoners** line on its to
 the Open overview button, its tooltip "N held, N restless" (captives in the base's desks' cages and pens; restless = a slave above volatility 25).
 The window (`Ui/PrisonerWindow.cs`) has three tabs:
 
-- **Overview:** each desk of the base (name, cages used of 5, overseer, Open desk), a row per cage: name, captive, enslaved, status,
+- **Overview:** each desk of the base (name, cages used of 5, overseer, Open desk), a row per cage: name, captive, enslaved, bounty, status,
   volatility (slaves only), resistance, and Move, which lists the base's other desks that reach the cage and have room; picking one sends
   `AddPenCommand`, so the cage moves with its settings as from the desk's cage picker. Below, the base's cages no desk runs, each with Give to
   desk.

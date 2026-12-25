@@ -1250,5 +1250,13 @@
   "Takes the caravan's slave off this pole to follow the overseer again.": "Nimmt den Karawanensklaven von diesem Pfahl, damit er wieder dem Aufseher folgt.",
   "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "Der Aufseher arbeitet hier, und die Sklaven seiner Karawane arbeiten auch hier, solange der Aufseher es tut.",
   "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "Setzt diesen Arbeitsplatz ans Ende der Liste der automatischen Arbeit jedes Käfigs, den deine Aufseherpulte in dieser Basis führen.",
-  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Nimmt diesen Arbeitsplatz von der Liste der automatischen Arbeit jedes Käfigs, den deine Aufseherpulte in dieser Basis führen."
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "Nimmt diesen Arbeitsplatz von der Liste der automatischen Arbeit jedes Käfigs, den deine Aufseherpulte in dieser Basis führen.",
+  "Bounty: none": "Kopfgeld: keins",
+  "Bounty: c.{1}": "Kopfgeld: c.{1}",
+  "No faction has a bounty on this captive.": "Keine Fraktion hat ein Kopfgeld auf diesen Gefangenen ausgesetzt.",
+  "Wanted by:": "Gesucht von:",
+  "{1}: c.{2}": "{1}: c.{2}",
+  "Bounty": "Kopfgeld",
+  "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Was die Kopfgelder aller Fraktionen auf den Gefangenen zusammen ergeben. Zeige darauf, um jede Fraktion und den Betrag zu sehen.",
+  "c.{1}": "c.{1}"
 }

@@ -3,6 +3,7 @@ using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
+using Meitou.Simulation.Crime;
 using Meitou.Simulation.Locks;
 using OpenArms.Slavery;
 
@@ -105,8 +106,27 @@ public static partial class DeskViews
             Auto = auto,
             BySkill = pen.BySkill,
             Caravan = pen.Caravan,
+            Bounties = BountiesOf(Cold(world, shown)?.Bounties),
         };
     }
+
+    /// <summary>
+    /// A character's cold record, if it is in the world.
+    /// </summary>
+    static CharacterCold? Cold(World world, CharacterId who) =>
+        !who.IsNone && world.Characters.TryResolveNext(who, out int slot) ? world.Characters.Cold(slot) : null;
+
+    /// <summary>
+    /// The bounties a ledger holds that a jail would still pay, largest first: each faction's entry with an amount, not yet claimed (the engine's
+    /// <c>ArrestSystem.Claim</c> pays an entry once), and not the null key no faction books (the game's bounty panel leaves it out too).
+    /// </summary>
+    public static List<BountyView> BountiesOf(BountyLedger? ledger) => ledger is null
+        ? []
+        : [.. ledger.Entries
+            .Where(e => e.Amount > 0 && !e.Claimed && e.Faction != BountyLedger.NoFaction)
+            .OrderByDescending(e => e.Amount)
+            .ThenBy(e => e.FactionName, StringComparer.Ordinal)
+            .Select(e => new BountyView(e.FactionName, e.Amount))];
 
     /// <summary>
     /// The status of the pen's captive: a prisoner not yet enslaved, or the slave in or out of its cage, on a travel pole, or run away.

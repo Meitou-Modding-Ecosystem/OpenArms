@@ -1250,5 +1250,13 @@
   "Takes the caravan's slave off this pole to follow the overseer again.": "キャラバンの奴隷をこの柱から外し、また監督について行かせます。",
   "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "監督がここで働き、監督が働く限りそのキャラバンの奴隷もここで働きます。",
   "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "この拠点であなたの監督の机が管理するすべての檻の自動作業リストの最後に、この作業場を加えます。",
-  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "この拠点であなたの監督の机が管理するすべての檻の自動作業リストから、この作業場を外します。"
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "この拠点であなたの監督の机が管理するすべての檻の自動作業リストから、この作業場を外します。",
+  "Bounty: none": "懸賞金：なし",
+  "Bounty: c.{1}": "懸賞金：c.{1}",
+  "No faction has a bounty on this captive.": "この捕虜に懸賞金をかけている勢力はない。",
+  "Wanted by:": "手配している勢力：",
+  "{1}: c.{2}": "{1}：c.{2}",
+  "Bounty": "懸賞金",
+  "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "捕虜にかけられた全勢力の懸賞金の合計。カーソルを合わせると、勢力ごとの金額が見られる。",
+  "c.{1}": "c.{1}"
 }

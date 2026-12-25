@@ -144,7 +144,7 @@ public sealed partial class DeskWindow
     {
         if (_auto is not { } auto || desk.Pens.FirstOrDefault(p => p.Cage == auto.Cage) is not { } pen) return;
 
-        var box = kit.Box((Width - AutoWidth) / 2, (Height - AutoHeight) / 2, AutoWidth, AutoHeight, _styles.Window);
+        var box = kit.Box((Width - AutoWidth) / 2, (_height - AutoHeight) / 2, AutoWidth, AutoHeight, _styles.Window);
         string title = pen.Slave.Length > 0 ? ModText.Format("Auto-Work for {1} ({2})", pen.Name, pen.Slave) : ModText.Format("Auto-Work for {1}", pen.Name);
         box.Children.Add(kit.Label(title, Margin, 12, AutoWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("auto-close"), AutoWidth - Margin - 34, 12, 34, 30));

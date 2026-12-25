@@ -1250,5 +1250,13 @@
   "Takes the caravan's slave off this pole to follow the overseer again.": "카라반 노예를 이 기둥에서 풀어 다시 감독관을 따르게 합니다.",
   "The overseer works this and its caravan's slaves work it too, as long as the overseer does.": "감독관이 여기서 일하고, 감독관이 일하는 동안 그 카라반의 노예도 여기서 일합니다.",
   "Adds this workplace to the end of the auto-work list of every cage your overseer desks run in this base.": "이 기지에서 네 감독관 책상이 맡은 모든 우리의 자동 작업 목록 끝에 이 작업장을 넣습니다.",
-  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "이 기지에서 네 감독관 책상이 맡은 모든 우리의 자동 작업 목록에서 이 작업장을 뺍니다."
+  "Takes this workplace off the auto-work list of every cage your overseer desks run in this base.": "이 기지에서 네 감독관 책상이 맡은 모든 우리의 자동 작업 목록에서 이 작업장을 뺍니다.",
+  "Bounty: none": "현상금: 없음",
+  "Bounty: c.{1}": "현상금: c.{1}",
+  "No faction has a bounty on this captive.": "이 포로에게 현상금을 건 세력은 없다.",
+  "Wanted by:": "수배한 세력:",
+  "{1}: c.{2}": "{1}: c.{2}",
+  "Bounty": "현상금",
+  "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "모든 세력이 포로에게 건 현상금의 합계. 커서를 올리면 세력마다 얼마인지 보인다.",
+  "c.{1}": "c.{1}"
 }

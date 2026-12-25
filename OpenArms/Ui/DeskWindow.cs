@@ -20,9 +20,14 @@ public sealed partial class DeskWindow
     #region Window
 
     /// <summary>
-    /// The window's size, pixels.
+    /// The window's width and its least height, pixels: it grows taller when a tile's wrapped lines need the room (<see cref="TileHeight"/>).
     /// </summary>
-    public const float Width = 1340, Height = 716;
+    public const float Width = 1474, Height = 716;
+
+    /// <summary>
+    /// The window's height this frame, for centring the screens drawn over it.
+    /// </summary>
+    float _height = Height;
 
     /// <summary>
     /// Where the tiles start below the window's top, the margin around them and the gap between them.
@@ -33,6 +38,17 @@ public sealed partial class DeskWindow
     /// A line's height inside a tile, and a button's.
     /// </summary>
     const float LineHeight = 26, ButtonHeight = 30;
+
+    /// <summary>
+    /// The height of each line of a tile's text that wraps, and the most lines it wraps onto (the last is shrunk or cut to fit, its whole text in
+    /// the tooltip).
+    /// </summary>
+    public const float WrapLineHeight = 20;
+
+    /// <summary>
+    /// The most lines a tile's text wraps onto.
+    /// </summary>
+    public const int MostLines = 3;
 
     /// <summary>
     /// The view on screen.
@@ -157,12 +173,15 @@ public sealed partial class DeskWindow
 
         var kit = new DeskKit(_styles);
         var view = _view().Desks.GetValueOrDefault(_desk);
-        float height = Height + (view?.Problem is { Length: > 0 } ? ProblemHeight : 0);
+        float tilesTop = BodyTop + (view?.Problem is { Length: > 0 } ? ProblemHeight : 0);
+        float tileHeight = view is null ? Height - BodyTop - Margin : TileHeight(view);
+        float height = Math.Max(Height + tilesTop - BodyTop, tilesTop + tileHeight + Margin);
+        _height = height;
         var placement = new UiPlacement(Width, height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
         var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window };
         Header(window, kit, view);
         if (view is null) window.Children.Add(kit.Label(ModText.Mark("Looking over the desk… (it is read once it is built)"), Margin, BodyTop, 600, LineHeight));
-        else Tiles(window, kit, view, Problem(window, kit, view));
+        else Tiles(window, kit, view, Problem(window, kit, view), tileHeight);
 
         if (view is not null) Picker(window, kit, view);
         if (view is not null) CagePicker(window, kit, view);
@@ -221,11 +240,29 @@ public sealed partial class DeskWindow
     }
 
     /// <summary>
-    /// A tile per pen, then one to add a pen while the desk has room, from <paramref name="top"/> down.
+    /// A tile's width.
     /// </summary>
-    void Tiles(UiNode window, DeskKit kit, DeskView view, float top)
+    public const float TileWidth = (Width - Margin * 2 - Gap * (Desk.MaxPens - 1)) / Desk.MaxPens;
+
+    /// <summary>
+    /// The tiles' height: the window's least, or the tallest tile's content when its wrapped lines need more.
+    /// </summary>
+    float TileHeight(DeskView view)
     {
-        float width = (Width - Margin * 2 - Gap * (Desk.MaxPens - 1)) / Desk.MaxPens, height = Height - BodyTop - Margin;
+        float least = Height - BodyTop - Margin;
+        if (view.Pens.Count == 0) return least;
+
+        // A trial layout of each tile in nodes thrown away after.
+        float tallest = view.Pens.Max(pen => PenTile(new UiNode("openarms-desk-measure"), new DeskKit(_styles), view, pen, TileWidth - 16));
+        return Math.Max(least, tallest + 8);
+    }
+
+    /// <summary>
+    /// A tile per pen, then one to add a pen while the desk has room, from <paramref name="top"/> down, each <paramref name="height"/> tall.
+    /// </summary>
+    void Tiles(UiNode window, DeskKit kit, DeskView view, float top, float height)
+    {
+        const float width = TileWidth;
         for (int i = 0; i < Desk.MaxPens; i++)
         {
             var tile = kit.Box(Margin + i * (width + Gap), top, width, height, _styles.Tile);
@@ -241,10 +278,10 @@ public sealed partial class DeskWindow
     #region Pen tile
 
     /// <summary>
-    /// One pen's tile, top to bottom: name, cage and lock, captive, enslaved with the auto-shackle box, status, numbers, workplaces, hours, ration,
-    /// caravan, remove.
+    /// One pen's tile, top to bottom: name, cage and lock, captive, bounty, enslaved with the auto-shackle box, status, numbers, workplaces, hours,
+    /// ration, caravan, remove; the bottom of its last row.
     /// </summary>
-    void PenTile(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float width)
+    float PenTile(UiNode tile, DeskKit kit, DeskView desk, PenView pen, float width)
     {
         float top = 8;
         string name = _names.GetValueOrDefault(pen.Cage) ?? pen.Custom;
@@ -255,6 +292,7 @@ public sealed partial class DeskWindow
         top = Line(tile, kit, pen.CageName, top, width, _styles.Head);
         top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint, LockTip(pen));
         top = Line(tile, kit, CaptiveText(pen.Slave), top + 6, width, _styles.Head);
+        if (pen.Slave.Length > 0) top = Line(tile, kit, BountyText(pen), top, width, pen.Bounties.Count > 0 ? _styles.Bad : _styles.Hint, BountyTip(pen));
         top = Enslaved(tile, kit, pen, top, width);
         top = Line(tile, kit, DeskViews.Shown(pen.Status), top + 4, width, StatusStyle(pen.Status));
         top = Numbers(tile, kit, pen, top + 6, width);
@@ -264,7 +302,22 @@ public sealed partial class DeskWindow
         top = CaravanButton(tile, kit, pen, top + 6, width);
         tile.Children.Add(kit.Button(ModText.Mark("Remove from desk"), DeskKit.Args("remove", pen.Cage), 8, top + 10, width, ButtonHeight,
             tooltip: ModText.Mark("The desk stops running this cage. The slave stays where it is.")));
+        return top + 10 + ButtonHeight;
     }
+
+    /// <summary>
+    /// The captive's bounty line: the bounties on it added up, or none.
+    /// </summary>
+    public static string BountyText(PenView pen) => pen.Bounties.Count == 0
+        ? ModText.Get(ModText.Mark("Bounty: none"))
+        : ModText.Format("Bounty: c.{1}", pen.Bounties.Sum(b => b.Amount));
+
+    /// <summary>
+    /// The bounty line's tooltip: each faction with a bounty on the captive and how much, largest first.
+    /// </summary>
+    public static string BountyTip(PenView pen) => pen.Bounties.Count == 0
+        ? ModText.Get(ModText.Mark("No faction has a bounty on this captive."))
+        : string.Join("\n", pen.Bounties.Select(b => ModText.Format("{1}: c.{2}", b.Faction, b.Amount)).Prepend(ModText.Get(ModText.Mark("Wanted by:"))));
 
     /// <summary>
     /// The pen's place on the desk, for the name box's id (kept while the pens stay in order).
@@ -501,12 +554,31 @@ public sealed partial class DeskWindow
     public static string Hour(int hour) => $"{hour:00}:00";
 
     /// <summary>
-    /// One line of text; the top of the next.
+    /// One line of text, wrapped onto up to <see cref="MostLines"/> lines when it is too wide (<see cref="Wrapped"/>); the top of the next.
     /// </summary>
     float Line(UiNode tile, DeskKit kit, string text, float top, float width, string? style = null, string tooltip = "")
     {
-        tile.Children.Add(kit.Label(text, 8, top, width, LineHeight, style, tooltip));
-        return top + LineHeight;
+        var lines = Wrapped(ModText.Get(text), width);
+        if (lines.Count == 1)
+        {
+            tile.Children.Add(kit.Label(lines[0], 8, top, width, LineHeight, style, tooltip));
+            return top + LineHeight;
+        }
+
+        for (int i = 0; i < lines.Count; i++) tile.Children.Add(kit.Label(lines[i], 8, top + 3 + i * WrapLineHeight, width, WrapLineHeight, style, tooltip));
+        return top + 6 + lines.Count * WrapLineHeight;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> broken at spaces into lines that fit <paramref name="width"/>, at most <see cref="MostLines"/>: whatever is left goes
+    /// on the last, which the label then shrinks or cuts.
+    /// </summary>
+    public static List<string> Wrapped(string text, float width)
+    {
+        var lines = DeskKit.Wrap(text, width);
+        if (lines.Count <= MostLines) return lines.Count == 0 ? [""] : lines;
+
+        return [.. lines.Take(MostLines - 1), string.Join(' ', lines.Skip(MostLines - 1))];
     }
 
     #endregion
@@ -551,7 +623,7 @@ public sealed partial class DeskWindow
     {
         if (!_choosing) return;
 
-        float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
+        float left = (Width - PickerWidth) / 2, top = (_height - PickerHeight) / 2;
         var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
         string title = ModText.Format("Cages for {1} ({2} of {3})", desk.Name, desk.Pens.Count, Desk.MaxPens);
         box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
@@ -648,6 +720,7 @@ public sealed partial class DeskWindow
         (ModText.Mark("Tiles"), ModText.Mark("Each tile is a cage or pole this desk runs, up to 5. Choose cages adds or removes one. A cage keeps its settings wherever it goes.")),
         (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
         (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
+        (ModText.Mark("Bounty"), ModText.Mark("What every faction's bounties on the captive add up to. Point at it to see each faction and how much.")),
         (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"
             + " them. It shackles a captive when it is caged and again before letting it out, never in between, so one who slips its irons can still"
             + " pick the cage. Irons come from the overseer's pack, the drawer or storage.")),
@@ -690,7 +763,7 @@ public sealed partial class DeskWindow
     {
         if (!_helping) return;
 
-        var box = kit.Box((Width - HelpBoxWidth) / 2, (Height - HelpBoxHeight) / 2, HelpBoxWidth, HelpBoxHeight, _styles.Window);
+        var box = kit.Box((Width - HelpBoxWidth) / 2, (_height - HelpBoxHeight) / 2, HelpBoxWidth, HelpBoxHeight, _styles.Window);
         box.Children.Add(kit.Label(ModText.Mark("Overseer desk help"), Margin, 12, HelpBoxWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("help-close"), HelpBoxWidth - Margin - 34, 12, 34, 30));
         float top = HelpTop;
@@ -747,7 +820,7 @@ public sealed partial class DeskWindow
         if (!_assigning || desk.Overseer.Length > 0) return;
 
         float height = 52 + AssignJobs.Count * (ButtonHeight + 4) + Margin;
-        var box = kit.Box((Width - JobBoxWidth) / 2, (Height - height) / 2, JobBoxWidth, height, _styles.Window);
+        var box = kit.Box((Width - JobBoxWidth) / 2, (_height - height) / 2, JobBoxWidth, height, _styles.Window);
         box.Children.Add(kit.Label(ModText.Mark("Assign the selected character as"), Margin, 12, JobBoxWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("jobs-close"), JobBoxWidth - Margin - 34, 12, 34, 30));
         for (int i = 0; i < AssignJobs.Count; i++)

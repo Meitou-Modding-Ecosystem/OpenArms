@@ -301,7 +301,7 @@ public sealed class NetworkTests
         var pen = new PenView("cage", "Hold", "", "Cage", 3, true, LockResult.Botched, "Rook", "Caged", (10, 20), null, (5, 6),
             new Choice("bench", "Bench", StatsEnumerated.Strength), 6, 18, Ration.Meals, 0.5f, true,
             new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true, 75, 62.5, [new Choice("well", "Well")], true);
-        var desk = new DeskView("desk", "Desk", "Taban", [pen with { Caravan = CaravanKind.Sell }], [new CageChoice("cage", "Cage", "Rook", "Desk", true)],
+        var desk = new DeskView("desk", "Desk", "Taban", [pen with { Caravan = CaravanKind.Sell, Bounties = [new("Holy Nation", 5000), new("United Cities", 1200)] }], [new CageChoice("cage", "Cage", "Rook", "Desk", true)],
             [new Choice("bench", "Bench")], "No slaver")
         {
             Destinations = [new Destination(Mission.Market, [new Choice("t@1", "Town (1.0 km)")], "t@1")],

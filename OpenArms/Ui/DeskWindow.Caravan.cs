@@ -85,7 +85,7 @@ public sealed partial class DeskWindow
     {
         if (_caravanCage is not { } cage || desk.Pens.FirstOrDefault(p => p.Cage == cage) is not { } pen) return;
 
-        var box = kit.Box((Width - CaravanWidth) / 2, (Height - CaravanHeight) / 2, CaravanWidth, CaravanHeight, _styles.Window);
+        var box = kit.Box((Width - CaravanWidth) / 2, (_height - CaravanHeight) / 2, CaravanWidth, CaravanHeight, _styles.Window);
         string title = pen.Slave.Length > 0 ? ModText.Format("Caravan behavior for {1} ({2})", pen.Name, pen.Slave) : ModText.Format("Caravan behavior for {1}", pen.Name);
         box.Children.Add(kit.Label(title, Margin, 12, CaravanWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("caravan-close"), CaravanWidth - Margin - 34, 12, 34, 30));

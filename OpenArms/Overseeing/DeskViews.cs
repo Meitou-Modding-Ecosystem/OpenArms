@@ -40,7 +40,7 @@ public static partial class DeskViews
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
         float reach = OverseerSystem.BaseReach(world, at);
-        var work = Workplaces.Near(world, data, at, reach).Select(w => Workplace(world, data, w)).ToList();
+        var work = Workplaces.Near(world, data, at, reach, Missions.FactionOf(world, desk)).Select(w => Workplace(world, data, w)).ToList();
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
         double? skill = OverseerSkill(world, desk.Site);
         var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills) with

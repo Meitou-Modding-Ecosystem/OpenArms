@@ -113,6 +113,19 @@ public sealed class HomeCageTests
     }
 
     [Fact]
+    public void A_slave_now_another_clans_has_no_home_in_the_old_owners_cage()
+    {
+        using var world = World();
+        int seat = Seat(world);
+        var (board, _) = Board(world);
+        var slave = Slave(world, board, Clan);
+        var clans = Spawn(world, "Clan's", Clan, player: true, at: new Vector3(5, 0, 5));
+
+        Assert.Empty(HomeCages.Of(world, new GameDatabase(), board));
+        Assert.False(HomeCages.Return(world, board, new ReturnToCageCommand([clans], slave) { Tick = 1, Seat = seat }));
+    }
+
+    [Fact]
     public void The_row_shows_on_a_slave_with_a_home_greyed_while_its_cage_is_taken()
     {
         var slave = new CharacterId(4, 1);

@@ -1024,6 +1024,68 @@ public static class Lines
     };
 
     /// <summary>
+    /// A captive that would join turning the offer down because it outclasses the player's fighters (docs/open-arms.md "Strength"), by category.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<Category, string[]> TooStrong = new Dictionary<Category, string[]>
+    {
+        [Category.Neutral] =
+        [
+            "Follow you? I've seen your fighters. I could take any two of them with my hands tied.",
+            "I'd be the strongest blade in your crew. That's not a crew worth joining.",
+            "Come back when your people can stand up to someone like me.",
+            "I don't kneel to folk I could beat in a fair fight.",
+        ],
+
+        [Category.Bandit] =
+        [
+            "You lot? I've robbed tougher caravans than your whole band.",
+            "My old boss would laugh himself sick. Me, taking orders from weaklings like yours.",
+            "Get some real fighters first. Then maybe we talk.",
+            "I'd end up carrying your sorry crew through every scrap. No thanks.",
+        ],
+
+        [Category.Cannibal] =
+        [
+            "Your warriors are soft meat. I do not follow meat.",
+            "The strong eat the weak. Look at you. Now look at me.",
+            "I would be feasting on your people inside a week. Find stronger ones.",
+            "Bring me a fighter who can make me bleed. Then I listen.",
+        ],
+
+        [Category.Slaver] =
+        [
+            "I've put collars on people tougher than your best. Why would I follow you?",
+            "Weak masters get their throats cut. I won't be standing next to you when it happens.",
+            "Your crew wouldn't last a day on the slave roads.",
+            "I know what your fighters are worth. Not much, and not me.",
+        ],
+
+        [Category.Law] =
+        [
+            "I've cut down bandit lords stronger than anyone you've got. I won't serve beneath them.",
+            "A soldier follows strength. You haven't any to show me.",
+            "Your people couldn't hold a gate against a handful of Dust Bandits. I'll stay in here.",
+            "Train your rabble first. Then ask me again.",
+        ],
+
+        [Category.Civilian] =
+        [
+            "I've seen your fighters. I'd be safer in this cage than out there with them.",
+            "No offence, but I could knock your best one down myself.",
+            "If I join you, who keeps me alive? Not that lot.",
+            "Find some proper guards first. I'm not dying for a weak crew.",
+        ],
+
+        [Category.Hive] =
+        [
+            "This one has seen your warriors. They are weak. This one serves the strong.",
+            "The Queen chose soldiers who could win. Your drones would lose.",
+            "This one would be your strongest. That is wrong. Ask again when it is not.",
+            "Weak hive, weak drones. This one stays.",
+        ],
+    };
+
+    /// <summary>
     /// The captive's answer to a talk (<see cref="Talk"/>), by category: its life before, what it misses, how it feels about the player now. A robot
     /// that has not woken answers as a skeleton whose mind is still fogged.
     /// </summary>

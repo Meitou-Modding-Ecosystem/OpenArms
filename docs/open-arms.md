@@ -165,6 +165,8 @@ asks only while the faction holds captives with resistance, and the offer asks w
 - An offer is accepted only when the accept roll passes and the refusal roll (its own, fixed per captive for each six game hours) doesn't
   (`CaptiveChecks.RefusesForStrength`).
 - The RST tooltip adds the chance while the check is on (`CaptivePanel.ResistanceTips`).
+- A captive refusing for strength says so in its category's voice (`Lines.TooStrong`, condition 5239); 5213 is false then, and the plain refusal
+  needs both false.
 
 ## Enslaving and gear
 
@@ -941,7 +943,7 @@ never through a reference; without it none of this applies.
 | 5210 | has this volatility (compared, 0 to 100) |
 | 5211 | has this resistance (compared, 0 to 100; 100 for a captive the player doesn't hold) |
 | 5212 | has been held this many game hours (compared) |
-| 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for six game hours) |
+| 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for six game hours, and no strength refusal) |
 | 5214 | is a captive of the player's who can be talked with now (once each six game hours) |
 | 5215 | (effect) the captive is talked with: volatility and resistance fall |
 | 5216 | is a prisoner in a cage or on a pole the player's faction owns, in locked irons, not a slave |
@@ -951,6 +953,7 @@ never through a reference; without it none of this applies.
 | 5222 | is of another faction: how many slaves of the player's caravans it could borrow now (compared) |
 | 5223 | (effect) it borrows the caravan's slaves near it |
 | 5232 | is the player's captive: a prisoner held or a slave owned, by the ledger or by its cage now |
+| 5239 | would accept an offer made now but refuses it for strength ("Strength") |
 
 ## Recruit Prisoners
 

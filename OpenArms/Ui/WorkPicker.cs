@@ -23,6 +23,12 @@ public static class WorkPicker
         .Select(w => new WorkRow(w.Id, Caption(w, skills)))];
 
     /// <summary>
+    /// The rows the picker lists for <paramref name="search"/>: <see cref="Rows"/> whose caption has it in it, any case (all for an empty search).
+    /// </summary>
+    public static List<WorkRow> Shown(IEnumerable<Choice> workplaces, IReadOnlyDictionary<StatsEnumerated, float>? skills, string search) =>
+        AutoList.Filter(Rows(workplaces, skills), search);
+
+    /// <summary>
     /// A workplace's caption: its name and, where its work uses a skill, the skill with the slave's level when known.
     /// </summary>
     public static string Caption(Choice workplace, IReadOnlyDictionary<StatsEnumerated, float>? skills)

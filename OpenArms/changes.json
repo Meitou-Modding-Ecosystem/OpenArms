@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.109",
+    "lines": [
+      "The Set Primary Work picker on the overseer desk has a search box, so you can find a workplace by name as in Configure Auto-Work."
+    ]
+  },
+  {
     "version": "0.4.108",
     "lines": [
       "Clicks on the overseer desk and Prisoners windows no longer press the HUD buttons underneath them."

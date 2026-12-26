@@ -265,7 +265,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     Fiefdom" instead of "free". A Fiefdom without the call changes nothing (logged).
   - Set Primary Work (once set, the workplace's name) opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a
     page, with the slave's level in the skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out
-    of the world). The current one is greyed; "No primary work" clears it.
+    of the world), narrowed by the search box above it (`WorkPicker.Shown`: a caption with the text in it, any case; the pages count what it
+    keeps). The current one is greyed; "No primary work" clears it.
   - **Auto-work** (Configure Auto-Work, with copy and paste icons beside it, `gui/copy.png` and `gui/paste.png`): a screen over the tiles
     (`DeskWindow.AutoWork`). On the left, every workplace in the base by name in a scrolled panel as wide as the longest caption needs, filtered
     by the search box above it (any case); those on the list ticked, the primary work greyed. On the right, the cage's ordered list: a workplace

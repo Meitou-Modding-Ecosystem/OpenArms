@@ -167,6 +167,7 @@ public sealed class OverseerTests
     [InlineData("it_IT")]
     [InlineData("pt_BR")]
     [InlineData("ru_RU")]
+    [InlineData("uk_UA")]
     public void The_help_fits_its_box_in_every_language(string language)
     {
         var (used, room) = DeskWindow.HelpFit(text => GutenStructure.Localisation.ModText.Lookup(language, text));

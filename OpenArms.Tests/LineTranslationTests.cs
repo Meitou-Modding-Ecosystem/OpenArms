@@ -19,7 +19,7 @@ public sealed partial class LineTranslationTests
     /// <summary>
     /// The languages Kenshi ships, each with a catalogue in <c>OpenArms/Locale</c>.
     /// </summary>
-    static readonly string[] Languages = ["de_DE", "es_ES", "fr_FR", "it_IT", "ja_JP", "ko_KR", "pt_BR", "ru_RU", "zh_CN"];
+    static readonly string[] Languages = ["de_DE", "es_ES", "fr_FR", "it_IT", "ja_JP", "ko_KR", "pt_BR", "ru_RU", "uk_UA", "zh_CN"];
 
     [Fact]
     public void Every_line_and_status_is_in_every_catalogue()

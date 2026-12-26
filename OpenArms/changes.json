@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.116",
+    "lines": [
+      "On a multiplayer server every player sees the server's Open Arms settings, and only the host and admins can change them (with a Meitou that supports it)."
+    ]
+  },
+  {
     "version": "0.4.115",
     "lines": [
       "New setting Recruit unique characters: switch it off and unique characters, such as named bosses, can no longer be recruited."

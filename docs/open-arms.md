@@ -908,7 +908,10 @@ never through a reference; without it none of this applies.
   menu row and map dot reads it from the shown snapshot (`ViewFeed`, once a frame), on the host too. Dialogue tokens are worked out on the server
   and read the systems.
 - Every setting that changes play is the server's: a game hosted from the title uses the host's, a dedicated server the `modSettings` of its own
-  `meitou.user.json`. A joined player's Settings page shows that player's own values, which the server ignores.
+  `meitou.user.json`. On a game with server-wide mod settings (engine `ModSettingsGroup.MakeServerWide`, called by reflection in
+  `Network/ServerSettings.cs`) every setting but What's new's is server-wide: each player's game holds and shows the server's values, greyed
+  for all but the host and admins, whose changes go to the running server. On an older game a joined player's page shows their own values,
+  which the server ignores.
 - `Network/Commands.cs` registers every command the interface sends (`open.arms:<name>`). The server takes one from a joined player only when the
   desk, cage or pole it names belongs to that player's faction, or every character it names does.
 - The desk's jobs on its right-click menu: a Meitou server refuses a joined player's own job order for a mod's job type (until MeitouClient fork

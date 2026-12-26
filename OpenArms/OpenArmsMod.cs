@@ -68,7 +68,9 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         ModText.Register(context);
         if (context.Data.Find(PrisonerDialogue.Package) is null) context.LogError("The prisoner conversation is missing: the late data pass did not run (see the log).");
 
-        WhatsNewWindow.Add(context, context.AddSettings(Settings));
+        var settings = context.AddSettings(Settings);
+        if (!Network.ServerSettings.Share(settings)) context.Log("Settings stay each player's own on this game: a server still plays by its own.");
+        WhatsNewWindow.Add(context, settings);
         var classifier = new Classifier(context.Data);
         PrisonerChecks.Register(context, Settings, classifier);
         context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));

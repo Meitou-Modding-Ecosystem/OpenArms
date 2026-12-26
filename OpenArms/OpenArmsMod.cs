@@ -58,6 +58,11 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     /// </summary>
     public OpenArmsSettings Settings { get; } = new();
 
+    /// <summary>
+    /// Each played faction's strength, measured when an offer or a window asks (docs/open-arms.md "Strength").
+    /// </summary>
+    public Strength.FactionStrength Strength { get; } = new();
+
     public void Initialize(ModContext context)
     {
         ModText.Register(context);
@@ -72,7 +77,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         attempts.Register(context);
         context.AddUi(new RebootUi(attempts));
 
-        CaptiveChecks.Register(context, () => Ledger, () => Settings.RecruitCombatScale);
+        CaptiveChecks.Register(context, () => Ledger, () => Settings.RecruitCombatScale, Strength, () => Settings.StrengthCheck);
         Commands.Register(context);
         context.RegisterSnapshotExtra(ViewName, new OpenArmsViewCodec());
         var feed = new ViewFeed();
@@ -81,7 +86,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
         CaptiveSystem? captives = null;
         OverseerSystem? overseers = null;
-        context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? []),
+        context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? [],
+            Strength, () => Settings.StrengthCheck),
             SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
         bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));

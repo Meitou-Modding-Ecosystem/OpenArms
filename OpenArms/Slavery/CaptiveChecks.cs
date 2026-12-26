@@ -1,5 +1,6 @@
 using Meitou.Modding;
 using Meitou.Simulation;
+using OpenArms.Strength;
 
 namespace OpenArms.Slavery;
 
@@ -32,16 +33,22 @@ public static class CaptiveChecks
     const ulong OfferSalt = 0x4F70656E41726D73;
 
     /// <summary>
+    /// Salt of the strength refusal's roll, so it is not the offer's.
+    /// </summary>
+    const ulong RefusalSalt = 0x5374726F6E676572;
+
+    /// <summary>
     /// Registers the codes; <paramref name="ledger"/> gives the ledger of the world running now, <paramref name="combatScale"/> the setting
     /// "Recruit difficulty from combat skill".
     /// </summary>
-    public static void Register(ModContext context, Func<CaptiveLedger> ledger, Func<int> combatScale)
+    public static void Register(ModContext context, Func<CaptiveLedger> ledger, Func<int> combatScale, FactionStrength strength,
+        Func<StrengthSettings> strengthSettings)
     {
         context.AddDialogueCondition(OwnedByPlayer, check => check.Matches(Record(check, ledger())?.Bond == Bond.OwnedByPlayer));
         context.AddDialogueCondition(Volatility, check => check.Compare(Record(check, ledger())?.Volatility ?? 0));
         context.AddDialogueCondition(Resistance, check => check.Compare(Record(check, ledger())?.Resistance ?? CaptiveRules.StartResistance));
         context.AddDialogueCondition(HoursHeld, check => check.Compare(Record(check, ledger())?.Hours ?? 0));
-        context.AddDialogueCondition(AcceptsOffer, check => check.Matches(Accepts(check, ledger(), combatScale())));
+        context.AddDialogueCondition(AcceptsOffer, check => check.Matches(Accepts(check, ledger(), combatScale(), strength, strengthSettings())));
         context.AddDialogueCondition(CanTalk, check => check.Matches(Id(check.World, check.Subject) is { } id
             && ledger().CanTalk(id, check.World.GameHours)));
         context.AddDialogueCondition(Captive, check => check.Matches(IsCaptive(check, ledger())));
@@ -60,15 +67,35 @@ public static class CaptiveChecks
     }
 
     /// <summary>
+    /// Whether a captive refuses for strength (docs/open-arms.md "Strength"): a roll of its own under <paramref name="refusalChance"/> percent,
+    /// one per captive and six game hours like the offer's.
+    /// </summary>
+    public static bool RefusesForStrength(ulong id, double hours, double refusalChance)
+    {
+        long window = (long)Math.Floor(hours / CaptiveRules.CheckHours);
+        return refusalChance > 0 && CaptiveRules.Roll(id, window, RefusalSalt) < refusalChance;
+    }
+
+    /// <summary>
     /// The subject's answer to an offer made now, its best combat stat read live.
     /// </summary>
-    static bool Accepts(DialogueCheck check, CaptiveLedger ledger, int combatScale)
+    static bool Accepts(DialogueCheck check, CaptiveLedger ledger, int combatScale, FactionStrength strength, StrengthSettings settings)
     {
         if (Id(check.World, check.Subject) is not { } id || ledger.Find(id) is not { HasResistance: true } record) return false;
+        if (Cold(check.World, check.Subject) is not { } c) return false;
 
-        double combat = combatScale > 0 && Cold(check.World, check.Subject) is { } c ? CaptiveSystem.BestCombatStat(c) : 0;
-        return Accepts(id, record, check.World.GameHours, combat, combatScale);
+        double hours = check.World.GameHours;
+        double combat = combatScale > 0 ? CaptiveSystem.BestCombatStat(c) : 0;
+        if (!Accepts(id, record, hours, combat, combatScale)) return false;
+
+        return !RefusesForStrength(id, hours, RefusalChance(check.World, c, Played.Of(check.World, check.Speaker), strength, settings));
     }
+
+    /// <summary>
+    /// The chance, in percent, that a captive refuses a played faction for strength now; 0 while the check is off.
+    /// </summary>
+    public static double RefusalChance(World world, CharacterCold captive, int faction, FactionStrength strength, StrengthSettings settings) =>
+        settings.Scale <= 0 ? 0 : settings.RefusalChance(CharacterScore.Value(captive), strength.Of(world, faction));
 
     /// <summary>
     /// The talk effect, on whichever side of the line is the captive.

@@ -121,8 +121,9 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | The same six-hourly check: within 30 m of an overseer on its rounds | -3 | |
 
 - The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213), less the captive's best combat stat (as for
-  volatility, read live) times the setting "Recruit difficulty from combat skill" (`CaptiveRules.AcceptChance`; at 0, the default, no change). The roll is fixed per captive for each six
-  game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
+  volatility, read live) times the setting "Recruit difficulty from combat skill" (`CaptiveRules.AcceptChance`; at 0, the default, no change),
+  unless it refuses for strength ("Strength" below). The roll is fixed per captive for each six game hours, so the offer's answer doesn't change
+  by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
 - The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive answers in its category's
   voice (`Lines.TalkReplies`, one reply per category tested on 5204, a robot's as a skeleton still fogged), and the answer carries effect 5215. It
@@ -139,6 +140,31 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   row shows resistance then volatility (`RST/VOL`, `60 / 35`), since the panel has room for one row (`Ui/CaptivePanel.cs`, from the last
   look; the tooltips name them in full). Clicking a cage or pole shows its prisoner's panel, so the numbers are in sight before the overseer desk.
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
+
+## Strength
+
+A captive stronger than the fighters of the faction holding it refuses the offer more often (`Strength/`). Every character is priced with
+SquadArena's published point formula (`PointFormula`, copied from SquadArena results/point-refit `refit/fit-all.json` and checked against its
+`calc2.py`; 100 points to a Dust Bandit), all in the same assumed kit so only training and race count (`CharacterScore`):
+
+- Stats level: the mean of toughness, dexterity, melee attack, melee defence, dodge, athletics and the best weapon skill. Strength counts with
+  heavy and blunt weapons.
+- Weapon: the class of the best weapon skill (katana, sabre, hacker, heavy, blunt, polearm; martial arts as a katana, crossbows never) at Edge
+  Type 1 (level 70). Armour: Standard medium (quality 50).
+- Race: the measured races by record id, then by name (Shek, Scorchlander, Hive, Soldierbot, Fog), a robot as a Skeleton, anything else as a
+  Greenlander.
+
+A played faction's numbers (`FactionNumbers`): its champion, its best five as a squad and their typical fighter (power mean), and everyone as
+one squad. Who counts (`FactionStrength.Counts`): free living people of the faction able to get up; asleep counts, knocked out or crawling
+doesn't; no animals, slaves or prisoners. They are measured only when asked and kept one game hour; the captive look (every 0.25 game hours)
+asks only while the faction holds captives with resistance, and the offer asks when made.
+
+- The refusal chance is the captive's odds of beating the faction's number the setting "Captives compare themselves with" picks (best five's
+  typical fighter by default), A^b / (A^b + D^b) with the formula's b = 5.37, times the setting "Strong captives refuse" (default 100 %), at most
+  100 %. An even match refuses half the time at 100 %.
+- An offer is accepted only when the accept roll passes and the refusal roll (its own, fixed per captive for each six game hours) doesn't
+  (`CaptiveChecks.RefusesForStrength`).
+- The RST tooltip adds the chance while the check is on (`CaptivePanel.ResistanceTips`).
 
 ## Enslaving and gear
 
@@ -893,6 +919,8 @@ never through a reference; without it none of this applies.
 | Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
 | Locking XP | 0 to 300 %, default 100 | Engineering an overseer gains per lock, in percent of one lockpicking roll's training |
 | Lock check difficulty | 0 to 200 %, default 100 | how much a cage's quality over 75 lowers the overseer's pass chance (0: never) |
+| Strong captives refuse | 0 to 200 %, default 100 | the refusal chance, in percent of the captive's odds of beating your fighters (0: off; "Strength") |
+| Captives compare themselves with | Best five (default), Champion, Whole faction | which of the faction's numbers a captive measures itself against |
 | Recruit difficulty from combat skill | 0 to 300 %, default 0 | points the captive's best combat stat takes off the offer's chance, in percent of the stat (100: a fighter of 60 loses 60) |
 | Overseer Caravan Minimum Stamina | 0 to 100, default 50, shown only with KenZzz | an overseer under it stays home from a caravan ("With KenZzz") |
 

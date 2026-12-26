@@ -1260,5 +1260,13 @@
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "捕虜にかけられた全勢力の懸賞金の合計。カーソルを合わせると、勢力ごとの金額が見られる。",
   "c.{1}": "c.{1}",
   "Recruit difficulty from combat skill": "戦闘技能による勧誘の難しさ",
-  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "捕虜の最も高い戦闘能力値が、仲間になる誘いを受け入れる確率をどれだけ下げるか。能力値に対する割合で指定します。100では、最高能力値が60の戦士の確率は60ポイント下がります。0では戦闘技能は影響しません。"
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "捕虜の最も高い戦闘能力値が、仲間になる誘いを受け入れる確率をどれだけ下げるか。能力値に対する割合で指定します。100では、最高能力値が60の戦士の確率は60ポイント下がります。0では戦闘技能は影響しません。",
+  "Strong captives refuse": "強い捕虜は断る",
+  "How often a captive stronger than your fighters refuses to join, in percent of its odds of beating them. At 100 a captive as strong as your fighters refuses half the time. At 0 strength makes no difference.": "あなたの戦士より強い捕虜が仲間入りを断る頻度。戦士たちに勝つ確率に対する割合で指定します。100では、あなたの戦士と同じ強さの捕虜が半分の確率で断ります。0では強さは影響しません。",
+  "Captives compare themselves with": "捕虜が比べる相手",
+  "Best five: the typical fighter among your five strongest. Champion: your one strongest fighter. Whole faction: everyone able to fight, together.": "上位五人：最も強い五人の中の平均的な戦士。チャンピオン：最も強い一人。勢力全体：戦える者全員をまとめて。",
+  "Best five": "上位五人",
+  "Champion": "チャンピオン",
+  "Whole faction": "勢力全体",
+  "Measured against your fighters, it refuses {1}% of your offers for strength alone.": "あなたの戦士と比べると、強さだけを理由に誘いの{1}%を断ります。"
 }

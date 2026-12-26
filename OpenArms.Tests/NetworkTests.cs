@@ -312,7 +312,7 @@ public sealed class NetworkTests
             Unasked = new Dictionary<CharacterId, int[]> { [B] = [1, 2] } };
         return new OpenArmsView
         {
-            Readings = new Dictionary<CharacterId, CaptiveReading> { [A] = new(30, null) },
+            Readings = new Dictionary<CharacterId, CaptiveReading> { [A] = new(30, 70, 12.5) },
             Slaves = new HashSet<CharacterId> { B },
             Captivity = new CaptivityView(new Dictionary<CharacterId, CaptiveView> { [A] = captive }, new Dictionary<CharacterId, CharacterId> { [B] = A }),
             Capture = new CaptureView(new HashSet<CharacterId> { A }, new HashSet<CharacterId>()) { Caged = new HashSet<CharacterId> { B },

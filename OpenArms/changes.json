@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.112",
+    "lines": [
+      "Captives stronger than your fighters now often refuse to join. The resistance tooltip shows how often, and two new settings tune it."
+    ]
+  },
+  {
     "version": "0.4.111",
     "lines": [
       "New setting Recruit difficulty from combat skill: skilled fighters can be made much harder to recruit. It is off by default."

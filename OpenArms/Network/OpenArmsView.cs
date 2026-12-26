@@ -136,9 +136,10 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
     {
         w.WriteMaybe(reading.Volatility);
         w.WriteMaybe(reading.Resistance);
+        w.WriteMaybe(reading.Refusal);
     }
 
-    static CaptiveReading ReadReading(BinaryReader r) => new(r.ReadMaybeDouble(), r.ReadMaybeDouble());
+    static CaptiveReading ReadReading(BinaryReader r) => new(r.ReadMaybeDouble(), r.ReadMaybeDouble(), r.ReadMaybeDouble());
 
     static void WriteCaptivity(BinaryWriter w, CaptivityView view)
     {

@@ -120,7 +120,8 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | An hour of slave work at a desk's workplace | +1 | -0.5 |
 | The same six-hourly check: within 30 m of an overseer on its rounds | -3 | |
 
-- The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213). The roll is fixed per captive for each six
+- The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213), less the captive's best combat stat (as for
+  volatility, read live) times the setting "Recruit difficulty from combat skill" (`CaptiveRules.AcceptChance`; at 0, the default, no change). The roll is fixed per captive for each six
   game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
 - The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive answers in its category's
@@ -892,6 +893,7 @@ never through a reference; without it none of this applies.
 | Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
 | Locking XP | 0 to 300 %, default 100 | Engineering an overseer gains per lock, in percent of one lockpicking roll's training |
 | Lock check difficulty | 0 to 200 %, default 100 | how much a cage's quality over 75 lowers the overseer's pass chance (0: never) |
+| Recruit difficulty from combat skill | 0 to 300 %, default 0 | points the captive's best combat stat takes off the offer's chance, in percent of the stat (100: a fighter of 60 loses 60) |
 | Overseer Caravan Minimum Stamina | 0 to 100, default 50, shown only with KenZzz | an overseer under it stays home from a caravan ("With KenZzz") |
 
 ## Dialogue codes

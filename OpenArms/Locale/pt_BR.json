@@ -1258,5 +1258,7 @@
   "{1}: c.{2}": "{1}: c.{2}",
   "Bounty": "Recompensa",
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "A soma das recompensas de todas as facções pelo cativo. Passe o cursor por cima para ver cada facção e quanto oferece.",
-  "c.{1}": "c.{1}"
+  "c.{1}": "c.{1}",
+  "Recruit difficulty from combat skill": "Dificuldade de recrutamento por habilidade de combate",
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Quanto o melhor atributo de combate de um cativo reduz a chance de ele aceitar a oferta para se juntar, em porcentagem do atributo. Em 100, um lutador cujo melhor atributo é 60 tem uma chance 60 pontos menor. Em 0, a habilidade de combate não faz diferença."
 }

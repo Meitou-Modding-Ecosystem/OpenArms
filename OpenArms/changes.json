@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.111",
+    "lines": [
+      "New setting Recruit difficulty from combat skill: skilled fighters can be made much harder to recruit. It is off by default."
+    ]
+  },
+  {
     "version": "0.4.110",
     "lines": [
       "Open Arms now speaks Ukrainian, the language Meitou adds to Kenshi's nine."

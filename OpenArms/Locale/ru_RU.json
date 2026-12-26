@@ -1258,5 +1258,7 @@
   "{1}: c.{2}": "{1}: c.{2}",
   "Bounty": "Награда",
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Сколько в сумме дают за пленника все фракции. Наведите курсор, чтобы увидеть каждую фракцию и сумму.",
-  "c.{1}": "c.{1}"
+  "c.{1}": "c.{1}",
+  "Recruit difficulty from combat skill": "Сложность вербовки от боевых навыков",
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Насколько лучший боевой навык пленника снижает его шанс принять предложение присоединиться, в процентах от навыка. При 100 боец с лучшим навыком 60 получает шанс на 60 пунктов ниже. При 0 боевые навыки ни на что не влияют."
 }

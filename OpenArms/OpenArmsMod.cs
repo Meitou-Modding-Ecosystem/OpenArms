@@ -72,7 +72,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         attempts.Register(context);
         context.AddUi(new RebootUi(attempts));
 
-        CaptiveChecks.Register(context, () => Ledger);
+        CaptiveChecks.Register(context, () => Ledger, () => Settings.RecruitCombatScale);
         Commands.Register(context);
         context.RegisterSnapshotExtra(ViewName, new OpenArmsViewCodec());
         var feed = new ViewFeed();

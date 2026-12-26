@@ -1258,5 +1258,7 @@
   "{1}: c.{2}": "{1}：c.{2}",
   "Bounty": "赏金",
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "所有势力对这名俘虏的赏金合计。把鼠标移上去可以看到每个势力和金额。",
-  "c.{1}": "c.{1}"
+  "c.{1}": "c.{1}",
+  "Recruit difficulty from combat skill": "战斗技能带来的招募难度",
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "俘虏最高的战斗属性会使其接受加入邀请的几率降低多少，按该属性的百分比计算。设为100时，最高属性为60的战士几率降低60点。设为0时，战斗技能没有影响。"
 }

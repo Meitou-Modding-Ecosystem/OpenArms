@@ -1258,5 +1258,7 @@
   "{1}: c.{2}": "{1} : c.{2}",
   "Bounty": "Prime",
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Le total des primes de toutes les factions sur le captif. Survolez pour voir chaque faction et son montant.",
-  "c.{1}": "c.{1}"
+  "c.{1}": "c.{1}",
+  "Recruit difficulty from combat skill": "Difficulté de recrutement selon le combat",
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "À quel point la meilleure statistique de combat d'un captif réduit sa chance d'accepter l'offre de rejoindre, en pourcentage de la statistique. À 100, un combattant dont la meilleure statistique est 60 a une chance plus basse de 60 points. À 0, la compétence de combat ne change rien."
 }

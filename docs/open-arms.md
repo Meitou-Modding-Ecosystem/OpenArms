@@ -235,7 +235,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   cage, "Prisoner:" and its name), its bounty, whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers,
   yesterday's change and the three day average, then its work, hours, ration, caravan and Remove from desk. The window is 1474 pixels wide and at
   least 716 tall; a tile's text that runs past its width wraps onto up to 3 lines (the last shrunk or cut, its whole text in the tooltip), and
-  the window grows taller to fit the tallest tile.
+  the window grows taller to fit the tallest tile. The desk window and the Prisoners window are drawn on the overlay's Popup layer (`WindowLayer`), over the HUD and the game's
+  windows, so their own controls take the clicks on them; on the default HUD layer the Meitou HUD's panels under them took those first.
   - **Bounty** (`DeskViews.BountiesOf`): "Bounty: c.N", what every faction's bounties on the captive add up to, or "Bounty: none"; its tooltip
     lists each faction and amount, largest first. It counts only bounties a jail still pays: an entry with an amount, not yet claimed
     (`BountyEntry.Claimed`), and not the null key no faction books, which the game's bounty panel leaves out too. The Prisoners window's

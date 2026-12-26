@@ -165,6 +165,12 @@ public sealed partial class DeskWindow
     #region Frame
 
     /// <summary>
+    /// The overlay layer the window is drawn on: Popup, over the HUD and the game's windows, so its own controls take the clicks on it (on the
+    /// default HUD layer the Meitou HUD's panels under it took them first).
+    /// </summary>
+    public const UiOverlayLayer WindowLayer = UiOverlayLayer.Popup;
+
+    /// <summary>
     /// The window's node this frame: hidden while closed or before the first world.
     /// </summary>
     UiNode Window(UiFrameContext frame)
@@ -178,7 +184,7 @@ public sealed partial class DeskWindow
         float height = Math.Max(Height + tilesTop - BodyTop, tilesTop + tileHeight + Margin);
         _height = height;
         var placement = new UiPlacement(Width, height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
-        var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window };
+        var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window, Layer = WindowLayer };
         Header(window, kit, view);
         if (view is null) window.Children.Add(kit.Label(ModText.Mark("Looking over the desk… (it is read once it is built)"), Margin, BodyTop, 600, LineHeight));
         else Tiles(window, kit, view, Problem(window, kit, view), tileHeight);

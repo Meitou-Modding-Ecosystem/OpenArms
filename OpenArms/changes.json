@@ -1,8 +1,14 @@
 [
   {
-    "version": "0.4.109",
+    "version": "0.4.110",
     "lines": [
       "Open Arms now speaks Ukrainian, the language Meitou adds to Kenshi's nine."
+    ]
+  },
+  {
+    "version": "0.4.109",
+    "lines": [
+      "The Set Primary Work picker on the overseer desk has a search box, so you can find a workplace by name as in Configure Auto-Work."
     ]
   },
   {

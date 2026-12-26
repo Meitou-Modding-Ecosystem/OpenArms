@@ -136,3 +136,8 @@ public readonly record struct StrengthSettings(int Scale, Measure Against)
     public double RefusalChance(double captive, FactionNumbers numbers) =>
         Scale <= 0 ? 0 : Math.Min(100, Scale * PointFormula.Odds(captive, Reference(numbers)));
 }
+
+/// <summary>
+/// What the desks' views measure strength with: each faction's measures and the strength settings.
+/// </summary>
+public sealed record StrengthLook(FactionStrength Factions, StrengthSettings Settings);

@@ -1296,5 +1296,11 @@
   "This one has seen your warriors. They are weak. This one serves the strong.": "此身见过你的战士。他们很弱。此身侍奉强者。",
   "The Queen chose soldiers who could win. Your drones would lose.": "女王挑选能赢的士兵。你的雄蜂会输。",
   "This one would be your strongest. That is wrong. Ask again when it is not.": "此身会是你们之中最强的。这不对。等不是那样时再问。",
-  "Weak hive, weak drones. This one stays.": "弱巢，弱蜂。此身留下。"
+  "Weak hive, weak drones. This one stays.": "弱巢，弱蜂。此身留下。",
+  "Strength: {1} points": "实力：{1}点",
+  "Fighting strength in points, where 100 is one Dust Bandit.": "以点数表示的战斗力，100点相当于一名沙尘强盗。",
+  "Your fighters: champion {1}, best five {2}, whole faction {3} points": "你的战士：最强者 {1}，前五名 {2}，整个派系 {3}点",
+  "Strength": "实力",
+  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "俘虏以点数表示的战斗力（100点相当于一名沙尘强盗）。指向它可查看你的战士，以及它因更强而拒绝你的频率。",
+  "{1} ({2}%)": "{1} ({2}%)"
 }

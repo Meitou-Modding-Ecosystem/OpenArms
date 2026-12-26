@@ -169,7 +169,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         {
             var population = build.Data;
             var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log, () => Settings.Locking,
-                () => Settings.CaravanStamina);
+                () => Settings.CaravanStamina, strength: () => new Strength.StrengthLook(Strength, Settings.StrengthCheck));
             relations = build.Data.Relations;
             built(system);
             return system;

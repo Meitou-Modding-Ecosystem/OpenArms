@@ -258,9 +258,9 @@ public sealed class PrisonerTests
         var prisoner = Pen("cell", "Lark", enslaved: false, (10, 90));
         var empty = Pen("pole", "", enslaved: false, null);
 
-        Assert.Equal(["Cage cage", "Rook", "yes", "none", "Locked in", "30", "70"], PrisonerWindow.PenCells(slave));
-        Assert.Equal(["Cage cell", "Lark", "no", "none", "Locked in", "", "90"], PrisonerWindow.PenCells(prisoner));
-        Assert.Equal(["Cage pole", "nobody", "", "", "Locked in", "", ""], PrisonerWindow.PenCells(empty));
+        Assert.Equal(["Cage cage", "Rook", "yes", "none", "", "Locked in", "30", "70"], PrisonerWindow.PenCells(slave));
+        Assert.Equal(["Cage cell", "Lark", "no", "none", "", "Locked in", "", "90"], PrisonerWindow.PenCells(prisoner));
+        Assert.Equal(["Cage pole", "nobody", "", "", "", "Locked in", "", ""], PrisonerWindow.PenCells(empty));
     }
 
     [Fact]

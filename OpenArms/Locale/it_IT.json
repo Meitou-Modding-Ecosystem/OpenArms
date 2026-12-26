@@ -1296,5 +1296,11 @@
   "This one has seen your warriors. They are weak. This one serves the strong.": "Questo qui ha visto i tuoi guerrieri. Sono deboli. Questo qui serve i forti.",
   "The Queen chose soldiers who could win. Your drones would lose.": "La Regina scelse soldati capaci di vincere. I tuoi droni perderebbero.",
   "This one would be your strongest. That is wrong. Ask again when it is not.": "Questo qui sarebbe il tuo più forte. È sbagliato. Chiedi di nuovo quando non lo sarà.",
-  "Weak hive, weak drones. This one stays.": "Alveare debole, droni deboli. Questo qui resta."
+  "Weak hive, weak drones. This one stays.": "Alveare debole, droni deboli. Questo qui resta.",
+  "Strength: {1} points": "Forza: {1} punti",
+  "Fighting strength in points, where 100 is one Dust Bandit.": "Forza in combattimento in punti, dove 100 è un bandito della polvere.",
+  "Your fighters: champion {1}, best five {2}, whole faction {3} points": "I tuoi combattenti: campione {1}, migliori cinque {2}, fazione intera {3} punti",
+  "Strength": "Forza",
+  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "La forza in combattimento del prigioniero in punti (100 è un bandito della polvere). Puntaci sopra per i tuoi combattenti e quanto ti rifiuta perché più forte.",
+  "{1} ({2}%)": "{1} ({2}%)"
 }

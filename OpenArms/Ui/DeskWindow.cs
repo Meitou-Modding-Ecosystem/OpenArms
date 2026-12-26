@@ -6,6 +6,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using OpenArms.Network;
 using OpenArms.Overseeing;
+using OpenArms.Strength;
 
 namespace OpenArms.Ui;
 
@@ -309,6 +310,8 @@ public sealed partial class DeskWindow
         top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint, LockTip(pen));
         top = Line(tile, kit, CaptiveText(pen.Slave), top + 6, width, _styles.Head);
         if (pen.Slave.Length > 0) top = Line(tile, kit, BountyText(pen), top, width, pen.Bounties.Count > 0 ? _styles.Bad : _styles.Hint, BountyTip(pen));
+        if (pen.Strength is { } strength)
+            top = Line(tile, kit, StrengthText(strength), top, width, strength.Refusal >= 50 ? _styles.Bad : _styles.Hint, StrengthTip(desk.Fighters, strength));
         top = Enslaved(tile, kit, pen, top, width);
         top = Line(tile, kit, DeskViews.Shown(pen.Status), top + 4, width, StatusStyle(pen.Status));
         top = Numbers(tile, kit, pen, top + 6, width);
@@ -334,6 +337,34 @@ public sealed partial class DeskWindow
     public static string BountyTip(PenView pen) => pen.Bounties.Count == 0
         ? ModText.Get(ModText.Mark("No faction has a bounty on this captive."))
         : string.Join("\n", pen.Bounties.Select(b => ModText.Format("{1}: c.{2}", b.Faction, b.Amount)).Prepend(ModText.Get(ModText.Mark("Wanted by:"))));
+
+    /// <summary>
+    /// The captive's strength line: its points.
+    /// </summary>
+    public static string StrengthText(CaptiveStrength strength) => ModText.Format("Strength: {1} points", CaptivePanel.Whole(strength.Points));
+
+    /// <summary>
+    /// The strength line's tooltip: what points are, the desk's faction's fighters when measured, and the captive's refusal chance while the check is on.
+    /// </summary>
+    public static string StrengthTip(FactionNumbers? fighters, CaptiveStrength strength)
+    {
+        var lines = new List<string> { ModText.Get(PointsTip) };
+        if (fighters is not null) lines.Add(FightersText(fighters));
+        if (strength.Refusal is { } refusal) lines.Add(ModText.Format(CaptivePanel.StrengthTip, CaptivePanel.Whole(refusal)));
+
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// What points measure.
+    /// </summary>
+    public static readonly string PointsTip = ModText.Mark("Fighting strength in points, where 100 is one Dust Bandit.");
+
+    /// <summary>
+    /// A faction's fighters: its champion, its best five as one squad and everyone who counts as one squad, in points.
+    /// </summary>
+    public static string FightersText(FactionNumbers fighters) => ModText.Format("Your fighters: champion {1}, best five {2}, whole faction {3} points",
+        CaptivePanel.Whole(fighters.Champion), CaptivePanel.Whole(fighters.BestFive), CaptivePanel.Whole(fighters.Faction));
 
     /// <summary>
     /// The pen's place on the desk, for the name box's id (kept while the pens stay in order).
@@ -737,6 +768,8 @@ public sealed partial class DeskWindow
         (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
         (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
         (ModText.Mark("Bounty"), ModText.Mark("What every faction's bounties on the captive add up to. Point at it to see each faction and how much.")),
+        (ModText.Mark("Strength"), ModText.Mark("The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it"
+            + " refuses you for being stronger.")),
         (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"
             + " them. It shackles a captive when it is caged and again before letting it out, never in between, so one who slips its irons can still"
             + " pick the cage. Irons come from the overseer's pack, the drawer or storage.")),

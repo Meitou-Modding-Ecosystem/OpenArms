@@ -1296,5 +1296,11 @@
   "This one has seen your warriors. They are weak. This one serves the strong.": "Цей бачив твоїх воїнів. Вони слабкі. Цей служить сильним.",
   "The Queen chose soldiers who could win. Your drones would lose.": "Королева обирала солдатів, здатних перемагати. Твої трутні програли б.",
   "This one would be your strongest. That is wrong. Ask again when it is not.": "Цей був би у тебе найсильнішим. Так неправильно. Спитай знову, коли буде інакше.",
-  "Weak hive, weak drones. This one stays.": "Слабкий вулик, слабкі трутні. Цей лишається."
+  "Weak hive, weak drones. This one stays.": "Слабкий вулик, слабкі трутні. Цей лишається.",
+  "Strength: {1} points": "Сила: {1} очок",
+  "Fighting strength in points, where 100 is one Dust Bandit.": "Бойова сила в очках, де 100 дорівнює одному пиловому бандиту.",
+  "Your fighters: champion {1}, best five {2}, whole faction {3} points": "Ваші бійці: чемпіон {1}, найкраща п'ятірка {2}, уся фракція {3} очок",
+  "Strength": "Сила",
+  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "Бойова сила полоненого в очках (100 дорівнює пиловому бандиту). Наведіть курсор, щоб побачити своїх бійців і як часто він відмовляє, бо сильніший.",
+  "{1} ({2}%)": "{1} ({2}%)"
 }

@@ -26,9 +26,10 @@ namespace OpenArms.Overseeing;
 /// <param name="locking">The lock settings, or null for the defaults.</param>
 /// <param name="caravanStamina">The least stamina an overseer leads a caravan out with, with KenZzz loaded; null for the default.</param>
 /// <param name="kenzzz">KenZzz, when loaded; null looks it up (<see cref="KenZzzLink.Loaded"/>).</param>
+/// <param name="strength">What the desks' views measure strength with, or null to leave it out.</param>
 public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger, Func<ulong, string?>? unrest = null,
     Func<PopulationData?>? population = null, Func<ulong, bool>? quell = null, Action<string>? log = null, Func<LockSettings>? locking = null,
-    Func<int>? caravanStamina = null, Func<KenZzzLink?>? kenzzz = null)
+    Func<int>? caravanStamina = null, Func<KenZzzLink?>? kenzzz = null, Func<Strength.StrengthLook>? strength = null)
     : ITickSystem, IModSaveData,
     IChooserOwner
 {
@@ -307,7 +308,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _overseers = [.. Job.Overseers];
         if (world.Tick % ViewEveryTicks != 0) return;
 
-        _views = DeskViews.Of(world, data, Board, ledger(), unrest, locking?.Invoke(), desk => Missions.Shown(world, desk));
+        _views = DeskViews.Of(world, data, Board, ledger(), unrest, locking?.Invoke(), desk => Missions.Shown(world, desk), strength?.Invoke());
         _trips = Missions.Debug(world, Board, sights);
         _assigned = CageAssignment.Of(world, data, Board);
         var kept = Reservations.For(world, Board);

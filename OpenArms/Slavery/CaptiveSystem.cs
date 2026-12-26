@@ -51,6 +51,11 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     ];
 
     /// <summary>
+    /// A character's best combat stat (0 without stats): it raises a slave's volatility each day and can make the offer harder to accept.
+    /// </summary>
+    public static double BestCombatStat(CharacterCold c) => c.Stats is { } stats ? CombatStats.Max(s => stats[s]) : 0;
+
+    /// <summary>
     /// The game hour of the last look; minus infinity before the first.
     /// </summary>
     double _lastLook = double.NegativeInfinity;
@@ -156,7 +161,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         Healthy: HealthShare(c.Medical) >= CaptiveRules.HealthyShare,
         Fed: c.Medical is { } m ? FedOf(m.Hunger) : Fed.Fed,
         Down: c.Medical is { Unconscious: true } or { Crawling: true },
-        CombatStat: c.Stats is { } stats ? CombatStats.Max(s => stats[s]) : 0,
+        CombatStat: BestCombatStat(c),
         Near: near);
 
     /// <summary>

@@ -86,6 +86,16 @@ public sealed class OpenArmsSettings
     public Overseeing.LockSettings Locking => new(LockingXp, LockDifficulty);
 
     /// <summary>
+    /// How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat (docs/open-arms.md
+    /// "Volatility and resistance"). 0 leaves the chance at 100 minus resistance.
+    /// </summary>
+    [Setting("Recruit difficulty from combat skill",
+        Hint = "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. "
+            + "At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.",
+        Min = 0, Max = 300, Step = 25)]
+    public int RecruitCombatScale { get; set; }
+
+    /// <summary>
     /// With KenZzz loaded, the least stamina an overseer leads a caravan out with (docs/open-arms.md "With KenZzz").
     /// </summary>
     [Setting("Overseer Caravan Minimum Stamina", Hint = "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.",

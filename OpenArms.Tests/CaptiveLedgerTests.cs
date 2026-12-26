@@ -234,6 +234,34 @@ public sealed class CaptiveLedgerTests
         Assert.Equal(chance, CaptiveRules.RebellionChance(volatility));
     }
 
+    [Theory]
+    [InlineData(0, 70, 0, 100)]
+    [InlineData(0, 10, 100, 90)]
+    [InlineData(0, 35, 100, 65)]
+    [InlineData(0, 70, 100, 30)]
+    [InlineData(0, 35, 200, 30)]
+    [InlineData(0, 70, 200, 0)]
+    [InlineData(40, 30, 100, 30)]
+    [InlineData(90, 30, 300, 0)]
+    public void Combat_skill_lowers_the_offers_chance_by_the_setting(double resistance, double combat, int scale, double chance)
+    {
+        Assert.Equal(chance, CaptiveRules.AcceptChance(resistance, combat, scale));
+    }
+
+    [Fact]
+    public void A_skilled_fighter_refuses_where_the_setting_makes_its_chance_nothing()
+    {
+        var willing = new CaptiveRecord { Resistance = 0 };
+
+        int unscaled = Enumerable.Range(0, 500).Count(w => CaptiveChecks.Accepts((ulong)w, willing, 1, combatStat: 70));
+        int scaled = Enumerable.Range(0, 500).Count(w => CaptiveChecks.Accepts((ulong)w, willing, 1, combatStat: 70, combatScale: 100));
+        int never = Enumerable.Range(0, 500).Count(w => CaptiveChecks.Accepts((ulong)w, willing, 1, combatStat: 70, combatScale: 200));
+
+        Assert.Equal(500, unscaled);
+        Assert.InRange(scaled, 100, 200);
+        Assert.Equal(0, never);
+    }
+
     [Fact]
     public void An_offer_gets_one_answer_per_six_hours_and_follows_resistance()
     {

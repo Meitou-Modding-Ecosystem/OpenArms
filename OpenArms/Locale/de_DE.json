@@ -1258,5 +1258,7 @@
   "{1}: c.{2}": "{1}: c.{2}",
   "Bounty": "Kopfgeld",
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Was die Kopfgelder aller Fraktionen auf den Gefangenen zusammen ergeben. Zeige darauf, um jede Fraktion und den Betrag zu sehen.",
-  "c.{1}": "c.{1}"
+  "c.{1}": "c.{1}",
+  "Recruit difficulty from combat skill": "Anwerbeschwierigkeit durch Kampfgeschick",
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Wie sehr der beste Kampfwert eines Gefangenen seine Chance senkt, das Angebot zum Beitritt anzunehmen, in Prozent des Werts. Bei 100 hat ein Kämpfer mit einem besten Wert von 60 eine um 60 Punkte geringere Chance. Bei 0 macht Kampfgeschick keinen Unterschied."
 }

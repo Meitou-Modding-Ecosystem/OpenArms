@@ -1258,5 +1258,7 @@
   "{1}: c.{2}": "{1}：c.{2}",
   "Bounty": "懸賞金",
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "捕虜にかけられた全勢力の懸賞金の合計。カーソルを合わせると、勢力ごとの金額が見られる。",
-  "c.{1}": "c.{1}"
+  "c.{1}": "c.{1}",
+  "Recruit difficulty from combat skill": "戦闘技能による勧誘の難しさ",
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "捕虜の最も高い戦闘能力値が、仲間になる誘いを受け入れる確率をどれだけ下げるか。能力値に対する割合で指定します。100では、最高能力値が60の戦士の確率は60ポイント下がります。0では戦闘技能は影響しません。"
 }

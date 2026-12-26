@@ -32,15 +32,16 @@ public static class CaptiveChecks
     const ulong OfferSalt = 0x4F70656E41726D73;
 
     /// <summary>
-    /// Registers the codes; <paramref name="ledger"/> gives the ledger of the world running now.
+    /// Registers the codes; <paramref name="ledger"/> gives the ledger of the world running now, <paramref name="combatScale"/> the setting
+    /// "Recruit difficulty from combat skill".
     /// </summary>
-    public static void Register(ModContext context, Func<CaptiveLedger> ledger)
+    public static void Register(ModContext context, Func<CaptiveLedger> ledger, Func<int> combatScale)
     {
         context.AddDialogueCondition(OwnedByPlayer, check => check.Matches(Record(check, ledger())?.Bond == Bond.OwnedByPlayer));
         context.AddDialogueCondition(Volatility, check => check.Compare(Record(check, ledger())?.Volatility ?? 0));
         context.AddDialogueCondition(Resistance, check => check.Compare(Record(check, ledger())?.Resistance ?? CaptiveRules.StartResistance));
         context.AddDialogueCondition(HoursHeld, check => check.Compare(Record(check, ledger())?.Hours ?? 0));
-        context.AddDialogueCondition(AcceptsOffer, check => check.Matches(Accepts(check, ledger())));
+        context.AddDialogueCondition(AcceptsOffer, check => check.Matches(Accepts(check, ledger(), combatScale())));
         context.AddDialogueCondition(CanTalk, check => check.Matches(Id(check.World, check.Subject) is { } id
             && ledger().CanTalk(id, check.World.GameHours)));
         context.AddDialogueCondition(Captive, check => check.Matches(IsCaptive(check, ledger())));
@@ -48,20 +49,26 @@ public static class CaptiveChecks
     }
 
     /// <summary>
-    /// Whether an offer made now is accepted: a roll under the captive's acceptance chance, one roll per captive and six game hours (the offer's
-    /// rest), so asking twice gives the same answer.
+    /// Whether an offer made now is accepted: a roll under the captive's acceptance chance (<see cref="CaptiveRules.AcceptChance"/>, its best
+    /// combat stat weighed at <paramref name="combatScale"/> percent), one roll per captive and six game hours (the offer's rest), so asking twice
+    /// gives the same answer.
     /// </summary>
-    public static bool Accepts(ulong id, CaptiveRecord record, double hours)
+    public static bool Accepts(ulong id, CaptiveRecord record, double hours, double combatStat = 0, int combatScale = 0)
     {
         long window = (long)Math.Floor(hours / CaptiveRules.CheckHours);
-        return CaptiveRules.Roll(id, window, OfferSalt) < CaptiveRules.AcceptChance(record.Resistance);
+        return CaptiveRules.Roll(id, window, OfferSalt) < CaptiveRules.AcceptChance(record.Resistance, combatStat, combatScale);
     }
 
     /// <summary>
-    /// The subject's answer to an offer made now.
+    /// The subject's answer to an offer made now, its best combat stat read live.
     /// </summary>
-    static bool Accepts(DialogueCheck check, CaptiveLedger ledger) =>
-        Id(check.World, check.Subject) is { } id && ledger.Find(id) is { HasResistance: true } record && Accepts(id, record, check.World.GameHours);
+    static bool Accepts(DialogueCheck check, CaptiveLedger ledger, int combatScale)
+    {
+        if (Id(check.World, check.Subject) is not { } id || ledger.Find(id) is not { HasResistance: true } record) return false;
+
+        double combat = combatScale > 0 && Cold(check.World, check.Subject) is { } c ? CaptiveSystem.BestCombatStat(c) : 0;
+        return Accepts(id, record, check.World.GameHours, combat, combatScale);
+    }
 
     /// <summary>
     /// The talk effect, on whichever side of the line is the captive.
@@ -93,11 +100,11 @@ public static class CaptiveChecks
     /// <summary>
     /// The lasting id a character already has (a condition only reads, so it never gives one), or null.
     /// </summary>
-    static ulong? Id(World world, CharacterId character)
-    {
-        var table = world.Characters;
-        if (!table.TryResolveNext(character, out int slot) || table.Cold(slot) is not { LastingId.IsNone: false } c) return null;
+    static ulong? Id(World world, CharacterId character) => Cold(world, character) is { LastingId.IsNone: false } c ? c.LastingId.Value : null;
 
-        return c.LastingId.Value;
-    }
+    /// <summary>
+    /// The character's cold state, or null when it is gone.
+    /// </summary>
+    static CharacterCold? Cold(World world, CharacterId character) =>
+        world.Characters.TryResolveNext(character, out int slot) ? world.Characters.Cold(slot) : null;
 }

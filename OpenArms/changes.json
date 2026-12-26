@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.115",
+    "lines": [
+      "New setting Recruit unique characters: switch it off and unique characters, such as named bosses, can no longer be recruited."
+    ]
+  },
+  {
     "version": "0.4.114",
     "lines": [
       "Desk tiles and the Prisoners window show each captive's strength in points, how often it refuses you for strength, and your own fighters' points."

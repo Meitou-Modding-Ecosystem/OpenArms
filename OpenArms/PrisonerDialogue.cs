@@ -94,7 +94,7 @@ public static class PrisonerDialogue
         var robot = (c.Category, (int)Category.Robot);
         var welcome = b.Line(Player, Lines.Awakened.Welcome);
         b.Records.First(r => r.StringId == welcome).References["effects"] = [new FcsReference(join, 0, 0, 0)];
-        var offer = b.Line(Player, Lines.Awakened.Offer, b.Line(Me, Lines.Awakened.Accept, welcome));
+        var offer = b.When(b.Line(Player, Lines.Awakened.Offer, b.Line(Me, Lines.Awakened.Accept, welcome)), (c.Recruitable, 1));
         var awake = b.Line(Me, Lines.Awakened.Opening, offer, b.Line(Player, Lines.Leave));
 
         panel = b.Line(Me, Lines.RebootPanel, b.Line(Player, Lines.RebootLeave));
@@ -154,7 +154,7 @@ public static class PrisonerDialogue
         var accept = b.When(b.Line(Me, lines.Accept, welcome), (c.Accepts, 1));
         var refuse = b.When(b.Line(Me, lines.Refuse), (c.Accepts, 0), (c.TooStrong, 0));
         var tooStrong = b.When(b.Line(Me, Lines.TooStrong[category]), (c.TooStrong, 1));
-        var offer = b.Line(Player, lines.Offer, accept, refuse, tooStrong);
+        var offer = b.When(b.Line(Player, lines.Offer, accept, refuse, tooStrong), (c.Recruitable, 1));
         b.Records.First(r => r.StringId == offer).Ints["repetition limit"] = SixHours;
 
         var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
@@ -242,6 +242,11 @@ public static class PrisonerDialogue
         /// The captive refuses an offer made now for strength (<see cref="CaptiveChecks.TooStrong"/>).
         /// </summary>
         public string TooStrong { get; } = b.Condition(CaptiveChecks.TooStrong);
+
+        /// <summary>
+        /// The captive may be offered a place (<see cref="CaptiveChecks.Recruitable"/>).
+        /// </summary>
+        public string Recruitable { get; } = b.Condition(CaptiveChecks.Recruitable);
 
         /// <summary>
         /// The captive can be talked with now.

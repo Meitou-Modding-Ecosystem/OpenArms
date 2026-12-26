@@ -96,6 +96,14 @@ public sealed class OpenArmsSettings
     public int RecruitCombatScale { get; set; }
 
     /// <summary>
+    /// Whether captives the game marks as unique characters can be offered a place (docs/open-arms.md "Unique characters").
+    /// </summary>
+    [Setting("Recruit unique characters",
+        Hint = "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. "
+            + "Prisoner lines of their own from the game or another mod still work.")]
+    public bool RecruitUniques { get; set; } = true;
+
+    /// <summary>
     /// How often a captive stronger than the player's fighters refuses the offer to join, in percent of its odds of beating them (docs/open-arms.md
     /// "Strength"). 0 turns the check off.
     /// </summary>

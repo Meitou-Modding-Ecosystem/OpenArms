@@ -1302,5 +1302,7 @@
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "Ваші бійці: чемпіон {1}, найкраща п'ятірка {2}, уся фракція {3} очок",
   "Strength": "Сила",
   "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "Бойова сила полоненого в очках (100 дорівнює пиловому бандиту). Наведіть курсор, щоб побачити своїх бійців і як часто він відмовляє, бо сильніший.",
-  "{1} ({2}%)": "{1} ({2}%)"
+  "{1} ({2}%)": "{1} ({2}%)",
+  "Recruit unique characters": "Вербувати унікальних персонажів",
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Вимк.: полонені, яких гра позначає як унікальних персонажів, наприклад іменні ватажки, не отримують пропозиції приєднатися. Їхні власні репліки полоненого з гри чи іншого моду працюють як раніше."
 }

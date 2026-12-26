@@ -91,6 +91,16 @@ public sealed partial class DeskWindow
     int _page;
 
     /// <summary>
+    /// The work picker's search, typed into its search box.
+    /// </summary>
+    string _pickSearch = "";
+
+    /// <summary>
+    /// The work picker's search box.
+    /// </summary>
+    const string PickSearchId = "openarms-pick-search";
+
+    /// <summary>
     /// Whether Fiefdom is loaded, so its guards run the cages no desk does.
     /// </summary>
     readonly bool _fiefdom;
@@ -651,7 +661,7 @@ public sealed partial class DeskWindow
         var page = desk.Cages.Skip(_cagePage * perPage).Take(perPage).ToList();
         for (int i = 0; i < page.Count; i++)
         {
-            float left = Margin + i / PickerRows * (column + Gap), top = 52 + i % PickerRows * (ButtonHeight + 4);
+            float left = Margin + i / PickerRows * (column + Gap), top = PickerRowsTop + i % PickerRows * (ButtonHeight + 4);
             var cage = page[i];
             string verb = cage.Here ? "cage-remove" : "cage-add";
             box.Children.Add(kit.Button(CageCaption(cage, _fiefdom), DeskKit.Args(verb, cage.Id), left, top, column, ButtonHeight,
@@ -870,23 +880,43 @@ public sealed partial class DeskWindow
     {
         if (_picking is not { } picking || desk.Pens.FirstOrDefault(p => p.Cage == picking) is not { } pen) return;
 
-        float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
+        float left = (Width - PickerWidth) / 2, top = (_height - PickerHeight) / 2;
         var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
         string title = pen.Slave.Length > 0 ? ModText.Format("Primary work for {1} ({2})", pen.Name, pen.Slave)
             : ModText.Format("Primary work for {1}", pen.Name);
         box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("pick-close"), PickerWidth - Margin - 34, 12, 34, 30));
-        PickerRowButtons(box, kit, desk, pen);
-        PickerFooter(box, kit, desk, pen);
+        PickerSearch(box, kit);
+        var rows = WorkPicker.Shown(desk.Workplaces, pen.Skills, _pickSearch);
+        PickerRowButtons(box, kit, desk, pen, rows);
+        PickerFooter(box, kit, pen, rows.Count);
         window.Children.Add(box);
     }
 
     /// <summary>
-    /// The picker's page of workplaces, in columns; the primary work now is greyed.
+    /// The picker's search box under its title, with its hint while empty: the rows list only the workplaces whose caption has the text in it.
     /// </summary>
-    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen)
+    void PickerSearch(UiNode box, DeskKit kit)
     {
-        var rows = WorkPicker.Rows(desk.Workplaces, pen.Skills);
+        float width = PickerWidth - Margin * 2;
+        box.Children.Add(new UiNode(PickSearchId, UiNodeKind.TextBox)
+        {
+            Placement = new UiPlacement(width, ButtonHeight, Left: Margin, Top: 52),
+            Style = _styles.Field,
+            Text = _pickSearch,
+            MaxLength = 40,
+            Action = _styles.Action,
+            Argument = DeskKit.Args("pick-search"),
+        });
+        if (_pickSearch.Length == 0) box.Children.Add(kit.Label(ModText.Mark("Search workbenches and jobs…"), Margin + 6, 52, width - 12, ButtonHeight, _styles.Hint));
+    }
+
+    /// <summary>
+    /// The picker's page of the workplaces the search matches (<paramref name="rows"/>), in columns below the search box; the primary work now is
+    /// greyed.
+    /// </summary>
+    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen, List<WorkRow> rows)
+    {
         int perPage = PickerColumns * PickerRows;
         _page = Math.Clamp(_page, 0, WorkPicker.Pages(rows.Count, perPage) - 1);
         string? now = pen.Primary?.Id;
@@ -899,18 +929,24 @@ public sealed partial class DeskWindow
             box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, row.Id), left, top, column, ButtonHeight, row.Id != now));
         }
 
-        if (rows.Count == 0) box.Children.Add(kit.Label(ModText.Mark("No workplace in this base"), Margin, 52, column, LineHeight, _styles.Hint));
+        if (desk.Workplaces.Count == 0) box.Children.Add(kit.Label(ModText.Mark("No workplace in this base"), Margin, PickerRowsTop, column, LineHeight, _styles.Hint));
+        else if (rows.Count == 0) box.Children.Add(kit.Label(ModText.Mark("Nothing matches the search"), Margin, PickerRowsTop, column, LineHeight, _styles.Hint));
     }
+
+    /// <summary>
+    /// Where the picker's rows start, below its search box.
+    /// </summary>
+    const float PickerRowsTop = 90;
 
     /// <summary>
     /// The picker's foot: the button that clears the primary work, and the page buttons when the workplaces fill more than one page.
     /// </summary>
-    void PickerFooter(UiNode box, DeskKit kit, DeskView desk, PenView pen)
+    void PickerFooter(UiNode box, DeskKit kit, PenView pen, int shown)
     {
         float top = PickerHeight - Margin - ButtonHeight;
         box.Children.Add(kit.Button(ModText.Mark("No primary work"), DeskKit.Args("pick", pen.Cage), Margin, top, 260, ButtonHeight, pen.Primary is not null));
 
-        int pages = WorkPicker.Pages(desk.Workplaces.Count, PickerColumns * PickerRows);
+        int pages = WorkPicker.Pages(shown, PickerColumns * PickerRows);
         if (pages == 1) return;
 
         float right = PickerWidth - Margin;
@@ -930,6 +966,7 @@ public sealed partial class DeskWindow
         _auto = null;
         _picking = cage;
         _page = 0;
+        _pickSearch = "";
     }
 
     /// <summary>
@@ -960,6 +997,13 @@ public sealed partial class DeskWindow
         if (parts[0] == "pick-close")
         {
             _picking = null;
+            return;
+        }
+
+        if (parts[0] == "pick-search")
+        {
+            _pickSearch = action.Text;
+            _page = 0;
             return;
         }
 

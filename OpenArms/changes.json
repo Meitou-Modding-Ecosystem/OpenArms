@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.108",
+    "lines": [
+      "Clicks on the overseer desk and Prisoners windows no longer press the HUD buttons underneath them."
+    ]
+  },
+  {
     "version": "0.4.107",
     "lines": [
       "Cage tiles on the overseer desk and the Prisoners window now show a captive's bounty. Point at it to see which factions want them and for how much.",

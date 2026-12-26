@@ -154,6 +154,12 @@ public sealed class PrisonerWindow
     #region Frame
 
     /// <summary>
+    /// The overlay layer the window is drawn on: Popup, over the HUD and the game's windows, so its own controls take the clicks on it (on the
+    /// default HUD layer the Meitou HUD's panels under it took them first).
+    /// </summary>
+    public const UiOverlayLayer WindowLayer = UiOverlayLayer.Popup;
+
+    /// <summary>
     /// The window's node this frame: hidden while closed.
     /// </summary>
     UiNode Window(UiFrameContext frame)
@@ -162,7 +168,7 @@ public sealed class PrisonerWindow
 
         var kit = new DeskKit(_styles);
         var placement = new UiPlacement(Width, Height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-Height / 2, 0.5f));
-        var window = new UiNode("openarms-prisoners-window") { Placement = placement, Style = _styles.Window };
+        var window = new UiNode("openarms-prisoners-window") { Placement = placement, Style = _styles.Window, Layer = WindowLayer };
         var history = _records().Towns.GetValueOrDefault(_town);
         Header(window, kit, history);
         var desks = DesksOf(_view(), history);

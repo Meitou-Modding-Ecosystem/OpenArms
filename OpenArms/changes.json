@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.114",
+    "lines": [
+      "Desk tiles and the Prisoners window show each captive's strength in points, how often it refuses you for strength, and your own fighters' points."
+    ]
+  },
+  {
     "version": "0.4.113",
     "lines": [
       "A captive who turns you down because your fighters are too weak now tells you so."

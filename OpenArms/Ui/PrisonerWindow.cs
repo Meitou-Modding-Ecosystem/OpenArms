@@ -7,6 +7,7 @@ using Meitou.Simulation;
 using OpenArms.Network;
 using OpenArms.Overseeing;
 using OpenArms.Prisoners;
+using OpenArms.Strength;
 
 namespace OpenArms.Ui;
 
@@ -23,7 +24,7 @@ public sealed class PrisonerWindow
     /// <summary>
     /// The window's size, pixels.
     /// </summary>
-    public const float Width = 1180, Height = 700;
+    public const float Width = 1300, Height = 700;
 
     /// <summary>
     /// Where the body starts below the window's top, the margin and the gap.
@@ -172,6 +173,7 @@ public sealed class PrisonerWindow
         var history = _records().Towns.GetValueOrDefault(_town);
         Header(window, kit, history);
         var desks = DesksOf(_view(), history);
+        FightersLine(window, kit, desks);
         switch (_tab)
         {
             case Tab.Overview: Overview(window, kit, desks); break;
@@ -199,6 +201,23 @@ public sealed class PrisonerWindow
     }
 
     /// <summary>
+    /// The base's owner's fighters right of the tabs, while a desk measured them (<see cref="DeskView.Fighters"/>).
+    /// </summary>
+    void FightersLine(UiNode window, DeskKit kit, List<DeskView> desks)
+    {
+        if (Fighters(desks) is not { } fighters) return;
+
+        const float left = Margin + (220 + Gap) * 3;
+        window.Children.Add(kit.Label(DeskWindow.FightersText(fighters), left, 52, Width - Margin - left, ButtonHeight, _styles.Hint,
+            ModText.Get(DeskWindow.PointsTip)));
+    }
+
+    /// <summary>
+    /// The fighters of the first of <paramref name="desks"/> that measured them (a base's desks are one faction's), or null.
+    /// </summary>
+    public static FactionNumbers? Fighters(IEnumerable<DeskView> desks) => desks.Select(d => d.Fighters).OfType<FactionNumbers>().FirstOrDefault();
+
+    /// <summary>
     /// One tab's button: the shown one is disabled.
     /// </summary>
     void TabButton(UiNode window, DeskKit kit, Tab tab, string caption, float left) =>
@@ -220,9 +239,10 @@ public sealed class PrisonerWindow
     #region Overview
 
     /// <summary>
-    /// The columns' left edges and widths: cage, captive, enslaved, status, volatility, resistance, move.
+    /// The columns' left edges and widths: cage, captive, enslaved, bounty, strength, status, volatility, resistance, move.
     /// </summary>
-    static readonly (float Left, float Width)[] Columns = [(8, 190), (206, 190), (404, 90), (502, 110), (620, 182), (810, 100), (918, 100), (1026, 110)];
+    static readonly (float Left, float Width)[] Columns =
+        [(8, 190), (206, 190), (404, 90), (502, 110), (620, 110), (738, 182), (928, 100), (1036, 100), (1144, 110)];
 
     /// <summary>
     /// Every desk of the base with its cages, then the cages of the base no desk runs, in a scrolling list.
@@ -264,8 +284,8 @@ public sealed class PrisonerWindow
     /// </summary>
     static string[] Heads() =>
     [
-        ModText.Get("Cage"), ModText.Get("Captive"), ModText.Get("Enslaved"), ModText.Get(ModText.Mark("Bounty")), ModText.Get("Status"), ModText.Get("Volatility"),
-        ModText.Get("Resistance"),
+        ModText.Get("Cage"), ModText.Get("Captive"), ModText.Get("Enslaved"), ModText.Get(ModText.Mark("Bounty")), ModText.Get(ModText.Mark("Strength")),
+        ModText.Get("Status"), ModText.Get("Volatility"), ModText.Get("Resistance"),
     ];
 
     /// <summary>
@@ -274,7 +294,7 @@ public sealed class PrisonerWindow
     float PenRow(UiNode scroll, DeskKit kit, DeskView desk, PenView pen, List<DeskView> desks, float top)
     {
         var cells = PenCells(pen);
-        Row(scroll, kit, top, cells, null, PenTips(pen));
+        Row(scroll, kit, top, cells, null, PenTips(pen, desk.Fighters));
         bool movable = Targets(desks, desk.Site, pen.Cage).Any();
         string tip = movable ? ModText.Get(MoveTip) : ModText.Get(NoMoveTip);
         scroll.Children.Add(kit.Button(ModText.Mark("Move"), DeskKit.Args("move-open", pen.Cage), Columns[^1].Left, top, Columns[^1].Width, RowHeight - 2,
@@ -283,9 +303,13 @@ public sealed class PrisonerWindow
     }
 
     /// <summary>
-    /// A cage's cells' tooltips: the bounty cell's lists each faction's bounty (<see cref="DeskWindow.BountyTip"/>).
+    /// A cage's cells' tooltips: the bounty cell's lists each faction's bounty (<see cref="DeskWindow.BountyTip"/>), the strength cell's the
+    /// desk's <paramref name="fighters"/> and the refusal chance (<see cref="DeskWindow.StrengthTip"/>).
     /// </summary>
-    public static string[] PenTips(PenView pen) => ["", "", "", pen.Slave.Length == 0 ? "" : DeskWindow.BountyTip(pen), "", "", ""];
+    public static string[] PenTips(PenView pen, FactionNumbers? fighters = null) =>
+    [
+        "", "", "", pen.Slave.Length == 0 ? "" : DeskWindow.BountyTip(pen), pen.Strength is { } s ? DeskWindow.StrengthTip(fighters, s) : "", "", "", "",
+    ];
 
     /// <summary>
     /// A cage's bounty cell: the bounties on its captive added up, none, or empty for an empty cage.
@@ -295,7 +319,17 @@ public sealed class PrisonerWindow
         : pen.Bounties.Count == 0 ? ModText.Get("none") : ModText.Format("c.{1}", pen.Bounties.Sum(b => b.Amount));
 
     /// <summary>
-    /// A cage's cells: its name, the captive, enslaved, bounty, status, volatility (a slave's only) and resistance.
+    /// A cage's strength cell: its captive's points, with its refusal chance while the check is on; empty without a captive.
+    /// </summary>
+    public static string StrengthCell(PenView pen) => pen.Strength switch
+    {
+        null => "",
+        { Refusal: { } refusal } s => ModText.Format("{1} ({2}%)", CaptivePanel.Whole(s.Points), CaptivePanel.Whole(refusal)),
+        var s => CaptivePanel.Whole(s.Points),
+    };
+
+    /// <summary>
+    /// A cage's cells: its name, the captive, enslaved, bounty, strength, status, volatility (a slave's only) and resistance.
     /// </summary>
     public static string[] PenCells(PenView pen)
     {
@@ -303,7 +337,7 @@ public sealed class PrisonerWindow
         string enslaved = pen.Slave.Length == 0 ? "" : ModText.Get(pen.Enslaved ? "yes" : "no");
         string volatility = pen.Enslaved && pen.Numbers is { } n ? n.Volatility.ToString("0") : "";
         string resistance = pen.Slave.Length > 0 && pen.Numbers is { } m ? m.Resistance.ToString("0") : "";
-        return [pen.Name, captive, enslaved, BountyCell(pen), DeskViews.Shown(pen.Status), volatility, resistance];
+        return [pen.Name, captive, enslaved, BountyCell(pen), StrengthCell(pen), DeskViews.Shown(pen.Status), volatility, resistance];
     }
 
     /// <summary>

@@ -1296,5 +1296,11 @@
   "This one has seen your warriors. They are weak. This one serves the strong.": "この者はお前の戦士を見た。弱い。この者は強き者に仕える。",
   "The Queen chose soldiers who could win. Your drones would lose.": "女王は勝てる兵を選んだ。お前のドローンは負ける。",
   "This one would be your strongest. That is wrong. Ask again when it is not.": "この者がお前の中で一番強くなる。それはおかしい。そうでなくなったらまた聞け。",
-  "Weak hive, weak drones. This one stays.": "弱い巣、弱いドローン。この者は残る。"
+  "Weak hive, weak drones. This one stays.": "弱い巣、弱いドローン。この者は残る。",
+  "Strength: {1} points": "強さ: {1}ポイント",
+  "Fighting strength in points, where 100 is one Dust Bandit.": "戦闘力のポイント。100でダストバンディット1人分です。",
+  "Your fighters: champion {1}, best five {2}, whole faction {3} points": "あなたの戦士: 最強 {1}、上位5人 {2}、勢力全体 {3}ポイント",
+  "Strength": "強さ",
+  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "捕虜の戦闘力のポイント（100でダストバンディット1人分）。ポインタを合わせると、あなたの戦士と、相手が強いために断る頻度が分かります。",
+  "{1} ({2}%)": "{1} ({2}%)"
 }

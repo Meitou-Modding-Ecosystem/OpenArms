@@ -1,4 +1,5 @@
 using Meitou.Data.Gameplay.Bodies;
+using OpenArms.Strength;
 
 namespace OpenArms.Overseeing;
 
@@ -52,7 +53,19 @@ public sealed record PenView(string Cage, string Name, string Custom, string Cag
     /// The bounties on the captive shown, largest first (<see cref="DeskViews.BountiesOf"/>); none for an empty cage.
     /// </summary>
     public IReadOnlyList<BountyView> Bounties { get; init; } = [];
+
+    /// <summary>
+    /// The captive's strength, null for an empty cage or while strength isn't measured.
+    /// </summary>
+    public CaptiveStrength? Strength { get; init; }
 }
+
+/// <summary>
+/// A captive's strength as a desk shows it (docs/open-arms.md "Strength").
+/// </summary>
+/// <param name="Points">Its points (<see cref="CharacterScore.Value"/>).</param>
+/// <param name="Refusal">The chance, in percent, that it refuses the faction holding it for strength alone; null while the check is off.</param>
+public sealed record CaptiveStrength(double Points, double? Refusal);
 
 /// <summary>
 /// One faction's bounty on a captive: the faction's name and the amount in cats.
@@ -86,6 +99,11 @@ public sealed record DeskView(string Site, string Name, string Overseer, IReadOn
     /// The caravan mission today; none on a day of base work.
     /// </summary>
     public Mission Today { get; init; }
+
+    /// <summary>
+    /// The desk's faction's fighters, measured only while one of its cages holds a captive; null otherwise.
+    /// </summary>
+    public FactionNumbers? Fighters { get; init; }
 }
 
 /// <summary>

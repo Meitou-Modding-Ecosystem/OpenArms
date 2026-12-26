@@ -104,16 +104,16 @@ public sealed class CaptivePanel(Func<OpenArmsView> view, bool explained = false
         switch (reading)
         {
             case { Resistance: { } resistance } when statusShown:
-                yield return Line(ResistanceLabel, resistance, reading.Volatility is null || explained ? ResistanceTip : BothTips());
+                yield return Line(ResistanceLabel, resistance, reading.Volatility is null || explained ? ResistanceTips(reading) : BothTips(reading));
                 break;
             case { Volatility: { } volatility, Resistance: { } resistance }:
-                yield return Both(volatility, resistance);
+                yield return Both(volatility, resistance, reading);
                 break;
             case { Volatility: { } volatility }:
                 yield return Line(VolatilityLabel, volatility, VolatilityTip);
                 break;
             case { Resistance: { } resistance }:
-                yield return Line(ResistanceLabel, resistance, ResistanceTip);
+                yield return Line(ResistanceLabel, resistance, ResistanceTips(reading));
                 break;
         }
     }
@@ -121,13 +121,25 @@ public sealed class CaptivePanel(Func<OpenArmsView> view, bool explained = false
     /// <summary>
     /// A slave's row: resistance then volatility, with no bar.
     /// </summary>
-    static UiCharacterLine Both(double volatility, double resistance) =>
-        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, BothTips());
+    static UiCharacterLine Both(double volatility, double resistance, CaptiveReading reading) =>
+        new(BothLabel, Whole(resistance) + " / " + Whole(volatility), null, BothTips(reading));
 
     /// <summary>
     /// Both numbers' tooltips, resistance first.
     /// </summary>
-    static string BothTips() => ModText.Get(ResistanceTip) + " " + ModText.Get(VolatilityTip);
+    static string BothTips(CaptiveReading reading) => ResistanceTips(reading) + " " + ModText.Get(VolatilityTip);
+
+    /// <summary>
+    /// Resistance's tooltip, with the captive's strength refusal chance when the check is on (docs/open-arms.md "Strength").
+    /// </summary>
+    public static string ResistanceTips(CaptiveReading reading) => reading.Refusal is { } refusal
+        ? ModText.Get(ResistanceTip) + " " + ModText.Format(StrengthTip, Whole(refusal))
+        : ResistanceTip;
+
+    /// <summary>
+    /// The strength refusal's part of resistance's tooltip; {1} is the chance in percent.
+    /// </summary>
+    public static readonly string StrengthTip = ModText.Mark("Measured against your fighters, it refuses {1}% of your offers for strength alone.");
 
     /// <summary>
     /// A number as a whole.

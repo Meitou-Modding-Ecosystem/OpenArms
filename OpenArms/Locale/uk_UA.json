@@ -1260,5 +1260,13 @@
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Скільки разом становлять нагороди всіх фракцій за полоненого. Наведіть, щоб побачити кожну фракцію й суму.",
   "c.{1}": "{1} к.",
   "Recruit difficulty from combat skill": "Складність вербування від бойових навичок",
-  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Наскільки найкраща бойова навичка полоненого знижує його шанс прийняти пропозицію приєднатися, у відсотках від навички. При 100 боєць з найкращою навичкою 60 має шанс на 60 пунктів нижчий. При 0 бойові навички ні на що не впливають."
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Наскільки найкраща бойова навичка полоненого знижує його шанс прийняти пропозицію приєднатися, у відсотках від навички. При 100 боєць з найкращою навичкою 60 має шанс на 60 пунктів нижчий. При 0 бойові навички ні на що не впливають.",
+  "Strong captives refuse": "Сильні полонені відмовляються",
+  "How often a captive stronger than your fighters refuses to join, in percent of its odds of beating them. At 100 a captive as strong as your fighters refuses half the time. At 0 strength makes no difference.": "Як часто полонений, сильніший за ваших бійців, відмовляється приєднатися, у відсотках від його шансу їх перемогти. При 100 полонений, рівний за силою вашим бійцям, відмовляється в половині випадків. При 0 сила ні на що не впливає.",
+  "Captives compare themselves with": "З ким порівнюють себе полонені",
+  "Best five: the typical fighter among your five strongest. Champion: your one strongest fighter. Whole faction: everyone able to fight, together.": "Найкращі п’ятеро: типовий боєць серед п’яти найсильніших. Чемпіон: ваш найсильніший боєць. Уся фракція: усі, хто може битися, разом.",
+  "Best five": "Найкращі п’ятеро",
+  "Champion": "Чемпіон",
+  "Whole faction": "Уся фракція",
+  "Measured against your fighters, it refuses {1}% of your offers for strength alone.": "Порівняно з вашими бійцями він відхиляє {1}% ваших пропозицій лише через свою силу."
 }

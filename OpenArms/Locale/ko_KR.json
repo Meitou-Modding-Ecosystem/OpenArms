@@ -1260,5 +1260,13 @@
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "모든 세력이 포로에게 건 현상금의 합계. 커서를 올리면 세력마다 얼마인지 보인다.",
   "c.{1}": "c.{1}",
   "Recruit difficulty from combat skill": "전투 기술에 따른 영입 난이도",
-  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "포로의 가장 높은 전투 능력치가 합류 제안을 받아들일 확률을 얼마나 낮추는지, 능력치에 대한 백분율입니다. 100이면 가장 높은 능력치가 60인 전사의 확률이 60포인트 낮아집니다. 0이면 전투 기술은 아무 영향이 없습니다."
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "포로의 가장 높은 전투 능력치가 합류 제안을 받아들일 확률을 얼마나 낮추는지, 능력치에 대한 백분율입니다. 100이면 가장 높은 능력치가 60인 전사의 확률이 60포인트 낮아집니다. 0이면 전투 기술은 아무 영향이 없습니다.",
+  "Strong captives refuse": "강한 포로는 거절한다",
+  "How often a captive stronger than your fighters refuses to join, in percent of its odds of beating them. At 100 a captive as strong as your fighters refuses half the time. At 0 strength makes no difference.": "당신의 전사보다 강한 포로가 합류를 거절하는 빈도로, 그들을 이길 확률에 대한 백분율입니다. 100이면 당신의 전사만큼 강한 포로는 절반의 확률로 거절합니다. 0이면 강함은 영향이 없습니다.",
+  "Captives compare themselves with": "포로가 비교하는 대상",
+  "Best five: the typical fighter among your five strongest. Champion: your one strongest fighter. Whole faction: everyone able to fight, together.": "상위 다섯: 가장 강한 다섯 명 중 평범한 전사. 챔피언: 가장 강한 한 명. 세력 전체: 싸울 수 있는 모두를 합친 것.",
+  "Best five": "상위 다섯",
+  "Champion": "챔피언",
+  "Whole faction": "세력 전체",
+  "Measured against your fighters, it refuses {1}% of your offers for strength alone.": "당신의 전사와 비교하면, 강함 때문에만 제안의 {1}%를 거절합니다."
 }

@@ -1260,5 +1260,13 @@
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Сколько в сумме дают за пленника все фракции. Наведите курсор, чтобы увидеть каждую фракцию и сумму.",
   "c.{1}": "c.{1}",
   "Recruit difficulty from combat skill": "Сложность вербовки от боевых навыков",
-  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Насколько лучший боевой навык пленника снижает его шанс принять предложение присоединиться, в процентах от навыка. При 100 боец с лучшим навыком 60 получает шанс на 60 пунктов ниже. При 0 боевые навыки ни на что не влияют."
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Насколько лучший боевой навык пленника снижает его шанс принять предложение присоединиться, в процентах от навыка. При 100 боец с лучшим навыком 60 получает шанс на 60 пунктов ниже. При 0 боевые навыки ни на что не влияют.",
+  "Strong captives refuse": "Сильные пленники отказываются",
+  "How often a captive stronger than your fighters refuses to join, in percent of its odds of beating them. At 100 a captive as strong as your fighters refuses half the time. At 0 strength makes no difference.": "Как часто пленник сильнее ваших бойцов отказывается присоединиться, в процентах от его шанса их победить. При 100 пленник, равный по силе вашим бойцам, отказывается в половине случаев. При 0 сила ни на что не влияет.",
+  "Captives compare themselves with": "С кем сравнивают себя пленники",
+  "Best five: the typical fighter among your five strongest. Champion: your one strongest fighter. Whole faction: everyone able to fight, together.": "Лучшие пятеро: типичный боец среди пяти сильнейших. Чемпион: ваш самый сильный боец. Вся фракция: все, кто может сражаться, вместе.",
+  "Best five": "Лучшие пятеро",
+  "Champion": "Чемпион",
+  "Whole faction": "Вся фракция",
+  "Measured against your fighters, it refuses {1}% of your offers for strength alone.": "По сравнению с вашими бойцами он отклоняет {1}% ваших предложений лишь потому, что сильнее."
 }

@@ -1260,5 +1260,13 @@
   "What every faction's bounties on the captive add up to. Point at it to see each faction and how much.": "Lo que suman las recompensas de todas las facciones por el cautivo. Pasa el cursor por encima para ver cada facción y cuánto ofrece.",
   "c.{1}": "c.{1}",
   "Recruit difficulty from combat skill": "Dificultad de reclutamiento por habilidad de combate",
-  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Cuánto reduce la mejor estadística de combate de un cautivo su probabilidad de aceptar la oferta de unirse, en porcentaje de la estadística. Con 100, un luchador cuya mejor estadística es 60 tiene una probabilidad 60 puntos menor. Con 0, la habilidad de combate no cambia nada."
+  "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.": "Cuánto reduce la mejor estadística de combate de un cautivo su probabilidad de aceptar la oferta de unirse, en porcentaje de la estadística. Con 100, un luchador cuya mejor estadística es 60 tiene una probabilidad 60 puntos menor. Con 0, la habilidad de combate no cambia nada.",
+  "Strong captives refuse": "Los cautivos fuertes se niegan",
+  "How often a captive stronger than your fighters refuses to join, in percent of its odds of beating them. At 100 a captive as strong as your fighters refuses half the time. At 0 strength makes no difference.": "Con qué frecuencia un cautivo más fuerte que tus luchadores se niega a unirse, en porcentaje de su probabilidad de vencerlos. Con 100, un cautivo tan fuerte como tus luchadores se niega la mitad de las veces. Con 0, la fuerza no cambia nada.",
+  "Captives compare themselves with": "Los cautivos se comparan con",
+  "Best five: the typical fighter among your five strongest. Champion: your one strongest fighter. Whole faction: everyone able to fight, together.": "Mejores cinco: el luchador típico entre tus cinco más fuertes. Campeón: tu luchador más fuerte. Facción entera: todos los que pueden luchar, juntos.",
+  "Best five": "Mejores cinco",
+  "Champion": "Campeón",
+  "Whole faction": "Facción entera",
+  "Measured against your fighters, it refuses {1}% of your offers for strength alone.": "Comparado con tus luchadores, rechaza el {1}% de tus ofertas solo por su fuerza."
 }

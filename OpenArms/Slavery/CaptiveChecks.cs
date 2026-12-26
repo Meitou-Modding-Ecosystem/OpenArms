@@ -1,5 +1,7 @@
+using Meitou.Data;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Factions;
 using OpenArms.Strength;
 
 namespace OpenArms.Slavery;
@@ -34,6 +36,12 @@ public static class CaptiveChecks
     public const int TooStrong = 5239;
 
     /// <summary>
+    /// The condition: the subject may be offered a place: true unless the game marks it a unique character and the setting "Recruit unique
+    /// characters" is off (docs/open-arms.md "Unique characters").
+    /// </summary>
+    public const int Recruitable = 5240;
+
+    /// <summary>
     /// Salt of the offer's roll, so it differs from other rolls on the same captive.
     /// </summary>
     const ulong OfferSalt = 0x4F70656E41726D73;
@@ -45,11 +53,13 @@ public static class CaptiveChecks
 
     /// <summary>
     /// Registers the codes; <paramref name="ledger"/> gives the ledger of the world running now, <paramref name="combatScale"/> the setting
-    /// "Recruit difficulty from combat skill".
+    /// "Recruit difficulty from combat skill", <paramref name="uniques"/> the setting "Recruit unique characters".
     /// </summary>
     public static void Register(ModContext context, Func<CaptiveLedger> ledger, Func<int> combatScale, FactionStrength strength,
-        Func<StrengthSettings> strengthSettings)
+        Func<StrengthSettings> strengthSettings, Func<bool>? uniques = null)
     {
+        context.AddDialogueCondition(Recruitable, check => check.Matches(
+            MayRecruit(context.Data, Cold(check.World, check.Subject), uniques?.Invoke() ?? true)));
         context.AddDialogueCondition(OwnedByPlayer, check => check.Matches(Record(check, ledger())?.Bond == Bond.OwnedByPlayer));
         context.AddDialogueCondition(Volatility, check => check.Compare(Record(check, ledger())?.Volatility ?? 0));
         context.AddDialogueCondition(Resistance, check => check.Compare(Record(check, ledger())?.Resistance ?? CaptiveRules.StartResistance));
@@ -106,6 +116,13 @@ public static class CaptiveChecks
     /// </summary>
     public static double RefusalChance(World world, CharacterCold captive, int faction, FactionStrength strength, StrengthSettings settings) =>
         settings.Scale <= 0 ? 0 : settings.RefusalChance(CharacterScore.Value(captive), strength.Of(world, faction));
+
+    /// <summary>
+    /// Whether <paramref name="captive"/> may be offered a place: always while <paramref name="uniques"/> is on, else only when its record isn't a
+    /// unique character's (the game's <c>unique</c> flag, <see cref="UniqueCharacters.IsUnique"/>).
+    /// </summary>
+    public static bool MayRecruit(GameDatabase? data, CharacterCold? captive, bool uniques) =>
+        uniques || captive is null || !UniqueCharacters.IsUnique(data?.Find(captive.RecordId));
 
     /// <summary>
     /// The talk effect, on whichever side of the line is the captive.

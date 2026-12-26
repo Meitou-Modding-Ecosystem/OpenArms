@@ -187,6 +187,44 @@ public sealed class OpenArmsTests
     }
 
     [Fact]
+    public void Every_offer_to_join_needs_the_captive_to_be_recruitable()
+    {
+        var db = WithOpenArms();
+        // Walked once per node: the robot's panel lines lead back to themselves.
+        var parents = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
+        var queue = new Queue<GameRecord>(Roots(db));
+        while (queue.TryDequeue(out var node))
+        {
+            foreach (var line in node.GetReferences("lines"))
+                if (parents.TryAdd(line.TargetStringId, node)) queue.Enqueue(db.Find(line.TargetStringId)!);
+        }
+
+        var joins = parents.Keys.Select(id => db.Find(id)!).Where(l => l.GetReferences("effects")
+            .Any(e => db.Find(e.TargetStringId)!.GetInt("action name") == PrisonerDialogue.JoinSquadWithEdit)).ToList();
+
+        Assert.Equal(Lines.Offers.Count + 1, joins.Count);
+        Assert.All(joins, welcome => Assert.Contains((CaptiveChecks.Recruitable, 1), Conditions(db, parents[parents[welcome.StringId].StringId].StringId)));
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    public void A_unique_character_is_recruitable_only_while_the_setting_allows_it(bool unique, bool uniques, bool recruitable)
+    {
+        var record = new FcsRecord { StringId = "1-base", Flags = 0x10, Name = "Boss", RecordType = FcsRecordType.Character };
+        if (unique) record.Bools["unique"] = true;
+        var file = new FcsFile();
+        file.Records.Add(record);
+        var data = new GameDatabase();
+        data.Apply(file, "base.mod");
+
+        Assert.Equal(recruitable, CaptiveChecks.MayRecruit(data, new Meitou.Simulation.CharacterCold { RecordId = "1-base" }, uniques));
+        Assert.True(CaptiveChecks.MayRecruit(data, null, uniques));
+    }
+
+    [Fact]
     public void An_armed_prisoner_threatens_by_its_weapons_kind_and_an_unsecured_one_taunts()
     {
         var db = WithOpenArms();

@@ -1302,5 +1302,7 @@
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "Tes combattants : champion {1}, cinq meilleurs {2}, faction entière {3} points",
   "Strength": "Force",
   "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "La force de combat du captif en points (100 vaut un bandit des poussières). Pointe dessus pour tes combattants et combien il te refuse parce qu'il est plus fort.",
-  "{1} ({2}%)": "{1} ({2}%)"
+  "{1} ({2}%)": "{1} ({2}%)",
+  "Recruit unique characters": "Recruter les personnages uniques",
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Désactivé : les captifs que le jeu marque comme personnages uniques, comme les chefs nommés, ne reçoivent aucune offre. Leurs propres répliques de prisonnier venant du jeu ou d'un autre mod fonctionnent toujours."
 }

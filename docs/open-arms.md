@@ -125,6 +125,9 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   unless it refuses for strength ("Strength" below). The roll is fixed per captive for each six game hours, so the offer's answer doesn't change
   by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
+- **Unique characters:** with "Recruit unique characters" off, the offer line (a woken robot's too) needs 5240, false for a captive whose
+  CHARACTER record has the game's `unique` flag (`CaptiveChecks.MayRecruit`), so it gets talk, enslave and leave but no offer. A unique with
+  prisoner lines of its own (the game's or another mod's) never gets Open Arms' lines, so the setting doesn't reach those.
 - The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive answers in its category's
   voice (`Lines.TalkReplies`, one reply per category tested on 5204, a robot's as a skeleton still fogged), and the answer carries effect 5215. It
   is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
@@ -904,6 +907,8 @@ never through a reference; without it none of this applies.
   records as `open.arms:prisoners`); every window, panel line,
   menu row and map dot reads it from the shown snapshot (`ViewFeed`, once a frame), on the host too. Dialogue tokens are worked out on the server
   and read the systems.
+- Every setting that changes play is the server's: a game hosted from the title uses the host's, a dedicated server the `modSettings` of its own
+  `meitou.user.json`. A joined player's Settings page shows that player's own values, which the server ignores.
 - `Network/Commands.cs` registers every command the interface sends (`open.arms:<name>`). The server takes one from a joined player only when the
   desk, cage or pole it names belongs to that player's faction, or every character it names does.
 - The desk's jobs on its right-click menu: a Meitou server refuses a joined player's own job order for a mod's job type (until MeitouClient fork
@@ -927,6 +932,7 @@ never through a reference; without it none of this applies.
 | Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
 | Locking XP | 0 to 300 %, default 100 | Engineering an overseer gains per lock, in percent of one lockpicking roll's training |
 | Lock check difficulty | 0 to 200 %, default 100 | how much a cage's quality over 75 lowers the overseer's pass chance (0: never) |
+| Recruit unique characters | On (default), Off | off, a captive whose record the game marks `unique` gets no offer ("Unique characters") |
 | Strong captives refuse | 0 to 200 %, default 100 | the refusal chance, in percent of the captive's odds of beating your fighters (0: off; "Strength") |
 | Captives compare themselves with | Best five (default), Champion, Whole faction | which of the faction's numbers a captive measures itself against |
 | Recruit difficulty from combat skill | 0 to 300 %, default 0 | points the captive's best combat stat takes off the offer's chance, in percent of the stat (100: a fighter of 60 loses 60) |
@@ -960,6 +966,7 @@ never through a reference; without it none of this applies.
 | 5223 | (effect) it borrows the caravan's slaves near it |
 | 5232 | is the player's captive: a prisoner held or a slave owned, by the ledger or by its cage now |
 | 5239 | would accept an offer made now but refuses it for strength ("Strength") |
+| 5240 | may be offered a place: not a unique character while "Recruit unique characters" is off ("Unique characters") |
 
 ## Recruit Prisoners
 

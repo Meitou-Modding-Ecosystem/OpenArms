@@ -1302,5 +1302,7 @@
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "あなたの戦士: 最強 {1}、上位5人 {2}、勢力全体 {3}ポイント",
   "Strength": "強さ",
   "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "捕虜の戦闘力のポイント（100でダストバンディット1人分）。ポインタを合わせると、あなたの戦士と、相手が強いために断る頻度が分かります。",
-  "{1} ({2}%)": "{1} ({2}%)"
+  "{1} ({2}%)": "{1} ({2}%)",
+  "Recruit unique characters": "ユニークキャラクターを勧誘",
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "オフ: ゲームがユニークキャラクターとする捕虜（名前のあるボスなど）には加入の誘いが出ません。ゲームや他のMODにある本人専用の捕虜会話はそのまま使えます。"
 }

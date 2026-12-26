@@ -166,9 +166,12 @@ public sealed class OpenArmsTests
         foreach (var offer in Roots(db).Where(r => r.Name.StartsWith("Open Arms: offer, ", StringComparison.Ordinal)))
         {
             var lines = Descendants(db, offer).ToList();
-            var answers = lines.Where(l => Conditions(db, l.StringId).Any(c => c.Item1 == CaptiveChecks.AcceptsOffer)).ToList();
-            Assert.Equal([(CaptiveChecks.AcceptsOffer, 1), (CaptiveChecks.AcceptsOffer, 0)], answers.Select(a => Conditions(db, a.StringId).Single()));
+            var answers = lines.Where(l => Conditions(db, l.StringId).Any(c => c.Item1 is CaptiveChecks.AcceptsOffer or CaptiveChecks.TooStrong)).ToList();
+            Assert.Equal(
+                [[(CaptiveChecks.AcceptsOffer, 1)], [(CaptiveChecks.AcceptsOffer, 0), (CaptiveChecks.TooStrong, 0)], [(CaptiveChecks.TooStrong, 1)]],
+                answers.Select(a => Conditions(db, a.StringId).ToList()));
             Assert.Contains(answers[0].GetReferences("lines"), l => db.Find(l.TargetStringId)!.GetReferences("effects").Any());
+            Assert.Empty(answers[2].GetReferences("lines"));
 
             var talk = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((CaptiveChecks.CanTalk, 1)));
             Assert.Equal(PrisonerDialogue.Player, talk.GetInt("speaker"));
@@ -273,10 +276,18 @@ public sealed class OpenArmsTests
     }
 
     [Fact]
+    public void Every_category_with_an_offer_has_its_own_strength_refusals()
+    {
+        Assert.Equal(Lines.Offers.Keys.Order(), Lines.TooStrong.Keys.Order());
+        Assert.All(Lines.TooStrong.Values, lines => Assert.True(lines.Length >= 4));
+    }
+
+    [Fact]
     public void No_line_is_written_twice()
     {
         var lines = Lines.Offers.Values.SelectMany(o => o.Opening.Concat(o.Offer).Concat(o.Accept).Concat(o.Refuse))
             .Concat(Lines.TalkReplies.Values.SelectMany(r => r))
+            .Concat(Lines.TooStrong.Values.SelectMany(r => r))
             .ToList();
 
         Assert.Equal(lines.Count, lines.Distinct().Count());

@@ -28,6 +28,12 @@ public static class CaptiveChecks
     public const int Captive = 5232;
 
     /// <summary>
+    /// The condition: the captive would accept an offer made now but refuses it for strength (docs/open-arms.md "Strength"), so it answers with a
+    /// strength refusal; 5213 is false then.
+    /// </summary>
+    public const int TooStrong = 5239;
+
+    /// <summary>
     /// Salt of the offer's roll, so it differs from other rolls on the same captive.
     /// </summary>
     const ulong OfferSalt = 0x4F70656E41726D73;
@@ -48,7 +54,10 @@ public static class CaptiveChecks
         context.AddDialogueCondition(Volatility, check => check.Compare(Record(check, ledger())?.Volatility ?? 0));
         context.AddDialogueCondition(Resistance, check => check.Compare(Record(check, ledger())?.Resistance ?? CaptiveRules.StartResistance));
         context.AddDialogueCondition(HoursHeld, check => check.Compare(Record(check, ledger())?.Hours ?? 0));
-        context.AddDialogueCondition(AcceptsOffer, check => check.Matches(Accepts(check, ledger(), combatScale(), strength, strengthSettings())));
+        context.AddDialogueCondition(AcceptsOffer, check => check.Matches(
+            Answer(check, ledger(), combatScale(), strength, strengthSettings()) == OfferAnswer.Accept));
+        context.AddDialogueCondition(TooStrong, check => check.Matches(
+            Answer(check, ledger(), combatScale(), strength, strengthSettings()) == OfferAnswer.TooStrong));
         context.AddDialogueCondition(CanTalk, check => check.Matches(Id(check.World, check.Subject) is { } id
             && ledger().CanTalk(id, check.World.GameHours)));
         context.AddDialogueCondition(Captive, check => check.Matches(IsCaptive(check, ledger())));
@@ -79,16 +88,17 @@ public static class CaptiveChecks
     /// <summary>
     /// The subject's answer to an offer made now, its best combat stat read live.
     /// </summary>
-    static bool Accepts(DialogueCheck check, CaptiveLedger ledger, int combatScale, FactionStrength strength, StrengthSettings settings)
+    static OfferAnswer Answer(DialogueCheck check, CaptiveLedger ledger, int combatScale, FactionStrength strength, StrengthSettings settings)
     {
-        if (Id(check.World, check.Subject) is not { } id || ledger.Find(id) is not { HasResistance: true } record) return false;
-        if (Cold(check.World, check.Subject) is not { } c) return false;
+        if (Id(check.World, check.Subject) is not { } id || ledger.Find(id) is not { HasResistance: true } record) return OfferAnswer.Refuse;
+        if (Cold(check.World, check.Subject) is not { } c) return OfferAnswer.Refuse;
 
         double hours = check.World.GameHours;
         double combat = combatScale > 0 ? CaptiveSystem.BestCombatStat(c) : 0;
-        if (!Accepts(id, record, hours, combat, combatScale)) return false;
+        if (!Accepts(id, record, hours, combat, combatScale)) return OfferAnswer.Refuse;
 
-        return !RefusesForStrength(id, hours, RefusalChance(check.World, c, Played.Of(check.World, check.Speaker), strength, settings));
+        double refusal = RefusalChance(check.World, c, Played.Of(check.World, check.Speaker), strength, settings);
+        return RefusesForStrength(id, hours, refusal) ? OfferAnswer.TooStrong : OfferAnswer.Accept;
     }
 
     /// <summary>
@@ -134,4 +144,25 @@ public static class CaptiveChecks
     /// </summary>
     static CharacterCold? Cold(World world, CharacterId character) =>
         world.Characters.TryResolveNext(character, out int slot) ? world.Characters.Cold(slot) : null;
+}
+
+/// <summary>
+/// A captive's answer to an offer made now.
+/// </summary>
+public enum OfferAnswer
+{
+    /// <summary>
+    /// It joins.
+    /// </summary>
+    Accept,
+
+    /// <summary>
+    /// Its resistance (or its combat skill) turns the offer down.
+    /// </summary>
+    Refuse,
+
+    /// <summary>
+    /// It would join, but it is too strong for the faction asking.
+    /// </summary>
+    TooStrong,
 }

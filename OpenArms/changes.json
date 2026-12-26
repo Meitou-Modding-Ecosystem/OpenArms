@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.113",
+    "lines": [
+      "A captive who turns you down because your fighters are too weak now tells you so."
+    ]
+  },
+  {
     "version": "0.4.112",
     "lines": [
       "Captives stronger than your fighters now often refuse to join. The resistance tooltip shows how often, and two new settings tune it."

@@ -145,15 +145,16 @@ public static class PrisonerDialogue
 
     /// <summary>
     /// One category's offer: the opening, then the player's offer (resting six hours) or leaving; the offer gets an acceptance, which the player
-    /// answers with the recruit line, or a refusal. The game picks between the two answers evenly.
+    /// answers with the recruit line, a refusal, or a strength refusal (docs/open-arms.md "Strength"). Their conditions leave one answer.
     /// </summary>
     static string OfferRoot(Builder b, Conditions c, Category category, OfferLines lines, string join)
     {
         var welcome = b.Line(Player, lines.Welcome);
         b.Records.First(r => r.StringId == welcome).References["effects"] = [new FcsReference(join, 0, 0, 0)];
         var accept = b.When(b.Line(Me, lines.Accept, welcome), (c.Accepts, 1));
-        var refuse = b.When(b.Line(Me, lines.Refuse), (c.Accepts, 0));
-        var offer = b.Line(Player, lines.Offer, accept, refuse);
+        var refuse = b.When(b.Line(Me, lines.Refuse), (c.Accepts, 0), (c.TooStrong, 0));
+        var tooStrong = b.When(b.Line(Me, Lines.TooStrong[category]), (c.TooStrong, 1));
+        var offer = b.Line(Player, lines.Offer, accept, refuse, tooStrong);
         b.Records.First(r => r.StringId == offer).Ints["repetition limit"] = SixHours;
 
         var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
@@ -236,6 +237,11 @@ public static class PrisonerDialogue
         /// The captive accepts an offer made now (<see cref="CaptiveChecks.AcceptsOffer"/>).
         /// </summary>
         public string Accepts { get; } = b.Condition(CaptiveChecks.AcceptsOffer);
+
+        /// <summary>
+        /// The captive refuses an offer made now for strength (<see cref="CaptiveChecks.TooStrong"/>).
+        /// </summary>
+        public string TooStrong { get; } = b.Condition(CaptiveChecks.TooStrong);
 
         /// <summary>
         /// The captive can be talked with now.

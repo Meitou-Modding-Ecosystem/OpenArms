@@ -76,22 +76,22 @@ public static class CaptiveChecks
 
     /// <summary>
     /// Whether an offer made now is accepted: a roll under the captive's acceptance chance (<see cref="CaptiveRules.AcceptChance"/>, its best
-    /// combat stat weighed at <paramref name="combatScale"/> percent), one roll per captive and six game hours (the offer's rest), so asking twice
-    /// gives the same answer.
+    /// combat stat weighed at <paramref name="combatScale"/> percent), one roll per captive and game day, so a captive answers one offer a day and
+    /// asking again that day gives the same answer.
     /// </summary>
     public static bool Accepts(ulong id, CaptiveRecord record, double hours, double combatStat = 0, int combatScale = 0)
     {
-        long window = (long)Math.Floor(hours / CaptiveRules.CheckHours);
+        long window = (long)Math.Floor(hours / CaptiveRules.DayHours);
         return CaptiveRules.Roll(id, window, OfferSalt) < CaptiveRules.AcceptChance(record.Resistance, combatStat, combatScale);
     }
 
     /// <summary>
     /// Whether a captive refuses for strength (docs/open-arms.md "Strength"): a roll of its own under <paramref name="refusalChance"/> percent,
-    /// one per captive and six game hours like the offer's.
+    /// one per captive and game day like the offer's.
     /// </summary>
     public static bool RefusesForStrength(ulong id, double hours, double refusalChance)
     {
-        long window = (long)Math.Floor(hours / CaptiveRules.CheckHours);
+        long window = (long)Math.Floor(hours / CaptiveRules.DayHours);
         return refusalChance > 0 && CaptiveRules.Roll(id, window, RefusalSalt) < refusalChance;
     }
 

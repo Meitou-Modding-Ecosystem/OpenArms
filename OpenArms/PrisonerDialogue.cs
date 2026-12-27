@@ -41,7 +41,8 @@ public static class PrisonerDialogue
     public const int IsImprisoned = 14, JoinSquadWithEdit = 3, Me = 0, Player = 2;
 
     /// <summary>
-    /// <c>repetition limit</c> 2: the line rests 6 game hours after it is said, so a refused offer can't be asked again at once.
+    /// <c>repetition limit</c> 2: the line rests 6 game hours after it is said, so a refused offer can't be asked again at once; asked again the same game day, the captive gives the same answer
+    /// (<see cref="CaptiveChecks.Accepts"/>).
     /// </summary>
     public const int SixHours = 2;
 

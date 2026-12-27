@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.118",
+    "lines": [
+      "A prisoner now answers one recruitment offer a day: asking again the same day gets the same answer. Talking still lowers resistance once a day and calms volatility every 6 hours."
+    ]
+  },
+  {
     "version": "0.4.117",
     "lines": [
       "The strength tooltip now explains that everyone is scored in the same gear, which is why a well trained Dust Bandit can be worth well over 100 points."

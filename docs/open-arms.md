@@ -43,7 +43,7 @@ highest score. Anyone else's prisoner keeps the game's lines, and the taunt (`sc
 | Anyone else's prisoner, unarmed, not secured | taunts telling the player to lock it in, no offer | DC 14, 5202 false, 5203 false, 5232 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
-  limit` 2). The prisoner accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
+  limit` 2), and the prisoner answers one offer a game day: asked again the same day, it gives the same answer. It accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
   DA 3 JOIN_SQUAD_WITH_EDIT. So the game's own recruiting runs: the faction cap of 30, the active squad, the character editor.
 - Each category has its own lines for every step (`OpenArms/Lines.cs`). A robot gets the reboot puzzle instead (below).
 - The weapon is the one the game's DC 48 IM_UNARMED tests (the fighter's drawn or preferred weapon). It cuts when its cut multiplier is at least
@@ -113,7 +113,7 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | Each six-hourly check (game hours 0, 6, 12, 18): at 80% health or more | +2 | |
 | The same check: malnourished (hunger below 2 of 3) / starving (below 1) | -2 / -4 | |
 | The same check: knocked out or crawling | -8 | |
-| A talk (once each 6 game hours) | -10 | -10 for the day's first |
+| A talk (once each 6 game hours) | -10 | -10 for the day's first only |
 | Damage taken (flesh lost to hits) | -1 per 50 | -1 per 100 |
 | Knocked out | | -5 |
 | Eating | | -1 per 20 nutrition |
@@ -122,7 +122,7 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 
 - The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213), less the captive's best combat stat (as for
   volatility, read live) times the setting "Recruit difficulty from combat skill" (`CaptiveRules.AcceptChance`; at 0, the default, no change),
-  unless it refuses for strength ("Strength" below). The roll is fixed per captive for each six game hours, so the offer's answer doesn't change
+  unless it refuses for strength ("Strength" below). The roll is fixed per captive for each game day, so a captive answers one offer a day and the answer doesn't change
   by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
 - **Unique characters:** with "Recruit unique characters" off, the offer line (a woken robot's too) needs 5240, false for a captive whose
@@ -165,7 +165,7 @@ asks only while the faction holds captives with resistance, and the offer asks w
 - The refusal chance is the captive's odds of beating the faction's number the setting "Captives compare themselves with" picks (best five's
   typical fighter by default), A^b / (A^b + D^b) with the formula's b = 5.37, times the setting "Strong captives refuse" (default 100 %), at most
   100 %. An even match refuses half the time at 100 %.
-- An offer is accepted only when the accept roll passes and the refusal roll (its own, fixed per captive for each six game hours) doesn't
+- An offer is accepted only when the accept roll passes and the refusal roll (its own, fixed per captive for each game day) doesn't
   (`CaptiveChecks.RefusesForStrength`).
 - The RST tooltip adds the chance while the check is on (`CaptivePanel.ResistanceTips`).
 - Desk tiles and the Prisoners window show it too (`DeskViews.Fighters`, `CaptiveStrength`, built with the desks' views every 15 ticks): a
@@ -958,7 +958,7 @@ never through a reference; without it none of this applies.
 | 5210 | has this volatility (compared, 0 to 100) |
 | 5211 | has this resistance (compared, 0 to 100; 100 for a captive the player doesn't hold) |
 | 5212 | has been held this many game hours (compared) |
-| 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for six game hours, and no strength refusal) |
+| 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for the game day, and no strength refusal) |
 | 5214 | is a captive of the player's who can be talked with now (once each six game hours) |
 | 5215 | (effect) the captive is talked with: volatility and resistance fall |
 | 5216 | is a prisoner in a cage or on a pole the player's faction owns, in locked irons, not a slave |

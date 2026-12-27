@@ -1304,5 +1304,17 @@
   "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "俘虏以点数表示的战斗力（所有人按同样装备评分）。指向它可查看你的战士，以及它因更强而拒绝你的频率。",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "招募独特角色",
-  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "关闭：游戏标为独特角色的俘虏（如有名字的首领）不会收到加入邀请。游戏或其他模组中他们自己的囚犯对话仍然有效。"
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "关闭：游戏标为独特角色的俘虏（如有名字的首领）不会收到加入邀请。游戏或其他模组中他们自己的囚犯对话仍然有效。",
+  "{1} have heard how many of their people you hold. They are coming to take them back.": "{1}听说了你关押着他们多少人。他们要来把人夺回去。",
+  "Your hold over {1} prisoners grows: warden tier {2}.": "你对{1}囚犯的掌控加深了：看守等级{2}。",
+  "{1} broke your hold. You lost {2}% of your warden experience with them.": "{1}打破了你的掌控。你失去了对他们{2}%的看守经验。",
+  "Its resistance can't fall below {1}: you are warden tier {2} with {3}.": "其抵抗不会低于{1}：你对{3}的看守等级为{2}。",
+  "Warden experience {1} of {2}, earned by selling their people or turning them in.": "看守经验{1}/{2}，通过出售他们的人或交给执法者获得。",
+  "{1} are coming for their people. Hold your outpost to reach the next tier.": "{1}要来接回他们的人。守住你的据点即可升到下一等级。",
+  "Warden floor": "看守下限",
+  "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.": "在你通过出售或交出某派系的人获得对其的看守经验之前，该派系俘虏的抵抗最低只降到这里。四个看守等级每级降低四分之一，直到0。设为0则关闭看守经验。",
+  "Warden experience for the first tier": "第一等级所需看守经验",
+  "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. Tiers 2, 3 and 4 need 3, 7 and 15 times as much.": "要对某派系达到看守等级1，需要出售或交出的该派系俘虏的强度点数。等级2、3、4分别需要3倍、7倍和15倍。",
+  "Warden experience lost to a raid": "被袭击时失去的看守经验",
+  "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.": "当某派系为夺回其人而发动的袭击攻破你的据点时，你会失去对该派系这一比例的看守经验。"
 }

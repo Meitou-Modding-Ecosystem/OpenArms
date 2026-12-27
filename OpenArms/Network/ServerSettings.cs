@@ -17,7 +17,8 @@ public static class ServerSettings
         nameof(OpenArmsSettings.Lines), nameof(OpenArmsSettings.CodeLength), nameof(OpenArmsSettings.CaptureNeedsCage),
         nameof(OpenArmsSettings.ShackleUncaged), nameof(OpenArmsSettings.LockingXp), nameof(OpenArmsSettings.LockDifficulty),
         nameof(OpenArmsSettings.RecruitCombatScale), nameof(OpenArmsSettings.RecruitUniques), nameof(OpenArmsSettings.StrengthRefusal),
-        nameof(OpenArmsSettings.StrengthMeasure), nameof(OpenArmsSettings.CaravanStamina),
+        nameof(OpenArmsSettings.StrengthMeasure), nameof(OpenArmsSettings.WardenFloor), nameof(OpenArmsSettings.WardenFirstTier),
+        nameof(OpenArmsSettings.WardenLoss), nameof(OpenArmsSettings.CaravanStamina),
     ];
 
     /// <summary>

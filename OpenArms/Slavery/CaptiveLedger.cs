@@ -56,7 +56,7 @@ public enum Fed : byte
 /// <param name="CombatStat">Its best combat stat.</param>
 /// <param name="Near">The lasting ids of other captives within looting distance.</param>
 public readonly record struct CaptiveSeen(ulong Id, Bond Bond, bool Escaping = false, bool Healthy = false, Fed Fed = Fed.Fed, bool Down = false,
-    double CombatStat = 0, IReadOnlyList<ulong>? Near = null, bool Overseen = false);
+    double CombatStat = 0, IReadOnlyList<ulong>? Near = null, bool Overseen = false, double ResistanceFloor = 0);
 
 /// <summary>
 /// One captive as the ledger keeps it.
@@ -87,6 +87,12 @@ public sealed class CaptiveRecord
     /// How far it still is from accepting recruitment.
     /// </summary>
     public double Resistance { get; set; } = CaptiveRules.StartResistance;
+
+    /// <summary>
+    /// The lowest its resistance falls to now: its holder's warden floor with its faction (docs/open-arms.md "Warden experience"), set at each
+    /// look and not saved.
+    /// </summary>
+    public double ResistanceFloor { get; set; }
 
     /// <summary>
     /// Times it has run (the game's escaping slave state), counted on each change into it.
@@ -247,7 +253,7 @@ public sealed class CaptiveLedger
     {
         if (!_records.TryGetValue(captive.Id, out var record))
         {
-            record = new CaptiveRecord { Bond = captive.Bond, Since = now, Escaping = captive.Escaping };
+            record = new CaptiveRecord { Bond = captive.Bond, Since = now, Escaping = captive.Escaping, ResistanceFloor = captive.ResistanceFloor };
             record.DayStart = (record.Volatility, record.Resistance);
             _records[captive.Id] = record;
             Taken?.Invoke(captive.Id, record);
@@ -255,6 +261,7 @@ public sealed class CaptiveLedger
         }
 
         record.Bond = captive.Bond;
+        record.ResistanceFloor = captive.ResistanceFloor;
         if (!double.IsNaN(last) && now > last) Pass(record, last, now, captive);
         Meet(record, captive);
         Run(captive.Id, record, captive.Escaping);
@@ -352,8 +359,13 @@ public sealed class CaptiveLedger
     static void Move(CaptiveRecord record, double volatility, double resistance)
     {
         if (record.HasVolatility) record.Volatility = Math.Clamp(record.Volatility + volatility, CaptiveRules.Floor, CaptiveRules.Ceiling);
-        if (record.HasResistance) record.Resistance = Math.Clamp(record.Resistance + resistance, CaptiveRules.Floor, CaptiveRules.Ceiling);
+        if (record.HasResistance) record.Resistance = Math.Clamp(record.Resistance + resistance, LowestOf(record), CaptiveRules.Ceiling);
     }
+
+    /// <summary>
+    /// The lowest a record's resistance falls to: its warden floor, within the bounds.
+    /// </summary>
+    static double LowestOf(CaptiveRecord record) => Math.Clamp(record.ResistanceFloor, CaptiveRules.Floor, CaptiveRules.Ceiling);
 
     #endregion
 

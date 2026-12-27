@@ -1,0 +1,216 @@
+using System.Text;
+
+namespace OpenArms.Warden;
+
+/// <summary>
+/// A played faction's standing as warden of one faction's people (docs/open-arms.md "Warden experience").
+/// </summary>
+public sealed class WardenStanding
+{
+    /// <summary>
+    /// The experience earned, in strength points.
+    /// </summary>
+    public double Experience { get; set; }
+
+    /// <summary>
+    /// The tier reached, 0 to <see cref="WardenRules.TopTier"/>.
+    /// </summary>
+    public int Tier { get; set; }
+
+    /// <summary>
+    /// The reckoning under way: the raid asked for, or null.
+    /// </summary>
+    public Reckoning? Reckoning { get; set; }
+
+    /// <summary>
+    /// The game hour before which no reckoning starts (after a lost one); minus infinity for none.
+    /// </summary>
+    public double RestUntil { get; set; } = double.NegativeInfinity;
+}
+
+/// <summary>
+/// A raid asked for to test a played faction's hold on another's people.
+/// </summary>
+/// <param name="CampaignId">The FACTION_CAMPAIGN asked for.</param>
+/// <param name="Town">The player outpost it targets, by number.</param>
+/// <param name="Asked">The game hour it was asked for.</param>
+public sealed record Reckoning(string CampaignId, int Town, double Asked);
+
+/// <summary>
+/// What a raid's end did to a standing.
+/// </summary>
+public enum ReckoningResult
+{
+    /// <summary>
+    /// The raid was no reckoning of this book.
+    /// </summary>
+    None,
+
+    /// <summary>
+    /// The hold was kept: the next tier opened.
+    /// </summary>
+    Held,
+
+    /// <summary>
+    /// The raid won: experience lost.
+    /// </summary>
+    Lost,
+}
+
+/// <summary>
+/// Every played faction's warden standing with each faction whose people it has handed over, saved with the game.
+/// </summary>
+public sealed class WardenBook
+{
+    /// <summary>
+    /// The standings by (played faction, prisoner faction).
+    /// </summary>
+    readonly SortedDictionary<(int Holder, int Faction), WardenStanding> _standings = [];
+
+    /// <summary>
+    /// The standings by (played faction, prisoner faction).
+    /// </summary>
+    public IReadOnlyDictionary<(int Holder, int Faction), WardenStanding> Standings => _standings;
+
+    /// <summary>
+    /// The standing of <paramref name="holder"/> with <paramref name="faction"/>, or null when it has none yet.
+    /// </summary>
+    public WardenStanding? Find(int holder, int faction) => _standings.GetValueOrDefault((holder, faction));
+
+    /// <summary>
+    /// The tier of <paramref name="holder"/> with <paramref name="faction"/>: 0 with no standing.
+    /// </summary>
+    public int TierOf(int holder, int faction) => Find(holder, faction)?.Tier ?? 0;
+
+    /// <summary>
+    /// The lowest resistance a captive of <paramref name="faction"/> held by <paramref name="holder"/> falls to.
+    /// </summary>
+    public double FloorOf(WardenSettings settings, int holder, int faction) =>
+        holder < 0 || faction < 0 ? 0 : WardenRules.Floor(settings, TierOf(holder, faction));
+
+    /// <summary>
+    /// Adds experience to <paramref name="holder"/>'s standing with <paramref name="faction"/>.
+    /// </summary>
+    public void Earn(int holder, int faction, double experience)
+    {
+        if (holder < 0 || faction < 0 || !(experience > 0)) return;
+
+        if (!_standings.TryGetValue((holder, faction), out var standing)) _standings[(holder, faction)] = standing = new WardenStanding();
+        standing.Experience += experience;
+    }
+
+    /// <summary>
+    /// The standings ready for a reckoning at <paramref name="now"/>: enough experience for the next tier, none under way, not resting.
+    /// </summary>
+    public List<(int Holder, int Faction)> Due(WardenSettings settings, double now) =>
+        [.. _standings.Where(s => Ready(settings, s.Value, now)).Select(s => s.Key)];
+
+    /// <summary>
+    /// Whether a standing is ready for a reckoning at <paramref name="now"/>.
+    /// </summary>
+    static bool Ready(WardenSettings settings, WardenStanding s, double now) =>
+        settings.On && s.Reckoning is null && now >= s.RestUntil && WardenRules.Next(settings, s.Tier) is { } next && s.Experience >= next;
+
+    /// <summary>
+    /// The reckonings asked for before <paramref name="now"/> minus <see cref="WardenRules.RaidWaitHours"/> that never ended.
+    /// </summary>
+    public List<(int Holder, int Faction)> Stale(double now) =>
+        [.. _standings.Where(s => s.Value.Reckoning is { } r && now - r.Asked >= WardenRules.RaidWaitHours).Select(s => s.Key)];
+
+    /// <summary>
+    /// Opens the next tier of a standing with no raid (its faction has none to send).
+    /// </summary>
+    public void Open(int holder, int faction)
+    {
+        if (Find(holder, faction) is not { } s) return;
+
+        s.Tier = Math.Min(WardenRules.TopTier, s.Tier + 1);
+        s.Reckoning = null;
+    }
+
+    /// <summary>
+    /// Notes that a raid was asked for to test a standing.
+    /// </summary>
+    public void Ask(int holder, int faction, Reckoning reckoning)
+    {
+        if (Find(holder, faction) is { } s) s.Reckoning = reckoning;
+    }
+
+    /// <summary>
+    /// A raid by <paramref name="faction"/> with <paramref name="campaignId"/> on outpost <paramref name="town"/> ended: the reckoning it was
+    /// opens the next tier when held, else costs the loss share of the experience and rests.
+    /// </summary>
+    public ReckoningResult Ended(WardenSettings settings, int faction, string campaignId, int town, bool held, double now)
+    {
+        var found = _standings.FirstOrDefault(s => s.Key.Faction == faction && s.Value.Reckoning is { } r
+            && r.Town == town && string.Equals(r.CampaignId, campaignId, StringComparison.Ordinal));
+        if (found.Value is not { } standing) return ReckoningResult.None;
+
+        standing.Reckoning = null;
+        if (held)
+        {
+            standing.Tier = Math.Min(WardenRules.TopTier, standing.Tier + 1);
+            return ReckoningResult.Held;
+        }
+
+        standing.Experience *= 1 - Math.Clamp(settings.LossPercent, 0, 100) / 100.0;
+        standing.RestUntil = now + WardenRules.LossRestHours;
+        return ReckoningResult.Lost;
+    }
+
+    #region Saving
+
+    /// <summary>
+    /// The save layout.
+    /// </summary>
+    const int SaveVersion = 1;
+
+    /// <summary>
+    /// Writes the book.
+    /// </summary>
+    public void Write(Stream stream)
+    {
+        using var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+        w.Write(SaveVersion);
+        w.Write(_standings.Count);
+        foreach (var ((holder, faction), s) in _standings)
+        {
+            w.Write(holder);
+            w.Write(faction);
+            w.Write(s.Experience);
+            w.Write(s.Tier);
+            w.Write(s.RestUntil);
+            w.Write(s.Reckoning is not null);
+            if (s.Reckoning is not { } r) continue;
+
+            w.Write(r.CampaignId);
+            w.Write(r.Town);
+            w.Write(r.Asked);
+        }
+    }
+
+    /// <summary>
+    /// Reads a book <see cref="Write"/> wrote, replacing this one; another layout leaves it empty.
+    /// </summary>
+    public void Read(Stream stream)
+    {
+        using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        _standings.Clear();
+        if (r.ReadInt32() != SaveVersion) return;
+
+        int count = r.ReadInt32();
+        for (int i = 0; i < count; i++) _standings[(r.ReadInt32(), r.ReadInt32())] = ReadStanding(r);
+    }
+
+    /// <summary>
+    /// One standing.
+    /// </summary>
+    static WardenStanding ReadStanding(BinaryReader r)
+    {
+        var s = new WardenStanding { Experience = r.ReadDouble(), Tier = r.ReadInt32(), RestUntil = r.ReadDouble() };
+        if (r.ReadBoolean()) s.Reckoning = new Reckoning(r.ReadString(), r.ReadInt32(), r.ReadDouble());
+        return s;
+    }
+
+    #endregion
+}

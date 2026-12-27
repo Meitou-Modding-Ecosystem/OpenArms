@@ -124,6 +124,7 @@ public static class SlaveSale
         if (world.Characters.Cold(slot) is not { } c) return 0;
 
         long price = PriceOf(c);
+        Warden.WardenNotes.Add(world, seller, c);
         FixtureRegistry.Enslave(world, c, buyer.Faction, buyer.SquadId);
         if (c.IsImprisoned) world.Fixtures.Release(world, world.Characters.IdOf(slot), seller);
 

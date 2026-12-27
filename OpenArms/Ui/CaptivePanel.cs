@@ -132,9 +132,40 @@ public sealed class CaptivePanel(Func<OpenArmsView> view, bool explained = false
     /// <summary>
     /// Resistance's tooltip, with the captive's strength refusal chance when the check is on (docs/open-arms.md "Strength").
     /// </summary>
-    public static string ResistanceTips(CaptiveReading reading) => reading.Refusal is { } refusal
-        ? ModText.Get(ResistanceTip) + " " + ModText.Format(StrengthTip, Whole(refusal))
-        : ResistanceTip;
+    public static string ResistanceTips(CaptiveReading reading)
+    {
+        string tips = ModText.Get(ResistanceTip);
+        if (reading.Refusal is { } refusal) tips += " " + ModText.Format(StrengthTip, Whole(refusal));
+        if (reading.Warden is { } warden) tips += " " + WardenTips(warden);
+        return tips;
+    }
+
+    /// <summary>
+    /// The warden part of resistance's tooltip (docs/open-arms.md "Warden experience"): the floor and tier, then the way to the next tier.
+    /// </summary>
+    public static string WardenTips(Warden.WardenReading warden)
+    {
+        string floor = ModText.Format(WardenFloorTip, Whole(warden.Floor), warden.Tier.ToString(CultureInfo.InvariantCulture), warden.Faction);
+        if (warden.Reckoning) return floor + " " + ModText.Format(WardenReckoningTip, warden.Faction);
+        if (warden.Next is not { } next) return floor;
+
+        return floor + " " + ModText.Format(WardenNextTip, Whole(warden.Experience), Whole(next));
+    }
+
+    /// <summary>
+    /// The warden floor; {1} is the floor, {2} the tier, {3} the captive's faction.
+    /// </summary>
+    public static readonly string WardenFloorTip = ModText.Mark("Its resistance can't fall below {1}: you are warden tier {2} with {3}.");
+
+    /// <summary>
+    /// The way to the next tier; {1} is the warden experience, {2} the next tier's.
+    /// </summary>
+    public static readonly string WardenNextTip = ModText.Mark("Warden experience {1} of {2}, earned by selling their people or turning them in.");
+
+    /// <summary>
+    /// A reckoning under way; {1} is the captive's faction.
+    /// </summary>
+    public static readonly string WardenReckoningTip = ModText.Mark("{1} are coming for their people. Hold your outpost to reach the next tier.");
 
     /// <summary>
     /// The strength refusal's part of resistance's tooltip; {1} is the chance in percent.

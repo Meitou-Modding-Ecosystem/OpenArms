@@ -43,7 +43,7 @@ highest score. Anyone else's prisoner keeps the game's lines, and the taunt (`sc
 | Anyone else's prisoner, unarmed, not secured | taunts telling the player to lock it in, no offer | DC 14, 5202 false, 5203 false, 5232 false |
 
 - The offer: the prisoner's opening line, then the player's offer or "Not now". The offer rests 6 game hours after it is made (`repetition
-  limit` 2). The prisoner accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
+  limit` 2), and the prisoner answers one offer a game day: asked again the same day, it gives the same answer. It accepts or refuses by its resistance ("Volatility and resistance"); an acceptance is answered by the player's recruit line, which carries
   DA 3 JOIN_SQUAD_WITH_EDIT. So the game's own recruiting runs: the faction cap of 30, the active squad, the character editor.
 - Each category has its own lines for every step (`OpenArms/Lines.cs`). A robot gets the reboot puzzle instead (below).
 - The weapon is the one the game's DC 48 IM_UNARMED tests (the fighter's drawn or preferred weapon). It cuts when its cut multiplier is at least
@@ -113,16 +113,22 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | Each six-hourly check (game hours 0, 6, 12, 18): at 80% health or more | +2 | |
 | The same check: malnourished (hunger below 2 of 3) / starving (below 1) | -2 / -4 | |
 | The same check: knocked out or crawling | -8 | |
-| A talk (once each 6 game hours) | -10 | -10 for the day's first |
+| A talk (once each 6 game hours) | -10 | -10 for the day's first only |
 | Damage taken (flesh lost to hits) | -1 per 50 | -1 per 100 |
 | Knocked out | | -5 |
 | Eating | | -1 per 20 nutrition |
 | An hour of slave work at a desk's workplace | +1 | -0.5 |
 | The same six-hourly check: within 30 m of an overseer on its rounds | -3 | |
 
-- The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213). The roll is fixed per captive for each six
-  game hours, so the offer's answer doesn't change by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
+- Resistance falls no lower than the captive's warden floor ("Warden experience"), 80 until its holder has earned warden experience with its faction.
+- The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213), less the captive's best combat stat (as for
+  volatility, read live) times the setting "Recruit difficulty from combat skill" (`CaptiveRules.AcceptChance`; at 0, the default, no change),
+  unless it refuses for strength ("Strength" below). The roll is fixed per captive for each game day, so a captive answers one offer a day and the answer doesn't change
+  by asking twice. A prisoner the player holds nowhere (another faction's cage) has resistance
   100 and always refuses. A woken robot still always accepts.
+- **Unique characters:** with "Recruit unique characters" off, the offer line (a woken robot's too) needs 5240, false for a captive whose
+  CHARACTER record has the game's `unique` flag (`CaptiveChecks.MayRecruit`), so it gets talk, enslave and leave but no offer. A unique with
+  prisoner lines of its own (the game's or another mod's) never gets Open Arms' lines, so the setting doesn't reach those.
 - The talk: the player asks about the captive's life before (`Lines.Talk`), shown while 5214 holds; the captive answers in its category's
   voice (`Lines.TalkReplies`, one reply per category tested on 5204, a robot's as a skeleton still fogged), and the answer carries effect 5215. It
   is offered to any captive of the player's with resistance, caged or only shackled, not only to one secured for the offer.
@@ -138,6 +144,61 @@ the character panel's numbers are published every slow step. The F10 row "Open A
   row shows resistance then volatility (`RST/VOL`, `60 / 35`), since the panel has room for one row (`Ui/CaptivePanel.cs`, from the last
   look; the tooltips name them in full). Clicking a cage or pole shows its prisoner's panel, so the numbers are in sight before the overseer desk.
 - A slave of the player's learns labouring, cooking, farming and science twice as fast (`CaptiveSystem.TradeGain`, an `IExperienceFilter`).
+
+## Strength
+
+A captive stronger than the fighters of the faction holding it refuses the offer more often (`Strength/`). Every character is priced with
+SquadArena's published point formula (`PointFormula`, copied from SquadArena results/point-refit `refit/fit-all.json` and checked against its
+`calc2.py`; 100 points to a Dust Bandit), all in the same assumed kit so only training and race count (`CharacterScore`):
+
+- Stats level: the mean of toughness, dexterity, melee attack, melee defence, dodge, athletics and the best weapon skill. Strength counts with
+  heavy and blunt weapons.
+- Weapon: the class of the best weapon skill (katana, sabre, hacker, heavy, blunt, polearm; martial arts as a katana, crossbows never) at Edge
+  Type 1 (level 70). Armour: Standard medium (quality 50).
+- Race: the measured races by record id, then by name (Shek, Scorchlander, Hive, Soldierbot, Fog), a robot as a Skeleton, anything else as a
+  Greenlander.
+
+A played faction's numbers (`FactionNumbers`): its champion, its best five as a squad and their typical fighter (power mean), and everyone as
+one squad. Who counts (`FactionStrength.Counts`): free living people of the faction able to get up; asleep counts, knocked out or crawling
+doesn't; no animals, slaves or prisoners. They are measured only when asked and kept one game hour; the captive look (every 0.25 game hours)
+asks only while the faction holds captives with resistance, and the offer asks when made.
+
+- The refusal chance is the captive's odds of beating the faction's number the setting "Captives compare themselves with" picks (best five's
+  typical fighter by default), A^b / (A^b + D^b) with the formula's b = 5.37, times the setting "Strong captives refuse" (default 100 %), at most
+  100 %. An even match refuses half the time at 100 %.
+- An offer is accepted only when the accept roll passes and the refusal roll (its own, fixed per captive for each game day) doesn't
+  (`CaptiveChecks.RefusesForStrength`).
+- The RST tooltip adds the chance while the check is on (`CaptivePanel.ResistanceTips`).
+- Desk tiles and the Prisoners window show it too (`DeskViews.Fighters`, `CaptiveStrength`, built with the desks' views every 15 ticks): a
+  captive's points, and its refusal chance against its holder while the check is on and it has resistance; the desk's faction's fighters
+  (champion, best five, whole faction) only while one of its cages holds a captive.
+- A captive refusing for strength says so in its category's voice (`Lines.TooStrong`, condition 5239); 5213 is false then, and the plain refusal
+  needs both false.
+
+## Warden experience
+
+A captive's resistance falls no lower than a floor until the faction holding it has earned warden experience with the captive's faction
+(`Warden/`). Standings are kept per played faction (each clan's own in multiplayer) and per prisoner faction, saved with the game
+(`WardenBook`).
+
+- **Earning:** each prisoner or slave sold to a slaver (`SlaveSale`, the overseer's market errand included) or handed in at a jail
+  (`Jails.Jail`, the law errand) credits its strength points (`CharacterScore`, read as it is handed over, its own faction) to the seller's
+  standing with its faction (`WardenNotes`). A prisoner weaker than the seller's typical fighter (best five's) gives its points times its share of
+  that fighter (`WardenRules.Credit`), so selling weak prisoners in bulk opens little. A played faction's own people give nothing.
+- **Tiers:** the floor is the setting "Warden floor" (default 80) at tier 0 and falls by a quarter of it each tier, to 0 at tier 4
+  (`WardenRules.Floor`). Tier 1 needs "Warden experience for the first tier" (default 1,000 points); tiers 2, 3 and 4 need 3, 7 and 15 times it.
+- **Floor:** the captive look sets each captive's floor from its holder's tier with its faction (`CaptiveSystem`, `CaptiveRecord.ResistanceFloor`,
+  not saved); nothing lowers resistance below it, and a captive below a floor (an older save) rises to it at its next change.
+- **Reckoning:** once a standing has the next tier's experience, its faction is asked (once a game hour, `WardenSystem`) for the first town
+  assault in its FACTION `campaigns` list against the holder's outpost holding most of its people in cages and on poles, else the holder's first
+  outpost (MeitouClient `PopulationSystem.RequestCampaign`, so the game's own gates apply). The holder hears "{faction} have heard how many of
+  their people you hold". A faction with no assault to send opens the tier at once; a holder with no outpost waits. A raid not ended within 5
+  game days is asked for again.
+- **Outcome** (`IRaidObserver`, matched by faction, campaign and outpost): defeated, retreated or with no assault package, the tier opens; any
+  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience, and the next reckoning waits 48
+  game hours.
+- The RST tooltip adds the floor, the tier and either the experience toward the next tier or the reckoning under way
+  (`CaptivePanel.WardenTips`). A "Warden floor" of 0 turns it all off.
 
 ## Enslaving and gear
 
@@ -232,14 +293,17 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
   (`OverseerSystem.BaseReach` below), each with a primary work and an auto-work list of workplaces (a finished building of the player's in the base with a mine, farm, research,
   refinery, crafting or furnace function, `function` 1, 3, 4, 10 or 14) and work hours (default 07:00 to 19:00, through midnight when the end is
   earlier; none when both are equal). Each pen's tile shows the cage's lock, the captive held in it (the pen's slave, else any prisoner in the
-  cage, "Prisoner:" and its name), its bounty, whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers,
+  cage, "Prisoner:" and its name), its bounty, its strength, whether it is enslaved with the Auto-shackle box beside it, what it is doing, its numbers,
   yesterday's change and the three day average, then its work, hours, ration, caravan and Remove from desk. The window is 1474 pixels wide and at
   least 716 tall; a tile's text that runs past its width wraps onto up to 3 lines (the last shrunk or cut, its whole text in the tooltip), and
-  the window grows taller to fit the tallest tile.
+  the window grows taller to fit the tallest tile. The desk window and the Prisoners window are drawn on the overlay's Popup layer (`WindowLayer`), over the HUD and the game's
+  windows, so their own controls take the clicks on them; on the default HUD layer the Meitou HUD's panels under them took those first.
   - **Bounty** (`DeskViews.BountiesOf`): "Bounty: c.N", what every faction's bounties on the captive add up to, or "Bounty: none"; its tooltip
     lists each faction and amount, largest first. It counts only bounties a jail still pays: an entry with an amount, not yet claimed
     (`BountyEntry.Claimed`), and not the null key no faction books, which the game's bounty panel leaves out too. The Prisoners window's
     Bounty column shows the same, with the same tooltip.
+  - **Strength** ("Strength"): "Strength: N points", red from a 50 % refusal chance; its tooltip says everyone is priced in the same gear (a typical Dust Bandit in its own gear is 100) and gives
+    the faction's fighters and the refusal chance.
   - **Help** (the window's header, between Choose cages and the close button) explains each row of a tile and the desk's jobs
     (`DeskWindow.HelpText`). A pen's name is the cage's building name (engine `RenameSite`), so a rename there or on the desk shows in both; names
   set on a desk before 0.4.44 are moved onto the building once, when it has none.
@@ -264,7 +328,8 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     Fiefdom" instead of "free". A Fiefdom without the call changes nothing (logged).
   - Set Primary Work (once set, the workplace's name) opens the work picker (`WorkPicker`): every workplace in the base sorted by name, 24 a
     page, with the slave's level in the skill its work uses (the operated function's `stat used`; only the skill's name while the slave is out
-    of the world). The current one is greyed; "No primary work" clears it.
+    of the world), narrowed by the search box above it (`WorkPicker.Shown`: a caption with the text in it, any case; the pages count what it
+    keeps). The current one is greyed; "No primary work" clears it.
   - **Auto-work** (Configure Auto-Work, with copy and paste icons beside it, `gui/copy.png` and `gui/paste.png`): a screen over the tiles
     (`DeskWindow.AutoWork`). On the left, every workplace in the base by name in a scrolled panel as wide as the longest caption needs, filtered
     by the search box above it (any case); those on the list ticked, the primary work greyed. On the right, the cage's ordered list: a workplace
@@ -361,10 +426,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 
 A base of the player's with an overseer desk gets a **Prisoners** line on its town panel (`AddTownPanelLines`, `Ui/PrisonerUi.cs`): its value is
 the Open overview button, its tooltip "N held, N restless" (captives in the base's desks' cages and pens; restless = a slave above volatility 25).
-The window (`Ui/PrisonerWindow.cs`) has three tabs:
+The window (`Ui/PrisonerWindow.cs`, 1300 pixels wide) has three tabs; right of them, while a desk measured them, the owner's fighters
+("Your fighters: champion N, best five N, whole faction N points", "Strength").
 
-- **Overview:** each desk of the base (name, cages used of 5, overseer, Open desk), a row per cage: name, captive, enslaved, bounty, status,
-  volatility (slaves only), resistance, and Move, which lists the base's other desks that reach the cage and have room; picking one sends
+- **Overview:** each desk of the base (name, cages used of 5, overseer, Open desk), a row per cage: name, captive, enslaved, bounty, strength
+  ("points (refusal %)", the desk tile's tooltip), status, volatility (slaves only), resistance, and Move, which lists the base's other desks that reach the cage and have room; picking one sends
   `AddPenCommand`, so the cage moves with its settings as from the desk's cage picker. Below, the base's cages no desk runs, each with Give to
   desk.
 - **Work and income:** the hours the base's let-out slaves worked over the last 30 days by job, most first: the building they operate (by its
@@ -867,6 +933,11 @@ never through a reference; without it none of this applies.
   records as `open.arms:prisoners`); every window, panel line,
   menu row and map dot reads it from the shown snapshot (`ViewFeed`, once a frame), on the host too. Dialogue tokens are worked out on the server
   and read the systems.
+- Every setting that changes play is the server's: a game hosted from the title uses the host's, a dedicated server the `modSettings` of its own
+  `meitou.user.json`. On a game with server-wide mod settings (engine `ModSettingsGroup.MakeServerWide`, called by reflection in
+  `Network/ServerSettings.cs`) every setting but What's new's is server-wide: each player's game holds and shows the server's values, greyed
+  for all but the host and admins, whose changes go to the running server. On an older game a joined player's page shows their own values,
+  which the server ignores.
 - `Network/Commands.cs` registers every command the interface sends (`open.arms:<name>`). The server takes one from a joined player only when the
   desk, cage or pole it names belongs to that player's faction, or every character it names does.
 - The desk's jobs on its right-click menu: a Meitou server refuses a joined player's own job order for a mod's job type (until MeitouClient fork
@@ -890,6 +961,13 @@ never through a reference; without it none of this applies.
 | Shackle with no free cage | On (default), Off | off, capturers shackle, fetch shackles for and lift downed hostiles only while a cage or pole in reach is free |
 | Locking XP | 0 to 300 %, default 100 | Engineering an overseer gains per lock, in percent of one lockpicking roll's training |
 | Lock check difficulty | 0 to 200 %, default 100 | how much a cage's quality over 75 lowers the overseer's pass chance (0: never) |
+| Recruit unique characters | On (default), Off | off, a captive whose record the game marks `unique` gets no offer ("Unique characters") |
+| Strong captives refuse | 0 to 200 %, default 100 | the refusal chance, in percent of the captive's odds of beating your fighters (0: off; "Strength") |
+| Captives compare themselves with | Best five (default), Champion, Whole faction | which of the faction's numbers a captive measures itself against |
+| Warden floor | 0 to 100, default 80 | the lowest resistance falls at warden tier 0, falling a quarter each tier (0: off; "Warden experience") |
+| Warden experience for the first tier | 250 to 5,000 points, default 1,000 | tier 1's experience; tiers 2 to 4 need 3, 7 and 15 times it |
+| Warden experience lost to a raid | 0 to 100 %, default 25 | the share of a standing's experience a lost reckoning costs |
+| Recruit difficulty from combat skill | 0 to 300 %, default 0 | points the captive's best combat stat takes off the offer's chance, in percent of the stat (100: a fighter of 60 loses 60) |
 | Overseer Caravan Minimum Stamina | 0 to 100, default 50, shown only with KenZzz | an overseer under it stays home from a caravan ("With KenZzz") |
 
 ## Dialogue codes
@@ -909,7 +987,7 @@ never through a reference; without it none of this applies.
 | 5210 | has this volatility (compared, 0 to 100) |
 | 5211 | has this resistance (compared, 0 to 100; 100 for a captive the player doesn't hold) |
 | 5212 | has been held this many game hours (compared) |
-| 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for six game hours) |
+| 5213 | accepts an offer made now (a roll under 100 minus its resistance, fixed for the game day, and no strength refusal) |
 | 5214 | is a captive of the player's who can be talked with now (once each six game hours) |
 | 5215 | (effect) the captive is talked with: volatility and resistance fall |
 | 5216 | is a prisoner in a cage or on a pole the player's faction owns, in locked irons, not a slave |
@@ -919,6 +997,8 @@ never through a reference; without it none of this applies.
 | 5222 | is of another faction: how many slaves of the player's caravans it could borrow now (compared) |
 | 5223 | (effect) it borrows the caravan's slaves near it |
 | 5232 | is the player's captive: a prisoner held or a slave owned, by the ledger or by its cage now |
+| 5239 | would accept an offer made now but refuses it for strength ("Strength") |
+| 5240 | may be offered a place: not a unique character while "Recruit unique characters" is off ("Unique characters") |
 
 ## Recruit Prisoners
 

@@ -6,6 +6,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using OpenArms.Network;
 using OpenArms.Overseeing;
+using OpenArms.Strength;
 
 namespace OpenArms.Ui;
 
@@ -91,6 +92,16 @@ public sealed partial class DeskWindow
     int _page;
 
     /// <summary>
+    /// The work picker's search, typed into its search box.
+    /// </summary>
+    string _pickSearch = "";
+
+    /// <summary>
+    /// The work picker's search box.
+    /// </summary>
+    const string PickSearchId = "openarms-pick-search";
+
+    /// <summary>
     /// Whether Fiefdom is loaded, so its guards run the cages no desk does.
     /// </summary>
     readonly bool _fiefdom;
@@ -165,6 +176,12 @@ public sealed partial class DeskWindow
     #region Frame
 
     /// <summary>
+    /// The overlay layer the window is drawn on: Popup, over the HUD and the game's windows, so its own controls take the clicks on it (on the
+    /// default HUD layer the Meitou HUD's panels under it took them first).
+    /// </summary>
+    public const UiOverlayLayer WindowLayer = UiOverlayLayer.Popup;
+
+    /// <summary>
     /// The window's node this frame: hidden while closed or before the first world.
     /// </summary>
     UiNode Window(UiFrameContext frame)
@@ -178,7 +195,7 @@ public sealed partial class DeskWindow
         float height = Math.Max(Height + tilesTop - BodyTop, tilesTop + tileHeight + Margin);
         _height = height;
         var placement = new UiPlacement(Width, height, Left: new UiLength(-Width / 2, 0.5f), Top: new UiLength(-height / 2, 0.5f));
-        var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window };
+        var window = new UiNode("openarms-desk-window") { Placement = placement, Style = _styles.Window, Layer = WindowLayer };
         Header(window, kit, view);
         if (view is null) window.Children.Add(kit.Label(ModText.Mark("Looking over the desk… (it is read once it is built)"), Margin, BodyTop, 600, LineHeight));
         else Tiles(window, kit, view, Problem(window, kit, view), tileHeight);
@@ -293,6 +310,8 @@ public sealed partial class DeskWindow
         top = Line(tile, kit, LockText(pen), top, width, pen.Sloppy ? _styles.Bad : _styles.Hint, LockTip(pen));
         top = Line(tile, kit, CaptiveText(pen.Slave), top + 6, width, _styles.Head);
         if (pen.Slave.Length > 0) top = Line(tile, kit, BountyText(pen), top, width, pen.Bounties.Count > 0 ? _styles.Bad : _styles.Hint, BountyTip(pen));
+        if (pen.Strength is { } strength)
+            top = Line(tile, kit, StrengthText(strength), top, width, strength.Refusal >= 50 ? _styles.Bad : _styles.Hint, StrengthTip(desk.Fighters, strength));
         top = Enslaved(tile, kit, pen, top, width);
         top = Line(tile, kit, DeskViews.Shown(pen.Status), top + 4, width, StatusStyle(pen.Status));
         top = Numbers(tile, kit, pen, top + 6, width);
@@ -318,6 +337,35 @@ public sealed partial class DeskWindow
     public static string BountyTip(PenView pen) => pen.Bounties.Count == 0
         ? ModText.Get(ModText.Mark("No faction has a bounty on this captive."))
         : string.Join("\n", pen.Bounties.Select(b => ModText.Format("{1}: c.{2}", b.Faction, b.Amount)).Prepend(ModText.Get(ModText.Mark("Wanted by:"))));
+
+    /// <summary>
+    /// The captive's strength line: its points.
+    /// </summary>
+    public static string StrengthText(CaptiveStrength strength) => ModText.Format("Strength: {1} points", CaptivePanel.Whole(strength.Points));
+
+    /// <summary>
+    /// The strength line's tooltip: what points are, the desk's faction's fighters when measured, and the captive's refusal chance while the check is on.
+    /// </summary>
+    public static string StrengthTip(FactionNumbers? fighters, CaptiveStrength strength)
+    {
+        var lines = new List<string> { ModText.Get(PointsTip) };
+        if (fighters is not null) lines.Add(FightersText(fighters));
+        if (strength.Refusal is { } refusal) lines.Add(ModText.Format(CaptivePanel.StrengthTip, CaptivePanel.Whole(refusal)));
+
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// What points measure.
+    /// </summary>
+    public static readonly string PointsTip = ModText.Mark("Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour),"
+        + " so only training and race count. A typical Dust Bandit in its own gear is 100.");
+
+    /// <summary>
+    /// A faction's fighters: its champion, its best five as one squad and everyone who counts as one squad, in points.
+    /// </summary>
+    public static string FightersText(FactionNumbers fighters) => ModText.Format("Your fighters: champion {1}, best five {2}, whole faction {3} points",
+        CaptivePanel.Whole(fighters.Champion), CaptivePanel.Whole(fighters.BestFive), CaptivePanel.Whole(fighters.Faction));
 
     /// <summary>
     /// The pen's place on the desk, for the name box's id (kept while the pens stay in order).
@@ -645,7 +693,7 @@ public sealed partial class DeskWindow
         var page = desk.Cages.Skip(_cagePage * perPage).Take(perPage).ToList();
         for (int i = 0; i < page.Count; i++)
         {
-            float left = Margin + i / PickerRows * (column + Gap), top = 52 + i % PickerRows * (ButtonHeight + 4);
+            float left = Margin + i / PickerRows * (column + Gap), top = PickerRowsTop + i % PickerRows * (ButtonHeight + 4);
             var cage = page[i];
             string verb = cage.Here ? "cage-remove" : "cage-add";
             box.Children.Add(kit.Button(CageCaption(cage, _fiefdom), DeskKit.Args(verb, cage.Id), left, top, column, ButtonHeight,
@@ -721,6 +769,8 @@ public sealed partial class DeskWindow
         (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
         (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
         (ModText.Mark("Bounty"), ModText.Mark("What every faction's bounties on the captive add up to. Point at it to see each faction and how much.")),
+        (ModText.Mark("Strength"), ModText.Mark("The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how"
+            + " often it refuses you for being stronger.")),
         (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"
             + " them. It shackles a captive when it is caged and again before letting it out, never in between, so one who slips its irons can still"
             + " pick the cage. Irons come from the overseer's pack, the drawer or storage.")),
@@ -864,23 +914,43 @@ public sealed partial class DeskWindow
     {
         if (_picking is not { } picking || desk.Pens.FirstOrDefault(p => p.Cage == picking) is not { } pen) return;
 
-        float left = (Width - PickerWidth) / 2, top = (Height - PickerHeight) / 2;
+        float left = (Width - PickerWidth) / 2, top = (_height - PickerHeight) / 2;
         var box = kit.Box(left, top, PickerWidth, PickerHeight, _styles.Window);
         string title = pen.Slave.Length > 0 ? ModText.Format("Primary work for {1} ({2})", pen.Name, pen.Slave)
             : ModText.Format("Primary work for {1}", pen.Name);
         box.Children.Add(kit.Label(title, Margin, 12, PickerWidth - Margin * 3 - 34, 30, _styles.Title));
         box.Children.Add(kit.Button("×", DeskKit.Args("pick-close"), PickerWidth - Margin - 34, 12, 34, 30));
-        PickerRowButtons(box, kit, desk, pen);
-        PickerFooter(box, kit, desk, pen);
+        PickerSearch(box, kit);
+        var rows = WorkPicker.Shown(desk.Workplaces, pen.Skills, _pickSearch);
+        PickerRowButtons(box, kit, desk, pen, rows);
+        PickerFooter(box, kit, pen, rows.Count);
         window.Children.Add(box);
     }
 
     /// <summary>
-    /// The picker's page of workplaces, in columns; the primary work now is greyed.
+    /// The picker's search box under its title, with its hint while empty: the rows list only the workplaces whose caption has the text in it.
     /// </summary>
-    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen)
+    void PickerSearch(UiNode box, DeskKit kit)
     {
-        var rows = WorkPicker.Rows(desk.Workplaces, pen.Skills);
+        float width = PickerWidth - Margin * 2;
+        box.Children.Add(new UiNode(PickSearchId, UiNodeKind.TextBox)
+        {
+            Placement = new UiPlacement(width, ButtonHeight, Left: Margin, Top: 52),
+            Style = _styles.Field,
+            Text = _pickSearch,
+            MaxLength = 40,
+            Action = _styles.Action,
+            Argument = DeskKit.Args("pick-search"),
+        });
+        if (_pickSearch.Length == 0) box.Children.Add(kit.Label(ModText.Mark("Search workbenches and jobs…"), Margin + 6, 52, width - 12, ButtonHeight, _styles.Hint));
+    }
+
+    /// <summary>
+    /// The picker's page of the workplaces the search matches (<paramref name="rows"/>), in columns below the search box; the primary work now is
+    /// greyed.
+    /// </summary>
+    void PickerRowButtons(UiNode box, DeskKit kit, DeskView desk, PenView pen, List<WorkRow> rows)
+    {
         int perPage = PickerColumns * PickerRows;
         _page = Math.Clamp(_page, 0, WorkPicker.Pages(rows.Count, perPage) - 1);
         string? now = pen.Primary?.Id;
@@ -893,18 +963,24 @@ public sealed partial class DeskWindow
             box.Children.Add(kit.Button(row.Caption, DeskKit.Args("pick", pen.Cage, row.Id), left, top, column, ButtonHeight, row.Id != now));
         }
 
-        if (rows.Count == 0) box.Children.Add(kit.Label(ModText.Mark("No workplace in this base"), Margin, 52, column, LineHeight, _styles.Hint));
+        if (desk.Workplaces.Count == 0) box.Children.Add(kit.Label(ModText.Mark("No workplace in this base"), Margin, PickerRowsTop, column, LineHeight, _styles.Hint));
+        else if (rows.Count == 0) box.Children.Add(kit.Label(ModText.Mark("Nothing matches the search"), Margin, PickerRowsTop, column, LineHeight, _styles.Hint));
     }
+
+    /// <summary>
+    /// Where the picker's rows start, below its search box.
+    /// </summary>
+    const float PickerRowsTop = 90;
 
     /// <summary>
     /// The picker's foot: the button that clears the primary work, and the page buttons when the workplaces fill more than one page.
     /// </summary>
-    void PickerFooter(UiNode box, DeskKit kit, DeskView desk, PenView pen)
+    void PickerFooter(UiNode box, DeskKit kit, PenView pen, int shown)
     {
         float top = PickerHeight - Margin - ButtonHeight;
         box.Children.Add(kit.Button(ModText.Mark("No primary work"), DeskKit.Args("pick", pen.Cage), Margin, top, 260, ButtonHeight, pen.Primary is not null));
 
-        int pages = WorkPicker.Pages(desk.Workplaces.Count, PickerColumns * PickerRows);
+        int pages = WorkPicker.Pages(shown, PickerColumns * PickerRows);
         if (pages == 1) return;
 
         float right = PickerWidth - Margin;
@@ -924,6 +1000,7 @@ public sealed partial class DeskWindow
         _auto = null;
         _picking = cage;
         _page = 0;
+        _pickSearch = "";
     }
 
     /// <summary>
@@ -954,6 +1031,13 @@ public sealed partial class DeskWindow
         if (parts[0] == "pick-close")
         {
             _picking = null;
+            return;
+        }
+
+        if (parts[0] == "pick-search")
+        {
+            _pickSearch = action.Text;
+            _page = 0;
             return;
         }
 

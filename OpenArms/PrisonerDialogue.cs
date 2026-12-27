@@ -41,7 +41,8 @@ public static class PrisonerDialogue
     public const int IsImprisoned = 14, JoinSquadWithEdit = 3, Me = 0, Player = 2;
 
     /// <summary>
-    /// <c>repetition limit</c> 2: the line rests 6 game hours after it is said, so a refused offer can't be asked again at once.
+    /// <c>repetition limit</c> 2: the line rests 6 game hours after it is said, so a refused offer can't be asked again at once; asked again the same game day, the captive gives the same answer
+    /// (<see cref="CaptiveChecks.Accepts"/>).
     /// </summary>
     public const int SixHours = 2;
 
@@ -94,7 +95,7 @@ public static class PrisonerDialogue
         var robot = (c.Category, (int)Category.Robot);
         var welcome = b.Line(Player, Lines.Awakened.Welcome);
         b.Records.First(r => r.StringId == welcome).References["effects"] = [new FcsReference(join, 0, 0, 0)];
-        var offer = b.Line(Player, Lines.Awakened.Offer, b.Line(Me, Lines.Awakened.Accept, welcome));
+        var offer = b.When(b.Line(Player, Lines.Awakened.Offer, b.Line(Me, Lines.Awakened.Accept, welcome)), (c.Recruitable, 1));
         var awake = b.Line(Me, Lines.Awakened.Opening, offer, b.Line(Player, Lines.Leave));
 
         panel = b.Line(Me, Lines.RebootPanel, b.Line(Player, Lines.RebootLeave));
@@ -145,15 +146,16 @@ public static class PrisonerDialogue
 
     /// <summary>
     /// One category's offer: the opening, then the player's offer (resting six hours) or leaving; the offer gets an acceptance, which the player
-    /// answers with the recruit line, or a refusal. The game picks between the two answers evenly.
+    /// answers with the recruit line, a refusal, or a strength refusal (docs/open-arms.md "Strength"). Their conditions leave one answer.
     /// </summary>
     static string OfferRoot(Builder b, Conditions c, Category category, OfferLines lines, string join)
     {
         var welcome = b.Line(Player, lines.Welcome);
         b.Records.First(r => r.StringId == welcome).References["effects"] = [new FcsReference(join, 0, 0, 0)];
         var accept = b.When(b.Line(Me, lines.Accept, welcome), (c.Accepts, 1));
-        var refuse = b.When(b.Line(Me, lines.Refuse), (c.Accepts, 0));
-        var offer = b.Line(Player, lines.Offer, accept, refuse);
+        var refuse = b.When(b.Line(Me, lines.Refuse), (c.Accepts, 0), (c.TooStrong, 0));
+        var tooStrong = b.When(b.Line(Me, Lines.TooStrong[category]), (c.TooStrong, 1));
+        var offer = b.When(b.Line(Player, lines.Offer, accept, refuse, tooStrong), (c.Recruitable, 1));
         b.Records.First(r => r.StringId == offer).Ints["repetition limit"] = SixHours;
 
         var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
@@ -236,6 +238,16 @@ public static class PrisonerDialogue
         /// The captive accepts an offer made now (<see cref="CaptiveChecks.AcceptsOffer"/>).
         /// </summary>
         public string Accepts { get; } = b.Condition(CaptiveChecks.AcceptsOffer);
+
+        /// <summary>
+        /// The captive refuses an offer made now for strength (<see cref="CaptiveChecks.TooStrong"/>).
+        /// </summary>
+        public string TooStrong { get; } = b.Condition(CaptiveChecks.TooStrong);
+
+        /// <summary>
+        /// The captive may be offered a place (<see cref="CaptiveChecks.Recruitable"/>).
+        /// </summary>
+        public string Recruitable { get; } = b.Condition(CaptiveChecks.Recruitable);
 
         /// <summary>
         /// The captive can be talked with now.

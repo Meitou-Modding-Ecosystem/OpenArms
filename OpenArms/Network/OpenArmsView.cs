@@ -4,6 +4,8 @@ using OpenArms.Captivity;
 using OpenArms.Capturing;
 using OpenArms.Overseeing;
 using OpenArms.Slavery;
+using OpenArms.Strength;
+using OpenArms.Warden;
 
 namespace OpenArms.Network;
 
@@ -136,9 +138,23 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
     {
         w.WriteMaybe(reading.Volatility);
         w.WriteMaybe(reading.Resistance);
+        w.WriteMaybe(reading.Refusal);
+        w.Write(reading.Warden is not null);
+        if (reading.Warden is not { } warden) return;
+
+        w.Write(warden.Floor);
+        w.Write(warden.Tier);
+        w.Write(warden.Faction);
+        w.Write(warden.Experience);
+        w.WriteMaybe(warden.Next);
+        w.Write(warden.Reckoning);
     }
 
-    static CaptiveReading ReadReading(BinaryReader r) => new(r.ReadMaybeDouble(), r.ReadMaybeDouble());
+    static CaptiveReading ReadReading(BinaryReader r) =>
+        new(r.ReadMaybeDouble(), r.ReadMaybeDouble(), r.ReadMaybeDouble(), r.ReadBoolean() ? ReadWarden(r) : null);
+
+    static WardenReading ReadWarden(BinaryReader r) =>
+        new(r.ReadDouble(), r.ReadInt32(), r.ReadString(), r.ReadDouble(), r.ReadMaybeDouble(), r.ReadBoolean());
 
     static void WriteCaptivity(BinaryWriter w, CaptivityView view)
     {
@@ -224,7 +240,20 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         });
         w.WriteList(d.Rotation, static (w, m) => w.Write((byte)m));
         w.Write((byte)d.Today);
+        w.Write(d.Fighters is not null);
+        if (d.Fighters is { } f) WriteFighters(w, f);
     }
+
+    static void WriteFighters(BinaryWriter w, FactionNumbers f)
+    {
+        w.Write(f.Champion);
+        w.Write(f.BestFive);
+        w.Write(f.BestFiveTypical);
+        w.Write(f.Faction);
+        w.Write(f.Fighters);
+    }
+
+    static FactionNumbers ReadFighters(BinaryReader r) => new(r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadInt32());
 
     static DeskView ReadDesk(BinaryReader r) => new(r.ReadString(), r.ReadString(), r.ReadString(), r.ReadList(ReadPen), r.ReadList(ReadCage),
         r.ReadList(ReadChoice), r.ReadMaybe())
@@ -232,6 +261,7 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         Destinations = r.ReadList(static r => new Destination((Mission)r.ReadByte(), r.ReadList(ReadChoice), r.ReadMaybe())),
         Rotation = r.ReadList(static r => (Mission)r.ReadByte()),
         Today = (Mission)r.ReadByte(),
+        Fighters = r.ReadBoolean() ? ReadFighters(r) : null,
     };
 
     static void WritePen(BinaryWriter w, PenView p)
@@ -269,6 +299,11 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
             w.Write(b.Faction);
             w.Write(b.Amount);
         });
+        w.Write(p.Strength is not null);
+        if (p.Strength is not { } s) return;
+
+        w.Write(s.Points);
+        w.WriteMaybe(s.Refusal);
     }
 
     static PenView ReadPen(BinaryReader r)
@@ -287,6 +322,7 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
             (CaravanKind)r.ReadByte())
         {
             Bounties = r.ReadList(static r => new BountyView(r.ReadString(), r.ReadInt32())),
+            Strength = r.ReadBoolean() ? new CaptiveStrength(r.ReadDouble(), r.ReadMaybeDouble()) : null,
         };
     }
 

@@ -58,12 +58,19 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
     /// </summary>
     public OpenArmsSettings Settings { get; } = new();
 
+    /// <summary>
+    /// Each played faction's strength, measured when an offer or a window asks (docs/open-arms.md "Strength").
+    /// </summary>
+    public Strength.FactionStrength Strength { get; } = new();
+
     public void Initialize(ModContext context)
     {
         ModText.Register(context);
         if (context.Data.Find(PrisonerDialogue.Package) is null) context.LogError("The prisoner conversation is missing: the late data pass did not run (see the log).");
 
-        WhatsNewWindow.Add(context, context.AddSettings(Settings));
+        var settings = context.AddSettings(Settings);
+        if (!Network.ServerSettings.Share(settings)) context.Log("Settings stay each player's own on this game: a server still plays by its own.");
+        WhatsNewWindow.Add(context, settings);
         var classifier = new Classifier(context.Data);
         PrisonerChecks.Register(context, Settings, classifier);
         context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));
@@ -72,7 +79,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         attempts.Register(context);
         context.AddUi(new RebootUi(attempts));
 
-        CaptiveChecks.Register(context, () => Ledger);
+        CaptiveChecks.Register(context, () => Ledger, () => Settings.RecruitCombatScale, Strength, () => Settings.StrengthCheck,
+            () => Settings.RecruitUniques);
         Commands.Register(context);
         context.RegisterSnapshotExtra(ViewName, new OpenArmsViewCodec());
         var feed = new ViewFeed();
@@ -81,8 +89,15 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
         CaptiveSystem? captives = null;
         OverseerSystem? overseers = null;
-        context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? []),
+        Warden.WardenSystem? warden = null;
+        context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? [],
+            Strength, () => Settings.StrengthCheck, () => warden),
             SystemAnchor.End);
+        context.AddSystem("open arms warden", build =>
+        {
+            var population = build.Data;
+            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population);
+        }, SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
         bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));
         context.AddUi(new CaptivePanel(View, explained));
@@ -163,7 +178,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         {
             var population = build.Data;
             var system = new OverseerSystem(context.Data, () => Ledger, unrest, () => population, quell, context.Log, () => Settings.Locking,
-                () => Settings.CaravanStamina);
+                () => Settings.CaravanStamina, strength: () => new Strength.StrengthLook(Strength, Settings.StrengthCheck));
             relations = build.Data.Relations;
             built(system);
             return system;

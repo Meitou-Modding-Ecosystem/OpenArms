@@ -18,8 +18,9 @@ namespace OpenArms.Slavery;
 /// </summary>
 /// <param name="ledger">The ledger it feeds.</param>
 /// <param name="overseers">The characters overseeing slaves now: a captive within <see cref="CaptiveRules.OverseerReach"/> of one is overseen.</param>
+/// <param name="warden">Warden experience: each captive's resistance floor and the warden part of its reading.</param>
 public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection<CharacterId>>? overseers = null,
-    FactionStrength? strength = null, Func<StrengthSettings>? strengthSettings = null) : ITickSystem, IModSaveData,
+    FactionStrength? strength = null, Func<StrengthSettings>? strengthSettings = null, Func<Warden.WardenSystem?>? warden = null) : ITickSystem, IModSaveData,
     IHealthChangeObserver, IKnockoutObserver, IItemUseObserver, IExperienceFilter
 {
     #region Looking
@@ -82,13 +83,14 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         if (world.GameHours - _lastLook < LookHours) return;
 
         _lastLook = world.GameHours;
-        var seen = Seen(world, OverseerSpots(world));
+        var seen = Seen(world, OverseerSpots(world), warden?.Invoke());
         var gone = Gone(world, seen);
         ledger.Step(world.GameHours, seen, gone.Contains);
         Practise(world);
         Report = Rows(world);
         PublishSlaves(world);
         _refusals = Refusals(world);
+        _wardens = Wardens(world);
         PublishReadings(world);
     }
 
@@ -125,7 +127,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     /// <summary>
     /// The captives the player is involved with, alive in the world now, with who is near whom.
     /// </summary>
-    static List<CaptiveSeen> Seen(World world, IReadOnlyList<Vector3> overseen)
+    static List<CaptiveSeen> Seen(World world, IReadOnlyList<Vector3> overseen, Warden.WardenSystem? warden = null)
     {
         var table = world.Characters;
         var found = new List<(int Slot, ulong Id, Bond Bond, CharacterCold Cold)>();
@@ -138,7 +140,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         }
 
         return [.. found.Select(f => Look(f.Id, f.Bond, f.Cold, Near(world, f.Slot, f.Id, found.Select(o => (o.Slot, o.Id))))
-            with { Overseen = Overseen(world.Characters.Next[f.Slot].Position, overseen) })];
+            with { Overseen = Overseen(world.Characters.Next[f.Slot].Position, overseen), ResistanceFloor = warden?.FloorOf(world, f.Cold) ?? 0 })];
     }
 
     /// <summary>
@@ -339,6 +341,30 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     }
 
     /// <summary>
+    /// Each held captive's warden reading by lasting id, worked out at the last look (docs/open-arms.md "Warden experience"); empty while warden
+    /// experience is off.
+    /// </summary>
+    IReadOnlyDictionary<ulong, Warden.WardenReading> _wardens = new Dictionary<ulong, Warden.WardenReading>();
+
+    /// <summary>
+    /// The warden reading of each captive with resistance in the world, against the faction holding it.
+    /// </summary>
+    Dictionary<ulong, Warden.WardenReading> Wardens(World world)
+    {
+        var wardens = new Dictionary<ulong, Warden.WardenReading>();
+        if (warden?.Invoke() is not { } system) return wardens;
+
+        foreach (var (id, record) in ledger.Records)
+        {
+            if (!record.HasResistance || world.LastingIds.Find(new LastingId(id)) is not { IsNone: false } who) continue;
+            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { } c) continue;
+            if (system.ReadingOf(world, c) is { } reading) wardens[id] = reading;
+        }
+
+        return wardens;
+    }
+
+    /// <summary>
     /// The played faction holding a captive: a slave's owner, or the owner of the cage or pole it is in; -1 for none.
     /// </summary>
     public static int HolderOf(World world, CharacterCold c)
@@ -358,7 +384,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         foreach (var (id, record) in ledger.Records)
         {
             if (world.LastingIds.Find(new LastingId(id)) is { IsNone: false } who)
-                readings[who] = CaptiveReading.Of(record, _refusals.TryGetValue(id, out double refusal) ? refusal : null);
+                readings[who] = CaptiveReading.Of(record, _refusals.TryGetValue(id, out double refusal) ? refusal : null, _wardens.GetValueOrDefault(id));
         }
 
         _readings = readings.ToFrozenDictionary();

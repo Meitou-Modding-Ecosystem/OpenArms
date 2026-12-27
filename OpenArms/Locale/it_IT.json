@@ -1304,5 +1304,17 @@
   "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "La forza in combattimento del prigioniero in punti, tutti valutati nello stesso equipaggiamento. Puntaci sopra per i tuoi combattenti e quanto ti rifiuta perché più forte.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Reclutare personaggi unici",
-  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Spento: i prigionieri che il gioco segna come personaggi unici, come i capi con un nome, non ricevono offerte di unirsi. Le loro battute da prigioniero del gioco o di un'altra mod funzionano ancora."
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Spento: i prigionieri che il gioco segna come personaggi unici, come i capi con un nome, non ricevono offerte di unirsi. Le loro battute da prigioniero del gioco o di un'altra mod funzionano ancora.",
+  "{1} have heard how many of their people you hold. They are coming to take them back.": "{1} hanno saputo quanti dei loro tieni prigionieri. Stanno venendo a riprenderseli.",
+  "Your hold over {1} prisoners grows: warden tier {2}.": "La tua presa sui prigionieri di {1} cresce: grado di carceriere {2}.",
+  "{1} broke your hold. You lost {2}% of your warden experience with them.": "{1} hanno spezzato la tua presa. Hai perso il {2}% della tua esperienza da carceriere con loro.",
+  "Its resistance can't fall below {1}: you are warden tier {2} with {3}.": "La sua resistenza non può scendere sotto {1}: sei carceriere di grado {2} con {3}.",
+  "Warden experience {1} of {2}, earned by selling their people or turning them in.": "Esperienza da carceriere {1} su {2}, guadagnata vendendo i loro o consegnandoli alla legge.",
+  "{1} are coming for their people. Hold your outpost to reach the next tier.": "{1} stanno venendo a prendere i loro. Difendi il tuo avamposto per raggiungere il grado successivo.",
+  "Warden floor": "Soglia del carceriere",
+  "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.": "Il valore più basso a cui scende la resistenza di un prigioniero finché non guadagni esperienza da carceriere con la sua fazione vendendo i suoi o consegnandoli. Ognuno dei quattro gradi di carceriere la abbassa di un quarto, fino a 0. A 0 l'esperienza da carceriere è disattivata.",
+  "Warden experience for the first tier": "Esperienza da carceriere per il primo grado",
+  "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. Tiers 2, 3 and 4 need 3, 7 and 15 times as much.": "I punti di forza in prigionieri di una fazione che devi vendere o consegnare per raggiungere il grado 1 di carceriere con essa. I gradi 2, 3 e 4 ne richiedono 3, 7 e 15 volte tanto.",
+  "Warden experience lost to a raid": "Esperienza da carceriere persa per un assalto",
+  "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.": "Quando l'assalto di una fazione venuta a riprendersi i suoi sconfigge il tuo avamposto, perdi questa parte della tua esperienza da carceriere con essa."
 }

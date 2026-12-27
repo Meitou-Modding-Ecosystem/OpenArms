@@ -5,6 +5,7 @@ using OpenArms.Capturing;
 using OpenArms.Overseeing;
 using OpenArms.Slavery;
 using OpenArms.Strength;
+using OpenArms.Warden;
 
 namespace OpenArms.Network;
 
@@ -138,9 +139,22 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.WriteMaybe(reading.Volatility);
         w.WriteMaybe(reading.Resistance);
         w.WriteMaybe(reading.Refusal);
+        w.Write(reading.Warden is not null);
+        if (reading.Warden is not { } warden) return;
+
+        w.Write(warden.Floor);
+        w.Write(warden.Tier);
+        w.Write(warden.Faction);
+        w.Write(warden.Experience);
+        w.WriteMaybe(warden.Next);
+        w.Write(warden.Reckoning);
     }
 
-    static CaptiveReading ReadReading(BinaryReader r) => new(r.ReadMaybeDouble(), r.ReadMaybeDouble(), r.ReadMaybeDouble());
+    static CaptiveReading ReadReading(BinaryReader r) =>
+        new(r.ReadMaybeDouble(), r.ReadMaybeDouble(), r.ReadMaybeDouble(), r.ReadBoolean() ? ReadWarden(r) : null);
+
+    static WardenReading ReadWarden(BinaryReader r) =>
+        new(r.ReadDouble(), r.ReadInt32(), r.ReadString(), r.ReadDouble(), r.ReadMaybeDouble(), r.ReadBoolean());
 
     static void WriteCaptivity(BinaryWriter w, CaptivityView view)
     {

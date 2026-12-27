@@ -89,9 +89,15 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
         CaptiveSystem? captives = null;
         OverseerSystem? overseers = null;
+        Warden.WardenSystem? warden = null;
         context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? [],
-            Strength, () => Settings.StrengthCheck),
+            Strength, () => Settings.StrengthCheck, () => warden),
             SystemAnchor.End);
+        context.AddSystem("open arms warden", build =>
+        {
+            var population = build.Data;
+            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population);
+        }, SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
         bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));
         context.AddUi(new CaptivePanel(View, explained));

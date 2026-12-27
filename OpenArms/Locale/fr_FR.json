@@ -1304,5 +1304,17 @@
   "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "La force de combat du captif en points, chacun évalué avec le même équipement. Pointe dessus pour tes combattants et combien il te refuse parce qu'il est plus fort.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Recruter les personnages uniques",
-  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Désactivé : les captifs que le jeu marque comme personnages uniques, comme les chefs nommés, ne reçoivent aucune offre. Leurs propres répliques de prisonnier venant du jeu ou d'un autre mod fonctionnent toujours."
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Désactivé : les captifs que le jeu marque comme personnages uniques, comme les chefs nommés, ne reçoivent aucune offre. Leurs propres répliques de prisonnier venant du jeu ou d'un autre mod fonctionnent toujours.",
+  "{1} have heard how many of their people you hold. They are coming to take them back.": "{1} ont appris combien des leurs tu détiens. Ils viennent les reprendre.",
+  "Your hold over {1} prisoners grows: warden tier {2}.": "Ton emprise sur les prisonniers de {1} grandit : rang de geôlier {2}.",
+  "{1} broke your hold. You lost {2}% of your warden experience with them.": "{1} ont brisé ton emprise. Tu as perdu {2}% de ton expérience de geôlier avec eux.",
+  "Its resistance can't fall below {1}: you are warden tier {2} with {3}.": "Sa résistance ne peut pas descendre sous {1} : tu es geôlier de rang {2} avec {3}.",
+  "Warden experience {1} of {2}, earned by selling their people or turning them in.": "Expérience de geôlier {1} sur {2}, gagnée en vendant les leurs ou en les livrant à la loi.",
+  "{1} are coming for their people. Hold your outpost to reach the next tier.": "{1} viennent chercher les leurs. Tiens ton avant poste pour atteindre le rang suivant.",
+  "Warden floor": "Plancher du geôlier",
+  "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.": "Le plus bas où tombe la résistance d'un captif tant que tu n'as pas gagné d'expérience de geôlier avec sa faction en vendant les siens ou en les livrant. Chacun des quatre rangs de geôlier le baisse d'un quart, jusqu'à 0. À 0 l'expérience de geôlier est désactivée.",
+  "Warden experience for the first tier": "Expérience de geôlier pour le premier rang",
+  "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. Tiers 2, 3 and 4 need 3, 7 and 15 times as much.": "Les points de force de prisonniers d'une faction que tu dois vendre ou livrer pour atteindre le rang 1 de geôlier avec elle. Les rangs 2, 3 et 4 demandent 3, 7 et 15 fois plus.",
+  "Warden experience lost to a raid": "Expérience de geôlier perdue face à un raid",
+  "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.": "Quand le raid d'une faction venue reprendre les siens l'emporte sur ton avant poste, tu perds cette part de ton expérience de geôlier avec elle."
 }

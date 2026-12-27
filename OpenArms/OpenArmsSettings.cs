@@ -128,6 +128,37 @@ public sealed class OpenArmsSettings
     public string StrengthMeasure { get; set; } = BestFiveChoice;
 
     /// <summary>
+    /// The resistance floor at warden tier 0 (docs/open-arms.md "Warden experience"); 0 turns warden experience off.
+    /// </summary>
+    [Setting("Warden floor",
+        Hint = "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. "
+            + "Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.",
+        Min = 0, Max = 100, Step = 5)]
+    public int WardenFloor { get; set; } = 80;
+
+    /// <summary>
+    /// The warden experience of the first tier, in strength points; each later tier needs twice the last step.
+    /// </summary>
+    [Setting("Warden experience for the first tier",
+        Hint = "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. "
+            + "Tiers 2, 3 and 4 need 3, 7 and 15 times as much.",
+        Min = 250, Max = 5000, Step = 250)]
+    public int WardenFirstTier { get; set; } = 1000;
+
+    /// <summary>
+    /// The share of a faction's warden experience a lost reckoning costs, in percent.
+    /// </summary>
+    [Setting("Warden experience lost to a raid",
+        Hint = "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.",
+        Min = 0, Max = 100, Step = 5)]
+    public int WardenLoss { get; set; } = 25;
+
+    /// <summary>
+    /// The warden settings as warden experience reads them.
+    /// </summary>
+    public Warden.WardenSettings Warden => new(WardenFloor, WardenFirstTier, WardenLoss);
+
+    /// <summary>
     /// The strength settings as the offer reads them.
     /// </summary>
     public OpenArms.Strength.StrengthSettings StrengthCheck => new(StrengthRefusal, StrengthMeasure switch

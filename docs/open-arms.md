@@ -120,6 +120,7 @@ the character panel's numbers are published every slow step. The F10 row "Open A
 | An hour of slave work at a desk's workplace | +1 | -0.5 |
 | The same six-hourly check: within 30 m of an overseer on its rounds | -3 | |
 
+- Resistance falls no lower than the captive's warden floor ("Warden experience"), 80 until its holder has earned warden experience with its faction.
 - The offer is accepted with a chance of 100 minus resistance (`CaptiveChecks.AcceptsOffer`, 5213), less the captive's best combat stat (as for
   volatility, read live) times the setting "Recruit difficulty from combat skill" (`CaptiveRules.AcceptChance`; at 0, the default, no change),
   unless it refuses for strength ("Strength" below). The roll is fixed per captive for each game day, so a captive answers one offer a day and the answer doesn't change
@@ -173,6 +174,31 @@ asks only while the faction holds captives with resistance, and the offer asks w
   (champion, best five, whole faction) only while one of its cages holds a captive.
 - A captive refusing for strength says so in its category's voice (`Lines.TooStrong`, condition 5239); 5213 is false then, and the plain refusal
   needs both false.
+
+## Warden experience
+
+A captive's resistance falls no lower than a floor until the faction holding it has earned warden experience with the captive's faction
+(`Warden/`). Standings are kept per played faction (each clan's own in multiplayer) and per prisoner faction, saved with the game
+(`WardenBook`).
+
+- **Earning:** each prisoner or slave sold to a slaver (`SlaveSale`, the overseer's market errand included) or handed in at a jail
+  (`Jails.Jail`, the law errand) credits its strength points (`CharacterScore`, read as it is handed over, its own faction) to the seller's
+  standing with its faction (`WardenNotes`). A prisoner weaker than the seller's typical fighter (best five's) gives its points times its share of
+  that fighter (`WardenRules.Credit`), so selling weak prisoners in bulk opens little. A played faction's own people give nothing.
+- **Tiers:** the floor is the setting "Warden floor" (default 80) at tier 0 and falls by a quarter of it each tier, to 0 at tier 4
+  (`WardenRules.Floor`). Tier 1 needs "Warden experience for the first tier" (default 1,000 points); tiers 2, 3 and 4 need 3, 7 and 15 times it.
+- **Floor:** the captive look sets each captive's floor from its holder's tier with its faction (`CaptiveSystem`, `CaptiveRecord.ResistanceFloor`,
+  not saved); nothing lowers resistance below it, and a captive below a floor (an older save) rises to it at its next change.
+- **Reckoning:** once a standing has the next tier's experience, its faction is asked (once a game hour, `WardenSystem`) for the first town
+  assault in its FACTION `campaigns` list against the holder's outpost holding most of its people in cages and on poles, else the holder's first
+  outpost (MeitouClient `PopulationSystem.RequestCampaign`, so the game's own gates apply). The holder hears "{faction} have heard how many of
+  their people you hold". A faction with no assault to send opens the tier at once; a holder with no outpost waits. A raid not ended within 5
+  game days is asked for again.
+- **Outcome** (`IRaidObserver`, matched by faction, campaign and outpost): defeated, retreated or with no assault package, the tier opens; any
+  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience, and the next reckoning waits 48
+  game hours.
+- The RST tooltip adds the floor, the tier and either the experience toward the next tier or the reckoning under way
+  (`CaptivePanel.WardenTips`). A "Warden floor" of 0 turns it all off.
 
 ## Enslaving and gear
 
@@ -938,6 +964,9 @@ never through a reference; without it none of this applies.
 | Recruit unique characters | On (default), Off | off, a captive whose record the game marks `unique` gets no offer ("Unique characters") |
 | Strong captives refuse | 0 to 200 %, default 100 | the refusal chance, in percent of the captive's odds of beating your fighters (0: off; "Strength") |
 | Captives compare themselves with | Best five (default), Champion, Whole faction | which of the faction's numbers a captive measures itself against |
+| Warden floor | 0 to 100, default 80 | the lowest resistance falls at warden tier 0, falling a quarter each tier (0: off; "Warden experience") |
+| Warden experience for the first tier | 250 to 5,000 points, default 1,000 | tier 1's experience; tiers 2 to 4 need 3, 7 and 15 times it |
+| Warden experience lost to a raid | 0 to 100 %, default 25 | the share of a standing's experience a lost reckoning costs |
 | Recruit difficulty from combat skill | 0 to 300 %, default 0 | points the captive's best combat stat takes off the offer's chance, in percent of the stat (100: a fighter of 60 loses 60) |
 | Overseer Caravan Minimum Stamina | 0 to 100, default 50, shown only with KenZzz | an overseer under it stays home from a caravan ("With KenZzz") |
 

@@ -1298,10 +1298,10 @@
   "This one would be your strongest. That is wrong. Ask again when it is not.": "Цей був би у тебе найсильнішим. Так неправильно. Спитай знову, коли буде інакше.",
   "Weak hive, weak drones. This one stays.": "Слабкий вулик, слабкі трутні. Цей лишається.",
   "Strength: {1} points": "Сила: {1} очок",
-  "Fighting strength in points, where 100 is one Dust Bandit.": "Бойова сила в очках, де 100 дорівнює одному пиловому бандиту.",
+  "Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour), so only training and race count. A typical Dust Bandit in its own gear is 100.": "Бойова сила в очках: усіх оцінюють в однаковому спорядженні (зброя Edge Тип 1 і стандартна середня броня), тож важать лише тренування та раса. Звичайний пиловий бандит у власному спорядженні вартий 100.",
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "Ваші бійці: чемпіон {1}, найкраща п'ятірка {2}, уся фракція {3} очок",
   "Strength": "Сила",
-  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "Бойова сила полоненого в очках (100 дорівнює пиловому бандиту). Наведіть курсор, щоб побачити своїх бійців і як часто він відмовляє, бо сильніший.",
+  "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "Бойова сила полоненого в очках, усіх оцінюють в однаковому спорядженні. Наведіть курсор, щоб побачити своїх бійців і як часто він відмовляє, бо сильніший.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Вербувати унікальних персонажів",
   "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Вимк.: полонені, яких гра позначає як унікальних персонажів, наприклад іменні ватажки, не отримують пропозиції приєднатися. Їхні власні репліки полоненого з гри чи іншого моду працюють як раніше."

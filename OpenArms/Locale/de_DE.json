@@ -1298,10 +1298,10 @@
   "This one would be your strongest. That is wrong. Ask again when it is not.": "Dieser hier wäre dein Stärkster. Das ist falsch. Frag wieder, wenn es nicht so ist.",
   "Weak hive, weak drones. This one stays.": "Schwacher Stock, schwache Drohnen. Dieser hier bleibt.",
   "Strength: {1} points": "Stärke: {1} Punkte",
-  "Fighting strength in points, where 100 is one Dust Bandit.": "Kampfstärke in Punkten, wobei 100 einem Staubbanditen entspricht.",
+  "Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour), so only training and race count. A typical Dust Bandit in its own gear is 100.": "Kampfstärke in Punkten, wobei alle in derselben Ausrüstung bewertet werden (eine Edge Typ 1 Waffe und Standard mittlere Rüstung), sodass nur Training und Rasse zählen. Ein typischer Staubbandit in seiner eigenen Ausrüstung ist 100.",
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "Deine Kämpfer: Champion {1}, beste fünf {2}, ganze Fraktion {3} Punkte",
   "Strength": "Stärke",
-  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "Kampfstärke des Gefangenen in Punkten (100 ist ein Staubbandit). Zeig darauf für deine Kämpfer und wie oft er dich ablehnt, weil er stärker ist.",
+  "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "Kampfstärke des Gefangenen in Punkten, alle in derselben Ausrüstung bewertet. Zeig darauf für deine Kämpfer und wie oft er dich ablehnt, weil er stärker ist.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Einzigartige Charaktere anwerben",
   "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Aus: Gefangene, die das Spiel als einzigartige Charaktere führt, etwa benannte Anführer, bekommen kein Angebot beizutreten. Eigene Gefangenendialoge aus dem Spiel oder einer anderen Mod gelten weiter."

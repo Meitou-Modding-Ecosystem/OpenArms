@@ -1298,10 +1298,10 @@
   "This one would be your strongest. That is wrong. Ask again when it is not.": "この者がお前の中で一番強くなる。それはおかしい。そうでなくなったらまた聞け。",
   "Weak hive, weak drones. This one stays.": "弱い巣、弱いドローン。この者は残る。",
   "Strength: {1} points": "強さ: {1}ポイント",
-  "Fighting strength in points, where 100 is one Dust Bandit.": "戦闘力のポイント。100でダストバンディット1人分です。",
+  "Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour), so only training and race count. A typical Dust Bandit in its own gear is 100.": "戦闘力のポイント。全員を同じ装備（エッジ タイプ1の武器と標準品質の中装鎧）で評価するので、訓練と種族だけが差になります。自分の装備をした典型的なダストバンディットが100です。",
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "あなたの戦士: 最強 {1}、上位5人 {2}、勢力全体 {3}ポイント",
   "Strength": "強さ",
-  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "捕虜の戦闘力のポイント（100でダストバンディット1人分）。ポインタを合わせると、あなたの戦士と、相手が強いために断る頻度が分かります。",
+  "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "捕虜の戦闘力のポイント（全員同じ装備で評価）。ポインタを合わせると、あなたの戦士と、相手が強いために断る頻度が分かります。",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "ユニークキャラクターを勧誘",
   "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "オフ: ゲームがユニークキャラクターとする捕虜（名前のあるボスなど）には加入の誘いが出ません。ゲームや他のMODにある本人専用の捕虜会話はそのまま使えます。"

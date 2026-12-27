@@ -263,7 +263,7 @@ public sealed class CaptiveLedgerTests
     }
 
     [Fact]
-    public void An_offer_gets_one_answer_per_six_hours_and_follows_resistance()
+    public void An_offer_gets_one_answer_per_day_and_follows_resistance()
     {
         var stubborn = new CaptiveRecord { Resistance = 100 };
         var willing = new CaptiveRecord { Resistance = 0 };
@@ -272,7 +272,8 @@ public sealed class CaptiveLedgerTests
         Assert.True(CaptiveChecks.Accepts(5, willing, 3));
 
         var half = new CaptiveRecord { Resistance = 50 };
-        Assert.Equal(CaptiveChecks.Accepts(5, half, 1), CaptiveChecks.Accepts(5, half, 5));
+        for (ulong w = 0; w < 50; w++) Assert.Equal(CaptiveChecks.Accepts(w, half, 1), CaptiveChecks.Accepts(w, half, 23.9));
+        Assert.Contains(Enumerable.Range(0, 50), w => CaptiveChecks.Accepts((ulong)w, half, 1) != CaptiveChecks.Accepts((ulong)w, half, 25));
         int yes = Enumerable.Range(0, 2000).Count(w => CaptiveChecks.Accepts((ulong)w, half, 1));
         Assert.InRange(yes, 850, 1150);
     }

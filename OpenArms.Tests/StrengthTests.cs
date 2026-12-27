@@ -118,12 +118,13 @@ public sealed class StrengthTests
     }
 
     [Fact]
-    public void The_refusal_roll_is_fixed_per_six_hours_and_follows_the_chance()
+    public void The_refusal_roll_is_fixed_per_day_and_follows_the_chance()
     {
         Assert.Equal(0, Enumerable.Range(0, 500).Count(w => CaptiveChecks.RefusesForStrength((ulong)w, 1, 0)));
         Assert.Equal(500, Enumerable.Range(0, 500).Count(w => CaptiveChecks.RefusesForStrength((ulong)w, 1, 100)));
         Assert.InRange(Enumerable.Range(0, 2000).Count(w => CaptiveChecks.RefusesForStrength((ulong)w, 1, 50)), 850, 1150);
-        Assert.Equal(CaptiveChecks.RefusesForStrength(7, 1, 50), CaptiveChecks.RefusesForStrength(7, 5, 50));
+        for (ulong w = 0; w < 50; w++) Assert.Equal(CaptiveChecks.RefusesForStrength(w, 1, 50), CaptiveChecks.RefusesForStrength(w, 23.9, 50));
+        Assert.Contains(Enumerable.Range(0, 50), w => CaptiveChecks.RefusesForStrength((ulong)w, 1, 50) != CaptiveChecks.RefusesForStrength((ulong)w, 25, 50));
     }
 
     [Fact]

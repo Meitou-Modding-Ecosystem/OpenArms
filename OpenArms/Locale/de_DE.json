@@ -1304,5 +1304,17 @@
   "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "Kampfstärke des Gefangenen in Punkten, alle in derselben Ausrüstung bewertet. Zeig darauf für deine Kämpfer und wie oft er dich ablehnt, weil er stärker ist.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Einzigartige Charaktere anwerben",
-  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Aus: Gefangene, die das Spiel als einzigartige Charaktere führt, etwa benannte Anführer, bekommen kein Angebot beizutreten. Eigene Gefangenendialoge aus dem Spiel oder einer anderen Mod gelten weiter."
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Aus: Gefangene, die das Spiel als einzigartige Charaktere führt, etwa benannte Anführer, bekommen kein Angebot beizutreten. Eigene Gefangenendialoge aus dem Spiel oder einer anderen Mod gelten weiter.",
+  "{1} have heard how many of their people you hold. They are coming to take them back.": "{1} haben gehört, wie viele ihrer Leute du festhältst. Sie kommen, um sie zurückzuholen.",
+  "Your hold over {1} prisoners grows: warden tier {2}.": "Dein Griff um Gefangene von {1} wird fester: Wärterstufe {2}.",
+  "{1} broke your hold. You lost {2}% of your warden experience with them.": "{1} haben deinen Griff gebrochen. Du hast {2}% deiner Wärtererfahrung mit ihnen verloren.",
+  "Its resistance can't fall below {1}: you are warden tier {2} with {3}.": "Sein Widerstand kann nicht unter {1} fallen: Du bist Wärterstufe {2} bei {3}.",
+  "Warden experience {1} of {2}, earned by selling their people or turning them in.": "Wärtererfahrung {1} von {2}, verdient durch Verkauf ihrer Leute oder Übergabe an die Wache.",
+  "{1} are coming for their people. Hold your outpost to reach the next tier.": "{1} kommen, um ihre Leute zu holen. Halte deinen Außenposten, um die nächste Stufe zu erreichen.",
+  "Warden floor": "Wärterboden",
+  "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.": "Der tiefste Wert, auf den der Widerstand eines Gefangenen fällt, bis du Wärtererfahrung mit seiner Fraktion verdienst, indem du ihre Leute verkaufst oder übergibst. Jede der vier Wärterstufen senkt ihn um ein Viertel, bis 0. Bei 0 ist Wärtererfahrung aus.",
+  "Warden experience for the first tier": "Wärtererfahrung für die erste Stufe",
+  "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. Tiers 2, 3 and 4 need 3, 7 and 15 times as much.": "Die Stärkepunkte an Gefangenen einer Fraktion, die du verkaufen oder übergeben musst, um bei ihr Wärterstufe 1 zu erreichen. Die Stufen 2, 3 und 4 brauchen das 3, 7 und 15fache.",
+  "Warden experience lost to a raid": "Wärtererfahrung, die ein Überfall kostet",
+  "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.": "Wenn der Überfall einer Fraktion, die ihre Leute zurückholen will, deinen Außenposten besiegt, verlierst du diesen Anteil deiner Wärtererfahrung mit ihr."
 }

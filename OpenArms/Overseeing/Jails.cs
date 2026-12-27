@@ -169,8 +169,11 @@ public sealed class Jails
         if (!table.TryResolveNext(prisoner, out int slot) || table.Cold(slot) is not { } c) return -1;
 
         float prisonTime = pop?.Bodies.Constants.PrisonTime ?? 1;
+        double points = Strength.CharacterScore.Value(c);
+        int faction = c.Faction;
         if (!world.Fixtures.Imprison(world, prisoner, cage, prisonTime, table.IdOf(overseer))) return -1;
 
+        if (table.Cold(overseer) is { } handler) Warden.WardenNotes.Add(world, handler.Faction, faction, points);
         FixtureRegistry.ClearSlave(world, c);
         if (table.Cold(overseer) is { } worker) Shackling.TakeOff(pop, worker, c);
 

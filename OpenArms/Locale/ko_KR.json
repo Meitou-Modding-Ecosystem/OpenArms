@@ -1304,5 +1304,17 @@
   "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "포로의 전투력 점수 (모두 같은 장비로 평가). 마우스를 올리면 당신의 전사와, 더 강해서 거절하는 빈도를 볼 수 있습니다.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "고유 캐릭터 영입",
-  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "끔: 게임이 고유 캐릭터로 지정한 포로(이름 있는 우두머리 등)에게는 합류 제안이 나오지 않습니다. 게임이나 다른 모드에 있는 그들만의 포로 대사는 그대로 작동합니다."
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "끔: 게임이 고유 캐릭터로 지정한 포로(이름 있는 우두머리 등)에게는 합류 제안이 나오지 않습니다. 게임이나 다른 모드에 있는 그들만의 포로 대사는 그대로 작동합니다.",
+  "{1} have heard how many of their people you hold. They are coming to take them back.": "{1}이(가) 당신이 자기 사람들을 몇이나 붙잡고 있는지 들었다. 그들을 되찾으러 온다.",
+  "Your hold over {1} prisoners grows: warden tier {2}.": "{1} 포로에 대한 당신의 장악력이 커졌다. 간수 등급 {2}.",
+  "{1} broke your hold. You lost {2}% of your warden experience with them.": "{1}이(가) 당신의 장악을 깨뜨렸다. 그들에 대한 간수 경험의 {2}%를 잃었다.",
+  "Its resistance can't fall below {1}: you are warden tier {2} with {3}.": "저항은 {1} 아래로 내려가지 않는다. 당신은 {3}에 대해 간수 등급 {2}이다.",
+  "Warden experience {1} of {2}, earned by selling their people or turning them in.": "간수 경험 {1}/{2}. 그들의 사람을 팔거나 법에 넘겨서 얻는다.",
+  "{1} are coming for their people. Hold your outpost to reach the next tier.": "{1}이(가) 자기 사람들을 데리러 온다. 전초기지를 지켜 내면 다음 등급에 오른다.",
+  "Warden floor": "간수 하한",
+  "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.": "포로의 세력 사람들을 팔거나 넘겨서 그 세력에 대한 간수 경험을 얻기 전까지 포로의 저항이 내려가는 최저치. 네 간수 등급마다 4분의 1씩 낮아져 0이 된다. 0이면 간수 경험이 꺼진다.",
+  "Warden experience for the first tier": "첫 등급에 필요한 간수 경험",
+  "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. Tiers 2, 3 and 4 need 3, 7 and 15 times as much.": "한 세력에 대해 간수 등급 1이 되려면 팔거나 넘겨야 하는 그 세력 포로의 강함 점수. 등급 2, 3, 4는 그 3배, 7배, 15배가 필요하다.",
+  "Warden experience lost to a raid": "습격으로 잃는 간수 경험",
+  "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.": "자기 사람들을 되찾으러 온 세력의 습격에 전초기지가 지면, 그 세력에 대한 간수 경험을 이만큼 잃는다."
 }

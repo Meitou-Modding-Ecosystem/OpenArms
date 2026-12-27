@@ -1304,5 +1304,17 @@
   "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "Бойова сила полоненого в очках, усіх оцінюють в однаковому спорядженні. Наведіть курсор, щоб побачити своїх бійців і як часто він відмовляє, бо сильніший.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Вербувати унікальних персонажів",
-  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Вимк.: полонені, яких гра позначає як унікальних персонажів, наприклад іменні ватажки, не отримують пропозиції приєднатися. Їхні власні репліки полоненого з гри чи іншого моду працюють як раніше."
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Вимк.: полонені, яких гра позначає як унікальних персонажів, наприклад іменні ватажки, не отримують пропозиції приєднатися. Їхні власні репліки полоненого з гри чи іншого моду працюють як раніше.",
+  "{1} have heard how many of their people you hold. They are coming to take them back.": "{1} дізналися, скільки їхніх людей ви тримаєте. Вони йдуть забрати їх назад.",
+  "Your hold over {1} prisoners grows: warden tier {2}.": "Ваша влада над полоненими з {1} міцнішає: ранг тюремника {2}.",
+  "{1} broke your hold. You lost {2}% of your warden experience with them.": "{1} зламали вашу владу. Ви втратили {2}% досвіду тюремника з ними.",
+  "Its resistance can't fall below {1}: you are warden tier {2} with {3}.": "Його опір не опуститься нижче {1}: ваш ранг тюремника з {3} дорівнює {2}.",
+  "Warden experience {1} of {2}, earned by selling their people or turning them in.": "Досвід тюремника {1} з {2}. Його дають продаж їхніх людей або передача їх закону.",
+  "{1} are coming for their people. Hold your outpost to reach the next tier.": "{1} йдуть по своїх людей. Утримайте аванпост, щоб отримати наступний ранг.",
+  "Warden floor": "Нижня межа тюремника",
+  "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.": "Нижче цього опір полоненого не падає, доки ви не наберете досвід тюремника з його фракцією, продаючи її людей або передаючи їх закону. Кожен із чотирьох рангів тюремника знижує межу на чверть, до 0. При 0 досвід тюремника вимкнено.",
+  "Warden experience for the first tier": "Досвід тюремника для першого рангу",
+  "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. Tiers 2, 3 and 4 need 3, 7 and 15 times as much.": "Скільки очок сили в полонених однієї фракції треба продати або передати закону, щоб отримати з нею ранг тюремника 1. Рангам 2, 3 і 4 треба в 3, 7 і 15 разів більше.",
+  "Warden experience lost to a raid": "Досвід тюремника, що втрачається під час набігу",
+  "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.": "Якщо набіг фракції, що прийшла по своїх людей, здолає ваш аванпост, ви втрачаєте цю частку досвіду тюремника з нею."
 }

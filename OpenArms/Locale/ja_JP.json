@@ -1304,5 +1304,17 @@
   "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "捕虜の戦闘力のポイント（全員同じ装備で評価）。ポインタを合わせると、あなたの戦士と、相手が強いために断る頻度が分かります。",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "ユニークキャラクターを勧誘",
-  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "オフ: ゲームがユニークキャラクターとする捕虜（名前のあるボスなど）には加入の誘いが出ません。ゲームや他のMODにある本人専用の捕虜会話はそのまま使えます。"
+  "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "オフ: ゲームがユニークキャラクターとする捕虜（名前のあるボスなど）には加入の誘いが出ません。ゲームや他のMODにある本人専用の捕虜会話はそのまま使えます。",
+  "{1} have heard how many of their people you hold. They are coming to take them back.": "{1}は、あなたが仲間を何人捕らえているかを知った。彼らは取り戻しに来る。",
+  "Your hold over {1} prisoners grows: warden tier {2}.": "{1}の捕虜への支配力が強まった。看守ランク{2}。",
+  "{1} broke your hold. You lost {2}% of your warden experience with them.": "{1}があなたの支配を破った。彼らに対する看守経験の{2}%を失った。",
+  "Its resistance can't fall below {1}: you are warden tier {2} with {3}.": "抵抗は{1}より下がらない。あなたは{3}に対して看守ランク{2}だ。",
+  "Warden experience {1} of {2}, earned by selling their people or turning them in.": "看守経験 {1}/{2}。彼らの仲間を売るか、法に引き渡すことで得られる。",
+  "{1} are coming for their people. Hold your outpost to reach the next tier.": "{1}が仲間を取り戻しに来る。拠点を守り抜けば次のランクに上がる。",
+  "Warden floor": "看守の下限",
+  "The lowest a captive's resistance falls until you earn warden experience with its faction by selling its people or turning them in. Each of four warden tiers lowers it by a quarter, to 0. At 0 warden experience is off.": "捕虜の勢力の者を売るか引き渡して、その勢力に対する看守経験を得るまで、捕虜の抵抗がこれより下がらない。4つの看守ランクごとに4分の1ずつ下がり、0になる。0にすると看守経験はオフ。",
+  "Warden experience for the first tier": "最初のランクに必要な看守経験",
+  "The strength points of prisoners of one faction you must sell or turn in to reach warden tier 1 with it. Tiers 2, 3 and 4 need 3, 7 and 15 times as much.": "ひとつの勢力に対して看守ランク1になるために、その勢力の捕虜を売るか引き渡す必要がある強さポイント。ランク2、3、4にはその3倍、7倍、15倍が必要。",
+  "Warden experience lost to a raid": "襲撃で失う看守経験",
+  "When a faction's raid to take its people back beats your outpost, you lose this share of your warden experience with it.": "仲間を取り戻しに来た勢力の襲撃に拠点が負けると、その勢力に対する看守経験をこの割合だけ失う。"
 }

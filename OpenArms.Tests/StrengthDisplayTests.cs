@@ -96,9 +96,9 @@ public sealed class StrengthDisplayTests
         var strength = new CaptiveStrength(433.4, 23.2);
 
         Assert.Equal("Strength: 433 points", DeskWindow.StrengthText(strength));
-        Assert.Equal("Fighting strength in points, where 100 is one Dust Bandit.\nYour fighters: champion 1136, best five 4210, whole faction 6300 points"
+        Assert.Equal(DeskWindow.PointsTip + "\nYour fighters: champion 1136, best five 4210, whole faction 6300 points"
             + "\nMeasured against your fighters, it refuses 23% of your offers for strength alone.", DeskWindow.StrengthTip(Fighters, strength));
-        Assert.Equal("Fighting strength in points, where 100 is one Dust Bandit.", DeskWindow.StrengthTip(null, strength with { Refusal = null }));
+        Assert.Equal(DeskWindow.PointsTip, DeskWindow.StrengthTip(null, strength with { Refusal = null }));
     }
 
     [Fact]

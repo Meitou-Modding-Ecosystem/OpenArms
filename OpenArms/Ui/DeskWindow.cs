@@ -358,7 +358,8 @@ public sealed partial class DeskWindow
     /// <summary>
     /// What points measure.
     /// </summary>
-    public static readonly string PointsTip = ModText.Mark("Fighting strength in points, where 100 is one Dust Bandit.");
+    public static readonly string PointsTip = ModText.Mark("Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour),"
+        + " so only training and race count. A typical Dust Bandit in its own gear is 100.");
 
     /// <summary>
     /// A faction's fighters: its champion, its best five as one squad and everyone who counts as one squad, in points.
@@ -768,8 +769,8 @@ public sealed partial class DeskWindow
         (ModText.Mark("Name"), ModText.Mark("Type to rename the cage. Under it are the cage's lock and whether the last lock was sloppy.")),
         (ModText.Mark("Prisoner"), ModText.Mark("Who is held in the cage, prisoner or slave. Enslaved says whether they are your slave.")),
         (ModText.Mark("Bounty"), ModText.Mark("What every faction's bounties on the captive add up to. Point at it to see each faction and how much.")),
-        (ModText.Mark("Strength"), ModText.Mark("The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it"
-            + " refuses you for being stronger.")),
+        (ModText.Mark("Strength"), ModText.Mark("The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how"
+            + " often it refuses you for being stronger.")),
         (ModText.Mark("Auto-shackle"), ModText.Mark("Ticked, the overseer drops a prisoner's boots, armour and weapons in front of the cage, locks irons on them and enslaves"
             + " them. It shackles a captive when it is caged and again before letting it out, never in between, so one who slips its irons can still"
             + " pick the cage. Irons come from the overseer's pack, the drawer or storage.")),

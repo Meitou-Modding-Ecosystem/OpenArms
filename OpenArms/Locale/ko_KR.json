@@ -1298,10 +1298,10 @@
   "This one would be your strongest. That is wrong. Ask again when it is not.": "이 몸이 네 무리에서 가장 강하게 된다. 그것은 잘못이다. 그렇지 않을 때 다시 물어라.",
   "Weak hive, weak drones. This one stays.": "약한 군락, 약한 드론. 이 몸은 남는다.",
   "Strength: {1} points": "강함: {1}점",
-  "Fighting strength in points, where 100 is one Dust Bandit.": "점수로 나타낸 전투력. 100은 먼지 산적 한 명입니다.",
+  "Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour), so only training and race count. A typical Dust Bandit in its own gear is 100.": "점수로 나타낸 전투력. 모두 같은 장비(엣지 타입 1 무기와 표준 중갑)로 평가하므로 훈련과 종족만 차이가 납니다. 자기 장비를 갖춘 평범한 먼지 산적이 100입니다.",
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "당신의 전사: 최강 {1}, 상위 다섯 {2}, 세력 전체 {3}점",
   "Strength": "강함",
-  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "포로의 전투력 점수 (100은 먼지 산적 한 명). 마우스를 올리면 당신의 전사와, 더 강해서 거절하는 빈도를 볼 수 있습니다.",
+  "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "포로의 전투력 점수 (모두 같은 장비로 평가). 마우스를 올리면 당신의 전사와, 더 강해서 거절하는 빈도를 볼 수 있습니다.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "고유 캐릭터 영입",
   "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "끔: 게임이 고유 캐릭터로 지정한 포로(이름 있는 우두머리 등)에게는 합류 제안이 나오지 않습니다. 게임이나 다른 모드에 있는 그들만의 포로 대사는 그대로 작동합니다."

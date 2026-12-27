@@ -1298,10 +1298,10 @@
   "This one would be your strongest. That is wrong. Ask again when it is not.": "Celui ci serait ton plus fort. C'est mal. Demande encore quand ce ne sera plus le cas.",
   "Weak hive, weak drones. This one stays.": "Ruche faible, drones faibles. Celui ci reste.",
   "Strength: {1} points": "Force : {1} points",
-  "Fighting strength in points, where 100 is one Dust Bandit.": "Force de combat en points, où 100 vaut un bandit des poussières.",
+  "Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour), so only training and race count. A typical Dust Bandit in its own gear is 100.": "Force de combat en points, chacun évalué avec le même équipement (une arme Edge Type 1 et une armure moyenne standard), donc seuls l'entraînement et la race comptent. Un bandit des poussières typique avec son propre équipement vaut 100.",
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "Tes combattants : champion {1}, cinq meilleurs {2}, faction entière {3} points",
   "Strength": "Force",
-  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "La force de combat du captif en points (100 vaut un bandit des poussières). Pointe dessus pour tes combattants et combien il te refuse parce qu'il est plus fort.",
+  "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "La force de combat du captif en points, chacun évalué avec le même équipement. Pointe dessus pour tes combattants et combien il te refuse parce qu'il est plus fort.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Recruter les personnages uniques",
   "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Désactivé : les captifs que le jeu marque comme personnages uniques, comme les chefs nommés, ne reçoivent aucune offre. Leurs propres répliques de prisonnier venant du jeu ou d'un autre mod fonctionnent toujours."

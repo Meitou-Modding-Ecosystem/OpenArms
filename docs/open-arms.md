@@ -276,7 +276,7 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     lists each faction and amount, largest first. It counts only bounties a jail still pays: an entry with an amount, not yet claimed
     (`BountyEntry.Claimed`), and not the null key no faction books, which the game's bounty panel leaves out too. The Prisoners window's
     Bounty column shows the same, with the same tooltip.
-  - **Strength** ("Strength"): "Strength: N points", red from a 50 % refusal chance; its tooltip says 100 points is a Dust Bandit and gives
+  - **Strength** ("Strength"): "Strength: N points", red from a 50 % refusal chance; its tooltip says everyone is priced in the same gear (a typical Dust Bandit in its own gear is 100) and gives
     the faction's fighters and the refusal chance.
   - **Help** (the window's header, between Choose cages and the close button) explains each row of a tile and the desk's jobs
     (`DeskWindow.HelpText`). A pen's name is the cage's building name (engine `RenameSite`), so a rename there or on the desk shows in both; names

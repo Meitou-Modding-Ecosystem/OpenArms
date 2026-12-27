@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.117",
+    "lines": [
+      "The strength tooltip now explains that everyone is scored in the same gear, which is why a well trained Dust Bandit can be worth well over 100 points."
+    ]
+  },
+  {
     "version": "0.4.116",
     "lines": [
       "On a multiplayer server every player sees the server's Open Arms settings, and only the host and admins can change them (with a Meitou that supports it)."

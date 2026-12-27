@@ -1298,10 +1298,10 @@
   "This one would be your strongest. That is wrong. Ask again when it is not.": "Este aqui seria o seu mais forte. Isso está errado. Pergunte de novo quando não for.",
   "Weak hive, weak drones. This one stays.": "Colmeia fraca, zangões fracos. Este aqui fica.",
   "Strength: {1} points": "Força: {1} pontos",
-  "Fighting strength in points, where 100 is one Dust Bandit.": "Força de combate em pontos, onde 100 é um bandido da poeira.",
+  "Fighting strength in points, with everyone priced in the same gear (an Edge Type 1 weapon and Standard medium armour), so only training and race count. A typical Dust Bandit in its own gear is 100.": "Força de combate em pontos, com todos avaliados no mesmo equipamento (uma arma Edge Tipo 1 e armadura média padrão), então só contam treino e raça. Um bandido da poeira típico com o próprio equipamento vale 100.",
   "Your fighters: champion {1}, best five {2}, whole faction {3} points": "Seus lutadores: campeão {1}, cinco melhores {2}, facção inteira {3} pontos",
   "Strength": "Força",
-  "The captive's fighting strength in points (100 is one Dust Bandit). Point at it for your own fighters and how often it refuses you for being stronger.": "A força de combate do cativo em pontos (100 é um bandido da poeira). Aponte para ver seus lutadores e quanto ele recusa você por ser mais forte.",
+  "The captive's fighting strength in points, everyone priced in the same gear. Point at it for your own fighters and how often it refuses you for being stronger.": "A força de combate do cativo em pontos, todos avaliados no mesmo equipamento. Aponte para ver seus lutadores e quanto ele recusa você por ser mais forte.",
   "{1} ({2}%)": "{1} ({2}%)",
   "Recruit unique characters": "Recrutar personagens únicos",
   "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. Prisoner lines of their own from the game or another mod still work.": "Desligado: cativos que o jogo marca como personagens únicos, como chefes com nome, não recebem oferta para se juntar. Falas de prisioneiro próprias do jogo ou de outro mod continuam funcionando."

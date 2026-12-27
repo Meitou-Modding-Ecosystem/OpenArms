@@ -1,5 +1,71 @@
 [
   {
+    "version": "0.4.118",
+    "lines": [
+      "A prisoner now answers one recruitment offer a day: asking again the same day gets the same answer. Talking still lowers resistance once a day and calms volatility every 6 hours."
+    ]
+  },
+  {
+    "version": "0.4.117",
+    "lines": [
+      "The strength tooltip now explains that everyone is scored in the same gear, which is why a well trained Dust Bandit can be worth well over 100 points."
+    ]
+  },
+  {
+    "version": "0.4.116",
+    "lines": [
+      "On a multiplayer server every player sees the server's Open Arms settings, and only the host and admins can change them (with a Meitou that supports it)."
+    ]
+  },
+  {
+    "version": "0.4.115",
+    "lines": [
+      "New setting Recruit unique characters: switch it off and unique characters, such as named bosses, can no longer be recruited."
+    ]
+  },
+  {
+    "version": "0.4.114",
+    "lines": [
+      "Desk tiles and the Prisoners window show each captive's strength in points, how often it refuses you for strength, and your own fighters' points."
+    ]
+  },
+  {
+    "version": "0.4.113",
+    "lines": [
+      "A captive who turns you down because your fighters are too weak now tells you so."
+    ]
+  },
+  {
+    "version": "0.4.112",
+    "lines": [
+      "Captives stronger than your fighters now often refuse to join. The resistance tooltip shows how often, and two new settings tune it."
+    ]
+  },
+  {
+    "version": "0.4.111",
+    "lines": [
+      "New setting Recruit difficulty from combat skill: skilled fighters can be made much harder to recruit. It is off by default."
+    ]
+  },
+  {
+    "version": "0.4.110",
+    "lines": [
+      "Open Arms now speaks Ukrainian, the language Meitou adds to Kenshi's nine."
+    ]
+  },
+  {
+    "version": "0.4.109",
+    "lines": [
+      "The Set Primary Work picker on the overseer desk has a search box, so you can find a workplace by name as in Configure Auto-Work."
+    ]
+  },
+  {
+    "version": "0.4.108",
+    "lines": [
+      "Clicks on the overseer desk and Prisoners windows no longer press the HUD buttons underneath them."
+    ]
+  },
+  {
     "version": "0.4.107",
     "lines": [
       "Cage tiles on the overseer desk and the Prisoners window now show a captive's bounty. Point at it to see which factions want them and for how much.",
@@ -238,27 +304,27 @@
       "Rent caravans no longer lend slaves to patrols or caravans that would wander off with them."
     ]
   },
-{
+  {
     "version": "0.4.70",
     "lines": [
       "Sale and rent caravans no longer head for a slaver or borrower who is hostile to the overseer.",
       "With nobody to deal with, the caravan stays home, the overseer desk shows why, and the overseer says so at the desk each morning."
     ]
   },
-{
+  {
     "version": "0.4.69",
     "lines": [
       "A captive sold to another faction gets a minder from its new owner, and the old owner's minder leaves.",
       "Caged captives no longer get new minders, and a minder you knock out or kill is not replaced until the captive has been back in a cell."
     ]
   },
-{
+  {
     "version": "0.4.68",
     "lines": [
       "Leg irons and hive irons can be crafted at every bench that makes weapons, including the ones other mods add, such as UWE's Weapon Smith IV and V and its faction forges."
     ]
   },
-{
+  {
     "version": "0.4.67",
     "lines": [
       "Leg irons and hive irons can be crafted at Weapon Smith II and III as well as the first Weapon Smith."

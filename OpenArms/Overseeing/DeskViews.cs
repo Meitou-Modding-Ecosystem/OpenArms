@@ -6,6 +6,7 @@ using Meitou.Simulation;
 using Meitou.Simulation.Crime;
 using Meitou.Simulation.Locks;
 using OpenArms.Slavery;
+using OpenArms.Strength;
 
 namespace OpenArms.Overseeing;
 
@@ -15,16 +16,17 @@ namespace OpenArms.Overseeing;
 public static partial class DeskViews
 {
     /// <summary>
-    /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>), its lock odds by <paramref name="locking"/>.
+    /// The view of every desk that stands of a faction a human plays (<see cref="Played"/>), its lock odds by <paramref name="locking"/>, its
+    /// captives' and fighters' strength by <paramref name="strength"/> (none without).
     /// </summary>
     public static Dictionary<string, DeskView> Of(World world, GameDatabase data, OverseerBoard board, CaptiveLedger ledger,
-        Func<ulong, string?>? unrest = null, LockSettings? locking = null, Func<Desk, CaravanShown>? caravan = null)
+        Func<ulong, string?>? unrest = null, LockSettings? locking = null, Func<Desk, CaravanShown>? caravan = null, StrengthLook? strength = null)
     {
         var views = new Dictionary<string, DeskView>(StringComparer.Ordinal);
         foreach (var site in world.Buildings.All.Where(b => b.Record == DeskRecords.Desk && !b.Destroyed && Played.Faction(world, b.Owner)))
         {
             var desk = board.Desks.GetValueOrDefault(site.Id) ?? new Desk(site.Id);
-            var view = Desk(world, data, board, desk, ledger, unrest, locking ?? LockSettings.Default);
+            var view = Desk(world, data, board, desk, ledger, unrest, locking ?? LockSettings.Default, strength);
             views[site.Id] = caravan?.Invoke(desk) is { } shown
                 ? view with { Destinations = shown.Destinations, Rotation = shown.Rotation, Today = shown.Today }
                 : view;
@@ -37,20 +39,23 @@ public static partial class DeskViews
     /// One desk's view.
     /// </summary>
     static DeskView Desk(World world, GameDatabase data, OverseerBoard board, Desk desk, CaptiveLedger ledger, Func<ulong, string?>? unrest,
-        LockSettings locking)
+        LockSettings locking, StrengthLook? strength)
     {
         var at = world.Buildings.Find(desk.Site)!.Position;
         float reach = OverseerSystem.BaseReach(world, at);
         var work = Workplaces.Near(world, data, at, reach, Missions.FactionOf(world, desk)).Select(w => Workplace(world, data, w)).ToList();
         var skills = work.Select(w => w.Skill).Where(s => s != StatsEnumerated.None).Distinct().ToList();
         double? skill = OverseerSkill(world, desk.Site);
-        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills) with
+        var pens = PenSight.Of(world, desk).Select(s => Pen(world, data, s, ledger, unrest, skills, strength) with
         {
             Quality = LockCheck.QualityOf(world, data, s.Cage),
             PassChance = skill is { } k ? LockCheck.PassChance(k, LockCheck.QualityOf(world, data, s.Cage), locking.Difficulty) : null,
         }).ToList();
         var cages = Cages.Near(world, at, reach, Missions.FactionOf(world, desk)).Select(c => Cage(world, data, board, desk, c)).ToList();
-        return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work, desk.Problem);
+        return new DeskView(desk.Site, PenSight.SiteName(world, data, desk.Site), Overseer(world, desk.Site), pens, cages, work, desk.Problem)
+        {
+            Fighters = Fighters(world, desk, pens, strength),
+        };
     }
 
     /// <summary>
@@ -88,13 +93,14 @@ public static partial class DeskViews
     /// One pen's view.
     /// </summary>
     static PenView Pen(World world, GameDatabase data, PenSight sight, CaptiveLedger ledger, Func<ulong, string?>? unrest,
-        IReadOnlyList<StatsEnumerated> skills)
+        IReadOnlyList<StatsEnumerated> skills, StrengthLook? strength)
     {
         var pen = sight.Pen;
         var poled = sight.Slave.IsNone ? TravelPoles.Poled(world, pen) : CharacterId.None;
         var slave = !sight.Slave.IsNone ? sight.Slave : !poled.IsNone ? poled : Runaway(world, pen);
         var shown = slave.IsNone ? PenSight.HeldIn(world, sight.Cage) : slave;
         var record = Record(world, shown, ledger);
+        var captive = Cold(world, shown);
         string status = (pen.Slave != 0 ? unrest?.Invoke(pen.Slave) : null) ?? StatusOf(world, sight, slave, poled, shown);
         var primary = pen.Primary is { } p && Workplaces.Is(world, data, p) ? Workplace(world, data, p) : null;
         var auto = pen.Auto.Where(w => Workplaces.Is(world, data, w)).Select(w => Workplace(world, data, w)).ToList();
@@ -106,9 +112,36 @@ public static partial class DeskViews
             Auto = auto,
             BySkill = pen.BySkill,
             Caravan = pen.Caravan,
-            Bounties = BountiesOf(Cold(world, shown)?.Bounties),
+            Bounties = BountiesOf(captive?.Bounties),
+            Strength = strength is null ? null : CaptiveOf(world, captive, record, strength),
         };
     }
+
+    #region Strength
+
+    /// <summary>
+    /// The desk's faction's fighters while one of its cages holds a captive, else null (docs/open-arms.md "Strength"); <see cref="FactionStrength"/>
+    /// measures them at most once a game hour.
+    /// </summary>
+    static FactionNumbers? Fighters(World world, Desk desk, List<PenView> pens, StrengthLook? strength) =>
+        strength is not null && pens.Any(p => p.Strength is not null) ? strength.Factions.Of(world, Missions.FactionOf(world, desk)) : null;
+
+    /// <summary>
+    /// The strength of the captive a pen shows, null for none: its points and, while the check is on and it has resistance, its refusal chance
+    /// against the faction holding it (<see cref="CaptiveSystem.HolderOf"/>), the same the resistance tooltip shows.
+    /// </summary>
+    static CaptiveStrength? CaptiveOf(World world, CharacterCold? captive, CaptiveRecord? record, StrengthLook strength)
+    {
+        if (captive is null) return null;
+
+        double points = CharacterScore.Value(captive);
+        int holder = CaptiveSystem.HolderOf(world, captive);
+        if (strength.Settings.Scale <= 0 || holder < 0 || record is not { HasResistance: true }) return new(points, null);
+
+        return new(points, CaptiveChecks.RefusalChance(world, captive, holder, strength.Factions, strength.Settings));
+    }
+
+    #endregion
 
     /// <summary>
     /// A character's cold record, if it is in the world.

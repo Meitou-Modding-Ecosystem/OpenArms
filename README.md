@@ -64,6 +64,8 @@ Block 5200-5299
 | 5236 | Dialogue condition | what the last press on the subject's reboot panel did (0 on through the round, 1 round done, 2 whole code, 3 wrong), compared with the value |
 | 5237 | Dialogue effect | the speaker's reboot attempt ends: it wakes (value 1) or its panel rests and it drops into a 30 second coma (value 0) |
 | 5238 | Task type | Job: Overseer: hand prisoners to the law (offered on the Overseer Desk) |
+| 5239 | Dialogue condition | the subject would accept an offer made now but refuses it for strength (it outclasses the asking faction's fighters) |
+| 5240 | Dialogue condition | the subject may be offered a place: not a unique character while "Recruit unique characters" is off |
 
 ## Layout
 

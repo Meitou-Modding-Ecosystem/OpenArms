@@ -301,18 +301,20 @@ public sealed class NetworkTests
         var pen = new PenView("cage", "Hold", "", "Cage", 3, true, LockResult.Botched, "Rook", "Caged", (10, 20), null, (5, 6),
             new Choice("bench", "Bench", StatsEnumerated.Strength), 6, 18, Ration.Meals, 0.5f, true,
             new Dictionary<StatsEnumerated, float> { [StatsEnumerated.Strength] = 12 }, true, true, 75, 62.5, [new Choice("well", "Well")], true);
-        var desk = new DeskView("desk", "Desk", "Taban", [pen with { Caravan = CaravanKind.Sell, Bounties = [new("Holy Nation", 5000), new("United Cities", 1200)] }], [new CageChoice("cage", "Cage", "Rook", "Desk", true)],
+        var desk = new DeskView("desk", "Desk", "Taban", [pen with { Caravan = CaravanKind.Sell, Bounties = [new("Holy Nation", 5000), new("United Cities", 1200)], Strength = new(433.5, 23.25) },
+            pen with { Strength = new(120, null) }], [new CageChoice("cage", "Cage", "Rook", "Desk", true)],
             [new Choice("bench", "Bench")], "No slaver")
         {
             Destinations = [new Destination(Mission.Market, [new Choice("t@1", "Town (1.0 km)")], "t@1")],
             Rotation = [Mission.Market, Mission.Rent],
             Today = Mission.Rent,
+            Fighters = new Strength.FactionNumbers(1136, 4210, 800, 6300, 9),
         };
         var captive = new CaptiveView { Player = A, Owner = Clan, Standing = 3, Stage = (Stage)1, Master = B, Guards = new HashSet<CharacterId> { B },
             Unasked = new Dictionary<CharacterId, int[]> { [B] = [1, 2] } };
         return new OpenArmsView
         {
-            Readings = new Dictionary<CharacterId, CaptiveReading> { [A] = new(30, null) },
+            Readings = new Dictionary<CharacterId, CaptiveReading> { [A] = new(30, 70, 12.5) },
             Slaves = new HashSet<CharacterId> { B },
             Captivity = new CaptivityView(new Dictionary<CharacterId, CaptiveView> { [A] = captive }, new Dictionary<CharacterId, CharacterId> { [B] = A }),
             Capture = new CaptureView(new HashSet<CharacterId> { A }, new HashSet<CharacterId>()) { Caged = new HashSet<CharacterId> { B },

@@ -6,6 +6,7 @@ using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Items;
+using OpenArms.Strength;
 
 namespace OpenArms.Slavery;
 
@@ -17,7 +18,8 @@ namespace OpenArms.Slavery;
 /// </summary>
 /// <param name="ledger">The ledger it feeds.</param>
 /// <param name="overseers">The characters overseeing slaves now: a captive within <see cref="CaptiveRules.OverseerReach"/> of one is overseen.</param>
-public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection<CharacterId>>? overseers = null) : ITickSystem, IModSaveData,
+public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection<CharacterId>>? overseers = null,
+    FactionStrength? strength = null, Func<StrengthSettings>? strengthSettings = null) : ITickSystem, IModSaveData,
     IHealthChangeObserver, IKnockoutObserver, IItemUseObserver, IExperienceFilter
 {
     #region Looking
@@ -51,6 +53,11 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     ];
 
     /// <summary>
+    /// A character's best combat stat (0 without stats): it raises a slave's volatility each day and can make the offer harder to accept.
+    /// </summary>
+    public static double BestCombatStat(CharacterCold c) => c.Stats is { } stats ? CombatStats.Max(s => stats[s]) : 0;
+
+    /// <summary>
     /// The game hour of the last look; minus infinity before the first.
     /// </summary>
     double _lastLook = double.NegativeInfinity;
@@ -81,6 +88,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         Practise(world);
         Report = Rows(world);
         PublishSlaves(world);
+        _refusals = Refusals(world);
         PublishReadings(world);
     }
 
@@ -156,7 +164,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         Healthy: HealthShare(c.Medical) >= CaptiveRules.HealthyShare,
         Fed: c.Medical is { } m ? FedOf(m.Hunger) : Fed.Fed,
         Down: c.Medical is { Unconscious: true } or { Crawling: true },
-        CombatStat: c.Stats is { } stats ? CombatStats.Max(s => stats[s]) : 0,
+        CombatStat: BestCombatStat(c),
         Near: near);
 
     /// <summary>
@@ -303,6 +311,45 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     public IReadOnlyDictionary<CharacterId, CaptiveReading> Readings => _readings;
 
     /// <summary>
+    /// Each held captive's strength refusal chance by lasting id, worked out at the last look (docs/open-arms.md "Strength"); empty while the
+    /// check is off.
+    /// </summary>
+    IReadOnlyDictionary<ulong, double> _refusals = new Dictionary<ulong, double>();
+
+    /// <summary>
+    /// The strength refusal chance of each captive with resistance in the world, against the faction holding it. Its holder's numbers come from
+    /// <see cref="FactionStrength"/>, measured at most once a game hour.
+    /// </summary>
+    Dictionary<ulong, double> Refusals(World world)
+    {
+        var refusals = new Dictionary<ulong, double>();
+        if (strength is null || strengthSettings?.Invoke() is not { Scale: > 0 } settings) return refusals;
+
+        foreach (var (id, record) in ledger.Records)
+        {
+            if (!record.HasResistance || world.LastingIds.Find(new LastingId(id)) is not { IsNone: false } who) continue;
+            if (!world.Characters.TryResolveNext(who, out int slot) || world.Characters.Cold(slot) is not { } c) continue;
+            int holder = HolderOf(world, c);
+            if (holder < 0) continue;
+
+            refusals[id] = CaptiveChecks.RefusalChance(world, c, holder, strength, settings);
+        }
+
+        return refusals;
+    }
+
+    /// <summary>
+    /// The played faction holding a captive: a slave's owner, or the owner of the cage or pole it is in; -1 for none.
+    /// </summary>
+    public static int HolderOf(World world, CharacterCold c)
+    {
+        if (c.SlaveState is SlaveStateValue or EscapingState) return Played.Faction(world, c.SlaveOwner) ? c.SlaveOwner : -1;
+        if (!c.IsImprisoned || c.InWhat is not { } holder || world.Fixtures.Find(holder) is not { } fixture) return -1;
+
+        return Played.Faction(world, fixture.Owner) ? fixture.Owner : -1;
+    }
+
+    /// <summary>
     /// Publishes the numbers of each captive of the ledger in the world.
     /// </summary>
     void PublishReadings(World world)
@@ -310,7 +357,8 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
         var readings = new Dictionary<CharacterId, CaptiveReading>();
         foreach (var (id, record) in ledger.Records)
         {
-            if (world.LastingIds.Find(new LastingId(id)) is { IsNone: false } who) readings[who] = CaptiveReading.Of(record);
+            if (world.LastingIds.Find(new LastingId(id)) is { IsNone: false } who)
+                readings[who] = CaptiveReading.Of(record, _refusals.TryGetValue(id, out double refusal) ? refusal : null);
         }
 
         _readings = readings.ToFrozenDictionary();

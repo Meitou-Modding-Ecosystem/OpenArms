@@ -166,9 +166,12 @@ public sealed class OpenArmsTests
         foreach (var offer in Roots(db).Where(r => r.Name.StartsWith("Open Arms: offer, ", StringComparison.Ordinal)))
         {
             var lines = Descendants(db, offer).ToList();
-            var answers = lines.Where(l => Conditions(db, l.StringId).Any(c => c.Item1 == CaptiveChecks.AcceptsOffer)).ToList();
-            Assert.Equal([(CaptiveChecks.AcceptsOffer, 1), (CaptiveChecks.AcceptsOffer, 0)], answers.Select(a => Conditions(db, a.StringId).Single()));
+            var answers = lines.Where(l => Conditions(db, l.StringId).Any(c => c.Item1 is CaptiveChecks.AcceptsOffer or CaptiveChecks.TooStrong)).ToList();
+            Assert.Equal(
+                [[(CaptiveChecks.AcceptsOffer, 1)], [(CaptiveChecks.AcceptsOffer, 0), (CaptiveChecks.TooStrong, 0)], [(CaptiveChecks.TooStrong, 1)]],
+                answers.Select(a => Conditions(db, a.StringId).ToList()));
             Assert.Contains(answers[0].GetReferences("lines"), l => db.Find(l.TargetStringId)!.GetReferences("effects").Any());
+            Assert.Empty(answers[2].GetReferences("lines"));
 
             var talk = Assert.Single(lines, l => Conditions(db, l.StringId).Contains((CaptiveChecks.CanTalk, 1)));
             Assert.Equal(PrisonerDialogue.Player, talk.GetInt("speaker"));
@@ -181,6 +184,44 @@ public sealed class OpenArmsTests
             var yields = db.Find(Assert.Single(claim.GetReferences("lines")).TargetStringId)!;
             Assert.Equal(Enslaving.Enslave, db.Find(Assert.Single(yields.GetReferences("effects")).TargetStringId)!.GetInt("action name"));
         }
+    }
+
+    [Fact]
+    public void Every_offer_to_join_needs_the_captive_to_be_recruitable()
+    {
+        var db = WithOpenArms();
+        // Walked once per node: the robot's panel lines lead back to themselves.
+        var parents = new Dictionary<string, GameRecord>(StringComparer.Ordinal);
+        var queue = new Queue<GameRecord>(Roots(db));
+        while (queue.TryDequeue(out var node))
+        {
+            foreach (var line in node.GetReferences("lines"))
+                if (parents.TryAdd(line.TargetStringId, node)) queue.Enqueue(db.Find(line.TargetStringId)!);
+        }
+
+        var joins = parents.Keys.Select(id => db.Find(id)!).Where(l => l.GetReferences("effects")
+            .Any(e => db.Find(e.TargetStringId)!.GetInt("action name") == PrisonerDialogue.JoinSquadWithEdit)).ToList();
+
+        Assert.Equal(Lines.Offers.Count + 1, joins.Count);
+        Assert.All(joins, welcome => Assert.Contains((CaptiveChecks.Recruitable, 1), Conditions(db, parents[parents[welcome.StringId].StringId].StringId)));
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    public void A_unique_character_is_recruitable_only_while_the_setting_allows_it(bool unique, bool uniques, bool recruitable)
+    {
+        var record = new FcsRecord { StringId = "1-base", Flags = 0x10, Name = "Boss", RecordType = FcsRecordType.Character };
+        if (unique) record.Bools["unique"] = true;
+        var file = new FcsFile();
+        file.Records.Add(record);
+        var data = new GameDatabase();
+        data.Apply(file, "base.mod");
+
+        Assert.Equal(recruitable, CaptiveChecks.MayRecruit(data, new Meitou.Simulation.CharacterCold { RecordId = "1-base" }, uniques));
+        Assert.True(CaptiveChecks.MayRecruit(data, null, uniques));
     }
 
     [Fact]
@@ -273,10 +314,18 @@ public sealed class OpenArmsTests
     }
 
     [Fact]
+    public void Every_category_with_an_offer_has_its_own_strength_refusals()
+    {
+        Assert.Equal(Lines.Offers.Keys.Order(), Lines.TooStrong.Keys.Order());
+        Assert.All(Lines.TooStrong.Values, lines => Assert.True(lines.Length >= 4));
+    }
+
+    [Fact]
     public void No_line_is_written_twice()
     {
         var lines = Lines.Offers.Values.SelectMany(o => o.Opening.Concat(o.Offer).Concat(o.Accept).Concat(o.Refuse))
             .Concat(Lines.TalkReplies.Values.SelectMany(r => r))
+            .Concat(Lines.TooStrong.Values.SelectMany(r => r))
             .ToList();
 
         Assert.Equal(lines.Count, lines.Distinct().Count());

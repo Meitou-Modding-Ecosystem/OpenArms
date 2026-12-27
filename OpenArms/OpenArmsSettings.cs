@@ -86,6 +86,58 @@ public sealed class OpenArmsSettings
     public Overseeing.LockSettings Locking => new(LockingXp, LockDifficulty);
 
     /// <summary>
+    /// How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat (docs/open-arms.md
+    /// "Volatility and resistance"). 0 leaves the chance at 100 minus resistance.
+    /// </summary>
+    [Setting("Recruit difficulty from combat skill",
+        Hint = "How much a captive's best combat stat lowers its chance of accepting the offer to join, in percent of the stat. "
+            + "At 100 a fighter whose best stat is 60 has a 60 points lower chance. At 0 combat skill makes no difference.",
+        Min = 0, Max = 300, Step = 25)]
+    public int RecruitCombatScale { get; set; }
+
+    /// <summary>
+    /// Whether captives the game marks as unique characters can be offered a place (docs/open-arms.md "Unique characters").
+    /// </summary>
+    [Setting("Recruit unique characters",
+        Hint = "Off: captives the game marks as unique characters, such as named bosses, get no offer to join. "
+            + "Prisoner lines of their own from the game or another mod still work.")]
+    public bool RecruitUniques { get; set; } = true;
+
+    /// <summary>
+    /// How often a captive stronger than the player's fighters refuses the offer to join, in percent of its odds of beating them (docs/open-arms.md
+    /// "Strength"). 0 turns the check off.
+    /// </summary>
+    [Setting("Strong captives refuse",
+        Hint = "How often a captive stronger than your fighters refuses to join, in percent of its odds of beating them. "
+            + "At 100 a captive as strong as your fighters refuses half the time. At 0 strength makes no difference.",
+        Min = 0, Max = 200, Step = 25)]
+    public int StrengthRefusal { get; set; } = 100;
+
+    /// <summary>
+    /// The choices of <see cref="StrengthMeasure"/>.
+    /// </summary>
+    public const string BestFiveChoice = "Best five", ChampionChoice = "Champion", FactionChoice = "Whole faction";
+
+    /// <summary>
+    /// Which of the faction's numbers a captive measures itself against.
+    /// </summary>
+    [Setting("Captives compare themselves with",
+        Hint = "Best five: the typical fighter among your five strongest. Champion: your one strongest fighter. "
+            + "Whole faction: everyone able to fight, together.",
+        Options = [BestFiveChoice, ChampionChoice, FactionChoice])]
+    public string StrengthMeasure { get; set; } = BestFiveChoice;
+
+    /// <summary>
+    /// The strength settings as the offer reads them.
+    /// </summary>
+    public OpenArms.Strength.StrengthSettings StrengthCheck => new(StrengthRefusal, StrengthMeasure switch
+    {
+        ChampionChoice => OpenArms.Strength.Measure.Champion,
+        FactionChoice => OpenArms.Strength.Measure.Faction,
+        _ => OpenArms.Strength.Measure.BestFive,
+    });
+
+    /// <summary>
     /// With KenZzz loaded, the least stamina an overseer leads a caravan out with (docs/open-arms.md "With KenZzz").
     /// </summary>
     [Setting("Overseer Caravan Minimum Stamina", Hint = "With KenZzz: an overseer with less stamina than this stays home instead of leading a caravan out.",

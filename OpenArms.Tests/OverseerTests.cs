@@ -167,6 +167,7 @@ public sealed class OverseerTests
     [InlineData("it_IT")]
     [InlineData("pt_BR")]
     [InlineData("ru_RU")]
+    [InlineData("uk_UA")]
     public void The_help_fits_its_box_in_every_language(string language)
     {
         var (used, room) = DeskWindow.HelpFit(text => GutenStructure.Localisation.ModText.Lookup(language, text));
@@ -728,6 +729,18 @@ public sealed class OverseerTests
 
         Assert.Equal(["f1", "m1", "a1", "w1"], rows.Select(r => r.Id));
         Assert.Equal(["Farm (Farming 4)", "iron mine", "Weapon Smith (Weapon Smithing 23)", "Weapon Smith (Weapon Smithing 23)"], rows.Select(r => r.Caption));
+    }
+
+    [Fact]
+    public void The_work_pickers_search_keeps_the_workplaces_whose_caption_has_it_in_any_case()
+    {
+        Choice[] work = [new("w1", "Weapon Smith", StatsEnumerated.SmithingWeapon), new("m1", "Iron Mine"), new("f1", "Farm", StatsEnumerated.Farming),
+            new("s1", "Shackle Station", StatsEnumerated.SmithingWeapon)];
+
+        Assert.Equal(["s1", "w1"], WorkPicker.Shown(work, null, "  smith ").Select(r => r.Id));
+        Assert.Equal(["f1"], WorkPicker.Shown(work, null, "FARMING").Select(r => r.Id));
+        Assert.Equal(4, WorkPicker.Shown(work, null, "").Count);
+        Assert.Empty(WorkPicker.Shown(work, null, "stove"));
     }
 
     [Fact]

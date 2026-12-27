@@ -126,9 +126,16 @@ public static class CaptiveRules
     #region Answers
 
     /// <summary>
-    /// The chance, in percent, that a captive of this resistance accepts the offer.
+    /// The chance, in percent, that a captive of this resistance accepts the offer: 100 minus its resistance, less its best combat stat times
+    /// <paramref name="combatScale"/> percent (the setting "Recruit difficulty from combat skill", 0 by default: no change).
     /// </summary>
-    public static double AcceptChance(double resistance) => Math.Clamp(Ceiling - resistance, Floor, Ceiling);
+    public static double AcceptChance(double resistance, double combatStat = 0, int combatScale = 0) =>
+        Math.Clamp(Ceiling - resistance - CombatPenalty(combatStat, combatScale), Floor, Ceiling);
+
+    /// <summary>
+    /// The points a captive's best combat stat takes off its chance of accepting the offer, at <paramref name="combatScale"/> percent.
+    /// </summary>
+    public static double CombatPenalty(double combatStat, int combatScale) => Math.Max(0, combatStat) * Math.Max(0, combatScale) / 100.0;
 
     /// <summary>
     /// The daily chance, in percent, that a slave of this volatility rebels: nothing up to the threshold, then rising one point per point.

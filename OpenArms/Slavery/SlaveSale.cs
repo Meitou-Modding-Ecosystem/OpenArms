@@ -128,9 +128,20 @@ public static class SlaveSale
         long price = PriceOf(c);
         Warden.WardenNotes.Add(world, seller, c);
         FixtureRegistry.Enslave(world, c, buyer.Faction, buyer.SquadId);
+        if (buyer.SquadId < 0) Unmaster(c);
         if (c.IsImprisoned) world.Fixtures.Release(world, world.Characters.IdOf(slot), seller);
 
         return price;
+    }
+
+    /// <summary>
+    /// A slave sold to a slaver with no squad keeps no master: the game's slave hand-over keeps the old master squad and owner character (the
+    /// seller's overseer) when the new master is none, and the slave went on following the overseer as its Obedient Slave job.
+    /// </summary>
+    static void Unmaster(CharacterCold c)
+    {
+        c.SlaveMaster = -1;
+        c.SlaveOwnerCharacter = CharacterId.None;
     }
 
     /// <summary>

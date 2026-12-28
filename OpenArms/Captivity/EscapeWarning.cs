@@ -45,7 +45,8 @@ public sealed class EscapeWarning(CaptivityCrew crew)
 
     /// <summary>
     /// The game took a captive for escaping (not its guards): unless it is caged or rising, it is its owner's obeying slave again, and it is warned
-    /// (a slave off on a search, or one already warned, quietly). Fighting the owner's people, or walking off again so soon, it is escaping at once.
+    /// (a slave off on a search, or one already warned, quietly). Fighting the owner's people (<see cref="FightsOwner"/>), or walking off again so
+    /// soon, it is escaping at once.
     /// </summary>
     public void Tagged(CaptiveWorld cw, Held held, int master, bool searching)
     {
@@ -56,9 +57,21 @@ public sealed class EscapeWarning(CaptivityCrew crew)
         c.RecentlyWanted = 0;
         if (searching || OnGrace(held.Id)) return;
 
-        if (c.InCombat) Escape(cw, held, Caller(cw, held));
+        if (FightsOwner(c.InCombat, TargetFaction(cw, c), held.Owner)) Escape(cw, held, Caller(cw, held));
         else Warn(cw, held, Caller(cw, held));
     }
+
+    /// <summary>
+    /// Whether a slave is fighting its owner's people: in a fight whose target is one of the owner's. A slave fighting for its master (the game's
+    /// own slave goal, against raiders of the owner's camp) is not: taken for a runaway at once, every raid on the camp turned its slaves into runaways.
+    /// </summary>
+    public static bool FightsOwner(bool inCombat, int targetFaction, int owner) => inCombat && targetFaction >= 0 && targetFaction == owner;
+
+    /// <summary>
+    /// The faction of the character a fighter's task is aimed at, -1 for none.
+    /// </summary>
+    static int TargetFaction(CaptiveWorld cw, CharacterCold c) =>
+        c.Running is { } running && cw.Resolve(running.Target) is { } target ? target.Cold.Faction : -1;
 
     /// <summary>
     /// Whether the warning takes back a captive the game took for escaping: not in a cell (the game's own) and not in a revolt.
@@ -95,7 +108,7 @@ public sealed class EscapeWarning(CaptivityCrew crew)
         if (!_graceEnds.TryGetValue(held.Id, out double ends) || !Over(ends, cw.Now)) return;
 
         _graceEnds.Remove(held.Id);
-        if (Minder.Obeying(held.Who.Cold) || searching || held.Who.Cold.IsImprisoned) return;
+        if (Minder.Obeying(cw, held.Who) || searching || held.Who.Cold.IsImprisoned) return;
 
         Escape(cw, held, Caller(cw, held));
     }
@@ -115,7 +128,8 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     }
 
     /// <summary>
-    /// The captive is escaping: the guard who saw it and its guards go for it; with nobody there it is simply loose.
+    /// The captive is escaping: the guard who saw it and its guards go for it; with nobody there it is simply loose, and stops where its guards sent
+    /// it (left on its walk, a slave lost by its escort walked on alone to the next town).
     /// </summary>
     void Escape(CaptiveWorld cw, Held held, Found? caller)
     {
@@ -128,6 +142,7 @@ public sealed class EscapeWarning(CaptivityCrew crew)
 
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
+        cw.Halt(held.Who);
     }
 
     /// <summary>

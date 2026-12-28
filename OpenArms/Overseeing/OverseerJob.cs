@@ -53,8 +53,10 @@ public sealed record Round(int Job, string? Cage, PenAction Action, Vector3 Poin
 /// <param name="population">The running world's population data, to dress a captive in irons.</param>
 /// <param name="locking">The lock settings.</param>
 /// <param name="quell">Ends a slave's plot or rising, by lasting id (<see cref="Rebellion.RebellionSystem.Quell"/>), when the overseer catches it.</param>
+/// <param name="sees">Whether an overseer sees a captive (<see cref="OverseerLookout.Sees"/>); null: it sees every captive in the act.</param>
 public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnlyList<PenSight>> pens, Func<Desk, bool> leads,
-    Func<PopulationData?>? population = null, Func<LockSettings>? locking = null, Func<ulong, bool>? quell = null) : IJobSource
+    Func<PopulationData?>? population = null, Func<LockSettings>? locking = null, Func<ulong, bool>? quell = null,
+    Func<CharacterId, CharacterId, bool>? sees = null) : IJobSource
 {
     #region State
 
@@ -435,7 +437,7 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
 
         var who = world.Characters.IdOf(slot);
         if (round.Action == PenAction.Shackle) Shackle(world, slot, who, sight);
-        else if (round.Action == PenAction.Inspect) Inspect(world, slot, sight, quell);
+        else if (round.Action == PenAction.Inspect) Inspect(world, slot, sight, quell, sees is null ? null : captive => sees(who, captive));
         else if (round.Action == PenAction.LetOut) LetOut(world, who, sight);
         else if (round.Action == PenAction.Feed) Feed(world, slot, who, sight);
         else Lock(world, slot, who, sight);
@@ -487,19 +489,35 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     const byte Escaping = 2;
 
     /// <summary>
-    /// The hourly walk past a pen's cage: every captive caught in the act of escaping (<see cref="InTheAct"/>) is stopped (<see cref="Catch"/>);
-    /// then the walk is noted. It never checks the irons of a captive that is sitting still.
+    /// The hourly walk past a pen's cage: every captive the overseer sees (<paramref name="seen"/>, its spot meter, <see cref="OverseerLookout"/>)
+    /// in the act of escaping (<see cref="InTheAct"/>) is stopped (<see cref="Catch"/>); then the walk is noted. It never checks the irons of a
+    /// captive that is sitting still, and a captive that works its lock unseen gets away with it.
     /// </summary>
-    public static void Inspect(World world, int slot, PenSight sight, Func<ulong, bool>? quell = null)
+    public static void Inspect(World world, int slot, PenSight sight, Func<ulong, bool>? quell = null, Func<CharacterId, bool>? seen = null)
     {
         if (world.Characters.Cold(slot) is not { } overseer) return;
 
-        var caught = PenSight.HeldAll(world, sight.Cage).Where(InTheAct).ToList();
+        var caught = PenSight.HeldWithIds(world, sight.Cage).Where(h => InTheAct(h.Cold) && (seen is null || seen(h.Id))).Select(h => h.Cold).ToList();
         foreach (var captive in caught) Catch(world, sight.Cage, overseer, captive, quell);
         if (caught.Count > 0) world.Bark(world.Characters.IdOf(slot), ModText.Get(Pick(Lines.OverseerCatchesPicking, world.Tick)));
 
         var shown = PenSight.HeldIn(world, sight.Cage);
         sight.Pen.Looked(world.GameHours, shown.IsNone ? 0 : world.LastingIds.GetOrGive(shown).Value);
+    }
+
+    /// <summary>
+    /// Stops a slave a character of the player's saw at its locks (<see cref="OverseerLookout.AtLocks"/>) as the walk past does
+    /// (<see cref="Catch"/>), and the one who saw it calls it out (<see cref="Lines.OverseerCatchesPicking"/>).
+    /// </summary>
+    public static void CatchAtLock(World world, CharacterId slave, CharacterId seer, Func<ulong, bool>? quell = null)
+    {
+        var table = world.Characters;
+        if (!table.TryResolveNext(slave, out int at) || table.Cold(at) is not { } captive) return;
+        if (!table.TryResolveNext(seer, out int by) || table.Cold(by) is not { } catcher) return;
+
+        var cage = captive.InWhat is { } fixture ? world.Fixtures.Find(fixture) : null;
+        Catch(world, cage, catcher, captive, quell);
+        world.Bark(seer, ModText.Get(Pick(Lines.OverseerCatchesPicking, world.Tick)));
     }
 
     /// <summary>
@@ -512,13 +530,13 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     /// Stops a captive caught at its locks: it learns stealth from it (<see cref="PickingLesson"/>), its rising or plot ends, the shackles it picked
     /// open are locked again, any loose pair it carries goes into the overseer's pack, and a slave of the player's obeys again.
     /// </summary>
-    static void Catch(World world, Fixture cage, CharacterCold overseer, CharacterCold captive, Func<ulong, bool>? quell)
+    static void Catch(World world, Fixture? cage, CharacterCold overseer, CharacterCold captive, Func<ulong, bool>? quell)
     {
         PickingLesson.Learn(captive);
         quell?.Invoke(PenSight.LastingOf(captive));
         if (LockSystem.OpenShackles(captive) is { Lock: { Broken: false } picked }) picked.Locked = true;
 
-        Confiscate(world, cage, overseer);
+        if (cage is not null) Confiscate(world, cage, overseer);
         if (Played.Faction(world, captive.SlaveOwner)) FixtureRegistry.Enslave(world, captive, captive.SlaveOwner);
     }
 

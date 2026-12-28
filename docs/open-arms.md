@@ -791,6 +791,9 @@ roll call.
 
 1. **Roll call, 6 am:** the guards let out the player and 2 caged slaves, line them up in front of the cells, search them and speak.
 2. **Breakfast:** a slave less than half full is fed a little.
+
+On every other day (caught and caged, waiting to be sold on, on the road) the player gets the same ration once a game day from roll call
+(`CaptivityCrew.Ration`), down, carried or caged alike.
 3. **The dig:** at the nearest iron, copper or stone deposit within 2 km, until 2 ore or 3 game hours, the ore handed to a guard. With no deposit,
    the guards walk them 25 m round the place picking up rubbish for 2 game hours.
 4. **The walk back:** two guards talk of the road ahead, or, where the player is already at its last stop (Rebirth for the Holy Nation, the last

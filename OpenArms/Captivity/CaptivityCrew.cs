@@ -52,6 +52,7 @@ public sealed class CaptivityCrew
         _outings.Remove(id);
         _chased.Remove(id);
         _returning.Remove(id);
+        _rationed.Remove(id);
     }
 
     /// <summary>
@@ -353,6 +354,24 @@ public sealed class CaptivityCrew
         {
             if (cw.Resolve(slave) is { } found) Feed(found.Cold);
         }
+    }
+
+    /// <summary>
+    /// The game day each captive last got its ration (<see cref="Ration"/>). Not saved: after a load a hungry captive may get one more.
+    /// </summary>
+    readonly Dictionary<ulong, long> _rationed = [];
+
+    /// <summary>
+    /// The morning ration of a captive whose stage has no breakfast of its own (<see cref="CaptivityRules.Rationed"/>): fed as at breakfast once a
+    /// game day from roll call on. Without it a captive held in its cell, waiting or on the road was never fed and starved into knockouts.
+    /// </summary>
+    public void Ration(CaptiveWorld cw, Held held)
+    {
+        long? last = _rationed.TryGetValue(held.Id, out long day) ? day : null;
+        if (!CaptivityRules.RationDue(last, cw.Today, cw.HourOfDay)) return;
+
+        _rationed[held.Id] = cw.Today;
+        Feed(held.Who.Cold);
     }
 
     /// <summary>

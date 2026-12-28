@@ -409,6 +409,8 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     void Stage(CaptiveWorld cw, Held held)
     {
         var captive = held.Captive;
+        if (CaptivityRules.Rationed(captive.Stage)) _crew.Ration(cw, held);
+
         switch (captive.Stage)
         {
             case Captivity.Stage.Captured: Caged(cw, held); break;

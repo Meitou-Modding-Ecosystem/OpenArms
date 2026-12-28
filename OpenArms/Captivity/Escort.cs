@@ -136,6 +136,8 @@ public sealed class Escort(CaptivityCrew crew)
             return true;
         }
 
+        if (Bleeds(held.Who.Cold.Medical?.Bleeding ?? 0) && Bandage(cw, held, escort)) return true;
+
         Walk(cw, held, escort, outing);
         return true;
     }
@@ -308,6 +310,39 @@ public sealed class Escort(CaptivityCrew crew)
         var row = held.Who.Cold.Race is { IsRobot: true } ? TaskType.FirstAidRobot : TaskType.FirstAidOrder;
         if (!cw.World.GiveOrder(m.Id, row, held.Who.Id).CanRun) cw.Follow(m.Id, held.Who.Id);
     }
+
+    /// <summary>
+    /// When the escort next tries to bandage each bleeding captive.
+    /// </summary>
+    readonly Dictionary<ulong, double> _bandageNext = [];
+
+    /// <summary>
+    /// The player bleeding on its feet: the nearest escort member on its feet and not fighting gives it first aid while the player stands; true
+    /// while it does. Tended only once down, a slave walked on bleeding bled to death on its feet. Tried again every quarter hour when the
+    /// order cannot start, the march going on meanwhile.
+    /// </summary>
+    bool Bandage(CaptiveWorld cw, Held held, List<Found> escort)
+    {
+        var able = escort.Where(m => !CaptiveWorld.Down(m.Cold) && !m.Cold.InCombat);
+        if (CaptiveWorld.Nearest(able, held.Who.At) is not { } medic) return false;
+
+        if (!Treating(medic.Cold.Running, held.Who.Id))
+        {
+            if (cw.Now < _bandageNext.GetValueOrDefault(held.Id, double.NegativeInfinity)) return false;
+
+            _bandageNext[held.Id] = cw.Now + OrderHours;
+            var row = held.Who.Cold.Race is { IsRobot: true } ? TaskType.FirstAidRobot : TaskType.FirstAidOrder;
+            if (!cw.World.GiveOrder(medic.Id, row, held.Who.Id).CanRun) return false;
+        }
+
+        cw.Halt(held.Who);
+        return true;
+    }
+
+    /// <summary>
+    /// Whether a player losing <paramref name="rate"/> blood a second is bleeding.
+    /// </summary>
+    public static bool Bleeds(float rate) => rate > 0;
 
     /// <summary>
     /// Whether an escort member is giving the player first aid now.

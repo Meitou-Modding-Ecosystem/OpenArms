@@ -366,7 +366,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     {
         CaptivityBook.CountDay(held.Captive, cw.Today);
         if (AtWork(cw, held)) CaptivityBook.Worked(held.Captive, hours);
-        if (!Sly(held.Who.Cold) || Catcher(cw, held) is not { } guard) return;
+        if (!Sly(held.Who.Cold) || cw.Witness(cw.Guards(held.Owner, held.Who.At, CatchReach), held.Who) is not { } guard) return;
 
         if (CageRounds.AtLock(held.Who.Cold.Running?.Row)) CageRounds.Stop(cw, held, guard);
         if (cw.Now - _caught.GetValueOrDefault(held.Id, double.NegativeInfinity) < 1) return;
@@ -374,24 +374,6 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _caught[held.Id] = cw.Now;
         CaptivityBook.Caught(held.Captive);
     }
-
-    /// <summary>
-    /// The guard who catches a sly captive: the nearest within <see cref="CatchReach"/> who sees it; at a lock also the nearest close enough to touch
-    /// the cage (<see cref="CaptiveWorld.UseReach"/>), who hears the pick whatever the light or where it looks. Null for none.
-    /// </summary>
-    static Found? Catcher(CaptiveWorld cw, Held held)
-    {
-        var guards = cw.Guards(held.Owner, held.Who.At, CatchReach);
-        if (cw.Witness(guards, held.Who) is { } seeing) return seeing;
-        if (!CageRounds.AtLock(held.Who.Cold.Running?.Row)) return null;
-
-        return CaptiveWorld.Nearest(guards.Where(g => Hears(Vector3.Distance(g.At, held.Who.At))), held.Who.At);
-    }
-
-    /// <summary>
-    /// Whether a guard <paramref name="apart"/> from a slave at a lock hears it without seeing it: close enough to touch the cage.
-    /// </summary>
-    public static bool Hears(float apart) => apart <= CaptiveWorld.UseReach;
 
     /// <summary>
     /// Whether a captive is at work: working a machine, or out at the day's work under guard in work hours, at its machine or on the rubbish round.

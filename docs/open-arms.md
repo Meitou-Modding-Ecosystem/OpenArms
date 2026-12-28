@@ -873,8 +873,7 @@ game's own call of an escapee waits for the warning.
 to, or on the rubbish round), +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
 within 20 m who sees a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`). Seeing is the engine's
-own sight at the guard's last look (view, light, walls and the slave's stealth, `CaptiveWorld.Witness`); a guard yet to look counts as seeing. A guard within 4 m
-(close enough to touch the cage) hears a lock being worked whatever the light or where it looks. One caught picking
+own sight at the guard's last look (view, light, walls and the slave's stealth, `CaptiveWorld.Witness`); a guard yet to look counts as seeing. One caught picking
 the lock (not cutting or forcing its irons, `CageRounds.Picking`) learns a level of stealth, up to 100 (`PickingLesson`).
 
 ### Earned freedom

@@ -138,11 +138,4 @@ public sealed class CaptiveObedienceTests
     [InlineData(null, true)]
     public void A_guard_catches_a_slave_only_when_its_last_look_saw_it(bool? sees, bool spots) =>
         Assert.Equal(spots, CaptiveWorld.Spots(sees));
-
-    [Theory]
-    [InlineData(0f, true)]
-    [InlineData(CaptiveWorld.UseReach, true)]
-    [InlineData(CaptiveWorld.UseReach + 1, false)]
-    public void A_guard_by_the_cage_hears_a_lock_picked_whatever_the_light(float apart, bool hears) =>
-        Assert.Equal(hears, CaptivitySystem.Hears(apart));
 }

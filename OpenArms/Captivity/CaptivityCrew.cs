@@ -184,15 +184,18 @@ public sealed class CaptivityCrew
 
     /// <summary>
     /// The leash on a captive out under guard: a warning at <see cref="CaptivityRules.LeashWarning"/> from the nearest guard, a chase at
-    /// <see cref="CaptivityRules.LeashChase"/>. False when it has no guard left.
+    /// <see cref="CaptivityRules.LeashChase"/>, measured from the way to the work it was <paramref name="sentTo"/> when that is nearer
+    /// (<see cref="CaptivityRules.LeashDistance"/>). False when it has no guard left.
     /// </summary>
-    public bool Leash(CaptiveWorld cw, Held held)
+    public bool Leash(CaptiveWorld cw, Held held, Vector3? sentTo = null)
     {
         var guards = Watchers(cw, held);
         if (guards.Count == 0) return false;
 
         var nearest = CaptiveWorld.Nearest(guards, held.Who.At)!.Value;
-        switch (CaptivityRules.Leash(Vector3.Distance(nearest.At, held.Who.At)))
+        var from = sentTo is null ? (Vector3?)null : held.Captive.Place;
+        float off = CaptivityRules.LeashDistance(Vector3.Distance(nearest.At, held.Who.At), held.Who.At, from, sentTo);
+        switch (CaptivityRules.Leash(off))
         {
             case 0:
                 held.Captive.Warned = false;
@@ -214,8 +217,7 @@ public sealed class CaptivityCrew
     /// </summary>
     public void Raise(CaptiveWorld cw, Held held, Found caller, string[] lines)
     {
-        var guards = GuardsOf(cw, held).Where(g => g.Id != caller.Id).Prepend(caller).ToList();
-        Chase(cw, held, guards, caller, lines);
+        Chase(cw, held, GuardsOf(cw, held), caller, lines);
     }
 
     /// <summary>
@@ -228,7 +230,20 @@ public sealed class CaptivityCrew
         _chased.Add(held.Id);
         if (_spared.ContainsKey(held.Who.Id)) _spared = _spared.Where(s => s.Key != held.Who.Id).ToFrozenDictionary();
         cw.Bark(caller.Id, CaptiveWorld.Pick(lines ?? CaptivityLines.LeashChase, (ulong)cw.World.Tick));
-        foreach (var guard in guards) cw.Attack(guard.Id, held.Who.Id);
+        foreach (var guard in Chasers(guards.Where(g => g.Id != caller.Id).Prepend(caller).ToList(), held.Who.At)) cw.Attack(guard.Id, held.Who.Id);
+    }
+
+    /// <summary>
+    /// The guards who go for a captive: the first (the caller, when it leads the list) and the nearest others, <see cref="CaptivityRules.Chasers"/>
+    /// in all. Every guard of a place ordered at once sent a whole Reaver town after one slave.
+    /// </summary>
+    public static List<Found> Chasers(IReadOnlyList<Found> guards, Vector3 at)
+    {
+        if (guards.Count == 0) return [];
+
+        var rest = guards.Skip(1).ToList();
+        var nearest = CaptivityRules.NearestOf([.. rest.Select(g => g.At)], at, CaptivityRules.Chasers - 1);
+        return [guards[0], .. nearest.Select(i => rest[i])];
     }
 
     /// <summary>
@@ -239,7 +254,8 @@ public sealed class CaptivityCrew
     {
         if (!CaptiveWorld.Down(held.Who.Cold))
         {
-            foreach (var guard in GuardsOf(cw, held).Where(g => g.Cold.Running?.Target != held.Who.Id)) cw.Attack(guard.Id, held.Who.Id);
+            var chasers = Chasers([.. GuardsOf(cw, held).OrderBy(g => Vector3.DistanceSquared(g.At, held.Who.At))], held.Who.At);
+            foreach (var guard in chasers.Where(g => g.Cold.Running?.Target != held.Who.Id)) cw.Attack(guard.Id, held.Who.Id);
             return;
         }
 

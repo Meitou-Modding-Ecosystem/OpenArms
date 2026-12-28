@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.133",
+    "lines": [
+      "Playing as a slave: on the road a guard now leads the way and you follow, so passing guards of your owner no longer take you for a runaway."
+    ]
+  },
+  {
     "version": "0.4.132",
     "lines": [
       "Playing as a slave: on the road the nearest escort guard now counts as your owner, so you are no longer marked as escaping when their leader wanders off, and if you are knocked out on the road the escort gives you first aid and waits for you instead of leaving you to bleed out."

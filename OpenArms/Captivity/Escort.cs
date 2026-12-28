@@ -80,7 +80,6 @@ public sealed class Escort(CaptivityCrew crew)
 
         captive.Destination = destination;
         captive.NextStop = Next(cw, held.Who.At, destination);
-        FixtureRegistry.Enslave(cw.World, held.Who.Cold, held.Owner, escort.SquadId);
         CaptivityBook.Enter(captive, Stage.Travelling, cw.Now);
         crew.EndOuting(held.Id);
     }
@@ -156,11 +155,17 @@ public sealed class Escort(CaptivityCrew crew)
         }
 
         if (held.Who.Cold.IsImprisoned) cw.LetOut(held.Who.Id);
+        FixtureRegistry.Enslave(cw.World, held.Who.Cold, held.Owner, carrier.Cold.SquadId);
         Gear.Pack(cw, held.Id, held.Captive, carrier);
         crew.Say(cw, held, CaptivityLines.EscortSetsOut);
         outing.Begin(cw.Now);
         outing.Opened = true;
     }
+
+    /// <summary>
+    /// Whether the captive's escort has come for it and set out: until then the place's guards stay its master.
+    /// </summary>
+    public bool Here(ulong id) => crew.Began(id);
 
     /// <summary>
     /// Caged or camped for the night: at roll call the escort sets out again.

@@ -55,7 +55,7 @@ public sealed class EscapeWarning(CaptivityCrew crew)
 
         FixtureRegistry.Enslave(cw.World, c, held.Owner, master);
         c.RecentlyWanted = 0;
-        if (searching || OnGrace(held.Id)) return;
+        if (searching || OnGrace(held.Id) || Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone)) return;
 
         if (FightsOwner(c.InCombat, TargetFaction(cw, c), held.Owner)) Escape(cw, held, Caller(cw, held));
         else Warn(cw, held, Caller(cw, held));
@@ -72,6 +72,11 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     /// </summary>
     static int TargetFaction(CaptiveWorld cw, CharacterCold c) =>
         c.Running is { } running && cw.Resolve(running.Target) is { } target ? target.Cold.Faction : -1;
+
+    /// <summary>
+    /// Whether a captive can't be running: down or carried (one a guard carried back to its cell was taken for escaping and chased on its shoulder).
+    /// </summary>
+    public static bool Helpless(bool down, bool carried) => down || carried;
 
     /// <summary>
     /// Whether the warning takes back a captive the game took for escaping: not in a cell (the game's own) and not in a revolt.
@@ -108,7 +113,8 @@ public sealed class EscapeWarning(CaptivityCrew crew)
         if (!_graceEnds.TryGetValue(held.Id, out double ends) || !Over(ends, cw.Now)) return;
 
         _graceEnds.Remove(held.Id);
-        if (Minder.Obeying(cw, held.Who) || searching || held.Who.Cold.IsImprisoned) return;
+        var c = held.Who.Cold;
+        if (Minder.Obeying(cw, held.Who) || searching || c.IsImprisoned || Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone)) return;
 
         Escape(cw, held, Caller(cw, held));
     }

@@ -783,6 +783,9 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 
 ### The first day
 
+A day (the first day, the road) starts at roll call, or within 2 game hours of it for a slave down at 6 am; one up later waits for the next
+roll call.
+
 1. **Roll call, 6 am:** the guards let out the player and 2 caged slaves, line them up in front of the cells, search them and speak.
 2. **Breakfast:** a slave less than half full is fed a little.
 3. **The dig:** at the nearest iron, copper or stone deposit within 2 km, until 2 ore or 3 game hours, the ore handed to a guard. With no deposit,
@@ -792,7 +795,7 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 
 ### Sold on
 
-- The morning after, a slaver escort of 4 comes to the cell, takes the gear and walks the player in irons town by town (legs up to 15 km) to
+- The morning after, a slaver escort of 4 comes to the cell (the place's guards stay the player's master until it is there), takes the gear and walks the player in irons town by town (legs up to 15 km) to
   Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves (a player held at Rebirth is the Holy Nation's, whatever its owner's
   faction is called). Where the player is already held at its last stop, it is bought or kept there.
 - From 14:00 the escort cages the player in the town it reaches (a free cell within 300 m of its centre, the gear locked by it); between towns at
@@ -847,7 +850,8 @@ owner's obeying slave again and its minder (else the owner's nearest person with
 - Stopped, or back at its Obedient Slave work (not sneaking, no player order under way), it is let be.
 - Still walking off, it is escaping: the caller says so (`CaptivityLines.MinderAlarm`) and the captive's guards go for it.
 - Fighting the owner's people (its fight aimed at one of them, not a raider it fights for its master), or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
-- A slave off on a search is let go without a warning.
+- A slave off on a search, down or carried is let go without a warning.
+- An escaped slave the game lets lie low to an ex-slave (12 hours after its escape) is still chased and carried back while its guards are after it.
 - Escaping with nobody there to call to it, it stops where its guards sent it and is loose.
 
 The owner's people start no fight with a captive that isn't chased, escaped, rising or caged, unless it is a defence or the player ordered it, so the

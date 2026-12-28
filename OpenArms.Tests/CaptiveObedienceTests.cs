@@ -100,4 +100,35 @@ public sealed class CaptiveObedienceTests
     [InlineData(10, 9, 2, true)]
     public void The_guards_give_up_a_chase_with_none_of_them_standing_or_after_an_hour(double since, double now, int standing, bool givesUp) =>
         Assert.Equal(givesUp, CaptivityCrew.GivesUp(since, now, standing));
+
+    [Fact]
+    public void Until_its_escort_has_come_a_captive_answers_to_its_place_guards()
+    {
+        Assert.Equal(3, CaptivityRules.MasterOf(Stage.Travelling, escort: 1, minder: 2, place: 3, ownerCharacters: true, escortHere: false));
+        Assert.Equal(1, CaptivityRules.MasterOf(Stage.Travelling, escort: 1, minder: 2, place: 3, ownerCharacters: true, escortHere: true));
+    }
+
+    [Theory]
+    [InlineData(5.9, false)]
+    [InlineData(6, true)]
+    [InlineData(7.9, true)]
+    [InlineData(8, false)]
+    [InlineData(17, false)]
+    public void A_captive_down_at_roll_call_starts_its_day_only_that_morning(double hour, bool starts) =>
+        Assert.Equal(starts, CaptivityRules.StartHours(hour));
+
+    [Theory]
+    [InlineData((byte)0, false)]
+    [InlineData((byte)1, false)]
+    [InlineData((byte)2, true)]
+    [InlineData((byte)3, true)]
+    public void An_ex_slave_lying_low_is_still_an_escapee_to_its_guards(byte state, bool escapee) =>
+        Assert.Equal(escapee, CaptivitySystem.Escapee(state));
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void A_captive_down_or_carried_is_never_warned_or_chased(bool down, bool carried, bool helpless) =>
+        Assert.Equal(helpless, EscapeWarning.Helpless(down, carried));
 }

@@ -35,6 +35,11 @@ public sealed class CaptivityCrew
     public Outing OutingOf(ulong id) => _outings.TryGetValue(id, out var outing) ? outing : _outings[id] = new Outing();
 
     /// <summary>
+    /// Whether a captive's day out has begun (without starting one).
+    /// </summary>
+    public bool Began(ulong id) => _outings.TryGetValue(id, out var outing) && !double.IsNaN(outing.Began);
+
+    /// <summary>
     /// Ends a captive's day out.
     /// </summary>
     public void EndOuting(ulong id) => _outings.Remove(id);

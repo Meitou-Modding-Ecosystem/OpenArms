@@ -12,7 +12,7 @@ namespace OpenArms.Overseeing;
 /// meters"): Open Arms' own spot meter for each watcher and slave, filled the way
 /// the game fills an NPC's meter on a sneaking player (engine docs/game/perception.md "Spotting a sneaker"): the view cone, the light, the runaway's
 /// stealth and posture, and the overseer's task. The game gives a player's character no cone and no stealth test, so its own meter would find any
-/// sneaker in sight range within seconds; its senses still decide the line of sight. Not saved: after a load the meters start empty.
+/// sneaker in sight range within seconds; the engine's sight ray decides the line of sight. Not saved: after a load the meters start empty.
 /// </summary>
 public sealed class OverseerLookout
 {
@@ -154,7 +154,7 @@ public sealed class OverseerLookout
     /// <summary>
     /// The view factor of an overseer on a sneaking runaway, as an NPC sees a sneaking player (<see cref="AggroSystem.SneakVisibility"/>): its
     /// facing, the range with the light of both (<see cref="SightMap.Range"/>), the runaway's stealth and a crawler's posture; 0 when out of view, or
-    /// when the game's senses find no line of sight to it. Without the game's sight the line is taken as clear.
+    /// when something solid stands between them (<see cref="InLine"/>).
     /// </summary>
     static float View(World world, int slot, CharacterCold overseer, int target, CharacterCold runaway, float stealth)
     {
@@ -169,14 +169,10 @@ public sealed class OverseerLookout
     }
 
     /// <summary>
-    /// Whether the game's senses of the overseer see the runaway (in range, nothing in the way); true without the game's sight.
+    /// Whether nothing solid stands between the overseer and the runaway: the engine's sight ray (<see cref="EngineSight.Clear"/>). Not its
+    /// senses: they hold no entry on the watcher's own slaves, so none was ever seen.
     /// </summary>
-    static bool InLine(World world, int slot, int target)
-    {
-        if (world.SystemOf<AggroSystem>() is not { } sight) return true;
-
-        return sight.SensesOf(slot) is { } senses && senses.Sees(world.Characters.IdOf(target));
-    }
+    static bool InLine(World world, int slot, int target) => EngineSight.Clear(world, slot, target);
 
     /// <summary>
     /// A meter after <paramref name="seconds"/> in view at <paramref name="v"/>: it fills by the seconds over the game's spot time

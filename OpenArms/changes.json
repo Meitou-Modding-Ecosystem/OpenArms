@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.128",
+    "lines": [
+      "Fixed your characters never seeing your slaves at their locks, and guards now use the game's own sight to see slaves picking locks."
+    ]
+  },
+  {
     "version": "0.4.127",
     "lines": [
       "Your slaves picking their cage or their irons are caught only when one of your characters sees them at it. A skilled sneak in the dark or behind your backs can get away with it, a clumsy one is seen fast."

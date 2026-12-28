@@ -133,9 +133,11 @@ public sealed class CaptiveObedienceTests
         Assert.Equal(helpless, EscapeWarning.Helpless(down, carried));
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    [InlineData(null, true)]
-    public void A_guard_catches_a_slave_only_when_its_last_look_saw_it(bool? sees, bool spots) =>
-        Assert.Equal(spots, CaptiveWorld.Spots(sees));
+    [InlineData(0.4f, true)]
+    [InlineData(0f, false)]
+    public void A_guard_catches_a_slave_only_when_it_sees_it(float view, bool spots) =>
+        Assert.Equal(spots, CaptiveWorld.Spots(view));
+
+    [Fact]
+    public void The_engines_sight_test_and_ray_are_found() => Assert.True(EngineSight.Found);
 }

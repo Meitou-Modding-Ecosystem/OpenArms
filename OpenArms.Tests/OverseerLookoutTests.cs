@@ -146,6 +146,21 @@ public sealed class OverseerLookoutTests
     }
 
     [Fact]
+    public void A_ridge_between_hides_a_clumsy_slave_at_its_irons()
+    {
+        var world = World((_, z) => z is > 300 and < 700 ? 200 : 0);
+        var watcher = Overseer(world);
+        var slave = Runaway(world, new Vector3(0, 0, 1000), stealth: 5, sneaks: false);
+        Cold(world, slave).Inventory!.Items.Add(Irons());
+        var lookout = new OverseerLookout();
+
+        for (float t = 0; t < 60; t += Look) lookout.Step(world, [], Look);
+
+        Assert.Empty(lookout.AtLocks);
+        Assert.False(lookout.Sees(watcher, slave));
+    }
+
+    [Fact]
     public void A_slave_out_of_its_irons_is_not_watched_at_a_lock()
     {
         var world = World();
@@ -209,9 +224,9 @@ public sealed class OverseerLookoutTests
         return spotted;
     }
 
-    static World World()
+    static World World(Func<float, float, float>? ground = null)
     {
-        var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability(ground ?? ((_, _) => 0)));
         world.Player.Faction = Host;
         return world;
     }

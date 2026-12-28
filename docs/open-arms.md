@@ -797,8 +797,10 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
   faction is called). Where the player is already held at its last stop, it is bought or kept there.
 - From 14:00 the escort cages the player in the town it reaches (a free cell within 300 m of its centre, the gear locked by it); between towns at
   night, or with no free cell, it camps round the player. It sets out again at roll call.
-- At Eyesocket the town's slavers buy the player and standing starts again at 0. The Holy Nation keeps its own at Rebirth. The new owner's guards
-  come and its nearest person welcomes the slaves.
+- At Eyesocket the escort walks the player to the town's nearest slaver within 300 m (a character whose dialogue buys slaves, as the overseer's
+  market trip finds), who buys it as the player's own slaves are bought (Selling slaves): the slaver says the price and the player becomes its
+  faction's slave. With no slaver there the town's faction takes it. Standing starts again at 0. The Holy Nation keeps its own at Rebirth.
+  The new owner's guards come and its nearest person welcomes the slaves.
 
 ### Daily work
 

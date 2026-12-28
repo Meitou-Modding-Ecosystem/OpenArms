@@ -1897,7 +1897,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             if (!table.Next[slot].Alive || table.Cold(slot) is not { IsPlayer: false, SlaveState: 0, IsImprisoned: false } c) continue;
             if (c.Faction < 0 || Played.Faction(world, c.Faction) || pop.Relations.IsHostile(c.Faction, player)) continue;
             if (roaming.Contains(c.SquadId)) continue;
-            if (!Deals(SetOf(world, pop, c, slot), effect) || !Friendly(world, overseer, table.IdOf(slot))) continue;
+            if (!Deals(SlaveSale.DialogueOf(world, pop, c, slot), effect) || !Friendly(world, overseer, table.IdOf(slot))) continue;
 
             yield return (table.IdOf(slot), table.Next[slot].Position);
         }
@@ -1909,16 +1909,6 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     public static HashSet<int> Roaming(World world) =>
         [.. world.Platoons.All.Where(p => p is { SquadId: >= 0, Pinned: false }).Select(p => p.SquadId)];
-
-    /// <summary>
-    /// A character's dialogue (its record, its squad's template and its role, MeitouClient docs/game/dialogue.md "Who has which dialogue").
-    /// </summary>
-    static DialogueSet SetOf(World world, PopulationData pop, CharacterCold c, int slot)
-    {
-        var squad = c.SquadId >= 0 ? world.Squads.Find(c.SquadId) : null;
-        bool leader = squad is not null && squad.Leader == world.Characters.IdOf(slot);
-        return pop.Dialogue.SetFor(c.RecordId, squad?.TemplateId, leader, player: false, animal: false);
-    }
 
     /// <summary>
     /// Whether a dialogue carries the effect, remembered per dialogue.

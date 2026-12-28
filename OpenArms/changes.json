@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.123",
+    "lines": [
+      "Playing as a slave: at Eyesocket your escort takes you to a slaver, who buys you the way he buys your own slaves."
+    ]
+  },
+  {
     "version": "0.4.122",
     "lines": [
       "Playing as a slave: walking to a far dig no longer counts as running away, and a runaway is chased by a few guards, not a whole town."

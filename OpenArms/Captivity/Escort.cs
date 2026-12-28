@@ -1,12 +1,13 @@
 using System.Numerics;
+using Meitou.Simulation;
 using Meitou.Simulation.Locks;
 
 namespace OpenArms.Captivity;
 
 /// <summary>
 /// Sold on (docs/open-arms.md "Sold on"): the morning after the first day a slaver escort walks the player in irons town by town to Eyesocket, or to
-/// Rebirth for the Holy Nation, which buys no slaves; each evening it cages the player in the town it reached. At Eyesocket the Eyesocket slavers buy
-/// the player; at Rebirth the Holy Nation keeps it. Where the place holding the player is the last slave trading place, the player is bought there.
+/// Rebirth for the Holy Nation, which buys no slaves; each evening it cages the player in the town it reached. At Eyesocket it walks the player to
+/// the nearest slaver, who buys it as the overseer's market trip's slaves are bought; at Rebirth the Holy Nation keeps it. Where the place holding the player is the last slave trading place, the player is bought there.
 /// Then the new owner welcomes its slaves and the daily work begins.
 /// </summary>
 /// <param name="crew">What the steps share.</param>
@@ -214,7 +215,7 @@ public sealed class Escort(CaptivityCrew crew)
         captive.Town = captive.NextStop;
         if (captive.NextStop == captive.Destination)
         {
-            Arrive(cw, held, captive.Destination);
+            Sell(cw, held, escort, outing, captive.Destination, town);
             return;
         }
 
@@ -246,13 +247,63 @@ public sealed class Escort(CaptivityCrew crew)
     #region The end of the road
 
     /// <summary>
-    /// The end of the road at <paramref name="site"/>: caged there, sold to the town's slavers unless the Holy Nation keeps the player, the gear
-    /// locked by the cell, the place's guards come, and the new owner's welcome.
+    /// How far round the end of the road the escort looks for a slaver to sell the player to: 300 m from the town's centre.
     /// </summary>
-    public void Arrive(CaptiveWorld cw, Held held, int site)
+    public const float SlaverReach = TownCageReach;
+
+    /// <summary>
+    /// At the last stop the escort sells the player as the overseer's market trip sells slaves (<see cref="Slavery.SlaveSale.SellCaptive"/>): it
+    /// walks the player to the town's nearest slaver, who buys it once it stands within <see cref="Slavery.SlaveSale.Reach"/>. The Holy Nation keeps
+    /// its own, and a town with no slaver there takes the player as its own faction's.
+    /// </summary>
+    void Sell(CaptiveWorld cw, Held held, List<Found> escort, Outing outing, int site, Vector3 town)
+    {
+        if (NewOwner(cw, held.Owner, site) == held.Owner || SlaverAt(cw, held, town) is not { } slaver)
+        {
+            Arrive(cw, held, site);
+            return;
+        }
+
+        if (Vector3.Distance(slaver.At, held.Who.At) <= SaleDistance)
+        {
+            Arrive(cw, held, site, slaver.Id);
+            return;
+        }
+
+        if (cw.Now < outing.Next) return;
+
+        outing.Next = cw.Now + OrderHours;
+        cw.Walk(held.Who.Id, slaver.At);
+        CaptivityCrew.Surround(cw, escort, held.Who.At, Close);
+    }
+
+    /// <summary>
+    /// How near the slaver the player is walked before the sale: well inside the sale's reach, so a slaver who steps about still buys.
+    /// </summary>
+    public const float SaleDistance = Slavery.SlaveSale.Reach / 2;
+
+    /// <summary>
+    /// The slaver nearest the player within <see cref="SlaverReach"/> of the town's centre: a free character no human plays, not the seller's,
+    /// whose dialogue buys slaves (<see cref="Slavery.SlaveSale.Buys"/>); null for none.
+    /// </summary>
+    static Found? SlaverAt(CaptiveWorld cw, Held held, Vector3 town)
+    {
+        var slavers = cw.All()
+            .Where(f => f.Cold is { IsPlayer: false, SlaveState: 0, IsImprisoned: false } c && c.Faction >= 0 && c.Faction != held.Owner)
+            .Where(f => Vector3.Distance(f.At, town) <= SlaverReach && !Played.Faction(cw.World, f.Cold.Faction))
+            .Where(f => Slavery.SlaveSale.Buys(cw.World, cw.Population, f.Cold, f.Slot));
+        return CaptiveWorld.Nearest(slavers, held.Who.At);
+    }
+
+    /// <summary>
+    /// The end of the road at <paramref name="site"/>: sold to <paramref name="slaver"/> when the escort found one (its faction the new owner), else
+    /// to the town's slavers unless the Holy Nation keeps the player; caged there, the gear locked by the cell, the place's guards come, and the new
+    /// owner's welcome.
+    /// </summary>
+    public void Arrive(CaptiveWorld cw, Held held, int site, CharacterId? slaver = null)
     {
         var captive = held.Captive;
-        int owner = NewOwner(cw, held.Owner, site);
+        int owner = slaver is { } buyer && Bought(cw, held, buyer) is >= 0 and var faction ? faction : NewOwner(cw, held.Owner, site);
         Settle(cw, held, site);
         if (owner != held.Owner) CaptivityBook.Sold(captive, cw.FactionId(owner));
         else CaptivityBook.Moved(captive);
@@ -266,6 +317,16 @@ public sealed class Escort(CaptivityCrew crew)
         Welcome(cw, settled);
         CaptivityBook.Enter(captive, Stage.Working, cw.Now);
         crew.EndOuting(held.Id);
+    }
+
+    /// <summary>
+    /// The slaver buys the player: answers its faction, -1 when it could not buy.
+    /// </summary>
+    static int Bought(CaptiveWorld cw, Held held, CharacterId slaver)
+    {
+        if (Slavery.SlaveSale.SellCaptive(cw.World, held.Who.Slot, slaver, held.Owner) == 0) return -1;
+
+        return cw.Resolve(slaver) is { } found ? found.Cold.Faction : -1;
     }
 
     /// <summary>

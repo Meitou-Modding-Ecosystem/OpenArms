@@ -1,0 +1,101 @@
+using Meitou.Data.Gameplay.Ai;
+using Meitou.Simulation;
+using Meitou.Simulation.Ai;
+using OpenArms.Captivity;
+
+namespace OpenArms.Tests;
+
+/// <summary>
+/// What a slave under its guards counts as (docs/open-arms.md "Playing as a slave"): walking where they sent it, fighting for its master, led out
+/// of its cell by the game's slave work, at its day's work; and how long a chase goes on.
+/// </summary>
+public sealed class CaptiveObedienceTests
+{
+    static readonly CharacterId Slave = new(7, 1);
+
+    static RunningTask Run(TaskType row, TaskSource source = TaskSource.Order, long tick = 10) =>
+        new(CharacterTask.Follow, row, source, -1, CharacterId.None, null, tick);
+
+    [Fact]
+    public void A_walk_its_guards_ordered_is_obeying_and_a_later_order_of_the_players_is_not()
+    {
+        var orders = new CaptivityOrders();
+        var ours = Run(TaskType.MoveCusOrdered);
+        orders.Gave(Slave, ours);
+
+        Assert.True(orders.Ours(Slave, ours));
+        Assert.True(orders.Ours(Slave, Run(TaskType.MoveCusOrdered)));
+        Assert.False(orders.Ours(Slave, Run(TaskType.MoveCusOrdered, tick: 11)));
+        Assert.False(orders.Ours(Slave, null));
+        Assert.False(orders.Ours(new CharacterId(8, 1), ours));
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public void Only_an_order_none_of_ours_started_is_the_players(bool order, bool ours, bool players) =>
+        Assert.Equal(players, CaptivityOrders.PlayersOrder(order, ours));
+
+    [Fact]
+    public void Obeying_the_guards_walk_lets_a_slave_far_from_its_minder_be()
+    {
+        bool obeying = Minder.Obeys(obeysState: true, hasJob: true, CaptivityOrders.PlayersOrder(order: true, ours: true));
+
+        Assert.False(Minder.Escaping(Minder.Reach * 5, obeying));
+    }
+
+    [Fact]
+    public void The_record_of_orders_starts_again_when_full()
+    {
+        var orders = new CaptivityOrders();
+        for (int i = 0; i < CaptivityOrders.Most; i++) orders.Gave(new CharacterId(i, 1), Run(TaskType.MoveCusOrdered));
+
+        orders.Gave(Slave, Run(TaskType.MoveCusOrdered));
+
+        Assert.True(orders.Ours(Slave, Run(TaskType.MoveCusOrdered)));
+        Assert.False(orders.Ours(new CharacterId(0, 1), Run(TaskType.MoveCusOrdered)));
+    }
+
+    [Theory]
+    [InlineData(true, 3, 3, true)]
+    [InlineData(true, 5, 3, false)]
+    [InlineData(true, -1, 3, false)]
+    [InlineData(false, 3, 3, false)]
+    public void Only_a_fight_against_the_owners_people_is_an_escape_at_once(bool inCombat, int targetFaction, int owner, bool fights) =>
+        Assert.Equal(fights, EscapeWarning.FightsOwner(inCombat, targetFaction, owner));
+
+    [Theory]
+    [InlineData(false, false, TaskType.FollowSlavemaster, TaskSource.Job, true)]
+    [InlineData(false, false, TaskType.FollowSlavemaster, TaskSource.Goal, true)]
+    [InlineData(true, false, TaskType.FollowSlavemaster, TaskSource.Job, false)]
+    [InlineData(false, true, TaskType.FollowSlavemaster, TaskSource.Job, false)]
+    [InlineData(false, false, TaskType.FollowSlavemaster, TaskSource.Order, false)]
+    [InlineData(false, false, TaskType.MoveCusOrdered, TaskSource.Order, false)]
+    public void A_captive_the_games_slave_work_leads_out_of_its_cell_between_roll_calls_goes_back(bool caged, bool downOrCarried, TaskType row,
+        TaskSource source, bool ledOut) =>
+        Assert.Equal(ledOut, CaptivitySystem.LedOut(caged, downOrCarried, row, source));
+
+    [Fact]
+    public void An_idle_captive_out_of_its_cell_is_left_to_the_player() => Assert.False(CaptivitySystem.LedOut(false, false, null, null));
+
+    [Theory]
+    [InlineData(true, false, false, null, true)]
+    [InlineData(false, true, false, 50f, true)]
+    [InlineData(false, true, false, CaptiveWork.NodeReach, true)]
+    [InlineData(false, true, false, CaptiveWork.NodeReach + 1, false)]
+    [InlineData(false, true, false, null, true)]
+    [InlineData(false, true, true, 50f, false)]
+    [InlineData(false, false, false, 50f, false)]
+    public void A_slave_out_at_its_days_work_counts_as_working_without_a_machine_of_its_own(bool operating, bool sent, bool downOrCaged,
+        float? fromMachine, bool works) =>
+        Assert.Equal(works, CaptivitySystem.Works(operating, sent, downOrCaged, fromMachine));
+
+    [Theory]
+    [InlineData(10, 10.5, 2, false)]
+    [InlineData(10, 10.5, 0, true)]
+    [InlineData(10, 10 + CaptivityCrew.ChaseHours, 2, true)]
+    [InlineData(10, 9, 2, true)]
+    public void The_guards_give_up_a_chase_with_none_of_them_standing_or_after_an_hour(double since, double now, int standing, bool givesUp) =>
+        Assert.Equal(givesUp, CaptivityCrew.GivesUp(since, now, standing));
+}

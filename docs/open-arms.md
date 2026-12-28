@@ -690,8 +690,8 @@ player's offer of their own slaves to the same choices (`Lines.SellSlaves`, reco
 - It pays for each by its combat skill, the average of its best attack (melee or martial arts), melee defence, dodge, strength and toughness:
   skill x 400 / 3 cats, rounded to 10, at least 400. A fresh recruit fetches 400, one with combat skills around 30 fetches 4000, one around 60
   8000. It says the total (`Lines.SlaverPaid`).
-- Each sold slave becomes the slaver faction's slave, obeying the slaver's squad. Its duty ends at once, so a caravan slave stops following the
-  overseer.
+- Each sold slave becomes the slaver faction's slave, obeying the slaver's squad (a slaver with no squad leaves it with no master and no owner
+  character, where the game's hand-over keeps the old ones). Its duty ends at once, so a caravan slave stops following the overseer.
 
 ## Loans
 
@@ -808,9 +808,12 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
   (a farm, a well, a mine or a refinery, by day), march them there and set them to it. With no job, they walk the rubbish round. At 20:00 they are
   caged again.
 - **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guard who saw it and the 3
-  guards nearest the player attack, and the downed player is caged again with standing at 0. A slave the guards sent to work (the first day's dig,
+  guards nearest the player attack, and the downed player is caged again with standing at 0. Only those 4 keep after it; with none of them
+  standing, or after 1 game hour, they give up and it is loose. A slave the guards sent to work (the first day's dig,
   the daily job) is measured from the way between its place and that work too, so guards held back by a town's own orders don't make a slave on
   its way a runaway. On the road the leash holds once the escort has set out with the player.
+- **Between roll calls** (caged on arrival and waiting for the road) a player the game's own slave work leads out of its cell (its master's Gather
+  slaves, Follow slavemaster) is put back at once.
 - **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not
   in after 0.8 game hours (1.6 while carried), or with no guard who can lift it, it is put straight in; up on its own feet, it is let be.
 
@@ -831,7 +834,7 @@ ARMOUR record named from "Mercenary Plate", in place of what it wore in that slo
   goals the Obedient Slave job works through. On a game without owner characters (`FixtureRegistry.SetSlaveOwner`, found by reflection) the
   minder's squad is the master instead.
 - Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.
-- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) and
+- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order: a walk, work or follow its guards ordered is no player's order) and
   not off on a search is warned (The warning). An obeying slave its job walked off is caught up with.
 - In a cell the place's guards are its master again and the minder goes about its own business.
 
@@ -843,8 +846,9 @@ owner's obeying slave again and its minder (else the owner's nearest person with
 
 - Stopped, or back at its Obedient Slave work (not sneaking, no player order under way), it is let be.
 - Still walking off, it is escaping: the caller says so (`CaptivityLines.MinderAlarm`) and the captive's guards go for it.
-- Fighting the owner's people, or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
+- Fighting the owner's people (its fight aimed at one of them, not a raider it fights for its master), or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
 - A slave off on a search is let go without a warning.
+- Escaping with nobody there to call to it, it stops where its guards sent it and is loose.
 
 The owner's people start no fight with a captive that isn't chased, escaped, rising or caged, unless it is a defence or the player ordered it, so the
 game's own call of an escapee waits for the warning.
@@ -861,7 +865,8 @@ game's own call of an escapee waits for the warning.
 
 ### Standing
 
-0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
+0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner or out at the day's work under guard in work hours (within 30 m of the machine it was sent
+to, or on the rubbish round), +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
 within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too. One caught picking
 the lock (not cutting or forcing its irons, `CageRounds.Picking`) learns a level of stealth, up to 100 (`PickingLesson`).

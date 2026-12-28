@@ -2,6 +2,7 @@ using System.Numerics;
 using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Locks;
 using Meitou.Simulation.Population;
@@ -42,6 +43,11 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     /// The player's cages kept for a pen's slave who is out (<see cref="Overseeing.Reservations"/>): never handed out as free.
     /// </summary>
     public IReadOnlySet<string> Reserved { get; init; } = new HashSet<string>();
+
+    /// <summary>
+    /// The orders playing as a slave gave, kept between steps.
+    /// </summary>
+    public CaptivityOrders Orders { get; init; } = new();
 
     /// <summary>
     /// The world.
@@ -159,17 +165,40 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     /// <summary>
     /// Orders a character to walk to a point.
     /// </summary>
-    public void Walk(CharacterId who, Vector3 to) => World.GiveOrder(who, TaskType.MoveCusOrdered, point: to);
+    public void Walk(CharacterId who, Vector3 to) => Ordered(who, TaskType.MoveCusOrdered, World.GiveOrder(who, TaskType.MoveCusOrdered, point: to));
 
     /// <summary>
     /// Orders a character to stay close to another (row 31 Staying close, the game's follow); false when it can't.
     /// </summary>
-    public bool Follow(CharacterId who, CharacterId target) => World.GiveOrder(who, TaskType.StayCloseToTarget, target).CanRun;
+    public bool Follow(CharacterId who, CharacterId target) => Ordered(who, TaskType.StayCloseToTarget, World.GiveOrder(who, TaskType.StayCloseToTarget, target)).CanRun;
 
     /// <summary>
     /// Orders a character to work a machine.
     /// </summary>
-    public void Work(CharacterId who, string site) => World.GiveOrder(who, TaskType.OperateMachinery, site: site);
+    public void Work(CharacterId who, string site) => Ordered(who, TaskType.OperateMachinery, World.GiveOrder(who, TaskType.OperateMachinery, site: site));
+
+    /// <summary>
+    /// Notes the task an order of ours started (<see cref="Orders"/>): an order of its row running now, not one that waits queued behind another.
+    /// Passes the order's check on.
+    /// </summary>
+    T Ordered<T>(CharacterId who, TaskType row, T check)
+    {
+        if (Resolve(who)?.Cold.Running is { Source: TaskSource.Order } running && running.Row == row) Orders.Gave(who, running);
+        return check;
+    }
+
+    /// <summary>
+    /// Stops a character on an order of ours where it stands; one on its own or the player's order goes on.
+    /// </summary>
+    public void Halt(Found who)
+    {
+        if (OurOrder(who.Id, who.Cold)) World.GiveOrder(who.Id, TaskType.MoveCusOrdered, point: who.At);
+    }
+
+    /// <summary>
+    /// Whether a character's running task is one an order of ours started.
+    /// </summary>
+    public bool OurOrder(CharacterId who, CharacterCold c) => Orders.Ours(who, c.Running);
 
     /// <summary>
     /// Orders a character to attack another until it is down.

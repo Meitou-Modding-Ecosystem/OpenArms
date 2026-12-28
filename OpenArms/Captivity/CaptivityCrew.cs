@@ -129,9 +129,15 @@ public sealed class CaptivityCrew
     public const double ReturnHours = 0.8;
 
     /// <summary>
-    /// The captives the guards chase now.
+    /// How long the guards keep after a runaway, in game hours: about two minutes. One they could not reach (below the camp's cliff) had a fresh
+    /// guard sent after it every few seconds until the whole camp was out.
     /// </summary>
-    readonly HashSet<ulong> _chased = [];
+    public const double ChaseHours = 1;
+
+    /// <summary>
+    /// The captives the guards chase now: the guards sent and the game hour the chase began.
+    /// </summary>
+    readonly Dictionary<ulong, (HashSet<CharacterId> Chasers, double Since)> _chased = [];
 
     /// <summary>
     /// The captives being carried back: the cage and the game hour the carry began. Not saved: after a load a captive still out is let be.
@@ -147,7 +153,7 @@ public sealed class CaptivityCrew
     /// <summary>
     /// Whether the guards chase a captive.
     /// </summary>
-    public bool Chased(ulong id) => _chased.Contains(id);
+    public bool Chased(ulong id) => _chased.ContainsKey(id);
 
     /// <summary>
     /// Publishes the spared captives for the engagement filter.
@@ -227,10 +233,11 @@ public sealed class CaptivityCrew
     {
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
-        _chased.Add(held.Id);
         if (_spared.ContainsKey(held.Who.Id)) _spared = _spared.Where(s => s.Key != held.Who.Id).ToFrozenDictionary();
         cw.Bark(caller.Id, CaptiveWorld.Pick(lines ?? CaptivityLines.LeashChase, (ulong)cw.World.Tick));
-        foreach (var guard in Chasers(guards.Where(g => g.Id != caller.Id).Prepend(caller).ToList(), held.Who.At)) cw.Attack(guard.Id, held.Who.Id);
+        var chasers = Chasers(guards.Where(g => g.Id != caller.Id).Prepend(caller).ToList(), held.Who.At);
+        _chased[held.Id] = ([.. chasers.Select(g => g.Id)], cw.Now);
+        foreach (var guard in chasers) cw.Attack(guard.Id, held.Who.Id);
     }
 
     /// <summary>
@@ -247,14 +254,23 @@ public sealed class CaptivityCrew
     }
 
     /// <summary>
-    /// A chased captive: the guards keep after it, and once it is down it is a slave again, its standing gone, and the nearest guard carries it back
-    /// to its cage.
+    /// A chased captive: the guards sent keep after it (no others: <see cref="ChaseHours"/>), and once it is down it is a slave again, its standing
+    /// gone, and the nearest guard carries it back to its cage. With none of them left standing, or past <see cref="ChaseHours"/>, they give up and
+    /// it is loose.
     /// </summary>
     public void Pursue(CaptiveWorld cw, Held held, int master)
     {
+        if (!_chased.TryGetValue(held.Id, out var chase)) return;
+
         if (!CaptiveWorld.Down(held.Who.Cold))
         {
-            var chasers = Chasers([.. GuardsOf(cw, held).OrderBy(g => Vector3.DistanceSquared(g.At, held.Who.At))], held.Who.At);
+            var chasers = chase.Chasers.Select(cw.Resolve).OfType<Found>().Where(g => !CaptiveWorld.Down(g.Cold)).ToList();
+            if (GivesUp(chase.Since, cw.Now, chasers.Count))
+            {
+                _chased.Remove(held.Id);
+                return;
+            }
+
             foreach (var guard in chasers.Where(g => g.Cold.Running?.Target != held.Who.Id)) cw.Attack(guard.Id, held.Who.Id);
             return;
         }
@@ -265,6 +281,12 @@ public sealed class CaptivityCrew
         CaptivityBook.Disgraced(held.Captive);
         if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
     }
+
+    /// <summary>
+    /// Whether the guards give up a chase begun at <paramref name="since"/>: none of them is left standing, or it has gone on
+    /// <see cref="ChaseHours"/> (a load that put the clock back ends it).
+    /// </summary>
+    public static bool GivesUp(double since, double now, int standing) => standing == 0 || now - since >= ChaseHours || now < since;
 
     /// <summary>
     /// The nearest standing guard picks the downed captive up and carries it to its cage; with none who can, it is put straight in.

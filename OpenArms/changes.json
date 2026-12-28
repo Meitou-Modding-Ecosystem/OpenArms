@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.124",
+    "lines": [
+      "Playing as a slave: walking where your guards send you, and fighting raiders for your master, no longer count as running away.",
+      "Playing as a slave: you stay in your cell at night instead of following roaming squads out of camp, your days of work now raise your standing, and a chase ends after an hour instead of sending the whole camp.",
+      "Slaves sold to a slaver with no squad no longer follow your overseer."
+    ]
+  },
+  {
     "version": "0.4.123",
     "lines": [
       "Playing as a slave: at Eyesocket your escort takes you to a slaver, who buys you the way he buys your own slaves."

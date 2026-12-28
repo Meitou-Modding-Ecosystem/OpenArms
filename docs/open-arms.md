@@ -780,7 +780,9 @@ first 2 game hours while it was never caged:
 ### Reinforcements
 
 The first time a player character is caged at a place, 4 of the owner's own guards walk in from 360 to 440 m away. The place's guards are the owner's
-people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there. While the slaves are in, a guard of the squad more than
+people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there. Reinforcements and the road's escort copy the template of
+the owner's squad round the place with the most members up to 4, the nearest of those (`Guards.Template`), never a lone boss when a bigger
+squad is there. While the slaves are in, a guard of the squad more than
 60 m away walks back to a spot 25 m from the cells, and every 0.8 game hours (about a minute and a half) one guard in turn walks up to the cell
 (`Captivity/CageRounds.cs`).
 

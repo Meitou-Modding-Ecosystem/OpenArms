@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.134",
+    "lines": [
+      "Playing as a slave: your escort and the guards sent to your cage now come as a full squad instead of sometimes a single guard."
+    ]
+  },
+  {
     "version": "0.4.133",
     "lines": [
       "Playing as a slave: on the road a guard now leads the way and you follow, so passing guards of your owner no longer take you for a runaway."

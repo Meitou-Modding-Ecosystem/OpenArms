@@ -1,6 +1,7 @@
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Movement;
 using OpenArms.Captivity;
 
 namespace OpenArms.Tests;

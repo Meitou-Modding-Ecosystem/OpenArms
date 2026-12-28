@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.125",
+    "lines": [
+      "Playing as a slave: guards no longer chase you while they carry you back to your cell, or while your escort is still on its way to fetch you.",
+      "Playing as a slave: a slave knocked out at roll call waits for the next morning instead of being sent out to work at dusk."
+    ]
+  },
+  {
     "version": "0.4.124",
     "lines": [
       "Playing as a slave: walking where your guards send you, and fighting raiders for your master, no longer count as running away.",

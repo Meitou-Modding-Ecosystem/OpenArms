@@ -261,6 +261,17 @@ public static class CaptivityRules
     /// </summary>
     public static bool WorkHours(double hourOfDay) => hourOfDay >= RollCallHour && hourOfDay < NightHour;
 
+    /// <summary>
+    /// How long after roll call a captive down at roll call may still start its day (the first day, the road), in game hours: one up later waits
+    /// for the next roll call. Started at whatever hour it came round, a slave was sent out to dig at dusk and chased in the dark.
+    /// </summary>
+    public const double LateStartHours = 2;
+
+    /// <summary>
+    /// Whether the hour is one a captive's day may start in: from roll call for <see cref="LateStartHours"/>.
+    /// </summary>
+    public static bool StartHours(double hourOfDay) => hourOfDay >= RollCallHour && hourOfDay < RollCallHour + LateStartHours;
+
     #endregion
 
     #region Guards
@@ -305,13 +316,15 @@ public static class CaptivityRules
     }
 
     /// <summary>
-    /// The squad a captive in <paramref name="stage"/> answers to: its <paramref name="escort"/> on the road, else its <paramref name="place"/>'s
-    /// guards (none while only captured). Where the game has no owner characters (<paramref name="ownerCharacters"/> false) the
+    /// The squad a captive in <paramref name="stage"/> answers to: its <paramref name="escort"/> on the road once it is <paramref name="escortHere"/>
+    /// to take the captive (handed to an escort still 600 m off, the game took the slave for escaping), else its <paramref name="place"/>'s guards
+    /// (none while only captured). Where the game has no owner characters (<paramref name="ownerCharacters"/> false) the
     /// <paramref name="minder"/>'s squad, when there is one, is its master off the road instead, so the game measures from the minder. -1 for none.
     /// </summary>
-    public static int MasterOf(Stage stage, int escort, int minder, int place, bool ownerCharacters) => stage switch
+    public static int MasterOf(Stage stage, int escort, int minder, int place, bool ownerCharacters, bool escortHere = true) => stage switch
     {
-        Stage.Travelling => escort,
+        Stage.Travelling when escortHere => escort,
+        Stage.Travelling => place,
         _ when !ownerCharacters && minder >= 0 => minder,
         Stage.Captured => -1,
         _ => place,

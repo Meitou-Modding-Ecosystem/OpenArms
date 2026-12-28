@@ -521,7 +521,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
 
         _minder.Step(cw, held, _warning, searching);
         _obedience.Step(cw, held, Obey(cw, held), chased: false);
-        SlaveOwners.Keep(cw.World, held.Who.Id, Minder.OwnerFor(cw, held));
+        SlaveOwners.Keep(cw.World, held.Who.Id, Minder.OwnerFor(cw, held) ?? _escort.OwnerFor(cw, held));
         if (atPlace) Place(cw, held, outside);
         if (outside) _crew.Leash(cw, held, SentTo(cw, held));
 

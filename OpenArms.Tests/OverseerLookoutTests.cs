@@ -176,7 +176,7 @@ public sealed class OverseerLookoutTests
         Assert.True(OverseerLookout.Watches(new CharacterCold { Faction = Host }, Host));
         Assert.False(OverseerLookout.Watches(new CharacterCold { Faction = Stranger }, Host));
         Assert.False(OverseerLookout.Watches(new CharacterCold { Faction = Host, SlaveState = 1 }, Host));
-        Assert.False(OverseerLookout.Watches(new CharacterCold { Faction = Host, IsImprisoned = true }, Host));
+        Assert.False(OverseerLookout.Watches(new CharacterCold { Faction = Host, InSomething = HeldState.Imprisoned }, Host));
     }
 
     /// <summary>

@@ -244,4 +244,10 @@ public sealed class CaptiveObedienceTests
     [InlineData(false, 0f, false)]
     public void A_runaway_taken_by_slavers_at_the_end_of_the_road_counts_as_sold(bool travelling, float apart, bool end) =>
         Assert.Equal(end, Escort.EndOfRoad(travelling, apart));
+
+    [Theory]
+    [InlineData(0f, false)]
+    [InlineData(0.01f, true)]
+    public void A_player_losing_blood_is_bandaged_on_its_feet(float rate, bool bleeds) =>
+        Assert.Equal(bleeds, Escort.Bleeds(rate));
 }

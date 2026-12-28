@@ -204,12 +204,31 @@ public sealed class Escort(CaptivityCrew crew)
             return;
         }
 
-        if (cw.Now < outing.Next) return;
+        Keep(cw, escort, held.Who);
+        if (CaptiveWorld.Down(held.Who.Cold) || cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
 
         outing.Next = cw.Now + OrderHours;
         cw.Walk(held.Who.Id, town);
-        CaptivityCrew.Surround(cw, escort, held.Who.At, Close);
     }
+
+    /// <summary>
+    /// Keeps the escort with the player on the road: each member on its feet and not fighting follows the player (the game's staying close), given
+    /// again whenever its squad's own AI took it off (patrols, going home to bed, tending or carrying its wounded). Walks to where the player was a
+    /// quarter hour before left it hundreds of metres behind, and the game then tagged the player escaping.
+    /// </summary>
+    static void Keep(CaptiveWorld cw, List<Found> escort, Found player)
+    {
+        foreach (var member in escort)
+        {
+            bool following = Minder.Following(member.Cold.Running, player.Id) && cw.OurOrder(member.Id, member.Cold);
+            if (Follows(CaptiveWorld.Down(member.Cold), member.Cold.InCombat, following)) cw.Follow(member.Id, player.Id);
+        }
+    }
+
+    /// <summary>
+    /// Whether an escort member is told to follow the player now: on its feet, not fighting, and not following it on our order already.
+    /// </summary>
+    public static bool Follows(bool down, bool fighting, bool following) => !down && !fighting && !following;
 
     /// <summary>
     /// At a town on the road: the end of it, a cell for the night in the evening, else on to the next.
@@ -275,11 +294,11 @@ public sealed class Escort(CaptivityCrew crew)
             return;
         }
 
-        if (cw.Now < outing.Next) return;
+        Keep(cw, escort, held.Who);
+        if (CaptiveWorld.Down(held.Who.Cold) || cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
 
         outing.Next = cw.Now + OrderHours;
         cw.Walk(held.Who.Id, slaver.At);
-        CaptivityCrew.Surround(cw, escort, held.Who.At, Close);
     }
 
     /// <summary>

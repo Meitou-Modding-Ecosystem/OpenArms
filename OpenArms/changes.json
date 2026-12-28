@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.131",
+    "lines": [
+      "Playing as a slave: your escort to Eyesocket now stays with you on the road instead of wandering off, so you are no longer treated as escaping, and a slave caught on the road walks on with the escort instead of being carried back to the old camp."
+    ]
+  },
+  {
     "version": "0.4.130",
     "lines": [
       "Fixed the bars of a cage hiding the slave inside it from everyone, so a slave picking its cage lock in plain view is now caught."

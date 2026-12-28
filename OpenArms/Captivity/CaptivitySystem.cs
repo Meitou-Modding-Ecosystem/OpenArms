@@ -341,7 +341,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     {
         held.Captive.Escaped = true;
         _scrounging.Forget(held.Id);
-        if (_crew.Chased(held.Id)) _crew.Pursue(cw, held, Master(cw, held));
+        if (_crew.Chased(held.Id)) _crew.Pursue(cw, held, Master(cw, held), OnRoad(held));
         _revolt.Step(cw, held, Book.Runaways);
     }
 
@@ -402,6 +402,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     #endregion
 
     #region Stages
+
+    /// <summary>
+    /// Whether the captive is on the road with its escort.
+    /// </summary>
+    bool OnRoad(Held held) => held.Captive.Stage == Captivity.Stage.Travelling && _escort.Here(held.Id) && !held.Who.Cold.IsImprisoned;
 
     /// <summary>
     /// The step of the captive's stage.

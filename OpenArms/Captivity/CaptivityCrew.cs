@@ -264,7 +264,9 @@ public sealed class CaptivityCrew
     /// gone, and the nearest guard carries it back to its cage. With none of them left standing, or past <see cref="ChaseHours"/>, they give up and
     /// it is loose.
     /// </summary>
-    public void Pursue(CaptiveWorld cw, Held held, int master)
+    /// <param name="onRoad">The captive is on the road with its escort: a captive caught there stays with it, and is not carried back to the cell it
+    /// left (which sent it back to the start of the road, day after day).</param>
+    public void Pursue(CaptiveWorld cw, Held held, int master, bool onRoad = false)
     {
         if (!_chased.TryGetValue(held.Id, out var chase)) return;
 
@@ -285,8 +287,13 @@ public sealed class CaptivityCrew
         held.Captive.Escaped = false;
         _chased.Remove(held.Id);
         CaptivityBook.Disgraced(held.Captive);
-        if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
+        if (CarriedBack(onRoad) && cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
     }
+
+    /// <summary>
+    /// Whether a captive caught is carried back to its cell: not on the road, where its escort takes it on.
+    /// </summary>
+    public static bool CarriedBack(bool onRoad) => !onRoad;
 
     /// <summary>
     /// Whether the guards give up a chase begun at <paramref name="since"/>: none of them is left standing, or it has gone on

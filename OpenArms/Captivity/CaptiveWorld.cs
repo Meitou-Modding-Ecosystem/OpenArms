@@ -134,17 +134,16 @@ public sealed class CaptiveWorld(World world, PopulationData population, string 
     ];
 
     /// <summary>
-    /// The nearest of some guards who sees a character (the engine's own sight at its last look: view, light, walls and the character's stealth),
-    /// or null. A guard yet to take its first look counts as seeing. Caught by whoever stood nearest, a slave was caught through walls, in the dark
-    /// and behind a guard's back.
+    /// The nearest of some guards who sees a character, as a crime witness sees (<see cref="EngineSight.Sees"/>: view, light, walls and the
+    /// character's stealth while it sneaks), or null. Caught by whoever stood nearest, a slave was caught through walls and behind a guard's back.
     /// </summary>
     public Found? Witness(IEnumerable<Found> guards, Found who) =>
-        Nearest(guards.Where(g => Spots(Meitou.Simulation.Bodies.CharacterFacts.Senses(World, g.Slot)?.Sees(who.Id))), who.At);
+        Nearest(guards.Where(g => Spots(EngineSight.Sees(World, g.Slot, who.Slot))), who.At);
 
     /// <summary>
-    /// Whether a guard spots a character, from whether its last look saw it (null: it has not looked yet).
+    /// Whether a guard spots a character from its view factor on it.
     /// </summary>
-    public static bool Spots(bool? sees) => sees ?? true;
+    public static bool Spots(float view) => view > 0;
 
     /// <summary>
     /// The owner's NPC slaves within <paramref name="reach"/> of a point.

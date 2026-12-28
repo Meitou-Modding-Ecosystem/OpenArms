@@ -823,6 +823,9 @@ On every other day (caught and caged, waiting to be sold on, on the road) the pl
   market trip finds), who buys it as the player's own slaves are bought (Selling slaves): the slaver says the price and the player becomes its
   faction's slave. With no slaver there the town's faction takes it. Standing starts again at 0. The Holy Nation keeps its own at Rebirth.
   The new owner's guards come and its nearest person welcomes the slaves.
+- Handed over, the escort lets go: a member of another faction carrying the player puts it down, and the rest stop where they stand
+  (`Escort.LetGo`). A runaway on the road taken by another faction's slavers within 300 m of its last stop's centre (the game's own catchers at
+  Eyesocket) is sold there: it works for them as if the escort had sold it (`Escort.Taken`).
 
 ### Daily work
 

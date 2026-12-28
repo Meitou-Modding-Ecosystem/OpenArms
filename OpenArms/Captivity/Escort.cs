@@ -432,6 +432,7 @@ public sealed class Escort(CaptivityCrew crew)
     {
         var captive = held.Captive;
         int owner = slaver is { } buyer && Bought(cw, held, buyer) is >= 0 and var faction ? faction : NewOwner(cw, held.Owner, site);
+        LetGo(cw, held, owner);
         Settle(cw, held, site);
         if (owner != held.Owner) CaptivityBook.Sold(captive, cw.FactionId(owner));
         else CaptivityBook.Moved(captive);
@@ -446,6 +447,53 @@ public sealed class Escort(CaptivityCrew crew)
         CaptivityBook.Enter(captive, Stage.Working, cw.Now);
         crew.EndOuting(held.Id);
     }
+
+    /// <summary>
+    /// The escort lets go of the player it handed over: one of another faction than <paramref name="owner"/> carrying it puts it down, and every
+    /// member on an order of ours stops where it stands. Sold while an escort member carried it, the player was carried off as the escort left, and
+    /// the game took it for a runaway from its new owner.
+    /// </summary>
+    static void LetGo(CaptiveWorld cw, Held held, int owner)
+    {
+        if (cw.Resolve(held.Who.Cold.CarriedBy) is { } carrier && PutsDown(carrier.Cold.Faction, owner))
+            Overseeing.SlaveCarry.PutDown(cw.World, carrier.Slot, held.Who.Slot);
+
+        foreach (var member in Guards.Members(cw, Guards.EscortTag(held.Id))) cw.Halt(member);
+    }
+
+    /// <summary>
+    /// Whether the player's carrier of <paramref name="carrier"/>'s faction puts it down as it changes hands to <paramref name="owner"/>.
+    /// </summary>
+    public static bool PutsDown(int carrier, int owner) => carrier != owner;
+
+    /// <summary>
+    /// A runaway on the road taken by another faction's slavers at the end of the road (the game's own catchers at Eyesocket): that is its sale.
+    /// It works for its new owner there as if the escort had sold it, instead of going back to the start of the road. False, changing nothing,
+    /// anywhere else or by its own owner.
+    /// </summary>
+    public bool Taken(CaptiveWorld cw, Held held)
+    {
+        var captive = held.Captive;
+        int owner = held.Who.Cold.SlaveOwner;
+        float apart = cw.TownAt(captive.Destination) is { } end ? Vector3.Distance(held.Who.At, end) : float.PositiveInfinity;
+        if (owner < 0 || owner == held.Owner || !EndOfRoad(captive.Stage == Stage.Travelling, apart)) return false;
+
+        captive.Escaped = false;
+        Settle(cw, held, captive.Destination);
+        CaptivityBook.Sold(captive, cw.FactionId(owner));
+        int master = Guards.Reinforce(cw, captive, owner)?.SquadId ?? -1;
+        if (master >= 0) FixtureRegistry.Enslave(cw.World, held.Who.Cold, owner, master);
+        Welcome(cw, held with { Owner = owner });
+        CaptivityBook.Enter(captive, Stage.Working, cw.Now);
+        crew.EndOuting(held.Id);
+        return true;
+    }
+
+    /// <summary>
+    /// Whether a runaway taken by new slavers <paramref name="apart"/> from its last stop's centre is at the end of the road: on the road and
+    /// within <see cref="TownCageReach"/> of it.
+    /// </summary>
+    public static bool EndOfRoad(bool travelling, float apart) => travelling && apart <= TownCageReach;
 
     /// <summary>
     /// The slaver buys the player: answers its faction, -1 when it could not buy.

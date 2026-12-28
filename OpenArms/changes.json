@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.135",
+    "lines": [
+      "Playing as a slave: once you are sold the old escort puts you down instead of carrying you off, and if the slavers at the end of the road catch you themselves you now work for them instead of starting over at the old camp."
+    ]
+  },
+  {
     "version": "0.4.134",
     "lines": [
       "Playing as a slave: your escort and the guards sent to your cage now come as a full squad instead of sometimes a single guard."

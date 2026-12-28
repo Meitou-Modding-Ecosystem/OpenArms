@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.130",
+    "lines": [
+      "Fixed the bars of a cage hiding the slave inside it from everyone, so a slave picking its cage lock in plain view is now caught."
+    ]
+  },
+  {
     "version": "0.4.129",
     "lines": [
       "Playing as a slave: your captors now feed you every morning, also in your cell and on the road, so you no longer starve and collapse while you wait to be sold."

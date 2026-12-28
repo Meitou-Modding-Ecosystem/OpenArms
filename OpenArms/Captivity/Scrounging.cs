@@ -103,13 +103,13 @@ public sealed class Scrounging(Finds finds)
     }
 
     /// <summary>
-    /// The game's steal roll with the owner's nearest guard watching; caught, the guard searches the slave and standing drops.
+    /// The game's steal roll with the owner's nearest guard who sees the slave watching (none: never caught); caught, the guard searches the slave and standing drops.
     /// </summary>
     static bool Caught(CaptiveWorld cw, Held held)
     {
         if (cw.World.Systems.OfType<CrimeSystem>().FirstOrDefault() is not { } crimes) return false;
 
-        var watcher = CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Who.At, WatchReach), held.Who.At);
+        var watcher = cw.Witness(cw.Guards(held.Owner, held.Who.At, WatchReach), held.Who);
         float distance = watcher is { } w ? Vector3.Distance(w.At, held.Who.At) : WatchReach;
         float chance = CrimeSystem.StealChance(CrimeSystem.Thievery(held.Who.Cold), distance, false, false);
         if (!crimes.StealRoll(cw.World, held.Who.Id, watcher?.Id ?? CharacterId.None, chance, held.Owner, CharacterId.None)) return false;

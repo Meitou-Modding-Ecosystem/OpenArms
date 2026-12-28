@@ -366,7 +366,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     {
         CaptivityBook.CountDay(held.Captive, cw.Today);
         if (AtWork(cw, held)) CaptivityBook.Worked(held.Captive, hours);
-        if (!Sly(held.Who.Cold) || CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Who.At, CatchReach), held.Who.At) is not { } guard) return;
+        if (!Sly(held.Who.Cold) || cw.Witness(cw.Guards(held.Owner, held.Who.At, CatchReach), held.Who) is not { } guard) return;
 
         if (CageRounds.AtLock(held.Who.Cold.Running?.Row)) CageRounds.Stop(cw, held, guard);
         if (cw.Now - _caught.GetValueOrDefault(held.Id, double.NegativeInfinity) < 1) return;

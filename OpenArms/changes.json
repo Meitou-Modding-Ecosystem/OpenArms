@@ -2,7 +2,7 @@
   {
     "version": "0.4.126",
     "lines": [
-      "Playing as a slave: guards catch you sneaking, at a lock or scrounging only when they can see you, not through walls, in the dark or behind their backs."
+      "Playing as a slave: guards catch you sneaking, at a lock or scrounging only when they can see you, not through walls, in the dark or behind their backs. A guard right by your cage still hears a lock being picked."
     ]
   },
   {

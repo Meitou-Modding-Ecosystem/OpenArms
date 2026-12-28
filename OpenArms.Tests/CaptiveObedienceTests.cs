@@ -131,4 +131,11 @@ public sealed class CaptiveObedienceTests
     [InlineData(false, true, true)]
     public void A_captive_down_or_carried_is_never_warned_or_chased(bool down, bool carried, bool helpless) =>
         Assert.Equal(helpless, EscapeWarning.Helpless(down, carried));
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(null, true)]
+    public void A_guard_catches_a_slave_only_when_its_last_look_saw_it(bool? sees, bool spots) =>
+        Assert.Equal(spots, CaptiveWorld.Spots(sees));
 }

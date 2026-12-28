@@ -872,7 +872,8 @@ game's own call of an escapee waits for the warning.
 0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner or out at the day's work under guard in work hours (within 30 m of the machine it was sent
 to, or on the rubbish round), +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
-within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too. One caught picking
+within 20 m who sees a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`). Seeing is the engine's
+own sight at the guard's last look (view, light, walls and the slave's stealth, `CaptiveWorld.Witness`); a guard yet to look counts as seeing. One caught picking
 the lock (not cutting or forcing its irons, `CageRounds.Picking`) learns a level of stealth, up to 100 (`PickingLesson`).
 
 ### Earned freedom
@@ -886,7 +887,7 @@ The Holy Nation casts out a slave who isn't a Greenlander or Scorchlander.
 
 A container verb, offered only while an enslaved player character is selected: the slave walks over and searches it for about 10 seconds (a
 notice says when it starts), once per container per game day. Each search is the game's steal roll against the owner with the nearest guard within
-40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in 10 finds something (of those,
+40 m who sees the slave watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in 10 finds something (of those,
 percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`, value 50). Finds are tagged, so a
 search takes them back.
 

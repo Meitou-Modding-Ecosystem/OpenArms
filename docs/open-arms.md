@@ -804,8 +804,12 @@ On every other day (caught and caged, waiting to be sold on, on the road) the pl
 - The morning after, a slaver escort of 4 comes to the cell (the place's guards stay the player's master until it is there), takes the gear and walks the player in irons town by town (legs up to 15 km) to
   Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves (a player held at Rebirth is the Holy Nation's, whatever its owner's
   faction is called). Where the player is already held at its last stop, it is bought or kept there.
-- On the road each escort member on its feet and not fighting follows the player (the game's staying close, given again whenever its squad's
-  own AI takes it off, `Escort.Keep`); the player is ordered on toward the next town every quarter hour, at once when it stands idle. A player
+- On the road the escort's guide (its squad's leader on its feet and not fighting, else the nearest member that is) walks to the next town and
+  the player follows the guide, as the game walks its own slaves; the guide stops while it is more than 8 m ahead (`Escort.Lead`). The
+  player's follow order is given again every quarter hour, at once when it stands idle. Walked to the town itself, its owner behind it, the
+  player walked away from its owner by the game's escaping test, and every passer-by of the owner's faction took it for a runaway.
+- Each other escort member on its feet and not fighting follows the player (the game's staying close, given again whenever its squad's own AI
+  takes it off, `Escort.Keep`). A player
   caught on the road after running is not carried back to the cell it left: the escort takes it on (`CaptivityCrew.CarriedBack`).
 - On the road the player's owner character is the nearest escort member on its feet (`Escort.OwnerFor`), so the game's walk-away test (354 m
   from the owner outside a town) measures to whoever is beside it, not to the escort's leader.

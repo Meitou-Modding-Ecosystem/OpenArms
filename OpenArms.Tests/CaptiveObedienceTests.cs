@@ -214,4 +214,11 @@ public sealed class CaptiveObedienceTests
         Assert.False(Escort.Treating(Aid(TaskType.StayCloseToTarget, Slave), Slave));
         Assert.False(Escort.Treating(null, Slave));
     }
+
+    [Theory]
+    [InlineData(0f, true)]
+    [InlineData(Escort.GuideLead, true)]
+    [InlineData(Escort.GuideLead + 1, false)]
+    public void The_escorts_guide_stops_for_the_player_once_it_is_too_far_ahead(float apart, bool goes) =>
+        Assert.Equal(goes, Escort.Goes(apart));
 }

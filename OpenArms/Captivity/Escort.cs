@@ -218,11 +218,65 @@ public sealed class Escort(CaptivityCrew crew)
             return;
         }
 
-        Keep(cw, escort, held.Who);
-        if (cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
+        Lead(cw, held, escort, outing, town);
+    }
 
-        outing.Next = cw.Now + OrderHours;
-        cw.Walk(held.Who.Id, town);
+    /// <summary>
+    /// How far the escort's guide goes ahead of the player before it stops for it: 8 m.
+    /// </summary>
+    public const float GuideLead = 80;
+
+    /// <summary>
+    /// The captives whose guide stopped to wait for them.
+    /// </summary>
+    readonly HashSet<ulong> _waiting = [];
+
+    /// <summary>
+    /// The way on to <paramref name="to"/>: the escort's guide (<see cref="Guide"/>) walks there and the player follows it, as the game walks its
+    /// own slaves, the rest of the escort following the player (<see cref="Keep"/>); the guide stops while it is more than <see cref="GuideLead"/>
+    /// ahead. The player's follow order is given again every quarter hour, at once when it stands idle. A player walked to the town itself, its
+    /// owner behind it, walked away from its owner by the game's test (a move order's point far from the owner, the slave not heading for it), and
+    /// every Reaver who saw it took it for a runaway.
+    /// </summary>
+    void Lead(CaptiveWorld cw, Held held, List<Found> escort, Outing outing, Vector3 to)
+    {
+        var guide = Guide(cw, escort, held.Who.At);
+        Keep(cw, [.. escort.Where(m => m.Id != guide?.Id)], held.Who);
+        if (guide is not { } g || CaptiveWorld.Down(held.Who.Cold)) return;
+
+        bool due = cw.Now >= outing.Next;
+        if (due || held.Who.Cold.Running is null)
+        {
+            outing.Next = cw.Now + OrderHours;
+            if (!Minder.Following(held.Who.Cold.Running, g.Id) || due) cw.Follow(held.Who.Id, g.Id);
+        }
+
+        if (!Goes(Vector3.Distance(g.At, held.Who.At)))
+        {
+            if (_waiting.Add(held.Id)) cw.Halt(g);
+            return;
+        }
+
+        if (_waiting.Remove(held.Id) || due || !cw.OurOrder(g.Id, g.Cold)) cw.Walk(g.Id, to);
+    }
+
+    /// <summary>
+    /// Whether the escort's guide walks on with the player <paramref name="apart"/> from it: not while it is more than <see cref="GuideLead"/>
+    /// ahead.
+    /// </summary>
+    public static bool Goes(float apart) => apart <= GuideLead;
+
+    /// <summary>
+    /// The escort member who leads the way: its squad's leader while it is on its feet and not fighting, else the one nearest the player that is;
+    /// null for none.
+    /// </summary>
+    static Found? Guide(CaptiveWorld cw, List<Found> escort, Vector3 player)
+    {
+        var able = escort.Where(m => !CaptiveWorld.Down(m.Cold) && !m.Cold.InCombat).ToList();
+        if (able.Count == 0) return null;
+
+        var leader = cw.LeaderOf(able[0].Cold.SquadId);
+        return able.Where(m => m.Id == leader).Cast<Found?>().FirstOrDefault() ?? CaptiveWorld.Nearest(able, player);
     }
 
     /// <summary>
@@ -348,11 +402,7 @@ public sealed class Escort(CaptivityCrew crew)
             return;
         }
 
-        Keep(cw, escort, held.Who);
-        if (cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
-
-        outing.Next = cw.Now + OrderHours;
-        cw.Walk(held.Who.Id, slaver.At);
+        Lead(cw, held, escort, outing, slaver.At);
     }
 
     /// <summary>

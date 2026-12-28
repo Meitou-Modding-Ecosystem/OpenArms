@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.120",
+    "lines": [
+      "Updated the Workshop page to describe the recent features."
+    ]
+  },
+  {
     "version": "0.4.119",
     "lines": [
       "Warden experience: a captive's resistance stops at 80 until you earn standing with its faction by selling its people or turning them in. Each new tier must be held against that faction's raid to take its people back."

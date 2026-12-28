@@ -1,8 +1,14 @@
 [
   {
+    "version": "0.4.127",
+    "lines": [
+      "Your slaves picking their cage or their irons are caught only when one of your characters sees them at it. A skilled sneak in the dark or behind your backs can get away with it, a clumsy one is seen fast."
+    ]
+  },
+  {
     "version": "0.4.126",
     "lines": [
-      "Playing as a slave: guards catch you sneaking, at a lock or scrounging only when they can see you, not through walls, in the dark or behind their backs."
+      "Playing as a slave: guards catch you sneaking, at a lock or scrounging only when they can see you. Walls block their view, and the dark makes you harder to see, but a guard who does see you still catches you."
     ]
   },
   {

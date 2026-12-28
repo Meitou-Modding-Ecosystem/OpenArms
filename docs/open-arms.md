@@ -368,12 +368,13 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     one. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
     slave (`FixtureRegistry.Enslave`).
   - **Hourly walk past** (`PenAction.Inspect`, every pen, `OverseerBoard.InspectHours`): once a game hour after feeding and shackling, it
-    walks to each pen's cage holding a captive. It never checks the irons of a captive sitting still. A captive caught in the act of escaping
-    (the game's escaping state, a rebel at its shackles or the cage's lock, `OverseerJob.InTheAct`) is stopped: it learns a level of stealth
+    walks to each pen's cage holding a captive. It never checks the irons of a captive sitting still. A captive it sees (its spot meter,
+    Overseers' spot meters below) in the act of escaping (the game's escaping state, a rebel at its shackles or the cage's lock,
+    `OverseerJob.InTheAct`) is stopped; one it does not see gets away with it. Stopped means: it learns a level of stealth
     (`PickingLesson`, up to 100), its rising ends
     (`RebellionSystem.Quell`), shackles it picked open are locked again, its loose irons go into the overseer's pack, it is the player's slave
-    again, and the overseer calls it out (`Lines.OverseerCatchesPicking`). A caged rebel tries a lock every quarter hour, so it gets about four
-    tries between walks. A runaway already out of its cage is chased at any time (below). The time of the last walk and the captive it found are
+    again, and the overseer calls it out (`Lines.OverseerCatchesPicking`). Any character of the player's who sees a slave at its locks stops it
+    the same way at any time (`OverseerJob.CatchAtLock`). A caged rebel tries a lock every quarter hour. A runaway already out of its cage is chased at any time (below). The time of the last walk and the captive it found are
     saved with the pen.
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
@@ -742,7 +743,9 @@ character, the late data pass adds the player's offer to lend the caravan's slav
   sneaking runaway of a human's, filled as the game fills an NPC's on a sneaking player (engine docs/game/perception.md "Spotting a sneaker"):
   in view (the overseer's facing, the range with the light of both, the runaway's stealth, half for a crawler, and the game's senses for the line
   of sight) it fills by the seconds over the game's spot time for the overseer's task; out of view it empties over 260 s. The runaway is spotted
-  when the meter was already full. Other characters of the player's do not count.
+  when the meter was already full. Other characters of the player's do not count for runaways. A slave at its locks (escaping, caged or in
+  locked irons and not sneaking off, `OverseerLookout.AtLock`) is watched the same way by every free character of its owner's on its feet,
+  with the slave's stealth: a skilled one in the dark or behind their backs gets away with it, a clumsy one is seen within seconds.
 - **Success:** a character of the player's knocked out within 15 m of a fighting rebel makes the rebellion a success. Every fighter calls out
   (`Lines.RebelFlee`) and sneaks out.
 - **Ending:** a rebel is no longer followed once it is dead, a slave again, or more than 600 m from every character of the player's. A rebel out

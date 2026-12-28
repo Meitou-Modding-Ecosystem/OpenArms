@@ -137,7 +137,7 @@ public sealed class Guards
         var squads = cw.Guards(owner, at)
             .Select(g => (Squad: cw.World.Squads.Find(g.Cold.SquadId), Apart: Vector3.Distance(g.At, at)))
             .Where(s => s.Squad is not null)
-            .Select(s => (s.Squad!.TemplateId, s.Squad.Members.Count, s.Apart));
+            .Select(s => (Template: (string?)s.Squad!.TemplateId, Members: s.Squad.Members.Count, s.Apart));
         if (Pick(squads) is { } template) return template;
 
         return owner >= 0 && owner < cw.Population.Factions.Count ? cw.Population.Factions[owner].Squads.FirstOrDefault().Id : null;

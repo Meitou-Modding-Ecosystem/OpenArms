@@ -179,4 +179,18 @@ public sealed class CaptiveObedienceTests
 
         Assert.True(hunger >= CaptivityRules.FeedBelow - 0.17f, $"hunger fell to {hunger}");
     }
+
+    [Theory]
+    [InlineData(false, false, false, true)]
+    [InlineData(false, false, true, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, false, false)]
+    public void An_escort_member_is_sent_after_the_player_unless_down_fighting_or_following(bool down, bool fighting, bool following, bool sent) =>
+        Assert.Equal(sent, Escort.Follows(down, fighting, following));
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void A_captive_caught_on_the_road_stays_with_its_escort(bool onRoad, bool carriedBack) =>
+        Assert.Equal(carriedBack, CaptivityCrew.CarriedBack(onRoad));
 }

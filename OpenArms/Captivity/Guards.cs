@@ -128,15 +128,31 @@ public sealed class Guards
     }
 
     /// <summary>
-    /// The squad template to copy: the owner's nearest squad round the place, else the faction's first.
+    /// The squad template to copy: of the owner's squads round the place, the one with the most members up to
+    /// <see cref="CaptivityRules.ReinforcementSize"/>, the nearest of those, else the faction's first. Copied from whatever squad was nearest, an
+    /// escort of one (a lone boss) was knocked out on the road and its captive bled to death with nobody to tend it.
     /// </summary>
     internal static string? Template(CaptiveWorld cw, Vector3 at, int owner)
     {
-        var near = CaptiveWorld.Nearest(cw.Guards(owner, at), at);
-        if (near is { } guard && cw.World.Squads.Find(guard.Cold.SquadId) is { } squad) return squad.TemplateId;
+        var squads = cw.Guards(owner, at)
+            .Select(g => (Squad: cw.World.Squads.Find(g.Cold.SquadId), Apart: Vector3.Distance(g.At, at)))
+            .Where(s => s.Squad is not null)
+            .Select(s => (s.Squad!.TemplateId, s.Squad.Members.Count, s.Apart));
+        if (Pick(squads) is { } template) return template;
 
         return owner >= 0 && owner < cw.Population.Factions.Count ? cw.Population.Factions[owner].Squads.FirstOrDefault().Id : null;
     }
+
+    /// <summary>
+    /// Of squads round a place (template, members, distance), the template of the one with the most members up to
+    /// <see cref="CaptivityRules.ReinforcementSize"/>, the nearest of those; null for none.
+    /// </summary>
+    public static string? Pick(IEnumerable<(string? Template, int Members, float Apart)> squads) => squads
+        .Where(s => s.Template is not null)
+        .OrderByDescending(s => Math.Min(s.Members, CaptivityRules.ReinforcementSize))
+        .ThenBy(s => s.Apart)
+        .Select(s => s.Template)
+        .FirstOrDefault();
 
     /// <summary>
     /// The world's population system, or null.

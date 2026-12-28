@@ -221,4 +221,13 @@ public sealed class CaptiveObedienceTests
     [InlineData(Escort.GuideLead + 1, false)]
     public void The_escorts_guide_stops_for_the_player_once_it_is_too_far_ahead(float apart, bool goes) =>
         Assert.Equal(goes, Escort.Goes(apart));
+
+    [Fact]
+    public void Guards_are_copied_from_the_nearest_squad_big_enough_never_a_lone_one_when_a_bigger_is_round()
+    {
+        Assert.Equal("gang", Guards.Pick([("boss", 1, 5f), ("gang", 6, 300f)]));
+        Assert.Equal("near", Guards.Pick([("far", 8, 300f), ("near", CaptivityRules.ReinforcementSize, 20f)]));
+        Assert.Equal("boss", Guards.Pick([("boss", 1, 5f)]));
+        Assert.Null(Guards.Pick([]));
+    }
 }

@@ -52,9 +52,10 @@ public sealed class CaptiveObedienceTests
         var orders = new CaptivityOrders();
         for (int i = 0; i < CaptivityOrders.Most; i++) orders.Gave(new CharacterId(i, 1), Run(TaskType.MoveCusOrdered));
 
-        orders.Gave(Slave, Run(TaskType.MoveCusOrdered));
+        var newcomer = new CharacterId(CaptivityOrders.Most, 1);
+        orders.Gave(newcomer, Run(TaskType.MoveCusOrdered));
 
-        Assert.True(orders.Ours(Slave, Run(TaskType.MoveCusOrdered)));
+        Assert.True(orders.Ours(newcomer, Run(TaskType.MoveCusOrdered)));
         Assert.False(orders.Ours(new CharacterId(0, 1), Run(TaskType.MoveCusOrdered)));
     }
 

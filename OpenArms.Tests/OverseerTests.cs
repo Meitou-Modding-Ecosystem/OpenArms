@@ -564,6 +564,18 @@ public sealed class OverseerTests
     }
 
     [Fact]
+    public void A_slave_with_no_duty_left_is_let_go()
+    {
+        var kept = new Meitou.Simulation.CharacterId(1, 1);
+        var sold = new Meitou.Simulation.CharacterId(2, 1);
+        var pen = new Pen("cage");
+        var duties = new Dictionary<Meitou.Simulation.CharacterId, Duty> { [kept] = new Duty(pen, default, default, "farm", true) };
+
+        Assert.Equal([sold], SlaveDuty.Released([kept, sold], duties));
+        Assert.Empty(SlaveDuty.Released([kept], duties));
+    }
+
+    [Fact]
     public void A_slave_works_the_first_workplace_with_work_and_room_else_the_first_with_room_else_none()
     {
         WorkOption farm = new("farm", true, true), well = new("well", true, true);

@@ -230,4 +230,18 @@ public sealed class CaptiveObedienceTests
         Assert.Equal("boss", Guards.Pick([("boss", 1, 5f)]));
         Assert.Null(Guards.Pick([]));
     }
+
+    [Theory]
+    [InlineData(3, 5, true)]
+    [InlineData(5, 5, false)]
+    public void The_old_escort_puts_down_a_player_it_carries_once_it_is_sold_to_another_faction(int carrier, int owner, bool putsDown) =>
+        Assert.Equal(putsDown, Escort.PutsDown(carrier, owner));
+
+    [Theory]
+    [InlineData(true, 0f, true)]
+    [InlineData(true, Escort.TownCageReach, true)]
+    [InlineData(true, Escort.TownCageReach + 1, false)]
+    [InlineData(false, 0f, false)]
+    public void A_runaway_taken_by_slavers_at_the_end_of_the_road_counts_as_sold(bool travelling, float apart, bool end) =>
+        Assert.Equal(end, Escort.EndOfRoad(travelling, apart));
 }

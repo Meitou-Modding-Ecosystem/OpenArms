@@ -292,6 +292,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
             return;
         }
 
+        if (captive.Escaped && _escort.Taken(cw, held)) return;
         if (captive.Escaped) Recaptured(cw, held);
         if (_crew.Returning(cw, held)) return;
 

@@ -226,6 +226,37 @@ public static class CaptivityRules
     public static int Leash(float distance) => distance >= LeashChase ? 2 : distance >= LeashWarning ? 1 : 0;
 
     /// <summary>
+    /// How far a captive out under guard is off its leash: from the nearest guard, or from the way between its place and the work the guards sent
+    /// it to (<paramref name="from"/> to <paramref name="to"/>) when that is nearer. A slave walking to a dig up to 2 km off keeps to its way
+    /// while guards that a town's own orders hold back fall behind.
+    /// </summary>
+    public static float LeashDistance(float fromGuard, Vector3 at, Vector3? from, Vector3? to) =>
+        from is { } a && to is { } b ? Math.Min(fromGuard, FromWay(a, b, at)) : fromGuard;
+
+    /// <summary>
+    /// How far a point lies from the straight way between two points.
+    /// </summary>
+    public static float FromWay(Vector3 from, Vector3 to, Vector3 at)
+    {
+        var way = to - from;
+        float length = way.LengthSquared();
+        float t = length > 0 ? Math.Clamp(Vector3.Dot(at - from, way) / length, 0, 1) : 0;
+        return Vector3.Distance(at, from + way * t);
+    }
+
+    /// <summary>
+    /// How many guards go for a captive that ran: the caller and the nearest others, a squad's worth (<see cref="ReinforcementSize"/>), never a
+    /// whole town's people.
+    /// </summary>
+    public const int Chasers = ReinforcementSize;
+
+    /// <summary>
+    /// The indices of the <paramref name="count"/> spots nearest <paramref name="at"/>, nearest first.
+    /// </summary>
+    public static List<int> NearestOf(IReadOnlyList<Vector3> spots, Vector3 at, int count) =>
+        [.. Enumerable.Range(0, spots.Count).OrderBy(i => Vector3.DistanceSquared(spots[i], at)).Take(count)];
+
+    /// <summary>
     /// Whether the slaves work at this game hour of the day.
     /// </summary>
     public static bool WorkHours(double hourOfDay) => hourOfDay >= RollCallHour && hourOfDay < NightHour;

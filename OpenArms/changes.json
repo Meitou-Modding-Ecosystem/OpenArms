@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.122",
+    "lines": [
+      "Playing as a slave: walking to a far dig no longer counts as running away, and a runaway is chased by a few guards, not a whole town."
+    ]
+  },
+  {
     "version": "0.4.121",
     "lines": [
       "Slaves you sell stop following your overseer and go with their new owner."

@@ -805,8 +805,10 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 - Each roll call the guards let out the player and up to 6 of the owner's slaves, search and feed them, pick one of the 4 nearest jobs within 300 m
   (a farm, a well, a mine or a refinery, by day), march them there and set them to it. With no job, they walk the rubbish round. At 20:00 they are
   caged again.
-- **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guards attack, and the downed player
-  is caged again with standing at 0.
+- **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guard who saw it and the 3
+  guards nearest the player attack, and the downed player is caged again with standing at 0. A slave the guards sent to work (the first day's dig,
+  the daily job) is measured from the way between its place and that work too, so guards held back by a town's own orders don't make a slave on
+  its way a runaway. On the road the leash holds once the escort has set out with the player.
 - **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not
   in after 0.8 game hours (1.6 while carried), or with no guard who can lift it, it is put straight in; up on its own feet, it is let be.
 

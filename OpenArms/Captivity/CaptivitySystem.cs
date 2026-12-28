@@ -427,9 +427,17 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     {
         Captivity.Stage.FirstDay => FirstDay.Out(held),
         Captivity.Stage.Working => _daily.Out(held),
-        Captivity.Stage.Travelling => !held.Who.Cold.IsImprisoned,
+        Captivity.Stage.Travelling => !held.Who.Cold.IsImprisoned && _crew.OutingOf(held.Id).Opened,
         _ => false,
     };
+
+    /// <summary>
+    /// Where the guards sent a captive out at its work: the machine of its first day's dig or its daily work; null on the road, on the rubbish
+    /// round and with no work.
+    /// </summary>
+    Vector3? SentTo(CaptiveWorld cw, Held held) =>
+        held.Captive.Stage is Captivity.Stage.FirstDay or Captivity.Stage.Working
+        && _crew.OutingOf(held.Id).Site is { } site && cw.World.Machines.Find(site) is { } machine ? machine.Position : null;
 
     #endregion
 
@@ -453,7 +461,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _obedience.Step(cw, held, Obey(cw, held), chased: false);
         SlaveOwners.Keep(cw.World, held.Who.Id, Minder.OwnerFor(cw, held));
         if (atPlace) Place(cw, held, outside);
-        if (outside) _crew.Leash(cw, held);
+        if (outside) _crew.Leash(cw, held, SentTo(cw, held));
 
         Bribery.Night(cw, held);
         _freedom.Step(cw, held);

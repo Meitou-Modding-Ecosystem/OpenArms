@@ -179,7 +179,7 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         _duties = DutiesOf(world, pens, leaders, nodes);
         _tended = _duties.Keys.Where(who => _patients.Sought(world, who)).ToHashSet();
         foreach (var (who, duty) in _duties) SlaveOwners.Keep(world, who, duty.Leader);
-        foreach (var who in _started.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _started.Remove(who);
+        foreach (var who in Released(_started.Keys, _duties)) LetGo(world, who);
         _far.IntersectWith(_duties.Where(d => d.Value.Far).Select(d => d.Key));
         foreach (var who in _kicked.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _kicked.Remove(who);
         foreach (var who in _commits.Keys.Where(w => !_duties.ContainsKey(w)).ToList()) _commits.Remove(who);
@@ -198,6 +198,22 @@ public sealed class SlaveDuty(GameDatabase data) : IModGoal
         }
 
         return working;
+    }
+
+    /// <summary>
+    /// The slaves whose act-out started but that have no duty now: sold, freed, recruited or no longer a pen's let-out slave.
+    /// </summary>
+    public static List<CharacterId> Released(IEnumerable<CharacterId> started, IReadOnlyDictionary<CharacterId, Duty> duties) =>
+        [.. started.Where(who => !duties.ContainsKey(who))];
+
+    /// <summary>
+    /// Ends the duty of a slave that has none now, so its act-out (following the overseer, a walk, work) stops at once. A slave sold to a slaver
+    /// kept following the overseer with the caravan task its duty had started, since nothing else displaced the goal.
+    /// </summary>
+    void LetGo(World world, CharacterId who)
+    {
+        _started.Remove(who);
+        if (world.Characters.TryResolveNext(who, out int slot) && ModGoals.Holds(world, slot, Row)) ModGoals.Done(world, slot, Row);
     }
 
     /// <summary>

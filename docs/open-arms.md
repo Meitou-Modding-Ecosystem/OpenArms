@@ -690,7 +690,8 @@ player's offer of their own slaves to the same choices (`Lines.SellSlaves`, reco
 - It pays for each by its combat skill, the average of its best attack (melee or martial arts), melee defence, dodge, strength and toughness:
   skill x 400 / 3 cats, rounded to 10, at least 400. A fresh recruit fetches 400, one with combat skills around 30 fetches 4000, one around 60
   8000. It says the total (`Lines.SlaverPaid`).
-- Each sold slave becomes the slaver faction's slave, obeying the slaver's squad.
+- Each sold slave becomes the slaver faction's slave, obeying the slaver's squad. Its duty ends at once, so a caravan slave stops following the
+  overseer.
 
 ## Loans
 

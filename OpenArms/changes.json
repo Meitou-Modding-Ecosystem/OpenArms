@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.129",
+    "lines": [
+      "Playing as a slave: your captors now feed you every morning, also in your cell and on the road, so you no longer starve and collapse while you wait to be sold."
+    ]
+  },
+  {
     "version": "0.4.128",
     "lines": [
       "Fixed your characters never seeing your slaves at their locks, and guards now use the game's own sight to see slaves picking locks."

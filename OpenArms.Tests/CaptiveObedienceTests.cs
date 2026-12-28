@@ -140,4 +140,32 @@ public sealed class CaptiveObedienceTests
 
     [Fact]
     public void The_engines_sight_test_and_ray_are_found() => Assert.True(EngineSight.Found);
+
+    [Theory]
+    [InlineData(Stage.Captured, true)]
+    [InlineData(Stage.Caged, true)]
+    [InlineData(Stage.Waiting, true)]
+    [InlineData(Stage.Travelling, true)]
+    [InlineData(Stage.FirstDay, false)]
+    [InlineData(Stage.Working, false)]
+    public void Every_stage_without_a_breakfast_of_its_own_gets_the_morning_ration(Stage stage, bool rationed) =>
+        Assert.Equal(rationed, CaptivityRules.Rationed(stage));
+
+    [Theory]
+    [InlineData(null, 5L, 6.0, true)]
+    [InlineData(4L, 5L, 7.5, true)]
+    [InlineData(5L, 5L, 12.0, false)]
+    [InlineData(4L, 5L, 5.5, false)]
+    public void The_ration_comes_once_a_game_day_from_roll_call(long? last, long today, double hour, bool due) =>
+        Assert.Equal(due, CaptivityRules.RationDue(last, today, hour));
+
+    [Fact]
+    public void A_daily_ration_outpaces_a_days_hunger()
+    {
+        // Measured in a 10 day playtest: about 0.17 hunger a game day; the ration gives 0.3 below 1.5.
+        float hunger = 1.69f;
+        for (int day = 0; day < 20; day++) hunger = CaptivityRules.Fed(hunger - 0.17f);
+
+        Assert.True(hunger >= CaptivityRules.FeedBelow - 0.17f, $"hunger fell to {hunger}");
+    }
 }

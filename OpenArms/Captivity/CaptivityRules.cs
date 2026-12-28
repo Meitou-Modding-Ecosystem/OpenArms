@@ -196,6 +196,16 @@ public static class CaptivityRules
     public static float Fed(float hunger) => hunger < FeedBelow ? Math.Min(3, hunger + Breakfast) : hunger;
 
     /// <summary>
+    /// Whether a stage gets the morning ration: every stage but the first day and the daily work, which feed at their own breakfast.
+    /// </summary>
+    public static bool Rationed(Stage stage) => stage is Stage.Captured or Stage.Caged or Stage.Waiting or Stage.Travelling;
+
+    /// <summary>
+    /// Whether a captive last fed on <paramref name="lastDay"/> (null: not yet) is due its ration: once a game day, from roll call on.
+    /// </summary>
+    public static bool RationDue(long? lastDay, long today, double hourOfDay) => hourOfDay >= RollCallHour && lastDay != today;
+
+    /// <summary>
     /// Whether the game hour is at or past the first <paramref name="hourOfDay"/> after <paramref name="since"/>.
     /// </summary>
     public static bool Reached(double since, double now, double hourOfDay)

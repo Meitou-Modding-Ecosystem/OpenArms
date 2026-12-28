@@ -742,7 +742,7 @@ character, the late data pass adds the player's offer to lend the caravan's slav
   so its own meter finds any sneaker within sight range in a few seconds. Instead each overseer on duty keeps Open Arms' own meter on each
   sneaking runaway of a human's, filled as the game fills an NPC's on a sneaking player (engine docs/game/perception.md "Spotting a sneaker"):
   in view (the overseer's facing, the range with the light of both, the runaway's stealth, half for a crawler, and the engine's sight ray for
-  walls and terrain, `EngineSight.Clear`) it fills by the seconds over the game's spot time for the overseer's task; out of view it empties over 260 s. The runaway is spotted
+  walls and terrain, `EngineSight.Clear`, ending 1.5 m short of a caged slave so its own bars do not hide it) it fills by the seconds over the game's spot time for the overseer's task; out of view it empties over 260 s. The runaway is spotted
   when the meter was already full. Other characters of the player's do not count for runaways. A slave at its locks (escaping, caged or in
   locked irons and not sneaking off, `OverseerLookout.AtLock`) is watched the same way by every free character of its owner's on its feet,
   with the slave's stealth: a skilled one in the dark or behind their backs gets away with it, a clumsy one is seen within seconds.
@@ -879,7 +879,8 @@ game's own call of an escapee waits for the warning.
 to, or on the rubbish round), +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
 within 20 m who sees a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`). Seeing is the engine's
-own sight test, as for a crime witness (view, light, walls and the slave's stealth while it sneaks, `EngineSight.Sees`, `CaptiveWorld.Witness`).
+own sight test, as for a crime witness (view, light, walls and the slave's stealth while it sneaks, `EngineSight.Sees`, `CaptiveWorld.Witness`;
+the ray ends 1.5 m short of a caged slave, so its own cage's bars do not hide it).
 A character's senses are not used: they hold no entry on the characters its look did not gather, its own slaves among them. One caught picking
 the lock (not cutting or forcing its irons, `CageRounds.Picking`) learns a level of stealth, up to 100 (`PickingLesson`).
 

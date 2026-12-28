@@ -139,7 +139,18 @@ public sealed class CaptiveObedienceTests
         Assert.Equal(spots, CaptiveWorld.Spots(view));
 
     [Fact]
-    public void The_engines_sight_test_and_ray_are_found() => Assert.True(EngineSight.Found);
+    public void The_engines_sight_ray_is_found() => Assert.True(EngineSight.Found);
+
+    [Fact]
+    public void The_ray_to_a_caged_slave_stops_short_of_its_bars()
+    {
+        var eye = new System.Numerics.Vector3(0, 0, 0);
+        var at = new System.Numerics.Vector3(0, 0, 100);
+
+        Assert.Equal(at, EngineSight.RayEnd(eye, at, caged: false));
+        Assert.Equal(new System.Numerics.Vector3(0, 0, 100 - EngineSight.CageSlack), EngineSight.RayEnd(eye, at, caged: true));
+        Assert.Equal(eye, EngineSight.RayEnd(eye, new System.Numerics.Vector3(0, 0, 10), caged: true));
+    }
 
     [Theory]
     [InlineData(Stage.Captured, true)]

@@ -807,6 +807,10 @@ On every other day (caught and caged, waiting to be sold on, on the road) the pl
 - On the road each escort member on its feet and not fighting follows the player (the game's staying close, given again whenever its squad's
   own AI takes it off, `Escort.Keep`); the player is ordered on toward the next town every quarter hour, at once when it stands idle. A player
   caught on the road after running is not carried back to the cell it left: the escort takes it on (`CaptivityCrew.CarriedBack`).
+- On the road the player's owner character is the nearest escort member on its feet (`Escort.OwnerFor`), so the game's walk-away test (354 m
+  from the owner outside a town) measures to whoever is beside it, not to the escort's leader.
+- A player down on the road (knocked out or crawling) is tended: the nearest escort member on its feet gives it first aid and the rest stay by it
+  until it is up (`Escort.Tend`).
 - From 14:00 the escort cages the player in the town it reaches (a free cell within 300 m of its centre, the gear locked by it); between towns at
   night, or with no free cell, it camps round the player. It sets out again at roll call.
 - At Eyesocket the escort walks the player to the town's nearest slaver within 300 m (a character whose dialogue buys slaves, as the overseer's

@@ -193,4 +193,25 @@ public sealed class CaptiveObedienceTests
     [InlineData(true, false)]
     public void A_captive_caught_on_the_road_stays_with_its_escort(bool onRoad, bool carriedBack) =>
         Assert.Equal(carriedBack, CaptivityCrew.CarriedBack(onRoad));
+
+    [Theory]
+    [InlineData(true, true, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(false, true, false, false)]
+    public void An_escort_member_is_the_players_owner_only_on_the_road_out_of_a_cell(bool travelling, bool setOut, bool caged, bool owns) =>
+        Assert.Equal(owns, Escort.Owns(travelling, setOut, caged));
+
+    [Fact]
+    public void An_escort_member_counts_as_tending_the_player_only_while_it_gives_it_first_aid()
+    {
+        CharacterId other = new(8, 1);
+        RunningTask Aid(TaskType row, CharacterId target) => new(CharacterTask.Follow, row, TaskSource.Order, -1, target, null, 0);
+
+        Assert.True(Escort.Treating(Aid(TaskType.FirstAidOrder, Slave), Slave));
+        Assert.True(Escort.Treating(Aid(TaskType.FirstAidRobot, Slave), Slave));
+        Assert.False(Escort.Treating(Aid(TaskType.FirstAidOrder, other), Slave));
+        Assert.False(Escort.Treating(Aid(TaskType.StayCloseToTarget, Slave), Slave));
+        Assert.False(Escort.Treating(null, Slave));
+    }
 }

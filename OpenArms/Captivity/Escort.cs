@@ -1,5 +1,7 @@
 using System.Numerics;
+using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Locks;
 
 namespace OpenArms.Captivity;
@@ -110,6 +112,12 @@ public sealed class Escort(CaptivityCrew crew)
             return true;
         }
 
+        if (outing.Site == CampSite && !held.Who.Cold.IsImprisoned && CaptiveWorld.Down(held.Who.Cold))
+        {
+            Tend(cw, held, escort, outing);
+            return true;
+        }
+
         if (held.Who.Cold.IsImprisoned || outing.Site == CampSite)
         {
             Morning(cw, held, escort, outing);
@@ -119,6 +127,12 @@ public sealed class Escort(CaptivityCrew crew)
         if (outing.Opened is false)
         {
             SetOut(cw, held, escort, outing);
+            return true;
+        }
+
+        if (CaptiveWorld.Down(held.Who.Cold))
+        {
+            Tend(cw, held, escort, outing);
             return true;
         }
 
@@ -205,7 +219,7 @@ public sealed class Escort(CaptivityCrew crew)
         }
 
         Keep(cw, escort, held.Who);
-        if (CaptiveWorld.Down(held.Who.Cold) || cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
+        if (cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
 
         outing.Next = cw.Now + OrderHours;
         cw.Walk(held.Who.Id, town);
@@ -224,6 +238,46 @@ public sealed class Escort(CaptivityCrew crew)
             if (Follows(CaptiveWorld.Down(member.Cold), member.Cold.InCombat, following)) cw.Follow(member.Id, player.Id);
         }
     }
+
+    /// <summary>
+    /// The player down on the road (knocked out or crawling): the nearest escort member on its feet gives it first aid, and the rest stay by it
+    /// until it is up. Left lying in the wilds with nobody by it, a player knocked out by animals bled to death.
+    /// </summary>
+    static void Tend(CaptiveWorld cw, Held held, List<Found> escort, Outing outing)
+    {
+        var standing = escort.Where(m => !CaptiveWorld.Down(m.Cold)).ToList();
+        var medic = CaptiveWorld.Nearest(standing, held.Who.At);
+        Keep(cw, [.. standing.Where(m => m.Id != medic?.Id)], held.Who);
+        if (medic is not { } m || Treating(m.Cold.Running, held.Who.Id) || cw.Now < outing.Next) return;
+
+        outing.Next = cw.Now + OrderHours;
+        var row = held.Who.Cold.Race is { IsRobot: true } ? TaskType.FirstAidRobot : TaskType.FirstAidOrder;
+        if (!cw.World.GiveOrder(m.Id, row, held.Who.Id).CanRun) cw.Follow(m.Id, held.Who.Id);
+    }
+
+    /// <summary>
+    /// Whether an escort member is giving the player first aid now.
+    /// </summary>
+    public static bool Treating(RunningTask? running, CharacterId patient) =>
+        running is { Row: TaskType.FirstAidOrder or TaskType.FirstAidRobot } r && r.Target == patient;
+
+    /// <summary>
+    /// The escort member the player answers to on the road (the game's owner character, <see cref="Slavery.SlaveOwners"/>): the nearest on its
+    /// feet, so the game's walk-away test (a slave 354 m or more from its owner outside a town is escaping) measures to whoever is beside it, not
+    /// to the escort's leader wherever it wandered. Null before the escort set out, in a cell or with none standing.
+    /// </summary>
+    public CharacterId? OwnerFor(CaptiveWorld cw, Held held)
+    {
+        if (!Owns(held.Captive.Stage == Stage.Travelling, Here(held.Id), held.Who.Cold.IsImprisoned)) return null;
+
+        var standing = Guards.Members(cw, Guards.EscortTag(held.Id)).Where(m => !CaptiveWorld.Down(m.Cold));
+        return CaptiveWorld.Nearest(standing, held.Who.At)?.Id;
+    }
+
+    /// <summary>
+    /// Whether an escort member is the player's owner character: on the road, once the escort set out, out of a cell.
+    /// </summary>
+    public static bool Owns(bool travelling, bool setOut, bool caged) => travelling && setOut && !caged;
 
     /// <summary>
     /// Whether an escort member is told to follow the player now: on its feet, not fighting, and not following it on our order already.
@@ -295,7 +349,7 @@ public sealed class Escort(CaptivityCrew crew)
         }
 
         Keep(cw, escort, held.Who);
-        if (CaptiveWorld.Down(held.Who.Cold) || cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
+        if (cw.Now < outing.Next && held.Who.Cold.Running is not null) return;
 
         outing.Next = cw.Now + OrderHours;
         cw.Walk(held.Who.Id, slaver.At);

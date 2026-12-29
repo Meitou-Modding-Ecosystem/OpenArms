@@ -82,6 +82,67 @@ public enum Unlock : byte
 }
 
 /// <summary>
+/// Why a slave's standing changed (docs/open-arms.md "Standing").
+/// </summary>
+public enum StandingWhy : byte
+{
+    /// <summary>
+    /// Hours of work.
+    /// </summary>
+    Worked = 0,
+
+    /// <summary>
+    /// A game day without trouble.
+    /// </summary>
+    QuietDay = 1,
+
+    /// <summary>
+    /// A guard saw it sneaking or at a lock.
+    /// </summary>
+    Seen = 2,
+
+    /// <summary>
+    /// A guard caught it scrounging.
+    /// </summary>
+    Scrounging = 3,
+
+    /// <summary>
+    /// It offered a small bribe to a guard who takes none.
+    /// </summary>
+    WrongBribe = 4,
+
+    /// <summary>
+    /// It ran off and settled back among its owner's people on its own.
+    /// </summary>
+    CameBack = 5,
+
+    /// <summary>
+    /// Caught by its guards after running, or taken back by the game after it escaped.
+    /// </summary>
+    CaughtRunning = 6,
+
+    /// <summary>
+    /// It struck one of its owner's people.
+    /// </summary>
+    StruckGuard = 7,
+
+    /// <summary>
+    /// Sold to new owners: standing starts again.
+    /// </summary>
+    Sold = 8,
+
+    /// <summary>
+    /// A guard called it back to its work: no penalty.
+    /// </summary>
+    CalledBack = 9,
+}
+
+/// <summary>
+/// A change of a slave's standing: why, from what to what, and the game hour (<see cref="double.NaN"/> until the system posts it).
+/// </summary>
+public readonly record struct StandingChange(StandingWhy Why, double Before, double After, double Hour);
+
+/// <summary>
 /// One enslaved player character as the book keeps it.
 /// </summary>
 public sealed class PlayerCaptive
@@ -97,6 +158,16 @@ public sealed class PlayerCaptive
     /// How much its owners trust it, 0 to 100.
     /// </summary>
     public double Standing { get; set; }
+
+    /// <summary>
+    /// Its last changes of standing, oldest first, at most <see cref="CaptivityBook.ChangesKept"/> (a day's work is one).
+    /// </summary>
+    public List<StandingChange> Changes { get; } = [];
+
+    /// <summary>
+    /// Changes not yet posted to the player (not saved: the system posts them within a tick).
+    /// </summary>
+    public List<StandingChange> Unposted { get; } = [];
 
     /// <summary>
     /// Where it is in its story.
@@ -325,7 +396,7 @@ public sealed class CaptivityBook
     public static void Sold(PlayerCaptive captive, string owner)
     {
         captive.Owner = owner;
-        captive.Standing = 0;
+        Set(captive, 0, StandingWhy.Sold, always: true);
         captive.WorkHours = 0;
         Moved(captive);
     }
@@ -343,7 +414,7 @@ public sealed class CaptivityBook
 
         for (long day = captive.CountedDay; day < today; day++)
         {
-            if (!captive.Trouble) captive.Standing = CaptivityRules.Add(captive.Standing, CaptivityRules.QuietDayGain);
+            if (!captive.Trouble) Set(captive, CaptivityRules.Add(captive.Standing, CaptivityRules.QuietDayGain), StandingWhy.QuietDay);
             captive.Trouble = false;
         }
 
@@ -358,26 +429,66 @@ public sealed class CaptivityBook
         double before = Math.Floor(captive.WorkHours);
         captive.WorkHours += hours;
         double gained = Math.Floor(captive.WorkHours) - before;
-        if (gained > 0) captive.Standing = CaptivityRules.Add(captive.Standing, gained * CaptivityRules.WorkHourGain);
+        if (gained > 0) Set(captive, CaptivityRules.Add(captive.Standing, gained * CaptivityRules.WorkHourGain), StandingWhy.Worked);
     }
 
     /// <summary>
     /// The captive was caught at something: standing drops and the day counts as troubled.
     /// </summary>
-    public static void Caught(PlayerCaptive captive, double loss = CaptivityRules.CaughtLoss)
+    public static void Caught(PlayerCaptive captive, StandingWhy why = StandingWhy.Seen, double loss = CaptivityRules.CaughtLoss)
     {
-        captive.Standing = CaptivityRules.Add(captive.Standing, -loss);
+        Set(captive, CaptivityRules.Add(captive.Standing, -loss), why);
         captive.Trouble = true;
     }
 
     /// <summary>
     /// Recaptured after escaping, or it struck a guard: standing goes to 0.
     /// </summary>
-    public static void Disgraced(PlayerCaptive captive)
+    public static void Disgraced(PlayerCaptive captive, StandingWhy why = StandingWhy.CaughtRunning)
     {
-        captive.Standing = 0;
+        Set(captive, 0, why, always: true);
         captive.Trouble = true;
         captive.Summoned = false;
+    }
+
+    /// <summary>
+    /// How many changes of standing a captive keeps for its panel.
+    /// </summary>
+    public const int ChangesKept = 6;
+
+    /// <summary>
+    /// Sets a captive's standing and notes the change for the player: only a real change, unless <paramref name="always"/> (a sale, a disgrace,
+    /// which say so even from 0).
+    /// </summary>
+    public static void Set(PlayerCaptive captive, double standing, StandingWhy why, bool always = false)
+    {
+        double before = captive.Standing;
+        captive.Standing = standing;
+        if (always || standing != before) captive.Unposted.Add(new StandingChange(why, before, standing, double.NaN));
+    }
+
+    /// <summary>
+    /// A guard called the captive back: no change, noted for the player.
+    /// </summary>
+    public static void CalledBack(PlayerCaptive captive) =>
+        captive.Unposted.Add(new StandingChange(StandingWhy.CalledBack, captive.Standing, captive.Standing, double.NaN));
+
+    /// <summary>
+    /// Keeps a posted change in the captive's log: the same day's work joins the last entry when that is the same day's work; the oldest go past
+    /// <see cref="ChangesKept"/>.
+    /// </summary>
+    public static void Log(PlayerCaptive captive, StandingChange change)
+    {
+        var log = captive.Changes;
+        if (change.Why == StandingWhy.Worked && log.Count > 0 && log[^1] is { Why: StandingWhy.Worked } last
+            && CaptivityRules.Day(last.Hour) == CaptivityRules.Day(change.Hour))
+        {
+            log[^1] = last with { After = change.After, Hour = change.Hour };
+            return;
+        }
+
+        log.Add(change);
+        if (log.Count > ChangesKept) log.RemoveRange(0, log.Count - ChangesKept);
     }
 
     /// <summary>
@@ -449,7 +560,7 @@ public sealed class CaptivityBook
         if (captive.Unlocks.ContainsValue(guard)) return BribeResult.Both;
         if (!captive.Bribable.Contains(guard))
         {
-            Caught(captive, CaptivityRules.WrongBribeLoss);
+            Caught(captive, StandingWhy.WrongBribe, CaptivityRules.WrongBribeLoss);
             return BribeResult.Refused;
         }
 
@@ -492,6 +603,40 @@ public sealed class CaptivityBook
             w.Write(slave);
             w.Write(player);
         }
+
+        WriteChanges(w);
+    }
+
+    /// <summary>
+    /// Each captive's log of standing changes, after the rest (a save from before the log ends without it).
+    /// </summary>
+    void WriteChanges(BinaryWriter w)
+    {
+        foreach (var (_, c) in Captives)
+        {
+            w.Write(c.Changes.Count);
+            foreach (var change in c.Changes)
+            {
+                w.Write((byte)change.Why);
+                w.Write(change.Before);
+                w.Write(change.After);
+                w.Write(change.Hour);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Each captive's log read back, when the save has it.
+    /// </summary>
+    void ReadChanges(BinaryReader r)
+    {
+        if (!r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
+
+        foreach (var (_, c) in Captives)
+        {
+            int count = r.ReadInt32();
+            for (int i = 0; i < count; i++) c.Changes.Add(new StandingChange((StandingWhy)r.ReadByte(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble()));
+        }
     }
 
     /// <summary>
@@ -509,6 +654,7 @@ public sealed class CaptivityBook
 
         int runaways = r.ReadInt32();
         for (int i = 0; i < runaways; i++) Runaways[r.ReadUInt64()] = r.ReadUInt64();
+        ReadChanges(r);
     }
 
     /// <summary>

@@ -151,7 +151,7 @@ public sealed class Minder
         float apart = Vector3.Distance(minder.At, held.Who.At);
         if (watch.Arrived && !warning.OnGrace(held.Id) && Escaping(apart, Obeying(cw, held.Who) || searching))
         {
-            warning.Warn(cw, held, minder);
+            warning.Warn(cw, held, minder, apart);
             return;
         }
 

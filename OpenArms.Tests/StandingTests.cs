@@ -111,7 +111,7 @@ public sealed class StandingTests
         read.Read(stream);
         Assert.Equal([new StandingChange(StandingWhy.Seen, 40, 20, 12.5)], read.Captives[3].Changes);
 
-        var older = new MemoryStream(stream.ToArray()[..^(4 + 1 + 24)]);
+        var older = new MemoryStream(stream.ToArray()[..^(1 + 4 + 1 + 24)]);
         var old = new CaptivityBook();
         old.Read(older);
         Assert.Empty(old.Captives[3].Changes);

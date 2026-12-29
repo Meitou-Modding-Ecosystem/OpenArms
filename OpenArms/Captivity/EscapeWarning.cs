@@ -25,6 +25,12 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     public const double RepeatHours = 0.25;
 
     /// <summary>
+    /// How long a warned captive that was down or carried has, once on its feet again, to get up and back to its work, in game hours (about
+    /// 10 seconds): its grace waits while it is down.
+    /// </summary>
+    public const double RecoverHours = 0.1;
+
+    /// <summary>
     /// The game hour each warned captive's grace ends.
     /// </summary>
     readonly Dictionary<ulong, double> _graceEnds = [];
@@ -120,9 +126,15 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     {
         if (!_graceEnds.TryGetValue(held.Id, out double ends) || !Over(ends, cw.Now)) return;
 
-        _graceEnds.Remove(held.Id);
         var c = held.Who.Cold;
-        if (Minder.Obeying(cw, held.Who) || searching || c.IsImprisoned || Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone)) return;
+        if (Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone))
+        {
+            _graceEnds[held.Id] = cw.Now + RecoverHours;
+            return;
+        }
+
+        _graceEnds.Remove(held.Id);
+        if (Minder.Obeying(cw, held.Who) || searching || c.IsImprisoned) return;
 
         Escape(cw, held, Caller(cw, held));
     }
@@ -130,7 +142,7 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     /// <summary>
     /// Whether a grace ending at <paramref name="ends"/> is over at <paramref name="now"/>: it has come, or the clock went back (a load).
     /// </summary>
-    public static bool Over(double ends, double now) => now >= ends || ends - now > GraceHours;
+    public static bool Over(double ends, double now) => now >= ends || ends - now > Math.Max(GraceHours, RecoverHours);
 
     /// <summary>
     /// A captive out of the book.

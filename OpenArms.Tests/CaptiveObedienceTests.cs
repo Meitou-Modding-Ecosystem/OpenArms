@@ -260,4 +260,11 @@ public sealed class CaptiveObedienceTests
     public void A_slave_walking_where_its_guards_sent_it_is_only_taken_back_never_warned(bool searching, bool onGrace, bool helpless, bool ourOrder,
         bool ignored) =>
         Assert.Equal(ignored, EscapeWarning.Ignores(searching, onGrace, helpless, ourOrder));
+
+    [Fact]
+    public void A_grace_held_open_for_a_slave_getting_up_is_not_taken_for_a_clock_gone_back()
+    {
+        Assert.False(EscapeWarning.Over(10 + EscapeWarning.RecoverHours, 10));
+        Assert.True(EscapeWarning.Over(10 + EscapeWarning.RecoverHours, 10 + EscapeWarning.RecoverHours));
+    }
 }

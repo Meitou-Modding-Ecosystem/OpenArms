@@ -875,6 +875,8 @@ owner's obeying slave again and its minder (else the owner's nearest person with
 - Fighting the owner's people (its fight aimed at one of them, not a raider it fights for its master), or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
 - A slave off on a search, down or carried, or walking where its guards sent it (an order of ours: following the escort's guide, to work, to
   roll call), is only taken back: no warning, and nothing counts toward escaping or against its standing (`EscapeWarning.Ignores`).
+- A warned slave knocked down or carried during its grace is not judged then: its grace waits, and once on its feet it has 0.1 game hours
+  (about 10 seconds) to get up and back to its work.
 - An escaped slave the game lets lie low to an ex-slave (12 hours after its escape) is still chased and carried back while its guards are after it.
 - Escaping with nobody there to call to it, it stops where its guards sent it and is loose.
 

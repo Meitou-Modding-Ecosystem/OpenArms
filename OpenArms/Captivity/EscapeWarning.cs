@@ -55,11 +55,19 @@ public sealed class EscapeWarning(CaptivityCrew crew)
 
         FixtureRegistry.Enslave(cw.World, c, held.Owner, master);
         c.RecentlyWanted = 0;
-        if (searching || OnGrace(held.Id) || Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone)) return;
+        if (Ignores(searching, OnGrace(held.Id), Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone), cw.OurOrder(held.Who.Id, c))) return;
 
         if (FightsOwner(c.InCombat, TargetFaction(cw, c), held.Owner)) Escape(cw, held, Caller(cw, held));
         else Warn(cw, held, Caller(cw, held));
     }
+
+    /// <summary>
+    /// Whether a slave the game took for escaping is only taken back, with no warning and nothing counted against it: off on a search, still on
+    /// the grace of a warning, down or carried, or walking where its guards sent it (an order of ours: following its escort's guide, to work, to
+    /// roll call). The game's walk-away test now and then takes such a walk for running off; counted as a walk-off, two of those within a quarter
+    /// hour made it a runaway, chased and its standing lost though it did as it was told.
+    /// </summary>
+    public static bool Ignores(bool searching, bool onGrace, bool helpless, bool ourOrder) => searching || onGrace || helpless || ourOrder;
 
     /// <summary>
     /// Whether a slave is fighting its owner's people: in a fight whose target is one of the owner's. A slave fighting for its master (the game's

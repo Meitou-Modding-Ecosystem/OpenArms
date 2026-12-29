@@ -250,4 +250,14 @@ public sealed class CaptiveObedienceTests
     [InlineData(0.01f, true)]
     public void A_player_losing_blood_is_bandaged_on_its_feet(float rate, bool bleeds) =>
         Assert.Equal(bleeds, Escort.Bleeds(rate));
+
+    [Theory]
+    [InlineData(false, false, false, false, false)]
+    [InlineData(false, false, false, true, true)]
+    [InlineData(true, false, false, false, true)]
+    [InlineData(false, true, false, false, true)]
+    [InlineData(false, false, true, false, true)]
+    public void A_slave_walking_where_its_guards_sent_it_is_only_taken_back_never_warned(bool searching, bool onGrace, bool helpless, bool ourOrder,
+        bool ignored) =>
+        Assert.Equal(ignored, EscapeWarning.Ignores(searching, onGrace, helpless, ourOrder));
 }

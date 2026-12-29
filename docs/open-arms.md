@@ -1081,6 +1081,13 @@ Once a world runs, when the mod is newer than the version the player last saw, t
 docs/whats-new.md) lists each release since from `OpenArms/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps
 the version in the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
 
+## Thank you
+
+Once for each player, the first time a world runs after the What's new window (and any other mod's) has closed, a window (`Ui/ThanksWindow`) thanks
+them for trying Open Arms and asks for suggestions on the Workshop page, above all about playing as a slave. Open the Workshop page opens the
+item in the browser. Its X, Close, Esc or a click outside it closes it for good: the hidden setting `ThanksSeen`, each player's own, like
+`SeenVersion`.
+
 ## Languages
 
 The mod's text is in every language Kenshi ships (GutenStructure docs/translations.md): `OpenArms/Locale/<code>.json` holds one catalogue per

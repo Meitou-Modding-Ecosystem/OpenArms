@@ -514,6 +514,7 @@ public sealed class Escort(CaptivityCrew crew)
         if (owner < 0 || owner == held.Owner || !EndOfRoad(captive.Stage == Stage.Travelling, apart)) return false;
 
         captive.Escaped = false;
+        captive.Lost = false;
         Settle(cw, held, captive.Destination);
         CaptivityBook.Sold(captive, cw.FactionId(owner));
         int master = Guards.Reinforce(cw, captive, owner)?.SquadId ?? -1;

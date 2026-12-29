@@ -159,6 +159,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     readonly List<CharacterId> _strikes = [];
 
     /// <summary>
+    /// The messages and log of standing changes.
+    /// </summary>
+    readonly StandingNotes _notes = new();
+
+    /// <summary>
     /// Slaves who began out of a cell, walked to one (docs/open-arms.md "The start").
     /// </summary>
     readonly SlaveStart _start = new();
@@ -236,7 +241,12 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _last = world.GameHours;
         if (world.GameHours - _lastFind >= FindHours || world.GameHours < _lastFind) Find(cw);
         _starting.Clear();
-        foreach (var (id, captive) in Book.Captives.ToList()) Step(cw, id, captive, step);
+        foreach (var (id, captive) in Book.Captives.ToList())
+        {
+            Step(cw, id, captive, step);
+            if (Book.Captives.ContainsKey(id)) _notes.Post(cw, id, captive, cw.ByLasting(id)?.Cold.Name ?? "");
+        }
+
         _start.Publish(_starting);
         _revolt.EndStep();
         _strikes.Clear();
@@ -279,7 +289,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
             return;
         }
 
-        if (_strikes.Contains(who.Id)) CaptivityBook.Disgraced(captive);
+        if (_strikes.Contains(who.Id)) CaptivityBook.Disgraced(captive, StandingWhy.StruckGuard);
         if (Escapee(who.Cold.SlaveState) && !captive.Escaped && !_crew.Chased(id))
         {
             _warning.Tagged(cw, held, Obedience.Master(cw, held, Master(cw, held)), _scrounging.Searching(id));
@@ -333,6 +343,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _obedience.Forget(id);
         _minder.Forget(id);
         _warning.Forget(id);
+        _notes.Forget(id);
     }
 
     /// <summary>
@@ -756,6 +767,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
             Whispered = slaves.Where(s => Asked(captive, cw.Lasting(s.Id), cw.Today)).Select(s => s.Id).ToHashSet(),
             Agreed = slaves.Where(s => captive.Agreed.Contains(cw.Lasting(s.Id))).Select(s => s.Id).ToHashSet(),
             HourSet = !double.IsNaN(captive.RevoltAt),
+            Changes = [.. captive.Changes],
         };
     }
 

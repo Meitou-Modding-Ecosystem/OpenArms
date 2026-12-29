@@ -437,6 +437,101 @@ public static class CaptivityLines
     /// </summary>
     public const string ScroungeVerb = "Scrounge";
 
+    /// <summary>
+    /// The message for a change of standing: the slave's name, standing before and after, and the reason.
+    /// </summary>
+    public const string StandingNotice = "{0}: standing {1} to {2}, {3}.";
+
+    /// <summary>
+    /// The message when a guard called the slave back to its work.
+    /// </summary>
+    public const string CalledBackNotice = "{0} was called back to work. No penalty.";
+
+    /// <summary>
+    /// The message when standing reaches 25, 50 or 75.
+    /// </summary>
+    public const string MilestoneNotice = "Your owners trust you a little more.";
+
+    /// <summary>
+    /// The message when standing reaches 100.
+    /// </summary>
+    public const string TrustedNotice = "Your owners trust you now. You may ask a guard for your master.";
+
+    /// <summary>
+    /// The heading of the recent changes in the standing line's tooltip.
+    /// </summary>
+    public const string ChangesHeading = "Recent changes:";
+
+    /// <summary>
+    /// One recent change in the tooltip: the game day, standing before and after, and the reason.
+    /// </summary>
+    public const string ChangeRow = "Day {0}: {1} to {2}, {3}";
+
+    /// <summary>
+    /// The panel line with the last change.
+    /// </summary>
+    public const string LastChangeLabel = "Last change";
+
+    /// <summary>
+    /// The last change on the panel: the points and the reason.
+    /// </summary>
+    public const string LastChangeValue = "{0}, {1}";
+
+    /// <summary>
+    /// The reason for hours of work.
+    /// </summary>
+    public const string WorkReason = "work";
+
+    /// <summary>
+    /// The reason for a day without trouble.
+    /// </summary>
+    public const string QuietDayReason = "a quiet day";
+
+    /// <summary>
+    /// The reason for a day's gains: work and a quiet day.
+    /// </summary>
+    public const string DayReason = "a quiet day and your work";
+
+    /// <summary>
+    /// The reason for being seen sneaking or at a lock.
+    /// </summary>
+    public const string SeenReason = "seen sneaking or at a lock";
+
+    /// <summary>
+    /// The reason for being caught scrounging.
+    /// </summary>
+    public const string ScroungingReason = "caught scrounging";
+
+    /// <summary>
+    /// The reason for a bribe offered to a guard who takes none.
+    /// </summary>
+    public const string WrongBribeReason = "a bribe offered to the wrong guard";
+
+    /// <summary>
+    /// The reason for running off and coming back alone.
+    /// </summary>
+    public const string CameBackReason = "came back after running off";
+
+    /// <summary>
+    /// The reason for being caught after running.
+    /// </summary>
+    public const string CaughtRunningReason = "caught running";
+
+    /// <summary>
+    /// The reason for striking one of the owner's people.
+    /// </summary>
+    public const string StruckGuardReason = "struck one of your owners' people";
+
+    /// <summary>
+    /// The reason for a sale: standing starts again.
+    /// </summary>
+    public const string SoldReason = "sold to new owners";
+
+    /// <summary>
+    /// The reason shown for a guard's call back.
+    /// </summary>
+    public const string CalledBackReason = "called back to work, no penalty";
+
     #endregion
 
     #region Fellow slaves
@@ -557,7 +652,9 @@ public static class CaptivityLines
         .. Freedom.Values.SelectMany(f => new[] { f.Guard, f.Master, f.Release }), .. CastOut, FreedNotice, .. Questions,
         .. BribableAnswers.SelectMany(a => a), .. LoyalAnswers.SelectMany(a => a), .. Vague, .. BribeOffers, .. BribeTaken, .. BribeRefused,
         .. BribeBoth, .. CaughtScrounging, .. CaughtAtLock, .. MinderBreak, .. MinderAlarm, .. EscapeWarning, SearchingNotice, FoundNotice,
-        FoundNothingNotice, SearchedNotice, ScroungeVerb, TalkToSlave, .. SlaveTalk, Tip,
+        FoundNothingNotice, SearchedNotice, ScroungeVerb, StandingNotice, CalledBackNotice, MilestoneNotice, TrustedNotice, ChangesHeading,
+        ChangeRow, LastChangeLabel, LastChangeValue, WorkReason, QuietDayReason, DayReason, SeenReason, ScroungingReason, WrongBribeReason,
+        CameBackReason, CaughtRunningReason, StruckGuardReason, SoldReason, CalledBackReason, TalkToSlave, .. SlaveTalk, Tip,
         TipNoGuard, Lesson, Blade, Whisper, .. RiseYes, .. RiseNo, .. SetHour, HourHeard, .. Rise, .. JoinOffer, JoinYes,
     ];
 }

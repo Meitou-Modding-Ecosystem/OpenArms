@@ -53,4 +53,17 @@ public static class SlaveOwners
     /// The character the slave answers to now, by the engine's getter.
     /// </summary>
     static CharacterId OwnerOf(World world, CharacterCold c) => (CharacterId)Getter!.Invoke(null, [world, c])!;
+
+    /// <summary>
+    /// The character the game measures a slave's escape from: its owner character where the running game has one, else its master squad's
+    /// leader (none when it has no master squad).
+    /// </summary>
+    public static CharacterId Answerer(World world, CharacterCold c)
+    {
+        var leader = world.Squads.Find(c.SlaveMaster)?.Leader ?? CharacterId.None;
+        if (!Available) return leader;
+
+        var owner = OwnerOf(world, c);
+        return owner.IsNone ? leader : owner;
+    }
 }

@@ -287,7 +287,10 @@ public sealed class CaptivityCrew
         held.Captive.Escaped = false;
         _chased.Remove(held.Id);
         CaptivityBook.Disgraced(held.Captive);
-        if (CarriedBack(onRoad) && cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
+        if (!CarriedBack(onRoad) || cw.World.Fixtures.Find(held.Captive.Cage) is not { } cage) return;
+
+        var chasers = chase.Chasers.Select(cw.Resolve).OfType<Found>();
+        CarryBack(cw, held, cage, [.. chasers, .. GuardsOf(cw, held)]);
     }
 
     /// <summary>
@@ -302,19 +305,31 @@ public sealed class CaptivityCrew
     public static bool GivesUp(double since, double now, int standing) => standing == 0 || now - since >= ChaseHours || now < since;
 
     /// <summary>
-    /// The nearest standing guard picks the downed captive up and carries it to its cage; with none who can, it is put straight in.
+    /// The nearest standing guard, its chasers first among them, picks the downed captive up and carries it to its cage; with none who can, it is put
+    /// straight in only when that cage is near (<see cref="PutsStraightIn"/>), else left where it fell as its owner's slave.
     /// </summary>
-    void CarryBack(CaptiveWorld cw, Held held, Fixture cage)
+    void CarryBack(CaptiveWorld cw, Held held, Fixture cage, IEnumerable<Found> guards)
     {
-        var standing = GuardsOf(cw, held).Where(g => !CaptiveWorld.Down(g.Cold));
+        var standing = guards.Where(g => !CaptiveWorld.Down(g.Cold));
         if (CaptiveWorld.Nearest(standing, held.Who.At) is { } carrier && cw.Carry(carrier.Id, held.Who.Id, cage))
         {
             _returning[held.Id] = (cage.Id, cw.Now);
             return;
         }
 
-        cw.Cage(held.Who.Id, cage);
+        if (PutsStraightIn(Vector3.Distance(held.Who.At, cage.Position))) cw.Cage(held.Who.Id, cage);
     }
+
+    /// <summary>
+    /// How far from its cage a caught captive no guard can carry may still be put straight in, in world units (100 m). Put in from anywhere, a slave
+    /// caught 5.6 km away was in its old cell within minutes.
+    /// </summary>
+    public const float StraightInReach = 1000;
+
+    /// <summary>
+    /// Whether a caught captive no guard can carry is put straight into its cage <paramref name="apart"/> away.
+    /// </summary>
+    public static bool PutsStraightIn(float apart) => apart <= StraightInReach;
 
     /// <summary>
     /// A captive being carried back to its cage: true until it is in (the cage is locked then). Still not in after <see cref="ReturnHours"/> (twice

@@ -257,7 +257,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// The overseer job.
     /// </summary>
     OverseerJob Job => _job ??= new OverseerJob(Board, (world, desk) => PenSight.Of(world, desk), desk => Missions.Leads(desk), population,
-        locking, quell);
+        locking, quell, _lookout.Sees);
 
     #endregion
 
@@ -389,6 +389,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
 
         var awake = Job.Overseers.Where(o => !Asleep(o)).ToList();
         _lookout.Step(world, awake, ChaseEveryTicks * world.TickSeconds);
+        foreach (var (slave, seer) in _lookout.AtLocks) OverseerJob.CatchAtLock(world, slave, seer, quell);
         _chase.Step(world, Board, _lookout, Asleep);
 
         var free = awake.Where(o => !_chase.After.ContainsKey(o)).ToHashSet();

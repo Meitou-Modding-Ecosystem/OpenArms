@@ -35,6 +35,11 @@ public sealed class CaptivityCrew
     public Outing OutingOf(ulong id) => _outings.TryGetValue(id, out var outing) ? outing : _outings[id] = new Outing();
 
     /// <summary>
+    /// Whether a captive's day out has begun (without starting one).
+    /// </summary>
+    public bool Began(ulong id) => _outings.TryGetValue(id, out var outing) && !double.IsNaN(outing.Began);
+
+    /// <summary>
     /// Ends a captive's day out.
     /// </summary>
     public void EndOuting(ulong id) => _outings.Remove(id);
@@ -47,6 +52,7 @@ public sealed class CaptivityCrew
         _outings.Remove(id);
         _chased.Remove(id);
         _returning.Remove(id);
+        _rationed.Remove(id);
     }
 
     /// <summary>
@@ -129,9 +135,15 @@ public sealed class CaptivityCrew
     public const double ReturnHours = 0.8;
 
     /// <summary>
-    /// The captives the guards chase now.
+    /// How long the guards keep after a runaway, in game hours: about two minutes. One they could not reach (below the camp's cliff) had a fresh
+    /// guard sent after it every few seconds until the whole camp was out.
     /// </summary>
-    readonly HashSet<ulong> _chased = [];
+    public const double ChaseHours = 1;
+
+    /// <summary>
+    /// The captives the guards chase now: the guards sent and the game hour the chase began.
+    /// </summary>
+    readonly Dictionary<ulong, (HashSet<CharacterId> Chasers, double Since)> _chased = [];
 
     /// <summary>
     /// The captives being carried back: the cage and the game hour the carry began. Not saved: after a load a captive still out is let be.
@@ -147,7 +159,7 @@ public sealed class CaptivityCrew
     /// <summary>
     /// Whether the guards chase a captive.
     /// </summary>
-    public bool Chased(ulong id) => _chased.Contains(id);
+    public bool Chased(ulong id) => _chased.ContainsKey(id);
 
     /// <summary>
     /// Publishes the spared captives for the engagement filter.
@@ -184,15 +196,18 @@ public sealed class CaptivityCrew
 
     /// <summary>
     /// The leash on a captive out under guard: a warning at <see cref="CaptivityRules.LeashWarning"/> from the nearest guard, a chase at
-    /// <see cref="CaptivityRules.LeashChase"/>. False when it has no guard left.
+    /// <see cref="CaptivityRules.LeashChase"/>, measured from the way to the work it was <paramref name="sentTo"/> when that is nearer
+    /// (<see cref="CaptivityRules.LeashDistance"/>). False when it has no guard left.
     /// </summary>
-    public bool Leash(CaptiveWorld cw, Held held)
+    public bool Leash(CaptiveWorld cw, Held held, Vector3? sentTo = null)
     {
         var guards = Watchers(cw, held);
         if (guards.Count == 0) return false;
 
         var nearest = CaptiveWorld.Nearest(guards, held.Who.At)!.Value;
-        switch (CaptivityRules.Leash(Vector3.Distance(nearest.At, held.Who.At)))
+        var from = sentTo is null ? (Vector3?)null : held.Captive.Place;
+        float off = CaptivityRules.LeashDistance(Vector3.Distance(nearest.At, held.Who.At), held.Who.At, from, sentTo);
+        switch (CaptivityRules.Leash(off))
         {
             case 0:
                 held.Captive.Warned = false;
@@ -214,8 +229,7 @@ public sealed class CaptivityCrew
     /// </summary>
     public void Raise(CaptiveWorld cw, Held held, Found caller, string[] lines)
     {
-        var guards = GuardsOf(cw, held).Where(g => g.Id != caller.Id).Prepend(caller).ToList();
-        Chase(cw, held, guards, caller, lines);
+        Chase(cw, held, GuardsOf(cw, held), caller, lines);
     }
 
     /// <summary>
@@ -225,21 +239,47 @@ public sealed class CaptivityCrew
     {
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
-        _chased.Add(held.Id);
         if (_spared.ContainsKey(held.Who.Id)) _spared = _spared.Where(s => s.Key != held.Who.Id).ToFrozenDictionary();
         cw.Bark(caller.Id, CaptiveWorld.Pick(lines ?? CaptivityLines.LeashChase, (ulong)cw.World.Tick));
-        foreach (var guard in guards) cw.Attack(guard.Id, held.Who.Id);
+        var chasers = Chasers(guards.Where(g => g.Id != caller.Id).Prepend(caller).ToList(), held.Who.At);
+        _chased[held.Id] = ([.. chasers.Select(g => g.Id)], cw.Now);
+        foreach (var guard in chasers) cw.Attack(guard.Id, held.Who.Id);
     }
 
     /// <summary>
-    /// A chased captive: the guards keep after it, and once it is down it is a slave again, its standing gone, and the nearest guard carries it back
-    /// to its cage.
+    /// The guards who go for a captive: the first (the caller, when it leads the list) and the nearest others, <see cref="CaptivityRules.Chasers"/>
+    /// in all. Every guard of a place ordered at once sent a whole Reaver town after one slave.
     /// </summary>
-    public void Pursue(CaptiveWorld cw, Held held, int master)
+    public static List<Found> Chasers(IReadOnlyList<Found> guards, Vector3 at)
     {
+        if (guards.Count == 0) return [];
+
+        var rest = guards.Skip(1).ToList();
+        var nearest = CaptivityRules.NearestOf([.. rest.Select(g => g.At)], at, CaptivityRules.Chasers - 1);
+        return [guards[0], .. nearest.Select(i => rest[i])];
+    }
+
+    /// <summary>
+    /// A chased captive: the guards sent keep after it (no others: <see cref="ChaseHours"/>), and once it is down it is a slave again, its standing
+    /// gone, and the nearest guard carries it back to its cage. With none of them left standing, or past <see cref="ChaseHours"/>, they give up and
+    /// it is loose.
+    /// </summary>
+    /// <param name="onRoad">The captive is on the road with its escort: a captive caught there stays with it, and is not carried back to the cell it
+    /// left (which sent it back to the start of the road, day after day).</param>
+    public void Pursue(CaptiveWorld cw, Held held, int master, bool onRoad = false)
+    {
+        if (!_chased.TryGetValue(held.Id, out var chase)) return;
+
         if (!CaptiveWorld.Down(held.Who.Cold))
         {
-            foreach (var guard in GuardsOf(cw, held).Where(g => g.Cold.Running?.Target != held.Who.Id)) cw.Attack(guard.Id, held.Who.Id);
+            var chasers = chase.Chasers.Select(cw.Resolve).OfType<Found>().Where(g => !CaptiveWorld.Down(g.Cold)).ToList();
+            if (GivesUp(chase.Since, cw.Now, chasers.Count))
+            {
+                _chased.Remove(held.Id);
+                return;
+            }
+
+            foreach (var guard in chasers.Where(g => g.Cold.Running?.Target != held.Who.Id)) cw.Attack(guard.Id, held.Who.Id);
             return;
         }
 
@@ -247,8 +287,19 @@ public sealed class CaptivityCrew
         held.Captive.Escaped = false;
         _chased.Remove(held.Id);
         CaptivityBook.Disgraced(held.Captive);
-        if (cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
+        if (CarriedBack(onRoad) && cw.World.Fixtures.Find(held.Captive.Cage) is { } cage) CarryBack(cw, held, cage);
     }
+
+    /// <summary>
+    /// Whether a captive caught is carried back to its cell: not on the road, where its escort takes it on.
+    /// </summary>
+    public static bool CarriedBack(bool onRoad) => !onRoad;
+
+    /// <summary>
+    /// Whether the guards give up a chase begun at <paramref name="since"/>: none of them is left standing, or it has gone on
+    /// <see cref="ChaseHours"/> (a load that put the clock back ends it).
+    /// </summary>
+    public static bool GivesUp(double since, double now, int standing) => standing == 0 || now - since >= ChaseHours || now < since;
 
     /// <summary>
     /// The nearest standing guard picks the downed captive up and carries it to its cage; with none who can, it is put straight in.
@@ -310,6 +361,24 @@ public sealed class CaptivityCrew
         {
             if (cw.Resolve(slave) is { } found) Feed(found.Cold);
         }
+    }
+
+    /// <summary>
+    /// The game day each captive last got its ration (<see cref="Ration"/>). Not saved: after a load a hungry captive may get one more.
+    /// </summary>
+    readonly Dictionary<ulong, long> _rationed = [];
+
+    /// <summary>
+    /// The morning ration of a captive whose stage has no breakfast of its own (<see cref="CaptivityRules.Rationed"/>): fed as at breakfast once a
+    /// game day from roll call on. Without it a captive held in its cell, waiting or on the road was never fed and starved into knockouts.
+    /// </summary>
+    public void Ration(CaptiveWorld cw, Held held)
+    {
+        long? last = _rationed.TryGetValue(held.Id, out long day) ? day : null;
+        if (!CaptivityRules.RationDue(last, cw.Today, cw.HourOfDay)) return;
+
+        _rationed[held.Id] = cw.Today;
+        Feed(held.Who.Cold);
     }
 
     /// <summary>

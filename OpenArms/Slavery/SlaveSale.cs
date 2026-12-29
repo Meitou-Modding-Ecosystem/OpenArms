@@ -1,9 +1,11 @@
 using System.Numerics;
 using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Bodies;
+using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Locks;
+using Meitou.Simulation.Population;
 
 namespace OpenArms.Slavery;
 
@@ -126,9 +128,49 @@ public static class SlaveSale
         long price = PriceOf(c);
         Warden.WardenNotes.Add(world, seller, c);
         FixtureRegistry.Enslave(world, c, buyer.Faction, buyer.SquadId);
+        if (buyer.SquadId < 0) Unmaster(c);
         if (c.IsImprisoned) world.Fixtures.Release(world, world.Characters.IdOf(slot), seller);
 
         return price;
+    }
+
+    /// <summary>
+    /// A slave sold to a slaver with no squad keeps no master: the game's slave hand-over keeps the old master squad and owner character (the
+    /// seller's overseer) when the new master is none, and the slave went on following the overseer as its Obedient Slave job.
+    /// </summary>
+    static void Unmaster(CharacterCold c)
+    {
+        c.SlaveMaster = -1;
+        c.SlaveOwnerCharacter = CharacterId.None;
+    }
+
+    /// <summary>
+    /// Sells one captive the player plays (a player character a faction enslaved, docs/open-arms.md "Sold on") to a slaver, as the overseer's market
+    /// trip sells the player's slaves: it becomes the slaver faction's slave, obeying the slaver's squad, out of any cage, and the slaver says the
+    /// price. The seller, an NPC faction, is paid nothing. Answers the price, 0 when the slaver can't buy.
+    /// </summary>
+    public static long SellCaptive(World world, int slot, CharacterId slaver, int seller)
+    {
+        if (Buyer(world, slaver) is not { } buyer) return 0;
+
+        long paid = Hand(world, slot, buyer, seller);
+        if (paid > 0) world.Bark(slaver, ModText.Get(Lines.SlaverPaid(paid)));
+        return paid;
+    }
+
+    /// <summary>
+    /// Whether a character buys slaves: its dialogue carries the sale (<see cref="Sell"/>), as the dealers the overseer's market trip sells to.
+    /// </summary>
+    public static bool Buys(World world, PopulationData pop, CharacterCold c, int slot) => DialogueOf(world, pop, c, slot).HasEffect(Sell);
+
+    /// <summary>
+    /// A character's dialogue (its record, its squad's template and its role, MeitouClient docs/game/dialogue.md "Who has which dialogue").
+    /// </summary>
+    public static DialogueSet DialogueOf(World world, PopulationData pop, CharacterCold c, int slot)
+    {
+        var squad = c.SquadId >= 0 ? world.Squads.Find(c.SquadId) : null;
+        bool leader = squad is not null && squad.Leader == world.Characters.IdOf(slot);
+        return pop.Dialogue.SetFor(c.RecordId, squad?.TemplateId, leader, player: false, animal: false);
     }
 
     /// <summary>

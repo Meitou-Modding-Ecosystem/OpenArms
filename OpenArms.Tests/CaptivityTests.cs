@@ -93,6 +93,47 @@ public sealed class CaptivityTests
     [Fact]
     public void The_chase_starts_inside_the_games_own_escape_distance() => Assert.True(CaptivityRules.LeashChase < 3540);
 
+    [Fact]
+    public void A_slave_on_its_way_to_a_far_dig_keeps_its_leash_while_its_guards_lag_behind()
+    {
+        var place = Vector3.Zero;
+        var dig = new Vector3(20000, 0, 0);
+        var halfway = new Vector3(10000, 0, 300);
+
+        float off = CaptivityRules.LeashDistance(fromGuard: 8000, halfway, place, dig);
+
+        Assert.Equal(300, off, 0.01f);
+        Assert.Equal(0, CaptivityRules.Leash(off));
+    }
+
+    [Fact]
+    public void A_slave_that_leaves_the_way_to_its_work_is_chased()
+    {
+        var aside = new Vector3(5000, 0, 4000);
+
+        float off = CaptivityRules.LeashDistance(fromGuard: 6000, aside, Vector3.Zero, new Vector3(20000, 0, 0));
+
+        Assert.Equal(2, CaptivityRules.Leash(off));
+    }
+
+    [Fact]
+    public void Without_work_the_leash_is_the_nearest_guard()
+    {
+        Assert.Equal(4000, CaptivityRules.LeashDistance(4000, new Vector3(1, 0, 0), null, null));
+        Assert.Equal(500, CaptivityRules.FromWay(Vector3.Zero, new Vector3(1000, 0, 0), new Vector3(1500, 0, 0)));
+    }
+
+    [Fact]
+    public void A_squads_worth_of_the_nearest_guards_go_for_a_runaway_not_the_whole_town()
+    {
+        var spots = Enumerable.Range(0, 200).Select(i => new Vector3(i * 100, 0, 0)).Reverse().ToList();
+
+        var nearest = CaptivityRules.NearestOf(spots, Vector3.Zero, CaptivityRules.Chasers);
+
+        Assert.Equal(CaptivityRules.ReinforcementSize, nearest.Count);
+        Assert.Equal([199, 198, 197, 196], nearest);
+    }
+
     [Theory]
     [InlineData(2.5, 6, 5.9, false)]
     [InlineData(2.5, 6, 6, true)]

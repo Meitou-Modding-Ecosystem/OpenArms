@@ -4,6 +4,7 @@ using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Items;
+using Meitou.Simulation.Locks;
 using Meitou.Simulation.Player;
 using OpenArms.Overseeing;
 using OpenArms.Slavery;
@@ -122,6 +123,92 @@ public sealed class OverseerLookoutTests
         Assert.True(Sneaking.Found(world, slot, null));
     }
 
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(100, false)]
+    public void A_character_of_the_players_sees_a_clumsy_slave_at_its_irons_but_not_a_sly_one(float stealth, bool seen)
+    {
+        var world = World();
+        var watcher = Overseer(world);
+        var slave = Runaway(world, new Vector3(0, 0, 1000), stealth, sneaks: false);
+        Cold(world, slave).Inventory!.Items.Add(Irons());
+        var lookout = new OverseerLookout();
+
+        bool caught = false;
+        for (float t = 0; t < 60; t += Look)
+        {
+            lookout.Step(world, [], Look);
+            caught |= lookout.AtLocks.TryGetValue(slave, out var by) && by == watcher;
+        }
+
+        Assert.Equal(seen, caught);
+        Assert.Equal(seen, lookout.Sees(watcher, slave));
+    }
+
+    [Fact]
+    public void A_ridge_between_hides_a_clumsy_slave_at_its_irons()
+    {
+        var world = World((_, z) => z is > 300 and < 700 ? 200 : 0);
+        var watcher = Overseer(world);
+        var slave = Runaway(world, new Vector3(0, 0, 1000), stealth: 5, sneaks: false);
+        Cold(world, slave).Inventory!.Items.Add(Irons());
+        var lookout = new OverseerLookout();
+
+        for (float t = 0; t < 60; t += Look) lookout.Step(world, [], Look);
+
+        Assert.Empty(lookout.AtLocks);
+        Assert.False(lookout.Sees(watcher, slave));
+    }
+
+    [Fact]
+    public void A_slave_out_of_its_irons_is_not_watched_at_a_lock()
+    {
+        var world = World();
+        var watcher = Overseer(world);
+        var slave = Runaway(world, new Vector3(0, 0, 100), stealth: 5, sneaks: false);
+        var lookout = new OverseerLookout();
+
+        for (float t = 0; t < 10; t += Look) lookout.Step(world, [], Look);
+
+        Assert.Empty(lookout.AtLocks);
+        Assert.Equal(0, lookout.Meter(watcher, slave));
+    }
+
+    [Theory]
+    [InlineData(true, false, false, true)]
+    [InlineData(true, false, true, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, true, true, false)]
+    [InlineData(false, false, false, false)]
+    public void A_slave_is_at_a_lock_caged_or_in_irons_it_is_not_sneaking_off_in(bool caged, bool ironed, bool sneaks, bool atLock)
+    {
+        Assert.Equal(atLock, OverseerLookout.AtLock(caged, ironed, sneaks));
+    }
+
+    [Fact]
+    public void Only_the_owners_free_characters_on_their_feet_watch_its_slaves_locks()
+    {
+        Assert.True(OverseerLookout.Watches(new CharacterCold { Faction = Host }, Host));
+        Assert.False(OverseerLookout.Watches(new CharacterCold { Faction = Stranger }, Host));
+        Assert.False(OverseerLookout.Watches(new CharacterCold { Faction = Host, SlaveState = 1 }, Host));
+        Assert.False(OverseerLookout.Watches(new CharacterCold { Faction = Host, InSomething = HeldState.Imprisoned }, Host));
+    }
+
+    /// <summary>
+    /// Leg irons locked on.
+    /// </summary>
+    static ItemInstance Irons() => new()
+    {
+        Record = "irons", Section = "boots", Type = Meitou.Data.Fcs.FcsRecordType.Armour, IsLocked = true,
+        Lock = new LockState { Level = 10, Locked = true },
+    };
+
+    static CharacterCold Cold(World world, CharacterId who)
+    {
+        world.Characters.TryResolveNext(who, out int slot);
+        return world.Characters.Cold(slot)!;
+    }
+
     /// <summary>
     /// Looks every third of a second for <paramref name="seconds"/>; whether the runaway was spotted at any look.
     /// </summary>
@@ -137,9 +224,9 @@ public sealed class OverseerLookoutTests
         return spotted;
     }
 
-    static World World()
+    static World World(Func<float, float, float>? ground = null)
     {
-        var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        var world = new World(new WorldSettings { Seed = 3, PublishSnapshots = false }, new OpenGroundWalkability(ground ?? ((_, _) => 0)));
         world.Player.Faction = Host;
         return world;
     }

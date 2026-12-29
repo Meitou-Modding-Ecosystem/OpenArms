@@ -368,12 +368,13 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
     one. With none to be had, the captive waits. Once its irons are locked a prisoner becomes the player's
     slave (`FixtureRegistry.Enslave`).
   - **Hourly walk past** (`PenAction.Inspect`, every pen, `OverseerBoard.InspectHours`): once a game hour after feeding and shackling, it
-    walks to each pen's cage holding a captive. It never checks the irons of a captive sitting still. A captive caught in the act of escaping
-    (the game's escaping state, a rebel at its shackles or the cage's lock, `OverseerJob.InTheAct`) is stopped: it learns a level of stealth
+    walks to each pen's cage holding a captive. It never checks the irons of a captive sitting still. A captive it sees (its spot meter,
+    Overseers' spot meters below) in the act of escaping (the game's escaping state, a rebel at its shackles or the cage's lock,
+    `OverseerJob.InTheAct`) is stopped; one it does not see gets away with it. Stopped means: it learns a level of stealth
     (`PickingLesson`, up to 100), its rising ends
     (`RebellionSystem.Quell`), shackles it picked open are locked again, its loose irons go into the overseer's pack, it is the player's slave
-    again, and the overseer calls it out (`Lines.OverseerCatchesPicking`). A caged rebel tries a lock every quarter hour, so it gets about four
-    tries between walks. A runaway already out of its cage is chased at any time (below). The time of the last walk and the captive it found are
+    again, and the overseer calls it out (`Lines.OverseerCatchesPicking`). Any character of the player's who sees a slave at its locks stops it
+    the same way at any time (`OverseerJob.CatchAtLock`). A caged rebel tries a lock every quarter hour. A runaway already out of its cage is chased at any time (below). The time of the last walk and the captive it found are
     saved with the pen.
   - In the work hours it unlocks the cage of a slave wearing locked shackles and lets it out (`Lines.OverseerLetOut`). A slave without them
     stays in ("Needs locked leg irons to work"), since letting it out would free it.
@@ -690,8 +691,8 @@ player's offer of their own slaves to the same choices (`Lines.SellSlaves`, reco
 - It pays for each by its combat skill, the average of its best attack (melee or martial arts), melee defence, dodge, strength and toughness:
   skill x 400 / 3 cats, rounded to 10, at least 400. A fresh recruit fetches 400, one with combat skills around 30 fetches 4000, one around 60
   8000. It says the total (`Lines.SlaverPaid`).
-- Each sold slave becomes the slaver faction's slave, obeying the slaver's squad. Its duty ends at once, so a caravan slave stops following the
-  overseer.
+- Each sold slave becomes the slaver faction's slave, obeying the slaver's squad (a slaver with no squad leaves it with no master and no owner
+  character, where the game's hand-over keeps the old ones). Its duty ends at once, so a caravan slave stops following the overseer.
 
 ## Loans
 
@@ -740,9 +741,11 @@ character, the late data pass adds the player's offer to lend the caravan's slav
 - **Overseers' spot meters** (`OverseerLookout`, every 10 ticks, not saved): the game gives a player's character no view cone and no stealth test,
   so its own meter finds any sneaker within sight range in a few seconds. Instead each overseer on duty keeps Open Arms' own meter on each
   sneaking runaway of a human's, filled as the game fills an NPC's on a sneaking player (engine docs/game/perception.md "Spotting a sneaker"):
-  in view (the overseer's facing, the range with the light of both, the runaway's stealth, half for a crawler, and the game's senses for the line
-  of sight) it fills by the seconds over the game's spot time for the overseer's task; out of view it empties over 260 s. The runaway is spotted
-  when the meter was already full. Other characters of the player's do not count.
+  in view (the overseer's facing, the range with the light of both, the runaway's stealth, half for a crawler, and the engine's sight ray for
+  walls and terrain, `EngineSight.Clear`, ending 1.5 m short of a caged slave so its own bars do not hide it) it fills by the seconds over the game's spot time for the overseer's task; out of view it empties over 260 s. The runaway is spotted
+  when the meter was already full. Other characters of the player's do not count for runaways. A slave at its locks (escaping, caged or in
+  locked irons and not sneaking off, `OverseerLookout.AtLock`) is watched the same way by every free character of its owner's on its feet,
+  with the slave's stealth: a skilled one in the dark or behind their backs gets away with it, a clumsy one is seen within seconds.
 - **Success:** a character of the player's knocked out within 15 m of a fighting rebel makes the rebellion a success. Every fighter calls out
   (`Lines.RebelFlee`) and sneaks out.
 - **Ending:** a rebel is no longer followed once it is dead, a slave again, or more than 600 m from every character of the player's. A rebel out
@@ -777,14 +780,22 @@ first 2 game hours while it was never caged:
 ### Reinforcements
 
 The first time a player character is caged at a place, 4 of the owner's own guards walk in from 360 to 440 m away. The place's guards are the owner's
-people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there. While the slaves are in, a guard of the squad more than
+people within 60 m; the squad is saved and leaves an hour after nobody it guards is held there. Reinforcements and the road's escort copy the template of
+the owner's squad round the place with the most members up to 4, the nearest of those (`Guards.Template`), never a lone boss when a bigger
+squad is there. While the slaves are in, a guard of the squad more than
 60 m away walks back to a spot 25 m from the cells, and every 0.8 game hours (about a minute and a half) one guard in turn walks up to the cell
 (`Captivity/CageRounds.cs`).
 
 ### The first day
 
+A day (the first day, the road) starts at roll call, or within 2 game hours of it for a slave down at 6 am; one up later waits for the next
+roll call.
+
 1. **Roll call, 6 am:** the guards let out the player and 2 caged slaves, line them up in front of the cells, search them and speak.
 2. **Breakfast:** a slave less than half full is fed a little.
+
+On every other day (caught and caged, waiting to be sold on, on the road) the player gets the same ration once a game day from roll call
+(`CaptivityCrew.Ration`), down, carried or caged alike.
 3. **The dig:** at the nearest iron, copper or stone deposit within 2 km, until 2 ore or 3 game hours, the ore handed to a guard. With no deposit,
    the guards walk them 25 m round the place picking up rubbish for 2 game hours.
 4. **The walk back:** two guards talk of the road ahead, or, where the player is already at its last stop (Rebirth for the Holy Nation, the last
@@ -792,21 +803,43 @@ people within 60 m; the squad is saved and leaves an hour after nobody it guards
 
 ### Sold on
 
-- The morning after, a slaver escort of 4 comes to the cell, takes the gear and walks the player in irons town by town (legs up to 15 km) to
+- The morning after, a slaver escort of 4 comes to the cell (the place's guards stay the player's master until it is there), takes the gear and walks the player in irons town by town (legs up to 15 km) to
   Eyesocket, or to Rebirth for the Holy Nation, which buys no slaves (a player held at Rebirth is the Holy Nation's, whatever its owner's
   faction is called). Where the player is already held at its last stop, it is bought or kept there.
+- On the road the escort's guide (its squad's leader on its feet and not fighting, else the nearest member that is) walks to the next town and
+  the player follows the guide, as the game walks its own slaves; the guide stops while it is more than 8 m ahead (`Escort.Lead`). The
+  player's follow order is given again every quarter hour, at once when it stands idle. Walked to the town itself, its owner behind it, the
+  player walked away from its owner by the game's escaping test, and every passer-by of the owner's faction took it for a runaway.
+- Each other escort member on its feet and not fighting follows the player (the game's staying close, given again whenever its squad's own AI
+  takes it off, `Escort.Keep`). A player
+  caught on the road after running is not carried back to the cell it left: the escort takes it on (`CaptivityCrew.CarriedBack`).
+- On the road the player's owner character is the nearest escort member on its feet (`Escort.OwnerFor`), so the game's walk-away test (354 m
+  from the owner outside a town) measures to whoever is beside it, not to the escort's leader.
+- A player down on the road (knocked out or crawling) is tended: the nearest escort member on its feet gives it first aid and the rest stay by it
+  until it is up (`Escort.Tend`). A player bleeding on its feet stops while the nearest escort member on its feet gives it first aid
+  (`Escort.Bandage`).
 - From 14:00 the escort cages the player in the town it reaches (a free cell within 300 m of its centre, the gear locked by it); between towns at
   night, or with no free cell, it camps round the player. It sets out again at roll call.
-- At Eyesocket the town's slavers buy the player and standing starts again at 0. The Holy Nation keeps its own at Rebirth. The new owner's guards
-  come and its nearest person welcomes the slaves.
+- At Eyesocket the escort walks the player to the town's nearest slaver within 300 m (a character whose dialogue buys slaves, as the overseer's
+  market trip finds), who buys it as the player's own slaves are bought (Selling slaves): the slaver says the price and the player becomes its
+  faction's slave. With no slaver there the town's faction takes it. Standing starts again at 0. The Holy Nation keeps its own at Rebirth.
+  The new owner's guards come and its nearest person welcomes the slaves.
+- Handed over, the escort lets go: a member of another faction carrying the player puts it down, and the rest stop where they stand
+  (`Escort.LetGo`). A runaway on the road taken by another faction's slavers within 300 m of its last stop's centre (the game's own catchers at
+  Eyesocket) is sold there: it works for them as if the escort had sold it (`Escort.Taken`).
 
 ### Daily work
 
 - Each roll call the guards let out the player and up to 6 of the owner's slaves, search and feed them, pick one of the 4 nearest jobs within 300 m
   (a farm, a well, a mine or a refinery, by day), march them there and set them to it. With no job, they walk the rubbish round. At 20:00 they are
   caged again.
-- **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guards attack, and the downed player
-  is caged again with standing at 0.
+- **Leash:** out of the cell, 200 m from every guard and the owner's people brings a warning, 350 m a chase: the guard who saw it and the 3
+  guards nearest the player attack, and the downed player is caged again with standing at 0. Only those 4 keep after it; with none of them
+  standing, or after 1 game hour, they give up and it is loose. A slave the guards sent to work (the first day's dig,
+  the daily job) is measured from the way between its place and that work too, so guards held back by a town's own orders don't make a slave on
+  its way a runaway. On the road the leash holds once the escort has set out with the player.
+- **Between roll calls** (caged on arrival and waiting for the road) a player the game's own slave work leads out of its cell (its master's Gather
+  slaves, Follow slavemaster) is put back at once.
 - **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not
   in after 0.8 game hours (1.6 while carried), or with no guard who can lift it, it is put straight in; up on its own feet, it is let be.
 
@@ -827,7 +860,7 @@ ARMOUR record named from "Mercenary Plate", in place of what it wore in that slo
   goals the Obedient Slave job works through. On a game without owner characters (`FixtureRegistry.SetSlaveOwner`, found by reflection) the
   minder's squad is the master instead.
 - Every 1.5 to 3 game hours (3 to 5 minutes) it says so and walks 25 m off for 0.4 game hours (about 45 seconds): the slave's chance to slip away.
-- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order) and
+- Off a break, a slave more than 40 m from its minder that is not obeying (sneaking, without its Obedient Slave job, or walking a player's order: a walk, work or follow its guards ordered is no player's order) and
   not off on a search is warned (The warning). An obeying slave its job walked off is caught up with.
 - In a cell the place's guards are its master again and the minder goes about its own business.
 
@@ -839,8 +872,10 @@ owner's obeying slave again and its minder (else the owner's nearest person with
 
 - Stopped, or back at its Obedient Slave work (not sneaking, no player order under way), it is let be.
 - Still walking off, it is escaping: the caller says so (`CaptivityLines.MinderAlarm`) and the captive's guards go for it.
-- Fighting the owner's people, or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
-- A slave off on a search is let go without a warning.
+- Fighting the owner's people (its fight aimed at one of them, not a raider it fights for its master), or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
+- A slave off on a search, down or carried is let go without a warning.
+- An escaped slave the game lets lie low to an ex-slave (12 hours after its escape) is still chased and carried back while its guards are after it.
+- Escaping with nobody there to call to it, it stops where its guards sent it and is loose.
 
 The owner's people start no fight with a captive that isn't chased, escaped, rising or caged, unless it is a defence or the player ordered it, so the
 game's own call of an escapee waits for the warning.
@@ -857,9 +892,13 @@ game's own call of an escapee waits for the warning.
 
 ### Standing
 
-0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner, +4 for each game day without trouble; -20 when a guard
+0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner or out at the day's work under guard in work hours (within 30 m of the machine it was sent
+to, or on the rubbish round), +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
-within 20 m of a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`), in the dark too. One caught picking
+within 20 m who sees a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`). Seeing is the engine's
+own sight test, as for a crime witness (view, light, walls and the slave's stealth while it sneaks, `EngineSight.Sees`, `CaptiveWorld.Witness`;
+the ray ends 1.5 m short of a caged slave, so its own cage's bars do not hide it).
+A character's senses are not used: they hold no entry on the characters its look did not gather, its own slaves among them. One caught picking
 the lock (not cutting or forcing its irons, `CageRounds.Picking`) learns a level of stealth, up to 100 (`PickingLesson`).
 
 ### Earned freedom
@@ -873,7 +912,7 @@ The Holy Nation casts out a slave who isn't a Greenlander or Scorchlander.
 
 A container verb, offered only while an enslaved player character is selected: the slave walks over and searches it for about 10 seconds (a
 notice says when it starts), once per container per game day. Each search is the game's steal roll against the owner with the nearest guard within
-40 m watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in 10 finds something (of those,
+40 m who sees the slave watching; caught, it is a theft, standing drops by 20 and the guard searches the slave. Unseen, one search in 10 finds something (of those,
 percent): a bandage 45, the cheapest food 40, a knife 10, a hacksaw 3, a small bribe 2 (`CaptivityRecords.Bribe`, value 50). Finds are tagged, so a
 search takes them back.
 

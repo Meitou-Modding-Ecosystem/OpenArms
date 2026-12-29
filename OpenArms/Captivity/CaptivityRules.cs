@@ -196,6 +196,16 @@ public static class CaptivityRules
     public static float Fed(float hunger) => hunger < FeedBelow ? Math.Min(3, hunger + Breakfast) : hunger;
 
     /// <summary>
+    /// Whether a stage gets the morning ration: every stage but the first day and the daily work, which feed at their own breakfast.
+    /// </summary>
+    public static bool Rationed(Stage stage) => stage is Stage.Captured or Stage.Caged or Stage.Waiting or Stage.Travelling;
+
+    /// <summary>
+    /// Whether a captive last fed on <paramref name="lastDay"/> (null: not yet) is due its ration: once a game day, from roll call on.
+    /// </summary>
+    public static bool RationDue(long? lastDay, long today, double hourOfDay) => hourOfDay >= RollCallHour && lastDay != today;
+
+    /// <summary>
     /// Whether the game hour is at or past the first <paramref name="hourOfDay"/> after <paramref name="since"/>.
     /// </summary>
     public static bool Reached(double since, double now, double hourOfDay)
@@ -226,9 +236,51 @@ public static class CaptivityRules
     public static int Leash(float distance) => distance >= LeashChase ? 2 : distance >= LeashWarning ? 1 : 0;
 
     /// <summary>
+    /// How far a captive out under guard is off its leash: from the nearest guard, or from the way between its place and the work the guards sent
+    /// it to (<paramref name="from"/> to <paramref name="to"/>) when that is nearer. A slave walking to a dig up to 2 km off keeps to its way
+    /// while guards that a town's own orders hold back fall behind.
+    /// </summary>
+    public static float LeashDistance(float fromGuard, Vector3 at, Vector3? from, Vector3? to) =>
+        from is { } a && to is { } b ? Math.Min(fromGuard, FromWay(a, b, at)) : fromGuard;
+
+    /// <summary>
+    /// How far a point lies from the straight way between two points.
+    /// </summary>
+    public static float FromWay(Vector3 from, Vector3 to, Vector3 at)
+    {
+        var way = to - from;
+        float length = way.LengthSquared();
+        float t = length > 0 ? Math.Clamp(Vector3.Dot(at - from, way) / length, 0, 1) : 0;
+        return Vector3.Distance(at, from + way * t);
+    }
+
+    /// <summary>
+    /// How many guards go for a captive that ran: the caller and the nearest others, a squad's worth (<see cref="ReinforcementSize"/>), never a
+    /// whole town's people.
+    /// </summary>
+    public const int Chasers = ReinforcementSize;
+
+    /// <summary>
+    /// The indices of the <paramref name="count"/> spots nearest <paramref name="at"/>, nearest first.
+    /// </summary>
+    public static List<int> NearestOf(IReadOnlyList<Vector3> spots, Vector3 at, int count) =>
+        [.. Enumerable.Range(0, spots.Count).OrderBy(i => Vector3.DistanceSquared(spots[i], at)).Take(count)];
+
+    /// <summary>
     /// Whether the slaves work at this game hour of the day.
     /// </summary>
     public static bool WorkHours(double hourOfDay) => hourOfDay >= RollCallHour && hourOfDay < NightHour;
+
+    /// <summary>
+    /// How long after roll call a captive down at roll call may still start its day (the first day, the road), in game hours: one up later waits
+    /// for the next roll call. Started at whatever hour it came round, a slave was sent out to dig at dusk and chased in the dark.
+    /// </summary>
+    public const double LateStartHours = 2;
+
+    /// <summary>
+    /// Whether the hour is one a captive's day may start in: from roll call for <see cref="LateStartHours"/>.
+    /// </summary>
+    public static bool StartHours(double hourOfDay) => hourOfDay >= RollCallHour && hourOfDay < RollCallHour + LateStartHours;
 
     #endregion
 
@@ -274,13 +326,15 @@ public static class CaptivityRules
     }
 
     /// <summary>
-    /// The squad a captive in <paramref name="stage"/> answers to: its <paramref name="escort"/> on the road, else its <paramref name="place"/>'s
-    /// guards (none while only captured). Where the game has no owner characters (<paramref name="ownerCharacters"/> false) the
+    /// The squad a captive in <paramref name="stage"/> answers to: its <paramref name="escort"/> on the road once it is <paramref name="escortHere"/>
+    /// to take the captive (handed to an escort still 600 m off, the game took the slave for escaping), else its <paramref name="place"/>'s guards
+    /// (none while only captured). Where the game has no owner characters (<paramref name="ownerCharacters"/> false) the
     /// <paramref name="minder"/>'s squad, when there is one, is its master off the road instead, so the game measures from the minder. -1 for none.
     /// </summary>
-    public static int MasterOf(Stage stage, int escort, int minder, int place, bool ownerCharacters) => stage switch
+    public static int MasterOf(Stage stage, int escort, int minder, int place, bool ownerCharacters, bool escortHere = true) => stage switch
     {
-        Stage.Travelling => escort,
+        Stage.Travelling when escortHere => escort,
+        Stage.Travelling => place,
         _ when !ownerCharacters && minder >= 0 => minder,
         Stage.Captured => -1,
         _ => place,

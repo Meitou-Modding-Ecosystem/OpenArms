@@ -1,5 +1,6 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Simulation;
 using OpenArms.Slavery;
 
 namespace OpenArms.Tests;
@@ -40,6 +41,54 @@ public sealed class SlaveSaleTests
     {
         Assert.Equal(sellable, SlaveSale.Sellable(isPlayer, state, owned, alive, distance));
     }
+
+    [Fact]
+    public void A_captive_player_character_is_sold_to_a_slaver_as_the_overseers_slaves_are()
+    {
+        using var world = new World(new WorldSettings { Seed = 7, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.Player.Faction = 2;
+        var player = new CharacterCold { Name = "Hanbu", Faction = 2, IsPlayer = true, SlaveState = 1, SlaveOwner = 3, SlaveMaster = 7 };
+        var captive = world.Characters.Spawn(new CharacterHot { Health = 100 }, player, 0);
+        var slaver = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Slaver", Faction = 5, SquadId = 9 }, 0);
+        world.Characters.TryResolveNext(captive, out int slot);
+
+        long paid = SlaveSale.SellCaptive(world, slot, slaver, seller: 3);
+
+        Assert.Equal(SlaveSale.FloorPrice, paid);
+        Assert.Equal((1, 5, 9), (player.SlaveState, player.SlaveOwner, player.SlaveMaster));
+    }
+
+    [Fact]
+    public void A_slave_sold_to_a_slaver_with_no_squad_keeps_neither_its_old_master_nor_its_overseer()
+    {
+        using var world = new World(new WorldSettings { Seed = 7, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.Player.Faction = 2;
+        var overseer = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Overseer", Faction = 2, IsPlayer = true }, 0);
+        var cold = new CharacterCold { Name = "Bonk", Faction = 6, SlaveState = 1, SlaveOwner = 2, SlaveMaster = 7, SlaveOwnerCharacter = overseer };
+        var slave = world.Characters.Spawn(new CharacterHot { Health = 100 }, cold, 0);
+        var slaver = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Slaver", Faction = 5, SquadId = -1 }, 0);
+        world.Characters.TryResolveNext(slave, out int slot);
+
+        Assert.True(SlaveSale.SellCaptive(world, slot, slaver, seller: 2) > 0);
+        Assert.Equal((5, -1, CharacterId.None), (cold.SlaveOwner, cold.SlaveMaster, cold.SlaveOwnerCharacter));
+    }
+
+    [Fact]
+    public void A_player_character_is_no_buyer()
+    {
+        using var world = new World(new WorldSettings { Seed = 7, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.Player.Faction = 2;
+        var player = new CharacterCold { Name = "Hanbu", Faction = 2, IsPlayer = true, SlaveState = 1, SlaveOwner = 3 };
+        var captive = world.Characters.Spawn(new CharacterHot { Health = 100 }, player, 0);
+        var other = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Couf", Faction = 2, IsPlayer = true }, 0);
+        world.Characters.TryResolveNext(captive, out int slot);
+
+        Assert.Equal(0, SlaveSale.SellCaptive(world, slot, other, seller: 3));
+        Assert.Equal(3, player.SlaveOwner);
+    }
+
+    [Fact]
+    public void The_escort_walks_the_player_well_inside_the_sales_reach() => Assert.True(Captivity.Escort.SaleDistance < SlaveSale.Reach);
 
     #endregion
 

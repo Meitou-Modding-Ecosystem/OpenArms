@@ -1,5 +1,98 @@
 [
   {
+    "version": "0.4.136",
+    "lines": [
+      "Playing as a slave: if you are bleeding on the road, the escort now stops to bandage you instead of marching you on until you collapse."
+    ]
+  },
+  {
+    "version": "0.4.135",
+    "lines": [
+      "Playing as a slave: once you are sold the old escort puts you down instead of carrying you off, and if the slavers at the end of the road catch you themselves you now work for them instead of starting over at the old camp."
+    ]
+  },
+  {
+    "version": "0.4.134",
+    "lines": [
+      "Playing as a slave: your escort and the guards sent to your cage now come as a full squad instead of sometimes a single guard."
+    ]
+  },
+  {
+    "version": "0.4.133",
+    "lines": [
+      "Playing as a slave: on the road a guard now leads the way and you follow, so passing guards of your owner no longer take you for a runaway."
+    ]
+  },
+  {
+    "version": "0.4.132",
+    "lines": [
+      "Playing as a slave: on the road the nearest escort guard now counts as your owner, so you are no longer marked as escaping when their leader wanders off, and if you are knocked out on the road the escort gives you first aid and waits for you instead of leaving you to bleed out."
+    ]
+  },
+  {
+    "version": "0.4.131",
+    "lines": [
+      "Playing as a slave: your escort to Eyesocket now stays with you on the road instead of wandering off, so you are no longer treated as escaping, and a slave caught on the road walks on with the escort instead of being carried back to the old camp."
+    ]
+  },
+  {
+    "version": "0.4.130",
+    "lines": [
+      "Fixed the bars of a cage hiding the slave inside it from everyone, so a slave picking its cage lock in plain view is now caught."
+    ]
+  },
+  {
+    "version": "0.4.129",
+    "lines": [
+      "Playing as a slave: your captors now feed you every morning, also in your cell and on the road, so you no longer starve and collapse while you wait to be sold."
+    ]
+  },
+  {
+    "version": "0.4.128",
+    "lines": [
+      "Fixed your characters never seeing your slaves at their locks, and guards now use the game's own sight to see slaves picking locks."
+    ]
+  },
+  {
+    "version": "0.4.127",
+    "lines": [
+      "Your slaves picking their cage or their irons are caught only when one of your characters sees them at it. A skilled sneak in the dark or behind your backs can get away with it, a clumsy one is seen fast."
+    ]
+  },
+  {
+    "version": "0.4.126",
+    "lines": [
+      "Playing as a slave: guards catch you sneaking, at a lock or scrounging only when they can see you. Walls block their view, and the dark makes you harder to see, but a guard who does see you still catches you."
+    ]
+  },
+  {
+    "version": "0.4.125",
+    "lines": [
+      "Playing as a slave: guards no longer chase you while they carry you back to your cell, or while your escort is still on its way to fetch you.",
+      "Playing as a slave: a slave knocked out at roll call waits for the next morning instead of being sent out to work at dusk."
+    ]
+  },
+  {
+    "version": "0.4.124",
+    "lines": [
+      "Playing as a slave: walking where your guards send you, and fighting raiders for your master, no longer count as running away.",
+      "Playing as a slave: you stay in your cell at night instead of following roaming squads out of camp, your days of work now raise your standing, and a chase ends after an hour instead of sending the whole camp.",
+      "Slaves sold to a slaver with no squad no longer follow your overseer."
+    ]
+  },
+  {
+    "version": "0.4.123",
+    "lines": [
+      "Playing as a slave: at Eyesocket your escort takes you to a slaver, who buys you the way he buys your own slaves."
+    ]
+  },
+  {
+    "version": "0.4.122",
+    "lines": [
+      "Playing as a slave: walking to a far dig no longer counts as running away, and a runaway is chased by a few guards, not a whole town."
+    ]
+  },
+  {
     "version": "0.4.121",
     "lines": [
       "Slaves you sell stop following your overseer and go with their new owner."

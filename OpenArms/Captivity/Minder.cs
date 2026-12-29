@@ -149,7 +149,7 @@ public sealed class Minder
         if (OnBreak(cw, held, minder, watch)) return;
 
         float apart = Vector3.Distance(minder.At, held.Who.At);
-        if (watch.Arrived && !warning.OnGrace(held.Id) && Escaping(apart, Obeying(held.Who.Cold) || searching))
+        if (watch.Arrived && !warning.OnGrace(held.Id) && Escaping(apart, Obeying(cw, held.Who) || searching))
         {
             warning.Warn(cw, held, minder);
             return;
@@ -336,10 +336,11 @@ public sealed class Minder
     public static double Gap(double draw) => MinGap + draw * (MaxGap - MinGap);
 
     /// <summary>
-    /// Whether a slave is obeying: in slave state 1, not sneaking, holding its Obedient Slave job and not walking a player's order.
+    /// Whether a slave is obeying: in slave state 1, not sneaking, holding its Obedient Slave job and not walking a player's order (a walk its guards
+    /// ordered, to roll call, to work or to town, is obeying: counted as the player's, every slave sent off was warned and chased).
     /// </summary>
-    public static bool Obeying(CharacterCold c) =>
-        Obeys(ObedientSlave.Obeys(c), ObedientSlave.HasJob(c), c.Running is { Source: TaskSource.Order });
+    public static bool Obeying(CaptiveWorld cw, Found slave) => Obeys(ObedientSlave.Obeys(slave.Cold), ObedientSlave.HasJob(slave.Cold),
+        CaptivityOrders.PlayersOrder(slave.Cold.Running is { Source: TaskSource.Order }, cw.OurOrder(slave.Id, slave.Cold)));
 
     /// <summary>
     /// Whether a slave is obeying, from its state and job and whether it walks a player's order.

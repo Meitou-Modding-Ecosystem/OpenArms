@@ -25,6 +25,12 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     public const double RepeatHours = 0.25;
 
     /// <summary>
+    /// How long a warned captive that was down or carried has, once on its feet again, to get up and back to its work, in game hours (about
+    /// 10 seconds): its grace waits while it is down.
+    /// </summary>
+    public const double RecoverHours = 0.1;
+
+    /// <summary>
     /// The game hour each warned captive's grace ends.
     /// </summary>
     readonly Dictionary<ulong, double> _graceEnds = [];
@@ -55,11 +61,19 @@ public sealed class EscapeWarning(CaptivityCrew crew)
 
         FixtureRegistry.Enslave(cw.World, c, held.Owner, master);
         c.RecentlyWanted = 0;
-        if (searching || OnGrace(held.Id) || Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone)) return;
+        if (Ignores(searching, OnGrace(held.Id), Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone), cw.OurOrder(held.Who.Id, c))) return;
 
         if (FightsOwner(c.InCombat, TargetFaction(cw, c), held.Owner)) Escape(cw, held, Caller(cw, held));
         else Warn(cw, held, Caller(cw, held));
     }
+
+    /// <summary>
+    /// Whether a slave the game took for escaping is only taken back, with no warning and nothing counted against it: off on a search, still on
+    /// the grace of a warning, down or carried, or walking where its guards sent it (an order of ours: following its escort's guide, to work, to
+    /// roll call). The game's walk-away test now and then takes such a walk for running off; counted as a walk-off, two of those within a quarter
+    /// hour made it a runaway, chased and its standing lost though it did as it was told.
+    /// </summary>
+    public static bool Ignores(bool searching, bool onGrace, bool helpless, bool ourOrder) => searching || onGrace || helpless || ourOrder;
 
     /// <summary>
     /// Whether a slave is fighting its owner's people: in a fight whose target is one of the owner's. A slave fighting for its master (the game's
@@ -112,9 +126,15 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     {
         if (!_graceEnds.TryGetValue(held.Id, out double ends) || !Over(ends, cw.Now)) return;
 
-        _graceEnds.Remove(held.Id);
         var c = held.Who.Cold;
-        if (Minder.Obeying(cw, held.Who) || searching || c.IsImprisoned || Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone)) return;
+        if (Helpless(CaptiveWorld.Down(c), !c.CarriedBy.IsNone))
+        {
+            _graceEnds[held.Id] = cw.Now + RecoverHours;
+            return;
+        }
+
+        _graceEnds.Remove(held.Id);
+        if (Minder.Obeying(cw, held.Who) || searching || c.IsImprisoned) return;
 
         Escape(cw, held, Caller(cw, held));
     }
@@ -122,7 +142,7 @@ public sealed class EscapeWarning(CaptivityCrew crew)
     /// <summary>
     /// Whether a grace ending at <paramref name="ends"/> is over at <paramref name="now"/>: it has come, or the clock went back (a load).
     /// </summary>
-    public static bool Over(double ends, double now) => now >= ends || ends - now > GraceHours;
+    public static bool Over(double ends, double now) => now >= ends || ends - now > Math.Max(GraceHours, RecoverHours);
 
     /// <summary>
     /// A captive out of the book.

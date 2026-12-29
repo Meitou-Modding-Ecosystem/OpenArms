@@ -187,7 +187,13 @@ public sealed class OpenArmsSettings
     public string SeenVersion { get; set; } = "";
 
     /// <summary>
-    /// Always false: hides <see cref="SeenVersion"/> from the settings page.
+    /// Whether the player closed the thank-you window (docs/open-arms.md "Thank you"). Never shown in the menu.
+    /// </summary>
+    [Setting("Thank you seen", VisibleWhen = nameof(HideSeenVersion))]
+    public bool ThanksSeen { get; set; }
+
+    /// <summary>
+    /// Always false: hides <see cref="SeenVersion"/> and <see cref="ThanksSeen"/> from the settings page.
     /// </summary>
     public bool HideSeenVersion => false;
 }

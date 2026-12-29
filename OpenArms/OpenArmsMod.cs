@@ -70,7 +70,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
 
         var settings = context.AddSettings(Settings);
         if (!Network.ServerSettings.Share(settings)) context.Log("Settings stay each player's own on this game: a server still plays by its own.");
-        WhatsNewWindow.Add(context, settings);
+        ThanksWindow.Add(context, settings, WhatsNewWindow.Add(context, settings));
         var classifier = new Classifier(context.Data);
         PrisonerChecks.Register(context, Settings, classifier);
         context.AddDebugCommand("Open Arms: prisoner categories", _ => Report(context, classifier));

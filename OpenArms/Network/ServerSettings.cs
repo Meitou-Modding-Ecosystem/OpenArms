@@ -10,7 +10,8 @@ namespace OpenArms.Network;
 public static class ServerSettings
 {
     /// <summary>
-    /// Every setting but the What's new window's (<see cref="OpenArmsSettings.SeenVersion"/>), which is each player's own.
+    /// Every setting but the What's new and thank-you windows' marks (<see cref="OpenArmsSettings.SeenVersion"/>,
+    /// <see cref="OpenArmsSettings.ThanksSeen"/>), which are each player's own.
     /// </summary>
     public static readonly string[] Keys =
     [

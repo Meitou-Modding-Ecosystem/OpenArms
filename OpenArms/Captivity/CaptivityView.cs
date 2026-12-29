@@ -81,6 +81,11 @@ public sealed record CaptiveView
     /// Whether the revolt's hour is set.
     /// </summary>
     public bool HourSet { get; init; }
+
+    /// <summary>
+    /// Its last changes of standing, oldest first.
+    /// </summary>
+    public IReadOnlyList<StandingChange> Changes { get; init; } = [];
 }
 
 /// <summary>

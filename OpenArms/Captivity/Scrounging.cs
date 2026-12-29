@@ -115,7 +115,7 @@ public sealed class Scrounging(Finds finds)
         if (!crimes.StealRoll(cw.World, held.Who.Id, watcher?.Id ?? CharacterId.None, chance, held.Owner, CharacterId.None)) return false;
 
         if (watcher is { } guard) cw.Bark(guard.Id, CaptiveWorld.Pick(CaptivityLines.CaughtScrounging, (ulong)cw.World.Tick));
-        CaptivityBook.Caught(held.Captive);
+        CaptivityBook.Caught(held.Captive, StandingWhy.Scrounging);
         Gear.Confiscate(held.Who);
         return true;
     }

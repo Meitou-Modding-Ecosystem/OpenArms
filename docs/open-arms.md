@@ -840,6 +840,8 @@ On every other day (caught and caged, waiting to be sold on, on the road) the pl
   its way a runaway. On the road the leash holds once the escort has set out with the player.
 - **Between roll calls** (caged on arrival and waiting for the road) a player the game's own slave work leads out of its cell (its master's Gather
   slaves, Follow slavemaster) is put back at once.
+- **No bounty:** from the start of its guards' chase until 1 game hour after it ends, a slave's crime against its owner's faction is dropped and
+  its bounties are held where they stood when the chase began (`Punishment`): hitting back at its owners' blows is no assault for the law.
 - **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not
   in after 0.8 game hours (1.6 while carried), or with no guard who can lift it, it is put straight in; up on its own feet, it is let be.
 

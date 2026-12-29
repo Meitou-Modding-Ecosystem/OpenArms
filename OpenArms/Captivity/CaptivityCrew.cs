@@ -289,8 +289,8 @@ public sealed class CaptivityCrew
         CaptivityBook.Disgraced(held.Captive);
         if (!CarriedBack(onRoad) || cw.World.Fixtures.Find(held.Captive.Cage) is not { } cage) return;
 
-        var chasers = chase.Chasers.Select(cw.Resolve).OfType<Found>();
-        CarryBack(cw, held, cage, [.. chasers, .. GuardsOf(cw, held)]);
+        var sent = chase.Chasers.Select(cw.Resolve).OfType<Found>();
+        CarryBack(cw, held, cage, [.. sent, .. GuardsOf(cw, held)]);
     }
 
     /// <summary>

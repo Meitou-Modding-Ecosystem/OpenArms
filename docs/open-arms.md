@@ -839,7 +839,8 @@ On every other day (caught and caged, waiting to be sold on, on the road) the pl
   the daily job) is measured from the way between its place and that work too, so guards held back by a town's own orders don't make a slave on
   its way a runaway. On the road the leash holds once the escort has set out with the player.
 - **Between roll calls** (caged on arrival and waiting for the road) a player the game's own slave work leads out of its cell (its master's Gather
-  slaves, Follow slavemaster) is put back at once.
+  slaves, Follow slavemaster) is put back at once. To keep it from being led out at all, its cell is on the give-up list of every one of the
+  owner's people within 300 m, renewed every step (`CaptivitySystem.HoldCage`): the game's gatherers skip a cage on it.
 - **No bounty:** from the start of its guards' chase until 1 game hour after it ends, a slave's crime against its owner's faction is dropped and
   its bounties are held where they stood when the chase began (`Punishment`): hitting back at its owners' blows is no assault for the law.
 - **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not

@@ -476,12 +476,42 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// </summary>
     void Recage(CaptiveWorld cw, Held held)
     {
+        HoldCage(cw, held);
         var c = held.Who.Cold;
         if (!LedOut(c.IsImprisoned, CaptiveWorld.Down(c) || !c.CarriedBy.IsNone, c.Running?.Row, c.Running?.Source)) return;
         if (_crew.SpeechOf(held.Id).Busy) return;
 
         FirstDay.CagePlayer(cw, held);
     }
+
+    /// <summary>
+    /// How far from a captive's cell its owner's people are kept off gathering it, in world units (300 m): the game's gatherers take a cage within a
+    /// zone of where they stand.
+    /// </summary>
+    public const float GatherReach = 3000;
+
+    /// <summary>
+    /// How long each hold on the cell lasts, in real seconds; renewed every step while the captive waits in it.
+    /// </summary>
+    public const float HoldSeconds = 30;
+
+    /// <summary>
+    /// Keeps the owner's people off gathering a captive between roll calls: its cell is on each one's give-up list (the game's own, which its
+    /// gatherers skip), renewed every step. The game's Gather slaves let it out to follow its master, Open Arms put it straight back, and in a
+    /// busy camp its door flapped dozens of times an hour.
+    /// </summary>
+    static void HoldCage(CaptiveWorld cw, Held held)
+    {
+        if (string.IsNullOrEmpty(held.Captive.Cage)) return;
+
+        long until = HoldUntil(cw.World.Tick, cw.World.TickSeconds);
+        foreach (var guard in cw.Guards(held.Owner, held.Captive.Place, GatherReach)) guard.Cold.NoteUnreachable(held.Captive.Cage, until);
+    }
+
+    /// <summary>
+    /// The tick a hold made at <paramref name="tick"/> runs out, <see cref="HoldSeconds"/> on.
+    /// </summary>
+    public static long HoldUntil(long tick, float tickSeconds) => tick + (long)MathF.Ceiling(HoldSeconds / tickSeconds);
 
     /// <summary>
     /// Whether a captive is out of its cell on the game's own slave work: not in a cell, on its feet and not carried, following its slavemaster (row

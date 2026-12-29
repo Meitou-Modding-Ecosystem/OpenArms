@@ -164,6 +164,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     readonly StandingNotes _notes = new();
 
     /// <summary>
+    /// No bounty for fighting back while the owners punish.
+    /// </summary>
+    readonly Punishment _punishment = new();
+
+    /// <summary>
     /// Slaves who began out of a cell, walked to one (docs/open-arms.md "The start").
     /// </summary>
     readonly SlaveStart _start = new();
@@ -283,6 +288,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         }
 
         var held = new Held(id, captive, who, OwnerOf(cw, captive, who.Cold));
+        _punishment.Step(cw, held, _crew.Chased(id));
         if (_start.Step(cw, held, _strikes.Contains(who.Id)))
         {
             _starting.Add(who.Id);
@@ -344,6 +350,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _minder.Forget(id);
         _warning.Forget(id);
         _notes.Forget(id);
+        _punishment.Forget(id);
     }
 
     /// <summary>

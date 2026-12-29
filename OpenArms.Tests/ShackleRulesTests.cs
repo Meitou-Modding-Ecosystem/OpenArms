@@ -134,6 +134,53 @@ public sealed class ShackleRulesTests
     }
 
     [Fact]
+    public void A_slave_at_its_locks_the_overseer_does_not_see_gets_away_with_it()
+    {
+        using var world = World();
+        var (desk, pen, cage) = Pen(world, irons: false);
+        var slave = Spawn(world, "Slave", Stranger, player: false);
+        Assert.True(world.Fixtures.Imprison(world, slave, cage));
+        var captive = Cold(world, slave);
+        var picked = Irons("boots", locked: false);
+        captive.Inventory!.Items.Add(picked);
+        FixtureRegistry.Enslave(world, captive, Host);
+        FixtureRegistry.TagEscaped(world, captive);
+        var overseer = Spawn(world, "Taban", Host, player: true);
+        world.Characters.TryResolveNext(overseer, out int slot);
+        bool quelled = false;
+
+        OverseerJob.Inspect(world, slot, PenSight.Of(world, desk, pen)!, _ => quelled = true, _ => false);
+
+        Assert.True(OverseerJob.InTheAct(captive));
+        Assert.False(picked.Lock!.Locked);
+        Assert.False(quelled);
+        Assert.False(pen.InspectionDue(world.GameHours));
+    }
+
+    [Fact]
+    public void A_slave_seen_at_its_locks_is_stopped_and_called_out_by_whoever_saw_it()
+    {
+        using var world = World();
+        var (_, _, cage) = Pen(world, irons: false);
+        var slave = Spawn(world, "Slave", Stranger, player: false);
+        Assert.True(world.Fixtures.Imprison(world, slave, cage));
+        var captive = Cold(world, slave);
+        var picked = Irons("boots", locked: false);
+        captive.Inventory!.Items.Add(picked);
+        FixtureRegistry.Enslave(world, captive, Host);
+        FixtureRegistry.TagEscaped(world, captive);
+        ulong id = world.LastingIds.GetOrGive(slave).Value;
+        var seer = Spawn(world, "Beep", Host, player: true);
+        var quelled = new List<ulong>();
+
+        OverseerJob.CatchAtLock(world, slave, seer, who => { quelled.Add(who); return true; });
+
+        Assert.Equal(1, captive.SlaveState);
+        Assert.True(picked.Lock!.Locked);
+        Assert.Equal([id], quelled);
+    }
+
+    [Fact]
     public void The_walk_past_leaves_a_captive_sitting_still_alone_even_out_of_its_irons()
     {
         using var world = World();

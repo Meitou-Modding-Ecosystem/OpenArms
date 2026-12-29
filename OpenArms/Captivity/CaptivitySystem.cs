@@ -3,6 +3,7 @@ using System.Numerics;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Combat;
 using Meitou.Simulation.Locks;
@@ -61,6 +62,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// What the steps share.
     /// </summary>
     readonly CaptivityCrew _crew = new();
+
+    /// <summary>
+    /// The orders playing as a slave gave, so a slave walking where its guards sent it obeys.
+    /// </summary>
+    readonly CaptivityOrders _orders = new();
 
     /// <summary>
     /// The guards' squads.
@@ -222,7 +228,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// </summary>
     public void SlowWorld(World world)
     {
-        var cw = new CaptiveWorld(world, _population, _modId) { Reserved = _reserved() };
+        var cw = new CaptiveWorld(world, _population, _modId) { Reserved = _reserved(), Orders = _orders };
         _crew.Speak(cw);
         if (!double.IsNaN(_last) && world.GameHours - _last < StepHours) return;
 
@@ -274,18 +280,19 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         }
 
         if (_strikes.Contains(who.Id)) CaptivityBook.Disgraced(captive);
-        if (who.Cold.SlaveState == CaptiveWorld.Escaping && !captive.Escaped && !_crew.Chased(id))
+        if (Escapee(who.Cold.SlaveState) && !captive.Escaped && !_crew.Chased(id))
         {
             _warning.Tagged(cw, held, Obedience.Master(cw, held, Master(cw, held)), _scrounging.Searching(id));
         }
 
-        if (who.Cold.SlaveState == CaptiveWorld.Escaping)
+        if (Escapee(who.Cold.SlaveState))
         {
             Escaping(cw, held);
             _obedience.Step(cw, held, Obedience.Master(cw, held, Master(cw, held)), _crew.Chased(held.Id));
             return;
         }
 
+        if (captive.Escaped && _escort.Taken(cw, held)) return;
         if (captive.Escaped) Recaptured(cw, held);
         if (_crew.Returning(cw, held)) return;
 
@@ -293,6 +300,12 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         Stage(cw, held);
         Around(cw, held);
     }
+
+    /// <summary>
+    /// Whether the game holds a captive for escaped: an escaping slave (2), or one the game let lie low to an ex-slave (3) after 12 hours since its
+    /// escape stamp, which a chase or a carry back still under way outlasted. Taken for recaptured, an ex-slave stayed chased with no step to end it.
+    /// </summary>
+    public static bool Escapee(byte slaveState) => slaveState >= CaptiveWorld.Escaping;
 
     /// <summary>
     /// The owner: the book's, unless the game handed the slave to another faction, which starts its standing again.
@@ -329,7 +342,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     {
         held.Captive.Escaped = true;
         _scrounging.Forget(held.Id);
-        if (_crew.Chased(held.Id)) _crew.Pursue(cw, held, Master(cw, held));
+        if (_crew.Chased(held.Id)) _crew.Pursue(cw, held, Master(cw, held), OnRoad(held));
         _revolt.Step(cw, held, Book.Runaways);
     }
 
@@ -353,8 +366,8 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     void Standing(CaptiveWorld cw, Held held, double hours)
     {
         CaptivityBook.CountDay(held.Captive, cw.Today);
-        if (held.Who.Cold.Operating) CaptivityBook.Worked(held.Captive, hours);
-        if (!Sly(held.Who.Cold) || CaptiveWorld.Nearest(cw.Guards(held.Owner, held.Who.At, CatchReach), held.Who.At) is not { } guard) return;
+        if (AtWork(cw, held)) CaptivityBook.Worked(held.Captive, hours);
+        if (!Sly(held.Who.Cold) || cw.Witness(cw.Guards(held.Owner, held.Who.At, CatchReach), held.Who) is not { } guard) return;
 
         if (CageRounds.AtLock(held.Who.Cold.Running?.Row)) CageRounds.Stop(cw, held, guard);
         if (cw.Now - _caught.GetValueOrDefault(held.Id, double.NegativeInfinity) < 1) return;
@@ -362,6 +375,25 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         _caught[held.Id] = cw.Now;
         CaptivityBook.Caught(held.Captive);
     }
+
+    /// <summary>
+    /// Whether a captive is at work: working a machine, or out at the day's work under guard in work hours, at its machine or on the rubbish round.
+    /// Counted by the machine's work alone, a farm, a well, a dig and the rubbish round never counted (they don't set it).
+    /// </summary>
+    bool AtWork(CaptiveWorld cw, Held held)
+    {
+        var c = held.Who.Cold;
+        bool sent = held.Captive.Stage is (Captivity.Stage.FirstDay or Captivity.Stage.Working) && Out(held) && !_crew.OutingOf(held.Id).Returning;
+        float? fromMachine = SentTo(cw, held) is { } machine ? Vector3.Distance(machine, held.Who.At) : null;
+        return Works(c.Operating, sent && CaptivityRules.WorkHours(cw.HourOfDay), CaptiveWorld.Down(c) || c.IsImprisoned, fromMachine);
+    }
+
+    /// <summary>
+    /// Whether a captive is at work, from whether it works a machine, is out at the day's work in work hours, is down or caged, and how far it stands
+    /// from the machine it was sent to (null: the rubbish round).
+    /// </summary>
+    public static bool Works(bool operating, bool sent, bool downOrCaged, float? fromMachine) =>
+        operating || sent && !downOrCaged && (fromMachine is not { } off || off <= CaptiveWork.NodeReach);
 
     /// <summary>
     /// Whether a slave is up to something a guard would punish: sneaking, or at a lock.
@@ -373,27 +405,37 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     #region Stages
 
     /// <summary>
+    /// Whether the captive is on the road with its escort.
+    /// </summary>
+    bool OnRoad(Held held) => held.Captive.Stage == Captivity.Stage.Travelling && _escort.Here(held.Id) && !held.Who.Cold.IsImprisoned;
+
+    /// <summary>
     /// The step of the captive's stage.
     /// </summary>
     void Stage(CaptiveWorld cw, Held held)
     {
         var captive = held.Captive;
+        if (CaptivityRules.Rationed(captive.Stage)) _crew.Ration(cw, held);
+
         switch (captive.Stage)
         {
             case Captivity.Stage.Captured: Caged(cw, held); break;
             case Captivity.Stage.Caged when Morning(cw, held): _firstDay.Start(cw, held); break;
             case Captivity.Stage.FirstDay: _firstDay.Step(cw, held); break;
             case Captivity.Stage.Waiting when Morning(cw, held): _escort.Start(cw, held); break;
+            case Captivity.Stage.Caged or Captivity.Stage.Waiting: Recage(cw, held); break;
             case Captivity.Stage.Travelling when !_escort.Step(cw, held): Loose(cw, held); break;
             case Captivity.Stage.Working: _daily.Step(cw, held); break;
         }
     }
 
     /// <summary>
-    /// Whether the first roll call since the captive's stage began has come, and it is awake for it.
+    /// Whether the first roll call since the captive's stage began has come, it is still morning (<see cref="CaptivityRules.StartHours"/>) and
+    /// it is awake for it.
     /// </summary>
     static bool Morning(CaptiveWorld cw, Held held) =>
-        CaptivityRules.Reached(held.Captive.Since, cw.Now, CaptivityRules.RollCallHour) && !CaptiveWorld.Down(held.Who.Cold);
+        CaptivityRules.Reached(held.Captive.Since, cw.Now, CaptivityRules.RollCallHour) && CaptivityRules.StartHours(cw.HourOfDay)
+        && !CaptiveWorld.Down(held.Who.Cold);
 
     /// <summary>
     /// The captive in a cage for the first time at a place: the place is noted and its guards come.
@@ -411,12 +453,33 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     }
 
     /// <summary>
+    /// A captive between roll calls led out of its cell by the game's own slave work (its master's Gather slaves, its Follow slavemaster): put back.
+    /// Following a roaming squad of its master's out of the camp at night, it was knocked out kilometres off with nobody of Open Arms' about.
+    /// </summary>
+    void Recage(CaptiveWorld cw, Held held)
+    {
+        var c = held.Who.Cold;
+        if (!LedOut(c.IsImprisoned, CaptiveWorld.Down(c) || !c.CarriedBy.IsNone, c.Running?.Row, c.Running?.Source)) return;
+        if (_crew.SpeechOf(held.Id).Busy) return;
+
+        FirstDay.CagePlayer(cw, held);
+    }
+
+    /// <summary>
+    /// Whether a captive is out of its cell on the game's own slave work: not in a cell, on its feet and not carried, following its slavemaster (row
+    /// 171), not by a player's order.
+    /// </summary>
+    public static bool LedOut(bool caged, bool downOrCarried, TaskType? row, TaskSource? source) =>
+        !caged && !downOrCarried && row == TaskType.FollowSlavemaster && source != TaskSource.Order;
+
+    /// <summary>
     /// The escort fell on the road: the player is loose in its irons.
     /// </summary>
     void Loose(CaptiveWorld cw, Held held)
     {
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
+        cw.Halt(held.Who);
         _crew.EndOuting(held.Id);
     }
 
@@ -427,9 +490,17 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     {
         Captivity.Stage.FirstDay => FirstDay.Out(held),
         Captivity.Stage.Working => _daily.Out(held),
-        Captivity.Stage.Travelling => !held.Who.Cold.IsImprisoned,
+        Captivity.Stage.Travelling => !held.Who.Cold.IsImprisoned && _crew.OutingOf(held.Id).Opened,
         _ => false,
     };
+
+    /// <summary>
+    /// Where the guards sent a captive out at its work: the machine of its first day's dig or its daily work; null on the road, on the rubbish
+    /// round and with no work.
+    /// </summary>
+    Vector3? SentTo(CaptiveWorld cw, Held held) =>
+        held.Captive.Stage is Captivity.Stage.FirstDay or Captivity.Stage.Working
+        && _crew.OutingOf(held.Id).Site is { } site && cw.World.Machines.Find(site) is { } machine ? machine.Position : null;
 
     #endregion
 
@@ -451,9 +522,9 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
 
         _minder.Step(cw, held, _warning, searching);
         _obedience.Step(cw, held, Obey(cw, held), chased: false);
-        SlaveOwners.Keep(cw.World, held.Who.Id, Minder.OwnerFor(cw, held));
+        SlaveOwners.Keep(cw.World, held.Who.Id, Minder.OwnerFor(cw, held) ?? _escort.OwnerFor(cw, held));
         if (atPlace) Place(cw, held, outside);
-        if (outside) _crew.Leash(cw, held);
+        if (outside) _crew.Leash(cw, held, SentTo(cw, held));
 
         Bribery.Night(cw, held);
         _freedom.Step(cw, held);
@@ -477,7 +548,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// The guard squad becomes the slave's master squad, so the game measures its escape from the guards (its escort on the road); with none, it keeps
     /// a master that leads, else the owner's nearest squad does (<see cref="Obedience.Master"/>). Returns the master, -1 for none.
     /// </summary>
-    static int Obey(CaptiveWorld cw, Held held)
+    int Obey(CaptiveWorld cw, Held held)
     {
         int squad = Obedience.Master(cw, held, Master(cw, held));
         if (squad >= 0 && held.Who.Cold.SlaveMaster != squad) FixtureRegistry.Enslave(cw.World, held.Who.Cold, held.Owner, squad);
@@ -488,11 +559,12 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// The squad the captive answers to: its escort on the road, else its place's guards; -1 for none. Out of a cell the minder is its owner
     /// character (<see cref="Minder.OwnerFor"/>); on a game without owner characters the minder's squad is its master instead.
     /// </summary>
-    static int Master(CaptiveWorld cw, Held held) => CaptivityRules.MasterOf(held.Captive.Stage, Guards.SquadOf(cw, Guards.EscortTag(held.Id)),
-        Minder.SquadOf(cw, held), Guards.SquadOf(cw, Guards.Tag(held.Captive.Place)), SlaveOwners.Available);
+    int Master(CaptiveWorld cw, Held held) => CaptivityRules.MasterOf(held.Captive.Stage, Guards.SquadOf(cw, Guards.EscortTag(held.Id)),
+        Minder.SquadOf(cw, held), Guards.SquadOf(cw, Guards.Tag(held.Captive.Place)), SlaveOwners.Available, _escort.Here(held.Id));
 
     /// <summary>
-    /// The tags of the squads still needed: each place holding a player character, each escort on the road, and each captive's minder.
+    /// The tags of the squads still needed: each place holding a player character (until its escort has come for it), each escort on the road, and
+    /// each captive's minder.
     /// </summary>
     HashSet<string> Needed(CaptiveWorld cw)
     {
@@ -502,7 +574,8 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
             if (captive.Escaped && !_crew.Chased(id)) continue;
             if (Minder.Needed(captive.Stage)) needed.Add(Minder.Tag(id));
             if (captive.Stage == Captivity.Stage.Travelling) needed.Add(Guards.EscortTag(id));
-            else if (captive.Stage != Captivity.Stage.Captured) needed.Add(Guards.Tag(captive.Place));
+            if (captive.Stage == Captivity.Stage.Travelling && _escort.Here(id)) continue;
+            if (captive.Stage != Captivity.Stage.Captured) needed.Add(Guards.Tag(captive.Place));
         }
 
         return needed;
@@ -517,7 +590,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// </summary>
     public void Inputs(World world, IReadOnlyList<SimCommand> commands)
     {
-        var cw = new CaptiveWorld(world, _population, _modId) { Reserved = _reserved() };
+        var cw = new CaptiveWorld(world, _population, _modId) { Reserved = _reserved(), Orders = _orders };
         bool any = false;
         foreach (var command in commands)
         {

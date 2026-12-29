@@ -134,6 +134,12 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
     }
 
     /// <summary>
+    /// The captives the cage holds alive (<see cref="Held"/>), animals too, with their ids.
+    /// </summary>
+    public static IEnumerable<(CharacterId Id, CharacterCold Cold)> HeldWithIds(World world, Fixture cage) =>
+        cage.Occupants.Select(who => (who, Held(world, cage, who))).Where(h => h.Item2 is not null).Select(h => (h.who, h.Item2!));
+
+    /// <summary>
     /// The first captive the cage holds alive (<see cref="Held"/>), not an animal, that the overseer is to shackle now: it wears no locked shackles,
     /// or is an NPC not yet the player's slave (a player character is shackled, never enslaved), and it is new to the cage or it is
     /// <paramref name="leaving"/> (the slave about to be let out) (<see cref="OverseerBoard.ShackleNow"/>); or null. A captive with no lasting id yet

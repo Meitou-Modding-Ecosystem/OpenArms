@@ -152,7 +152,7 @@ public sealed class Obedience
         FixtureRegistry.Enslave(cw.World, held.Who.Cold, held.Owner, master);
         held.Who.Cold.RecentlyWanted = 0;
         held.Captive.Escaped = false;
-        CaptivityBook.Caught(held.Captive);
+        CaptivityBook.Caught(held.Captive, StandingWhy.CameBack);
     }
 
     /// <summary>

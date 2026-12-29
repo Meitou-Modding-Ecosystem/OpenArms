@@ -875,6 +875,11 @@ owner's obeying slave again and its minder (else the owner's nearest person with
 - Fighting the owner's people (its fight aimed at one of them, not a raider it fights for its master), or walking off again within 0.25 game hours (about 25 seconds) of a warning, it is escaping at once.
 - A slave off on a search, down or carried, or walking where its guards sent it (an order of ours: following the escort's guide, to work, to
   roll call), is only taken back: no warning, and nothing counts toward escaping or against its standing (`EscapeWarning.Ignores`).
+- A tag is nobody's fault when the one the slave answers to (its owner character, else its master squad's leader) is gone or down (the game
+  frees a slave whose escort was beaten) or 300 m or more away (the game tags a slave about 354 m from it: its owner walked off). The slave is
+  only taken back (`EscapeWarning.NoFault`); one that really ran is caught by the leash, measured from its guards.
+- A second tag within 0.25 game hours of a warning is escaping only if the slave went on more than 5 m farther from the one it answers to;
+  a burst of tags while it stays (a fight round it) is one incident (`EscapeWarning.WentOn`).
 - A warned slave knocked down or carried during its grace is not judged then: its grace waits, and once on its feet it has 0.1 game hours
   (about 10 seconds) to get up and back to its work.
 - An escaped slave the game lets lie low to an ex-slave (12 hours after its escape) is still chased and carried back while its guards are after it.
@@ -895,7 +900,10 @@ game's own call of an escapee waits for the warning.
 
 ### Standing
 
-0 to 100, shown on the character panel. +2 for each game hour working a machine for the owner or out at the day's work under guard in work hours (within 30 m of the machine it was sent
+0 to 100, shown on the character panel with a Last change line; the tooltip lists the last 6 changes with their game day and reason
+(`StandingNotes`, `CaptivityUi.Tooltip`, saved with the book). Each loss, a sale, a disgrace and a guard's call back ("no penalty") posts a
+message with the reason; a day's work and quiet day post one message at the day's turn; reaching 25, 50, 75 and 100 posts one. A repeat of a
+disgrace or a call back within a game hour is the same incident, told and logged once. +2 for each game hour working a machine for the owner or out at the day's work under guard in work hours (within 30 m of the machine it was sent
 to, or on the rubbish round), +4 for each game day without trouble; -20 when a guard
 within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
 within 20 m who sees a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`). Seeing is the engine's

@@ -181,6 +181,13 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         w.WriteIds(c.Whispered);
         w.WriteIds(c.Agreed);
         w.Write(c.HourSet);
+        w.WriteList(c.Changes, static (w, x) =>
+        {
+            w.Write((byte)x.Why);
+            w.Write(x.Before);
+            w.Write(x.After);
+            w.Write(x.Hour);
+        });
     }
 
     static CaptiveView ReadCaptive(BinaryReader r) => new()
@@ -200,6 +207,7 @@ public sealed class OpenArmsViewCodec : Meitou.Simulation.Network.ISnapshotExtra
         Whispered = r.ReadIds(),
         Agreed = r.ReadIds(),
         HourSet = r.ReadBoolean(),
+        Changes = r.ReadList(static r => new StandingChange((StandingWhy)r.ReadByte(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble())),
     };
 
     static void WriteCapture(BinaryWriter w, CaptureView view)

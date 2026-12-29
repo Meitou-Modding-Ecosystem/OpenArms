@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.138",
+    "lines": [
+      "Playing as a slave: an escape alarm raised because your escort was beaten or your owner wandered off is no longer your fault, and a burst of alarms in one fight counts once.",
+      "Playing as a slave: every change of your standing now shows a message with the reason, and your panel shows the last change with the recent ones in its tooltip."
+    ]
+  },
+  {
     "version": "0.4.137",
     "lines": [
       "Playing as a slave: walking where your guards sent you can no longer get you taken for a runaway, so a mistaken escape alarm no longer costs you your standing with your owner.",

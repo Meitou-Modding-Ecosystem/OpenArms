@@ -145,8 +145,40 @@ public sealed class CaptivityUi(Func<OpenArmsView> view) : IUiExtension
         if (!View.Captives.TryGetValue(context.Id, out var captive)) return [];
 
         string value = captive.Standing.ToString("0", CultureInfo.InvariantCulture) + " / " + CaptivityRules.MaxStanding.ToString("0", CultureInfo.InvariantCulture);
-        return [new UiCharacterLine(StandingLabel, value, (float)(captive.Standing / CaptivityRules.MaxStanding), StandingTip)];
+        var standing = new UiCharacterLine(StandingLabel, value, (float)(captive.Standing / CaptivityRules.MaxStanding), Tooltip(captive.Changes));
+        if (captive.Changes.Count == 0) return [standing];
+
+        return [standing, new UiCharacterLine(ModText.Get(CaptivityLines.LastChangeLabel), LastChange(captive.Changes[^1]), null, standing.Tooltip)];
     }
+
+    /// <summary>
+    /// The standing line's tooltip: what standing is, then its recent changes, newest first.
+    /// </summary>
+    public static string Tooltip(IReadOnlyList<StandingChange> changes)
+    {
+        string tip = ModText.Get(StandingTip);
+        if (changes.Count == 0) return tip;
+
+        var rows = changes.Reverse().Select(Row);
+        return tip + "\n\n" + ModText.Get(CaptivityLines.ChangesHeading) + "\n" + string.Join("\n", rows);
+    }
+
+    /// <summary>
+    /// One recent change in the tooltip: its game day, standing before and after, and why.
+    /// </summary>
+    static string Row(StandingChange c) => string.Format(CultureInfo.InvariantCulture, ModText.Get(CaptivityLines.ChangeRow),
+        CaptivityRules.Day(c.Hour) + 1, StandingNotes.Shown(c.Before), StandingNotes.Shown(c.After), ModText.Get(StandingNotes.Reason(c.Why)));
+
+    /// <summary>
+    /// The last change on the panel: its points, signed, and why.
+    /// </summary>
+    public static string LastChange(StandingChange c) => string.Format(CultureInfo.InvariantCulture, ModText.Get(CaptivityLines.LastChangeValue),
+        Points(c.After - c.Before), ModText.Get(StandingNotes.Reason(c.Why)));
+
+    /// <summary>
+    /// A change in points, signed: +4, -20, 0.
+    /// </summary>
+    public static string Points(double delta) => delta > 0 ? "+" + StandingNotes.Shown(delta) : StandingNotes.Shown(delta);
 
     /// <summary>
     /// The standing line's tooltip.

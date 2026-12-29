@@ -19,7 +19,7 @@ namespace OpenArms.Captivity;
 /// fellow slaves and the revolt along the way. Saved with the game.
 /// </summary>
 public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExperienceFilter, IKnockoutObserver, ICombatHitObserver,
-    ICombatEngageFilter
+    ICombatEngageFilter, IChooserOwner, IGoalDesireFilter
 {
     #region State
 
@@ -194,6 +194,11 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     volatile FrozenDictionary<CharacterId, int> _owners = FrozenDictionary<CharacterId, int>.Empty;
 
     /// <summary>
+    /// The members of every escort out on the road with a captive, for the desire filter on any thread.
+    /// </summary>
+    volatile FrozenSet<CharacterId> _escorting = FrozenSet<CharacterId>.Empty;
+
+    /// <summary>
     /// The system over a world.
     /// </summary>
     /// <param name="modId">The mod's id, for platoon tags.</param>
@@ -365,14 +370,21 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     }
 
     /// <summary>
-    /// The game took an escaped captive back: its standing is gone, and unless it was at its daily work its story starts again from the cage.
+    /// The game took an escaped captive back: its standing is gone (unless it was only loose because its escort fell), and unless it was at its daily work its story starts again from the cage.
     /// </summary>
     static void Recaptured(CaptiveWorld cw, Held held)
     {
         held.Captive.Escaped = false;
-        CaptivityBook.Disgraced(held.Captive);
+        if (Disgraces(held.Captive.Lost)) CaptivityBook.Disgraced(held.Captive);
+        held.Captive.Lost = false;
         if (held.Captive.Stage != Captivity.Stage.Working) CaptivityBook.Enter(held.Captive, Captivity.Stage.Captured, cw.Now);
     }
+
+    /// <summary>
+    /// Whether taking a loose captive back costs its standing: not when it was loose only because its escort fell (<see cref="PlayerCaptive.Lost"/>),
+    /// which the slave did nothing for.
+    /// </summary>
+    public static bool Disgraces(bool lost) => !lost;
 
     #endregion
 
@@ -442,7 +454,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
             case Captivity.Stage.FirstDay: _firstDay.Step(cw, held); break;
             case Captivity.Stage.Waiting when Morning(cw, held): _escort.Start(cw, held); break;
             case Captivity.Stage.Caged or Captivity.Stage.Waiting: Recage(cw, held); break;
-            case Captivity.Stage.Travelling when !_escort.Step(cw, held): Loose(cw, held); break;
+            case Captivity.Stage.Travelling when !_escort.Step(cw, held): Unescorted(cw, held); break;
             case Captivity.Stage.Working: _daily.Step(cw, held); break;
         }
     }
@@ -521,12 +533,34 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
         !caged && !downOrCarried && row == TaskType.FollowSlavemaster && source != TaskSource.Order;
 
     /// <summary>
-    /// The escort fell on the road: the player is loose in its irons.
+    /// The escort is gone from the road: a captive already in a cell (carried to one by the game) starts again from that cage, any other is loose.
+    /// </summary>
+    void Unescorted(CaptiveWorld cw, Held held)
+    {
+        if (Recaged(held.Who.Cold.IsImprisoned))
+        {
+            _crew.EndOuting(held.Id);
+            CaptivityBook.Enter(held.Captive, Captivity.Stage.Captured, cw.Now);
+            return;
+        }
+
+        Loose(cw, held);
+    }
+
+    /// <summary>
+    /// Whether a captive whose escort is gone is taken as caged where it is rather than loose: it is in a cell. Tagged loose there, it was "caught
+    /// running" when the game took it back, having done nothing.
+    /// </summary>
+    public static bool Recaged(bool imprisoned) => imprisoned;
+
+    /// <summary>
+    /// The escort fell on the road: the player is loose in its irons, through no act of its own (<see cref="PlayerCaptive.Lost"/>).
     /// </summary>
     void Loose(CaptiveWorld cw, Held held)
     {
         FixtureRegistry.TagEscaped(cw.World, held.Who.Cold);
         held.Captive.Escaped = true;
+        held.Captive.Lost = true;
         cw.Halt(held.Who);
         _crew.EndOuting(held.Id);
     }
@@ -732,12 +766,18 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     }
 
     /// <summary>
-    /// A captive striking one of its owner's people loses its standing.
+    /// Whether a hit counts as striking one of the owner's people: aimed at one (<paramref name="intended"/>). A swing that reached one by its sweep in a
+    /// fight beside the escort cost a slave all its standing.
+    /// </summary>
+    public static bool Strikes(bool intended, bool ownersPerson) => intended && ownersPerson;
+
+    /// <summary>
+    /// A captive striking one of its owner's people on purpose loses its standing.
     /// </summary>
     public void HitResolved(World world, in CombatHit hit)
     {
         if (!_owners.TryGetValue(hit.Attacker, out int owner) || !world.Characters.TryResolveNext(hit.Victim, out int slot)) return;
-        if (world.Characters.Cold(slot) is { IsPlayer: false } victim && victim.Faction == owner) _strikes.Add(hit.Attacker);
+        if (world.Characters.Cold(slot) is { IsPlayer: false } victim && Strikes(hit.Intended, victim.Faction == owner)) _strikes.Add(hit.Attacker);
     }
 
     /// <summary>
@@ -745,6 +785,37 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
     /// escaping (<see cref="CaptivityCrew.Allows"/>), unless the player ordered it.
     /// </summary>
     public bool Allows(World world, in EngageAsk ask) => _start.Allows(ask) && _crew.Allows(world, ask);
+
+    #endregion
+
+    #region Desire filter
+
+    /// <summary>
+    /// Registers the desire filter.
+    /// </summary>
+    public void Register(ChooserRegistry chooser) => chooser.DesireFilter(this);
+
+    /// <summary>
+    /// An escort on the road takes up none of the game's own "find a cage and put in" (112), as a goal to pick or the goal it holds: one carried its
+    /// downed captive 5 km back to the cell the road began at. Every other desire passes unchanged.
+    /// </summary>
+    public float Desire(World world, in GoalDesireAsk ask) =>
+        CageAsk(ask.Type, ask.Kind, ask.Desire) && _escorting.Contains(ask.Character) ? 0 : ask.Desire;
+
+    /// <summary>
+    /// Whether the filter looks at an ask: goal 112 as the scorer weighs it or holds it, with a desire above 0.
+    /// </summary>
+    public static bool CageAsk(TaskType type, GoalDesireKind kind, float desire) =>
+        type == TaskType.FindCageAndPutIn && kind is GoalDesireKind.Goal or GoalDesireKind.HeldScore && desire > 0;
+
+    /// <summary>
+    /// The members of the escorts of captives on the road.
+    /// </summary>
+    FrozenSet<CharacterId> Escorting(CaptiveWorld cw) => Book.Captives
+        .Where(c => c.Value.Stage == Captivity.Stage.Travelling)
+        .SelectMany(c => Guards.Members(cw, Guards.EscortTag(c.Key)))
+        .Select(f => f.Id)
+        .ToFrozenSet();
 
     #endregion
 
@@ -770,6 +841,7 @@ public sealed class CaptivitySystem : IPausedCommandHandler, IModSaveData, IExpe
 
         _view = new CaptivityView(captives, _runaways.Offering(cw));
         _owners = captives.ToFrozenDictionary(c => c.Key, c => c.Value.Owner);
+        _escorting = Escorting(cw);
         _lessons = Book.Captives.Where(c => c.Value.LessonUntil > cw.Now)
             .Select(c => cw.ByLasting(c.Key))
             .OfType<Found>()

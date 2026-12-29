@@ -45,4 +45,8 @@ public sealed class PunishmentTests
 
         Assert.Equal(100, ledger.Entries[0].Amount);
     }
+
+    [Fact]
+    public void A_cell_is_held_off_the_gatherers_for_half_a_minute_from_each_step() =>
+        Assert.Equal(1000 + 900, CaptivitySystem.HoldUntil(1000, 1f / 30));
 }

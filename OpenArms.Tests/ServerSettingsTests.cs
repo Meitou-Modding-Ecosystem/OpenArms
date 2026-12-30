@@ -20,12 +20,12 @@ public sealed class ServerSettingsTests
     }
 
     [Fact]
-    public void Every_setting_but_the_whats_new_mark_is_server_wide()
+    public void Every_setting_but_the_windows_marks_is_server_wide()
     {
         var settings = typeof(OpenArmsSettings).GetProperties()
             .Where(p => p.GetCustomAttribute<SettingAttribute>() is not null)
             .Select(p => p.Name)
-            .Where(name => name != nameof(OpenArmsSettings.SeenVersion));
+            .Where(name => name is not (nameof(OpenArmsSettings.SeenVersion) or nameof(OpenArmsSettings.ThanksSeen)));
 
         Assert.Equal(settings.Order(StringComparer.Ordinal), ServerSettings.Keys.Order(StringComparer.Ordinal));
     }

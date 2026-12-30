@@ -345,6 +345,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
   stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
   looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
+  - **Other jobs while idle** (`OverseerJob.Decide`): while no pen needs it (no leg to a cage, a hungry captive, a body or a storage) and a
+    job below the overseer job in the character's list can run, the overseer job steps aside and that job runs (smithing, hauling). The game
+    walks the job list again at every think (15 ticks) and the first job that can run wins, so with Overseer at the top of the list the
+    overseer drops that work as soon as a pen needs it; a fetch walk under way ends first. With no other job it watches from behind the desk.
+    Away from the cages it spots fewer slaves sneaking off, and it doesn't calm slaves near it as an overseer on its rounds does (Volatility).
   - A walk to a cage, the overseer's and a slave's going home alike, ends at its door side (`PenSight.Front`): the use node nearest its middle
     (`FixtureRegistry.ExitSpot`, where the game stands one let out), on the floor there; a pole, with none, at its middle. The middle alone sent
     the walk to the nearest floor, which can be a gap between the cage's back and a wall.
@@ -1075,6 +1080,13 @@ records are known by an id ending `-RecruitPrisoners.mod`, the file that defined
 Once a world runs, when the mod is newer than the version the player last saw, the shared What's new window (GutenStructure
 docs/whats-new.md) lists each release since from `OpenArms/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps
 the version in the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
+
+## Thank you
+
+Once for each player, the first time a world runs after the What's new window (and any other mod's) has closed, a window (`Ui/ThanksWindow`) thanks
+them for trying Open Arms and asks for suggestions on the Workshop page, above all about playing as a slave. Open the Workshop page opens the
+item in the browser. Its X, Close, Esc or a click outside it closes it for good: the hidden setting `ThanksSeen`, each player's own, like
+`SeenVersion`.
 
 ## Languages
 

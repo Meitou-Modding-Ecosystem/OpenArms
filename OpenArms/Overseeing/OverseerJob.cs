@@ -130,16 +130,55 @@ public sealed class OverseerJob(OverseerBoard board, Func<World, Desk, IReadOnly
     #region Chooser
 
     /// <summary>
-    /// Runs while the job's desk stands and its caravan is not out.
+    /// Why the job steps aside for the character's other jobs (the chooser's trace).
+    /// </summary>
+    public const string NothingToDo = "nothing to oversee";
+
+    /// <summary>
+    /// Runs while the job's desk stands and its caravan is not out, and steps aside while no pen needs the overseer and a job below it in the
+    /// character's list can run (<see cref="Decide"/>).
     /// </summary>
     public DecisionCheck CanRun(World world, int slot, int k)
     {
         if (DeskOf(world, slot, k) is not { } desk) return DecisionCheck.No("the desk is gone");
         if (CaravanOut(world, desk)) return DecisionCheck.No("out with the caravan");
         if (leads(desk)) return DecisionCheck.No("out on a mission");
-        if (_rounds.TryGetValue(world.Characters.IdOf(slot), out var round) && round.Job == k) return DecisionCheck.Runs;
 
-        return DecisionCheck.Run;
+        bool runs = _rounds.TryGetValue(world.Characters.IdOf(slot), out var round) && round.Job == k;
+        bool needed = runs && OnLeg(round!) || OnLeg(Next(world, slot, desk, k));
+        return Decide(runs, needed, !needed && OtherJobRuns(world, slot, k));
+    }
+
+    /// <summary>
+    /// The job's answer (docs/open-arms.md "Overseer desk", Rounds): it takes or keeps the character while a pen needs it
+    /// (<paramref name="needed"/>) or no other job of its list can run (<paramref name="otherJob"/> false), else steps aside, so the overseer
+    /// does its other jobs until there is something to oversee. The chooser walks the list again at every think, and the first job that can run
+    /// wins, so an overseer placed above them drops them as soon as a pen needs it.
+    /// </summary>
+    public static DecisionCheck Decide(bool runs, bool needed, bool otherJob)
+    {
+        if (!needed && otherJob) return DecisionCheck.No(NothingToDo);
+
+        return runs ? DecisionCheck.Runs : DecisionCheck.Run;
+    }
+
+    /// <summary>
+    /// Whether a leg goes somewhere to work (a pen's cage or a storage), not to watch from behind the desk.
+    /// </summary>
+    static bool OnLeg(Round round) => round.Cage is not null || round.Store is not null;
+
+    /// <summary>
+    /// Whether a job below <paramref name="k"/> in the character's list can run now (the chooser has passed the ones above).
+    /// </summary>
+    static bool OtherJobRuns(World world, int slot, int k)
+    {
+        int count = world.Characters.Cold(slot)?.Jobs.Count ?? 0;
+        for (int j = k + 1; j < count; j++)
+        {
+            if (world.Decisions.JobCheck(world, slot, j).Can) return true;
+        }
+
+        return false;
     }
 
     /// <summary>

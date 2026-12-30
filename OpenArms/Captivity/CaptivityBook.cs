@@ -331,6 +331,11 @@ public sealed class PlayerCaptive
     /// </summary>
     public bool Escaped { get; set; }
 
+    /// <summary>
+    /// Whether the player is loose only because its escort fell on the road, not by running: taken back, it keeps its standing.
+    /// </summary>
+    public bool Lost { get; set; }
+
     #endregion
 }
 
@@ -446,6 +451,7 @@ public sealed class CaptivityBook
     /// </summary>
     public static void Disgraced(PlayerCaptive captive, StandingWhy why = StandingWhy.CaughtRunning)
     {
+        captive.Lost = false;
         Set(captive, 0, why, always: true);
         captive.Trouble = true;
         captive.Summoned = false;
@@ -605,6 +611,25 @@ public sealed class CaptivityBook
         }
 
         WriteChanges(w);
+        WriteLost(w);
+    }
+
+    /// <summary>
+    /// Whether each captive is loose by its escort's fall, after the log (a save from before it ends without it).
+    /// </summary>
+    void WriteLost(BinaryWriter w)
+    {
+        foreach (var (_, c) in Captives) w.Write(c.Lost);
+    }
+
+    /// <summary>
+    /// Each captive's <see cref="PlayerCaptive.Lost"/> read back, when the save has it.
+    /// </summary>
+    void ReadLost(BinaryReader r)
+    {
+        if (!r.BaseStream.CanSeek || r.BaseStream.Position >= r.BaseStream.Length) return;
+
+        foreach (var (_, c) in Captives) c.Lost = r.ReadBoolean();
     }
 
     /// <summary>
@@ -655,6 +680,7 @@ public sealed class CaptivityBook
         int runaways = r.ReadInt32();
         for (int i = 0; i < runaways; i++) Runaways[r.ReadUInt64()] = r.ReadUInt64();
         ReadChanges(r);
+        ReadLost(r);
     }
 
     /// <summary>

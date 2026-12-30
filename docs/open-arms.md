@@ -345,6 +345,11 @@ The Overseer Desk (`4900-OpenArms.mod`, `Overseeing/`) is built from the **OPEN 
 - **Rounds** (`OverseerJob`): the overseer walks to the first pen with work and spends 0.05 game hours there, then picks the next; with none, it
   stands behind the desk where it can read the ledger (`DeskSpot`, 1.35 m behind its middle on the -Z side, turned with the desk), faces it and
   looks again every 0.1 game hours. A walk that hasn't arrived after 1 game hour is given up and the next leg picked.
+  - **Other jobs while idle** (`OverseerJob.Decide`): while no pen needs it (no leg to a cage, a hungry captive, a body or a storage) and a
+    job below the overseer job in the character's list can run, the overseer job steps aside and that job runs (smithing, hauling). The game
+    walks the job list again at every think (15 ticks) and the first job that can run wins, so with Overseer at the top of the list the
+    overseer drops that work as soon as a pen needs it; a fetch walk under way ends first. With no other job it watches from behind the desk.
+    Away from the cages it spots fewer slaves sneaking off, and it doesn't calm slaves near it as an overseer on its rounds does (Volatility).
   - A walk to a cage, the overseer's and a slave's going home alike, ends at its door side (`PenSight.Front`): the use node nearest its middle
     (`FixtureRegistry.ExitSpot`, where the game stands one let out), on the floor there; a pole, with none, at its middle. The middle alone sent
     the walk to the nearest floor, which can be a gap between the cage's back and a wall.
@@ -843,8 +848,12 @@ On every other day (caught and caged, waiting to be sold on, on the road) the pl
   owner's people within 300 m, renewed every step (`CaptivitySystem.HoldCage`): the game's gatherers skip a cage on it.
 - **No bounty:** from the start of its guards' chase until 1 game hour after it ends, a slave's crime against its owner's faction is dropped and
   its bounties are held where they stood when the chase began (`Punishment`): hitting back at its owners' blows is no assault for the law.
-- **Carried back:** a chased player who goes down is picked up by the nearest standing guard and carried to its cell, which is locked behind it. Not
-  in after 0.8 game hours (1.6 while carried), or with no guard who can lift it, it is put straight in; up on its own feet, it is let be.
+- **Carried back:** a chased player who goes down is picked up by the nearest standing guard, its chasers first, and carried to its cell, which is
+  locked behind it. Not in after 0.8 game hours (1.6 while carried), it is put straight in; with no guard who can lift it, only within 100 m of
+  the cell, else it lies where it fell as its owner's slave; up on its own feet, it is let be.
+- **Escort lost:** a player whose escort falls on the road is loose through no act of its own (`PlayerCaptive.Lost`, saved): taken back, it
+  keeps its standing. One already in a cell when its escort is gone (the game carried it to one) starts again from that cage. An escort on the
+  road takes up none of the game's own "find a cage and put in" (goal 112), which carried a downed captive back to the cell the road began at.
 
 ### The minder
 
@@ -908,7 +917,8 @@ game's own call of an escapee waits for the warning.
 message with the reason; a day's work and quiet day post one message at the day's turn; reaching 25, 50, 75 and 100 posts one. A repeat of a
 disgrace or a call back within a game hour is the same incident, told and logged once. +2 for each game hour working a machine for the owner or out at the day's work under guard in work hours (within 30 m of the machine it was sent
 to, or on the rubbish round), +4 for each game day without trouble; -20 when a guard
-within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured or after striking one of the owner's people. A guard
+within 20 m sees the slave sneaking or at a lock, or catches it scrounging; 0 when recaptured (not after its escort fell) or after striking one
+of the owner's people (an aimed blow: a swing that reaches one in a shared fight does not count). A guard
 within 20 m who sees a slave working its cage's or its irons' lock stops it and says so (`CaptivityLines.CaughtAtLock`). Seeing is the engine's
 own sight test, as for a crime witness (view, light, walls and the slave's stealth while it sneaks, `EngineSight.Sees`, `CaptiveWorld.Witness`;
 the ray ends 1.5 m short of a caged slave, so its own cage's bars do not hide it).
@@ -1070,6 +1080,13 @@ records are known by an id ending `-RecruitPrisoners.mod`, the file that defined
 Once a world runs, when the mod is newer than the version the player last saw, the shared What's new window (GutenStructure
 docs/whats-new.md) lists each release since from `OpenArms/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps
 the version in the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
+
+## Thank you
+
+Once for each player, the first time a world runs after the What's new window (and any other mod's) has closed, a window (`Ui/ThanksWindow`) thanks
+them for trying Open Arms and asks for suggestions on the Workshop page, above all about playing as a slave. Open the Workshop page opens the
+item in the browser. Its X, Close, Esc or a click outside it closes it for good: the hidden setting `ThanksSeen`, each player's own, like
+`SeenVersion`.
 
 ## Languages
 

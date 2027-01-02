@@ -2,7 +2,7 @@
   {
     "version": "0.4.147",
     "lines": [
-      "Caravan guards now find their caravan again after a load, so they pick up fallen slaves the overseer can't carry."
+      "Caravan guards: a fix for guards not picking up fallen slaves the overseer can't carry."
     ]
   },
   {

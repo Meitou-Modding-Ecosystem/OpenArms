@@ -105,12 +105,27 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// <summary>
     /// The caravan guard job.
     /// </summary>
-    GuardJob Guards => _guards ??= new GuardJob(() => _caravan.Leaders);
+    GuardJob Guards => _guards ??= new GuardJob(() => _caravan.Leaders, () => _caravan.Slaves);
 
     /// <summary>
     /// The overseers' missions.
     /// </summary>
     Missions? _missions;
+
+    /// <summary>
+    /// Holds each leading overseer to its slowest slave's pace.
+    /// </summary>
+    readonly CaravanPace _pace = new();
+
+    /// <summary>
+    /// The caravan guards' carries, once made.
+    /// </summary>
+    GuardCarry? _guardCarryMade;
+
+    /// <summary>
+    /// The caravan guards' carries of downed slaves, made on first use with the log.
+    /// </summary>
+    GuardCarry Carriers => _guardCarryMade ??= new GuardCarry { Log = log };
 
     /// <summary>
     /// The overseers' missions, made on first use.
@@ -119,6 +134,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     {
         Log = log,
         KenZzz = Kenzzz,
+        GuardTakes = Carriers.Takes,
         CaravanStamina = caravanStamina ?? (() => Missions.DefaultCaravanStamina),
     };
 
@@ -297,9 +313,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         Remember(world, Board);
         Loans.Collect(world, Board);
         Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
+        _pace.Apply(world, Missions.Pacing);
         _errands = Missions.Errands(world, Board);
         Missions.Cripples.Kept(world, sights);
         _caravan.Step(world, Board, sights);
+        Carriers.Step(world, Board, Missions.Out, trip => Guards.GuardsOf(trip.Overseer).Union(GuardJob.At(world, trip.Site)).Union(GuardJob.Followers(world, trip.Overseer)));
         foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);
 
         Job.Step(world);

@@ -1,5 +1,83 @@
 [
   {
+    "version": "0.4.156",
+    "lines": [
+      "A reckoning now lasts until four hours after the fighting starts, and twelve hours at most, before it gives up."
+    ]
+  },
+  {
+    "version": "0.4.155",
+    "lines": [
+      "A reckoning band that gets into a fight on its way or while its leaders talk now attacks at once instead of walking back to wait."
+    ]
+  },
+  {
+    "version": "0.4.154",
+    "lines": [
+      "Anyone who follows or bodyguards the overseer on a caravan now picks up fallen slaves the overseer can't carry, as the caravan guards do. A guard who can't reach one keeps trying and then moves it beside itself, as the overseer does."
+    ]
+  },
+  {
+    "version": "0.4.153",
+    "lines": [
+      "Moe, Larry and Curly are now worth three Dust Bandits each in the gear they carry, and each of their recruits one."
+    ]
+  },
+  {
+    "version": "0.4.152",
+    "lines": [
+      "Moe, Larry and Curly now bring six to ten Dust Bandits, and more at a bigger outpost: about three in five of the people there who would fight them."
+    ]
+  },
+  {
+    "version": "0.4.151",
+    "lines": [
+      "With Rivalry Core loaded, those of Moe, Larry and Curly who get away come back to hunt the one of your people they hate most."
+    ]
+  },
+  {
+    "version": "0.4.150",
+    "lines": [
+      "Moe, Larry and Curly bring more Dust Bandits to a bigger outpost: about two in three of the people there who would fight them."
+    ]
+  },
+  {
+    "version": "0.4.149",
+    "lines": [
+      "Moe, Larry and Curly now stay at their stand off spot while they argue instead of wandering home."
+    ]
+  },
+  {
+    "version": "0.4.147",
+    "lines": [
+      "Moe, Larry and Curly speak for themselves: in a cage, as slaves, when you recruit them, in your squad and when one of the others is caged, killed or recruited.",
+      "Once they join you they bark in a fight, and they love a scrap with the Dust Bandits.",
+      "After you beat their raid, your Dust Bandit prisoners now and then talk about how you beat up Moe and the others."
+    ]
+  },
+  {
+    "version": "0.4.146",
+    "lines": [
+      "Warden raids get leaders of their own. Your first Dust Bandit reckoning is led by Moe, Larry and Curly, the Dust Prince's servants, with six recruits. A runner cries their coming at your gate, and they stop out of turret range to argue before they attack.",
+      "The last Dust Bandit reckoning is led by the Dust Prince, the Dust King's son. A save that already holds the Dust Bandits' top warden tier gets one visit from him."
+    ]
+  },
+  {
+    "version": "0.4.145",
+    "lines": [
+      "Caravans: the overseer now walks at the pace of its slowest slave instead of stopping and starting.",
+      "Caravan guards now fight off anyone who attacks the overseer, themselves or a caravan slave.",
+      "Caravan guards carry fallen slaves when the overseer already has its hands full.",
+      "A slave missing a leg is never rented out. It is still taken to market or to the jail, and carried home into its cell."
+    ]
+  },
+  {
+    "version": "0.4.144",
+    "lines": [
+      "Caravans: a slave the overseer carries to a slaver, a borrower or a jail is now sold, lent or handed in with the others, not carried back home."
+    ]
+  },
+  {
     "version": "0.4.143",
     "lines": [
       "Overseer desk: an overseer with nothing to oversee now does its other jobs and comes back as soon as a slave needs it. Keep Overseer at the top of its job list."

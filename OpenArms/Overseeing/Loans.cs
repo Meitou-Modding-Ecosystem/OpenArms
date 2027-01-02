@@ -126,8 +126,13 @@ public static class Loans
     }
 
     /// <summary>
+    /// Whether a slave may be lent: one missing a leg never is.
+    /// </summary>
+    public static bool Lendable(CharacterCold slave) => !Cripples.Legless(slave.Medical);
+
+    /// <summary>
     /// The pens and slots of <paramref name="lender"/>'s caravan slaves ticked to rent out (<see cref="Lends"/>) out of their cages within
-    /// <see cref="Reach"/> of the borrower.
+    /// <see cref="Reach"/> of the borrower. A slave missing a leg is never lent.
     /// </summary>
     static List<(Pen Pen, int Slot)> Loanable(World world, OverseerBoard board, CharacterId borrower, int lender)
     {
@@ -140,6 +145,7 @@ public static class Loans
         foreach (var pen in pens)
         {
             if (SlaveSlot(world, pen) is not { } slot || table.Cold(slot) is not { IsImprisoned: false } c || !PenSight.IsSlaveOf(world, c, lender)) continue;
+            if (!Lendable(c)) continue;
             if (Vector3.Distance(table.Next[slot].Position, at) <= Reach) near.Add((pen, slot));
         }
 

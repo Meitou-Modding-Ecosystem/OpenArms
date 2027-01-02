@@ -200,6 +200,103 @@ A captive's resistance falls no lower than a floor until the faction holding it 
 - The RST tooltip adds the floor, the tier and either the experience toward the next tier or the reckoning under way
   (`CaptivePanel.WardenTips`). A "Warden floor" of 0 turns it all off.
 
+### Raid leaders
+
+Some reckonings are led by named characters of the faction's own (`RaidLeaders`, records made in the late data pass by `LeaderRecords`). Each
+leader has a block of 100 record ids from 6000 (`-OpenArms.mod`): his character, band, package, raid and announcement at 0 to 4, his named
+fellows from 5, his lines from 10. Saves hold these ids, so they never change. A leader whose source records are missing is left out.
+
+- A leader leads the reckoning of one tier (`RaidLeader.Tier`) while he is alive and free: not caged, held or in a played faction. Otherwise the
+  faction's own assault comes. His raid (a FACTION_CAMPAIGN on the game's standard assault AI, never rolled by the faction) has him as its
+  `special leader` and his band first in `squads to use`. Its headcount scales with the raid size setting and his band's recruits with the squad
+  size setting, as any raid's do.
+- The raid is won or lost as any reckoning: the tier opens when the raid is beaten, whatever becomes of the leader.
+- **Dust Bandits, tier 0 (floor 80):** Moe (6100), Larry (6105) and Curly (6106), the Dust Prince's servants. They are unique copies of the Dust
+  bandit with combat stats 38, about 300 points each (three plain Dust Bandits). Their band (6101) is the three and six to ten Dust Bandits, and their raid
+  (6103) gathers 8.
+- **Dust Bandits, tier 3 (floor 20):** the Dust Prince (6000), the Dust King's son. He is a copy of the Dust King with his own words for nine of
+  his father's dialogues. His band is the Dust King's raiding party with him at its head, filled up with Dust Bandit squads to 30. A standing that
+  was already at tier 4 when he first loaded gets one raid from him as soon as its holder has Dust Bandits in its cages or on its poles again
+  (`WardenStanding.LeaderMet`). His raid opens nothing and costs nothing.
+
+### Raid men's own lines
+
+Named men with a `Voice` (`RaidLeader.Voices`, in `RaidLeaders.Men` order: Moe, Larry, Curly) have lines of their own, six of each set
+(`Warden/ServantLines.cs`):
+
+- **In a cage:** each man has his own offer (root `Open Arms: offer, <leader key> <number>`, condition 5241 and a higher priority than the
+  category offers). His caged lines open it and he answers in his own accept and refuse lines; the offer works as any Bandit offer.
+- **Barks** (`LeaderVoices`, stepped with the slow look, nothing saved): a man the players hold caged or as a slave, or who joined them, may say a
+  line of his state each game hour (chance 0.25) while awake and out of a fight. When another man of his band is caged, dies or joins, each man
+  with the players says a reaction naming him. A man who joined barks in a fight at most every 0.25 game hours, in his brethren lines when his
+  target is of his old faction. These chances and gaps are pacing only.
+- **Chatter:** when a holder's reckoning led by a leader is beaten (`WardenStanding.Beaten`, warden book save 4), each game hour there is a chance
+  of 1 in 3 that one of that faction's awake prisoners it holds says one of the leader's `Chatter` lines.
+
+### Staged arrival
+
+A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book):
+
+1. A runner (the Runners faction, 6990 to 6992: a shackled copy of the game's Slave) spawns past the stand-off spot and runs to the gate. The
+   mod keeps his faction at relation 0 and at peace with the holder and the player, so nobody shoots him. At the gate he cries the raid (large
+   interrupting bubbles, written to the dialogue log), runs off and is taken out of the world after 90 game seconds.
+2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name, sized as in
+   "Reckoning size" below. It walks to the spot.
+3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). A man who strays more than
+   27 m from the spot sends the band back to it. Once any man of the band is in a fight, on the way or during the talk, the raid starts at
+   once. Then the hold is released and the
+   raid is asked for. The campaign takes the band over, led by the leader.
+
+The stand-off spot (`StandOff`) is the first walkable point along the way from the outpost toward the home town, or along a turn of it, that
+lies 20 m past the outpost's edge and past every turret's reach. A turret's reach is its range times the square root of 1.5, the game's
+largest height bonus. An outpost nobody is at gets the raid at once: if the runner or the band doesn't load within 240 game seconds, or
+the spot can't be found, the raid comes without its stage. Each step also moves on after a time limit. Speech chains are not saved, so a
+load during the talk sends the band in.
+
+### Reckoning size
+
+A staged band (`ReckoningSize`) brings at least 60% of the outpost's defenders times the squad size setting, rounded up, and never fewer than
+the band as made. Defenders are the living characters inside the outpost's radius who are not down or imprisoned and are either played or of
+a faction allied to the holder and hostile to the raiders. A bigger band spawns from the leader's scaled band (`RaidLeader.ScaledBand`, id 9
+in his block: his band with 1,000 of each recruit, in no raid's squads) with the spawn's member cap at that size, fellows first. There is no
+upper cap. Each reckoning writes its sum to the mod's log, e.g. `reckoning size, moe at Jetsom: 46 defenders x 0.6 x squad size 1.5 = 42,
+band as made 12, brings 42`. A reckoning the game gathers itself (an unstaged leader's or a faction's own raid) is not scaled; its log line
+gives its `num forces` and the raid size setting.
+
+### Reckoning points
+
+A reckoning's men are priced on the War Orchestration Point Buy (SquadArena `results/point-refit`, the formula in "Strength") in the gear they
+spawn with: the class and maker level of the weapon in hand (none: a Catun No.3 katana), the heaviest armour worn above cloth and the mean level
+of its pieces, and the race. When the band loads, each man's body stats, strength and melee weapon skills are set to the level at which he is
+worth his part: 300 points for the leader and his fellows, 100 for everyone else. The formula prices stats 10 to 70 only, so a man worth more
+than his part at stats 10 stays at 10. Each price is logged: `reckoning points, moe's band: Moe (Greenlander, Sabre level 5, Light armour
+quality 30) at stats 31.5 = 300 points`.
+
+### Reckoning time
+
+The game ends a town assault that has neither won nor lost 4 game hours after it reached the town (`AssaultTimedOut`). A reckoning instead
+runs until 4 hours after its first fight (any raider of the campaign in combat), and 12 hours after it reached the town at most, so a band that
+never fights times out at 12. One Harmony prefix on the engine's assault step (`PopulationSystem.UpdateAssault`, the same since Meitou 0.28.0)
+hands it hours that time out only then (`ReckoningClock`); other raids keep the game's rule. The first fight's hour is not saved: after a load
+the next fight seen starts the 4 hours again, still within the 12.
+
+### Return hunts
+
+Only with Rivalry Core (`rivalry.core` 0.6.6 to 0.6.x, optional, called by reflection in `Warden/RivalryLink.cs`). A leader with a `Returning`
+notice (Moe) comes back after a standing beat his reckoning (`WardenStanding.Beaten`), as long as one of his named men can come: alive, not
+imprisoned and in no squad in the world (the game makes a unique again only then, so one still walking home or recruited waits, and a dead or
+held one is left out of the band). `ReturnHunts`, once a game hour:
+
+1. The quarry is the holder's standing character the raiders' faction holds the largest Rivalry Core grudge against (none: no hunt).
+2. The hunt is proposed in Rivalry Core's queue for the one hostile party (source `open.arms.return`, key `<leader>@<holder>`, the grudge, the
+   faction's travel hours). Once it holds the slot it keeps it (a 6 h claim, renewed hourly) until it ends.
+3. After the travel hours (48 at most) the band spawns 2,200 to 3,400 units round the quarry, homed at the leader's home and held, and the
+   holder hears the notice. Its men run to the quarry and, within 150, attack it (its squad holds the quarry as an enemy).
+4. It ends when its men are all down, the quarry is down or gone, or after 24 h: the band goes back to the game and the slot is released, which
+   starts Rivalry Core's rest between hostile parties. Then it is proposed again, for as long as a named man can come.
+
+Those figures are Rivalry Core's own hit squad ones. A hunt is saved without its platoon, which a load finds again by its named men.
+
 ## Enslaving and gear
 
 - **Enslaving:** a prisoner in locked irons in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave`, each
@@ -591,6 +688,11 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m. A slave it could not gather in a
   quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is fetched ([Carrying a slave](#carrying-a-slave)),
   unless it is running away: that one is left behind for the rest of the trip.
+- **Pace** (`CaravanPace`, as Close Ranks paces a leader): while it leads, the overseer walks no faster than the slowest caravan slave on foot
+  (its top speed, or another mod's speed cap on it when lower), and slower while a slave falls behind: at that slave's full pace within 5 m,
+  falling to three quarters of it at 15 m, so the slave catches up without the overseer stopping. It holds whatever walk, run or group speed
+  the overseer is set to, through the engine's speed caps (key `open.arms.caravan-pace`), and is lifted as soon as the overseer waits, walks
+  back, fetches a slave, works a node or the trip ends. Slaves who are down, carried, lent or left behind don't count. Not saved.
 - **Fighting back** (`Missions.DefenceFor`): the game's move order makes a character ignore attackers, so an overseer attacked under melee
   (`CharacterFacts.UnderMeleeAttack`) or in a fight while it walks, works a node or lifts a slave for the trip drops that order (and any slave it
   carries) and fights back as the game's AI does. The trip gives it no order while it fights, and sends it on at once when the fight is over.
@@ -633,6 +735,11 @@ too ([Picking up slaves](#picking-up-slaves)).
 - It carries the slave on with the caravan and puts it down once the slave can walk and is 5 m from where it was lifted: with the game's Put
   Down when it regards the slave as friendly, else it lets go, since the game's Put Down knocks out a body its carrier does not regard as friendly.
   A slave still on its shoulder at the end of the trip is put down at the desk.
+- A slave on its shoulder when it reaches the slaver, borrower or jail is let go of at once (`SlaveCarry.Free`) and sold, lent or handed in
+  with the rest: the game cages or hands over no body on a shoulder. One the dealer or jail did not take is put down.
+- A slave missing a leg (a stump or a crushed leg, `Cripples.Legless`) still on its shoulder at the end of the trip is put into its own
+  pen's cage with the game's Put in cage order (108, `SlaveCarry.HomeCageOf`), not put down.
+- The caravan guards carry the downed slaves the overseer can't ([Caravan guards](#caravan-guards)): it picks a fallen slave up first.
 - A carried slave's duty is not restarted while it rides; one running away is not carried.
 
 ### Slaves who can't walk
@@ -642,6 +749,8 @@ too ([Picking up slaves](#picking-up-slaves)).
 - **Work:** it is not let out in its work hours, nor with a mining caravan: it stays in its cage ("Can't walk, kept in the cage" on the tile).
 - **Selling, renting and handing in:** of the caravan pens' slaves who can't walk, one goes (one already out with the caravan, else the first in the desk's
   order, `PenSight.CarriedCage`) and the overseer carries it as above; the others stay in their cages and don't count toward setting out.
+- **Missing a leg:** a slave missing a leg is never rented out (`Loans.Lendable`, `Cripples.Carries`): a rental trip leaves it in its cage, and one
+  that loses a leg on the road is carried home into its cage. It is still carried to a sale or a jail.
 - **Loans:** a rental trip sets out for a loan over whose slave can't walk only while its overseer can carry (`SlaveCarry.CanCarry`), and
   fetches one such slave per trip (`Cripples.Fetchable`); one who can walk is fetched first.
 - **On the road:** before lifting a caravan slave who can't walk and needs first aid, the overseer bandages it with the game's First Aid order
@@ -680,7 +789,23 @@ first aid order. The trip log says "stands still for first aid" and "is done wit
 
 `Overseeing/GuardJob.cs`: Work as: Caravan guard on the desk's menu gives a player character job 5229 there, any number per desk. While the desk's
 caravan is out, a guard follows the desk's overseer among the slaves (`CharacterTask.Follow`); with the caravan home the job doesn't run and the
-guard does whatever else it would. With Fiefdom loaded, the desk's menu offer is replaced by 3 guard places per desk in Fiefdom's Work tab
+guard does whatever else it would.
+
+- **Defence** (`GuardJob.Foe`): like the game's Bodyguard (45), a guard fights whoever attacks the overseer, itself or a caravan slave, in that
+  order, with the engine's own bodyguard fight (`FollowDefence`): the attacker the Bodyguard plan would take on. The fight ends on its target and
+  the guard follows the overseer again. A guard carrying a slave fights too; once the fight is over the downed slave is picked up again.
+- **Carrying** (`GuardCarry`): a caravan slave knocked out or crawling is the overseer's to pick up first. A guard takes one only while the
+  overseer already fetches or carries another slave, or can't carry: the nearest guard who can carry walks to it with the game's Pick Up order
+  (225), tries for 6 game minutes, carries it on behind the overseer and puts it down once it can walk and is 5 m from where it was lifted. At a
+  sale or jail the slave is let go of and sold or handed in as above, and one lent is put down by its borrower. When the trip ends a slave still
+  on a guard's shoulder is put into its cage if it is missing a leg, else put down. Not saved: after a load the overseer and the guards look again.
+  The guards are everyone holding the guard job at the desk (`GuardJob.At`), read from their job lists, and anyone of the overseer's faction who
+  follows it by a Follow order or a Bodyguard or Staying close job (`GuardJob.Followers`); those only carry, their fights are the game's.
+  A guard keeps giving its pick up order while its own follow takes over, then moves the slave beside itself after six game minutes and gives up
+  after as long again, as the overseer does (`SlaveCarry.StepFor`). Each carry, and why nobody picks up a
+  downed slave, is a line in the game's log, `guard carry: ...`.
+
+With Fiefdom loaded, the desk's menu offer is replaced by 3 guard places per desk in Fiefdom's Work tab
 (`FiefdomApi.RegisterJobKind`, by reflection), so Fiefdom's residents can fill them. Fiefdom is an optional dependency, `>=0.5.6` with no upper
 bound: Meitou refuses Open Arms outright while an installed optional dependency is outside its range, and the reflection falls back to the
 desk's menu if Fiefdom's API changes.

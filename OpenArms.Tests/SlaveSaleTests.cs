@@ -1,5 +1,8 @@
 using Meitou.Data;
 using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Carrying;
 using Meitou.Simulation;
 using OpenArms.Slavery;
 
@@ -56,6 +59,25 @@ public sealed class SlaveSaleTests
 
         Assert.Equal(SlaveSale.FloorPrice, paid);
         Assert.Equal((1, 5, 9), (player.SlaveState, player.SlaveOwner, player.SlaveMaster));
+    }
+
+    [Fact]
+    public void A_slave_on_the_overseers_shoulder_is_sold_and_let_go_of()
+    {
+        using var world = new World(new WorldSettings { Seed = 7, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.AddSystem(new CarrySystem(GameConstants.Default, BodyOptions.Default));
+        world.Player.Faction = 2;
+        var taban = new CharacterCold { Name = "Taban", Faction = 2, IsPlayer = true };
+        var overseer = world.Characters.Spawn(new CharacterHot { Health = 100 }, taban, 0);
+        var cold = new CharacterCold { Name = "Bonk", Faction = 6, SlaveState = 1, SlaveOwner = 2, CarriedBy = overseer };
+        var slave = world.Characters.Spawn(new CharacterHot { Health = 100 }, cold, 0);
+        taban.Carrying = slave;
+        var slaver = world.Characters.Spawn(new CharacterHot { Health = 100 }, new CharacterCold { Name = "Slaver", Faction = 5, SquadId = 9 }, 0);
+        world.Characters.TryResolveNext(slave, out int slot);
+
+        Assert.True(SlaveSale.SellCaptive(world, slot, slaver, seller: 2) > 0);
+        Assert.Equal(5, cold.SlaveOwner);
+        Assert.Equal((CharacterId.None, CharacterId.None), (cold.CarriedBy, taban.Carrying));
     }
 
     [Fact]

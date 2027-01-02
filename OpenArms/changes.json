@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.144",
+    "lines": [
+      "Caravans: a slave the overseer carries to a slaver, a borrower or a jail is now sold, lent or handed in with the others, not carried back home."
+    ]
+  },
+  {
     "version": "0.4.143",
     "lines": [
       "Overseer desk: an overseer with nothing to oversee now does its other jobs and comes back as soon as a slave needs it. Keep Overseer at the top of its job list."

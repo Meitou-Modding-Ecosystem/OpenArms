@@ -1,9 +1,17 @@
 [
   {
-    "version": "0.4.147",
+    "version": "0.4.148",
     "lines": [
       "Moe, Larry and Curly now bring a band sized to your outpost: 65 in 100 of the people there who would fight them, never fewer than their six recruits and at most 60 men.",
       "While they argue outside your walls they stay where they stopped, instead of wandering off home mid-sentence."
+    ]
+  },
+  {
+    "version": "0.4.147",
+    "lines": [
+      "Moe, Larry and Curly speak for themselves: in a cage, as slaves, when you recruit them, in your squad and when one of the others is caged, killed or recruited.",
+      "Once they join you they bark in a fight, and they love a scrap with the Dust Bandits.",
+      "After you beat their raid, your Dust Bandit prisoners now and then talk about how you beat up Moe and the others."
     ]
   },
   {

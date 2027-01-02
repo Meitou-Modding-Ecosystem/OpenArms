@@ -28,6 +28,11 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     readonly RaidStage _stage = new(mod, population);
 
+    /// <summary>
+    /// The named raid men's own words.
+    /// </summary>
+    readonly LeaderVoices _voices = new(population);
+
     #region Ticking
 
     /// <summary>
@@ -52,6 +57,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     {
         Credit(world);
         Stage(world);
+        _voices.Step(world, book);
         if (world.GameHours - _lastCheck < CheckHours) return;
 
         _lastCheck = world.GameHours;
@@ -158,6 +164,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
         int holder = world.Buildings.FindTown(raid.Town.PlayerTown)?.Owner ?? world.Player.Faction;
         string name = FactionName(raid.Faction);
+        if (result == ReckoningResult.Held) Beat(holder, raid.Faction, raid.CampaignId);
         if (result == ReckoningResult.Held) Tell(world, holder, ModText.Format(OpenedNotice, name, book.TierOf(holder, raid.Faction).ToString()));
         else Tell(world, holder, ModText.Format(LostNotice, name, Ui.CaptivePanel.Whole(settings().LossPercent)));
     }
@@ -165,6 +172,14 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     #endregion
 
     #region Leaders
+
+    /// <summary>
+    /// Notes the named leader whose raid <paramref name="campaign"/> is as beaten by <paramref name="holder"/>'s standing with <paramref name="faction"/>.
+    /// </summary>
+    void Beat(int holder, int faction, string campaign)
+    {
+        if (RaidLeaders.All.FirstOrDefault(l => l.Raid == campaign) is { } leader) book.Find(holder, faction)?.Beaten.Add(leader.Key);
+    }
 
     /// <summary>
     /// Sends a faction's named leader once to a standing that reached the top tier before he existed, as soon as its holder has the faction's

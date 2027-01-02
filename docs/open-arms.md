@@ -219,6 +219,20 @@ fellows from 5, his lines from 10. Saves hold these ids, so they never change. A
   was already at tier 4 when he first loaded gets one raid from him as soon as its holder has Dust Bandits in its cages or on its poles again
   (`WardenStanding.LeaderMet`). His raid opens nothing and costs nothing.
 
+### Raid men's own lines
+
+Named men with a `Voice` (`RaidLeader.Voices`, in `RaidLeaders.Men` order: Moe, Larry, Curly) have lines of their own, six of each set
+(`Warden/ServantLines.cs`):
+
+- **In a cage:** each man has his own offer (root `Open Arms: offer, <leader key> <number>`, condition 5241 and a higher priority than the
+  category offers). His caged lines open it and he answers in his own accept and refuse lines; the offer works as any Bandit offer.
+- **Barks** (`LeaderVoices`, stepped with the slow look, nothing saved): a man the players hold caged or as a slave, or who joined them, may say a
+  line of his state each game hour (chance 0.25) while awake and out of a fight. When another man of his band is caged, dies or joins, each man
+  with the players says a reaction naming him. A man who joined barks in a fight at most every 0.25 game hours, in his brethren lines when his
+  target is of his old faction. These chances and gaps are pacing only.
+- **Chatter:** when a holder's reckoning led by a leader is beaten (`WardenStanding.Beaten`, warden book save 4), each game hour there is a chance
+  of 1 in 3 that one of that faction's awake prisoners it holds says one of the leader's `Chatter` lines.
+
 ### Staged arrival
 
 A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book):

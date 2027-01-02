@@ -58,6 +58,20 @@ public sealed class GuardJob(Func<IReadOnlyDictionary<string, CharacterId>> lead
     public IEnumerable<CharacterId> GuardsOf(CharacterId leader) => _guards.Where(g => g.Value.Leader == leader).Select(g => g.Key);
 
     /// <summary>
+    /// The living characters holding a caravan guard job at the desk, whatever they do now: read from their job lists, so it needs no start of the
+    /// job since the game loaded.
+    /// </summary>
+    public static IEnumerable<CharacterId> At(World world, string site)
+    {
+        var table = world.Characters;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (!table.Next[slot].Alive || table.Cold(slot)?.Jobs is not { Count: > 0 } jobs) continue;
+            if (jobs.Any(j => j.Type == Type && j.Site == site)) yield return table.IdOf(slot);
+        }
+    }
+
+    /// <summary>
     /// The offer on the desk's menu.
     /// </summary>
     public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], ModText.Mark("Work as: Caravan guard"), ModJobTakers.People);

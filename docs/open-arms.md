@@ -738,6 +738,8 @@ guard does whatever else it would.
   (225), tries for 6 game minutes, carries it on behind the overseer and puts it down once it can walk and is 5 m from where it was lifted. At a
   sale or jail the slave is let go of and sold or handed in as above, and one lent is put down by its borrower. When the trip ends a slave still
   on a guard's shoulder is put into its cage if it is missing a leg, else put down. Not saved: after a load the overseer and the guards look again.
+  The guards are everyone holding the guard job at the desk (`GuardJob.At`), read from their job lists. Each carry, and why nobody picks up a
+  downed slave, is a line in the game's log, `guard carry: ...`.
 
 With Fiefdom loaded, the desk's menu offer is replaced by 3 guard places per desk in Fiefdom's Work tab
 (`FiefdomApi.RegisterJobKind`, by reflection), so Fiefdom's residents can fill them. Fiefdom is an optional dependency, `>=0.5.6` with no upper

@@ -57,6 +57,16 @@ public sealed class GuardCarry
     readonly Dictionary<CharacterId, Lift> _lifts = [];
 
     /// <summary>
+    /// Why each downed slave was last left to nobody, so the log says it once.
+    /// </summary>
+    readonly Dictionary<CharacterId, string> _unmet = [];
+
+    /// <summary>
+    /// Where the carries are written (the game's log, lines <c>guard carry: ...</c>), or null.
+    /// </summary>
+    public Action<string>? Log { get; init; }
+
+    /// <summary>
     /// Whether a guard carries, or goes to carry, the slave.
     /// </summary>
     public bool Takes(CharacterId slave) => _lifts.Values.Any(l => l.Slave == slave);
@@ -70,12 +80,33 @@ public sealed class GuardCarry
     /// Steps each guard's carry, then gives each caravan's downed slaves the overseer can't take to its free guards. Serial phases, after the
     /// trips (<see cref="Missions.Out"/>).
     /// </summary>
-    public void Step(World world, OverseerBoard board, IReadOnlyList<TripOut> trips, Func<CharacterId, IEnumerable<CharacterId>> guards)
+    public void Step(World world, OverseerBoard board, IReadOnlyList<TripOut> trips, Func<TripOut, IEnumerable<CharacterId>> guards)
     {
         foreach (var (guard, lift) in _lifts.ToList())
-            if (!Carry(world, board, trips.FirstOrDefault(t => t.Site == lift.Site), guard, lift)) _lifts.Remove(guard);
+        {
+            if (Carry(world, board, trips.FirstOrDefault(t => t.Site == lift.Site), guard, lift)) continue;
 
-        foreach (var trip in trips) Give(world, trip, guards(trip.Overseer).ToList());
+            _lifts.Remove(guard);
+            Note(world, guard, $"is done with {world.Characters.NameOf(lift.Slave)}");
+        }
+
+        foreach (var trip in trips) Give(world, trip, guards(trip).Distinct().ToList());
+    }
+
+    /// <summary>
+    /// Writes a carry's line to the log.
+    /// </summary>
+    void Note(World world, CharacterId guard, string what) => Log?.Invoke($"guard carry: {world.Characters.NameOf(guard)} {what}");
+
+    /// <summary>
+    /// Writes once why nobody picks up a downed slave.
+    /// </summary>
+    void Unmet(World world, CharacterId slave, string why)
+    {
+        if (_unmet.TryGetValue(slave, out var was) && was == why) return;
+
+        _unmet[slave] = why;
+        Log?.Invoke($"guard carry: nobody picks up {world.Characters.NameOf(slave)}: {why}");
     }
 
     /// <summary>
@@ -146,11 +177,22 @@ public sealed class GuardCarry
             if (!SlaveCarry.Downed(world, slot) || SlaveCarry.Runs(world, slot) || Takes(down)) continue;
             if (!Takes(overseerCarries, trip.Trip.Carry?.Slave, down)) continue;
 
-            if (Nearest(world, guards, table.Next[slot].Position) is not { } guard) return;
-            if (!SlaveCarry.Lift(world, guard, down)) continue;
+            if (Nearest(world, guards, table.Next[slot].Position) is not { } guard)
+            {
+                Unmet(world, down, guards.Count == 0 ? "the caravan has no guards" : $"none of its {guards.Count} guards can carry now");
+                return;
+            }
+
+            if (!SlaveCarry.Lift(world, guard, down))
+            {
+                Unmet(world, down, $"the pick up order to {table.NameOf(guard)} can't run");
+                continue;
+            }
 
             _lifts[guard] = new Lift(down, trip.Site, world.GameHours);
+            _unmet.Remove(down);
             guards.Remove(guard);
+            Note(world, guard, $"goes to pick up {table.NameOf(down)}");
         }
     }
 

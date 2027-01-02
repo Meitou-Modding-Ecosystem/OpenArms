@@ -1,3 +1,4 @@
+using Meitou.Simulation.Player;
 using System.Numerics;
 using System.Reflection;
 using Meitou.Data.Gameplay;
@@ -7,6 +8,7 @@ using Meitou.Simulation;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Locks;
+using Meitou.Simulation.Production;
 using OpenArms.Overseeing;
 
 namespace OpenArms.Tests;
@@ -92,6 +94,48 @@ public sealed class CaravanCarryTests
         CharacterId? carry = carrying is { } n ? new CharacterId(n, 1) : null;
 
         Assert.Equal(takes, GuardCarry.Takes(overseerCarries, carry, new CharacterId(3, 1)));
+    }
+
+    [Fact]
+    public void A_desks_guards_are_found_by_their_job_there_whatever_they_do()
+    {
+        using var world = World();
+        var guard = Spawn(world, "Guard", Host, player: true);
+        var other = Spawn(world, "Other desk", Host, player: true);
+        var cook = Spawn(world, "Cook", Host, player: true);
+        Cold(world, guard).Jobs.Add(new PermaJob(GuardJob.Type, "desk"));
+        Cold(world, other).Jobs.Add(new PermaJob(GuardJob.Type, "desk 2"));
+        Cold(world, cook).Jobs.Add(new PermaJob(OverseerJob.Type, "desk"));
+
+        Assert.Equal([guard], GuardJob.At(world, "desk"));
+    }
+
+    [Fact]
+    public void Who_follows_or_bodyguards_the_overseer_guards_its_caravan()
+    {
+        using var world = World();
+        var boss = Spawn(world, "Boss", Host, player: true);
+        var follower = Spawn(world, "Follower", Host, player: true);
+        var bodyguard = Spawn(world, "Bodyguard", Host, player: true);
+        var stranger = Spawn(world, "Stranger", Stranger, player: false);
+        var slave = Spawn(world, "Slave", Host, player: true);
+        var idle = Spawn(world, "Idle", Host, player: true);
+        Cold(world, follower).FollowOrder = boss;
+        Cold(world, bodyguard).Jobs.Add(PermaJob.OfCharacter(TaskType.Bodyguard, boss));
+        Cold(world, stranger).FollowOrder = boss;
+        Cold(world, slave).FollowOrder = boss;
+        Cold(world, slave).SlaveState = 1;
+        Cold(world, boss).FollowOrder = boss;
+
+        Assert.Equal([follower, bodyguard], GuardJob.Followers(world, boss));
+        Assert.Empty(GuardJob.Followers(world, idle));
+    }
+
+    [Fact]
+    public void The_log_says_why_a_pick_up_order_cant_run()
+    {
+        Assert.Equal("Blocked: I can't carry anyone with this arm.", SlaveCarry.Why(OrderCheck.Blocked("I can't carry anyone with this arm.")));
+        Assert.Equal("Gone", SlaveCarry.Why(OrderCheck.Gone));
     }
 
     [Fact]

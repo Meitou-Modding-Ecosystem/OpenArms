@@ -49,12 +49,32 @@ public sealed class GuardCarry
         /// Where the guard stood when it had the slave on its shoulder; null before.
         /// </summary>
         public Vector3? LiftedAt { get; set; }
+
+        /// <summary>
+        /// The game hour the guard last set out, or moved the slave beside itself.
+        /// </summary>
+        public double Tried { get; set; } = since;
+
+        /// <summary>
+        /// Whether the guard moved the slave beside itself, as the overseer does with one it can't reach.
+        /// </summary>
+        public bool Moved { get; set; }
     }
 
     /// <summary>
     /// Each guard's carry.
     /// </summary>
     readonly Dictionary<CharacterId, Lift> _lifts = [];
+
+    /// <summary>
+    /// Why each downed slave was last left to nobody, so the log says it once.
+    /// </summary>
+    readonly Dictionary<CharacterId, string> _unmet = [];
+
+    /// <summary>
+    /// Where the carries are written (the game's log, lines <c>guard carry: ...</c>), or null.
+    /// </summary>
+    public Action<string>? Log { get; init; }
 
     /// <summary>
     /// Whether a guard carries, or goes to carry, the slave.
@@ -70,18 +90,39 @@ public sealed class GuardCarry
     /// Steps each guard's carry, then gives each caravan's downed slaves the overseer can't take to its free guards. Serial phases, after the
     /// trips (<see cref="Missions.Out"/>).
     /// </summary>
-    public void Step(World world, OverseerBoard board, IReadOnlyList<TripOut> trips, Func<CharacterId, IEnumerable<CharacterId>> guards)
+    public void Step(World world, OverseerBoard board, IReadOnlyList<TripOut> trips, Func<TripOut, IEnumerable<CharacterId>> guards)
     {
         foreach (var (guard, lift) in _lifts.ToList())
-            if (!Carry(world, board, trips.FirstOrDefault(t => t.Site == lift.Site), guard, lift)) _lifts.Remove(guard);
+        {
+            if (Carry(world, board, trips.FirstOrDefault(t => t.Site == lift.Site), guard, lift)) continue;
 
-        foreach (var trip in trips) Give(world, trip, guards(trip.Overseer).ToList());
+            _lifts.Remove(guard);
+            Note(world, guard, $"is done with {world.Characters.NameOf(lift.Slave)}");
+        }
+
+        foreach (var trip in trips) Give(world, trip, guards(trip).Distinct().ToList());
+    }
+
+    /// <summary>
+    /// Writes a carry's line to the log.
+    /// </summary>
+    void Note(World world, CharacterId guard, string what) => Log?.Invoke($"guard carry: {world.Characters.NameOf(guard)} {what}");
+
+    /// <summary>
+    /// Writes once why nobody picks up a downed slave.
+    /// </summary>
+    void Unmet(World world, CharacterId slave, string why)
+    {
+        if (_unmet.TryGetValue(slave, out var was) && was == why) return;
+
+        _unmet[slave] = why;
+        Log?.Invoke($"guard carry: nobody picks up {world.Characters.NameOf(slave)}: {why}");
     }
 
     /// <summary>
     /// Steps a guard's carry: false once it is over.
     /// </summary>
-    static bool Carry(World world, OverseerBoard board, TripOut? trip, CharacterId guard, Lift lift)
+    bool Carry(World world, OverseerBoard board, TripOut? trip, CharacterId guard, Lift lift)
     {
         var table = world.Characters;
         if (!table.TryResolveNext(guard, out int g) || !table.Next[g].Alive) return false;
@@ -91,7 +132,36 @@ public sealed class GuardCarry
         if (SlaveCarry.Holds(world, g, lift.Slave)) return Carried(world, g, slave, lift);
         if (lift.LiftedAt is not null) return false;
 
-        return SlaveCarry.Lifting(world, g) || world.GameHours - lift.Since <= SlaveCarry.FetchHours;
+        return Fetch(world, guard, g, slave, lift);
+    }
+
+    /// <summary>
+    /// Keeps the guard at the pick up as the overseer does (<see cref="SlaveCarry.StepFor"/>): gives the order again whenever the guard's own
+    /// follow took it over, moves the slave beside the guard once it has tried for <see cref="SlaveCarry.FetchHours"/>, and gives up after as long
+    /// again, or when the slave is too far to move. False: the carry is over.
+    /// </summary>
+    bool Fetch(World world, CharacterId guard, int g, int slave, Lift lift)
+    {
+        if (SlaveCarry.Lifting(world, g)) return true;
+
+        var next = world.Characters.Next;
+        float distance = Vector3.Distance(next[g].Position, next[slave].Position);
+        var step = SlaveCarry.StepFor(world.GameHours - lift.Tried, distance, lift.Moved);
+        if (step == CarryStep.Lift)
+        {
+            var order = SlaveCarry.LiftOrder(world, guard, lift.Slave);
+            if (order.CanRun) return true;
+
+            Note(world, guard, $"can't pick up {world.Characters.NameOf(lift.Slave)} ({SlaveCarry.Why(order)})");
+            step = SlaveCarry.StepFor(double.PositiveInfinity, distance, lift.Moved);
+        }
+
+        if (step != CarryStep.Move) return false;
+
+        SlaveCarry.Move(world, g, slave);
+        (lift.Tried, lift.Moved) = (world.GameHours, true);
+        Note(world, guard, $"moves {world.Characters.NameOf(lift.Slave)} beside itself");
+        return true;
     }
 
     /// <summary>
@@ -146,11 +216,23 @@ public sealed class GuardCarry
             if (!SlaveCarry.Downed(world, slot) || SlaveCarry.Runs(world, slot) || Takes(down)) continue;
             if (!Takes(overseerCarries, trip.Trip.Carry?.Slave, down)) continue;
 
-            if (Nearest(world, guards, table.Next[slot].Position) is not { } guard) return;
-            if (!SlaveCarry.Lift(world, guard, down)) continue;
+            if (Nearest(world, guards, table.Next[slot].Position) is not { } guard)
+            {
+                Unmet(world, down, guards.Count == 0 ? "the caravan has no guards" : $"none of its {guards.Count} guards can carry now");
+                return;
+            }
+
+            var order = SlaveCarry.LiftOrder(world, guard, down);
+            if (!order.CanRun)
+            {
+                Unmet(world, down, $"the pick up order to {table.NameOf(guard)} can't run ({SlaveCarry.Why(order)})");
+                continue;
+            }
 
             _lifts[guard] = new Lift(down, trip.Site, world.GameHours);
+            _unmet.Remove(down);
             guards.Remove(guard);
+            Note(world, guard, $"goes to pick up {table.NameOf(down)}");
         }
     }
 

@@ -58,6 +58,43 @@ public sealed class GuardJob(Func<IReadOnlyDictionary<string, CharacterId>> lead
     public IEnumerable<CharacterId> GuardsOf(CharacterId leader) => _guards.Where(g => g.Value.Leader == leader).Select(g => g.Key);
 
     /// <summary>
+    /// The living characters holding a caravan guard job at the desk, whatever they do now: read from their job lists, so it needs no start of the
+    /// job since the game loaded.
+    /// </summary>
+    public static IEnumerable<CharacterId> At(World world, string site)
+    {
+        var table = world.Characters;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (!table.Next[slot].Alive || table.Cold(slot)?.Jobs is not { Count: > 0 } jobs) continue;
+            if (jobs.Any(j => j.Type == Type && j.Site == site)) yield return table.IdOf(slot);
+        }
+    }
+
+    /// <summary>
+    /// Who walks with an overseer of its faction as its guard without the job: a Bodyguard or Staying close job on it, or a Follow order to it.
+    /// Free, awake and not a slave.
+    /// </summary>
+    public static IEnumerable<CharacterId> Followers(World world, CharacterId overseer)
+    {
+        var table = world.Characters;
+        if (!table.TryResolveNext(overseer, out int at) || table.Cold(at) is not { } lead) return [];
+
+        return Enumerable.Range(0, table.HighWater)
+            .Where(slot => table.Next[slot].Alive && table.Cold(slot) is { } c && c.Faction == lead.Faction && c.SlaveState == 0 && !c.IsImprisoned)
+            .Where(slot => Follows(table.Cold(slot)!, overseer))
+            .Select(table.IdOf)
+            .Where(id => id != overseer)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Whether the character follows <paramref name="overseer"/> by a job or an order.
+    /// </summary>
+    public static bool Follows(CharacterCold cold, CharacterId overseer) =>
+        cold.FollowOrder == overseer || cold.Jobs.Any(j => PermaJobs.Follows(j.Type) && j.Character == overseer);
+
+    /// <summary>
     /// The offer on the desk's menu.
     /// </summary>
     public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], ModText.Mark("Work as: Caravan guard"), ModJobTakers.People);

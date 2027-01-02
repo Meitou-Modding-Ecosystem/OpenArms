@@ -240,7 +240,8 @@ A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book)
 1. A runner (the Runners faction, 6990 to 6992: a shackled copy of the game's Slave) spawns past the stand-off spot and runs to the gate. The
    mod keeps his faction at relation 0 and at peace with the holder and the player, so nobody shoots him. At the gate he cries the raid (large
    interrupting bubbles, written to the dialogue log), runs off and is taken out of the world after 90 game seconds.
-2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name. It walks to the spot.
+2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name, sized as in
+   "Reckoning size" below. It walks to the spot.
 3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). A man who strays more than
    27 m from the spot sends the band back to it. Then the hold is released and the
    raid is asked for. The campaign takes the band over, led by the leader.
@@ -250,6 +251,16 @@ lies 20 m past the outpost's edge and past every turret's reach. A turret's reac
 largest height bonus. An outpost nobody is at gets the raid at once: if the runner or the band doesn't load within 240 game seconds, or
 the spot can't be found, the raid comes without its stage. Each step also moves on after a time limit. Speech chains are not saved, so a
 load during the talk sends the band in.
+
+### Reckoning size
+
+A staged band (`ReckoningSize`) brings at least 65% of the outpost's defenders times the squad size setting, rounded up, and never fewer than
+the band as made. Defenders are the living characters inside the outpost's radius who are not down or imprisoned and are either played or of
+a faction allied to the holder and hostile to the raiders. A bigger band spawns from the leader's scaled band (`RaidLeader.ScaledBand`, id 9
+in his block: his band with 1,000 of each recruit, in no raid's squads) with the spawn's member cap at that size, fellows first. There is no
+upper cap. Each reckoning writes its sum to the mod's log, e.g. `reckoning size, moe at Jetsom: 46 defenders x 0.65 x squad size 1.5 = 45,
+band as made 12, brings 45`. A reckoning the game gathers itself (an unstaged leader's or a faction's own raid) is not scaled; its log line
+gives its `num forces` and the raid size setting.
 
 ## Enslaving and gear
 

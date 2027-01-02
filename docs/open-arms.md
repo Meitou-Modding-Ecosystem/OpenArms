@@ -640,7 +640,7 @@ too ([Picking up slaves](#picking-up-slaves)).
   A slave still on its shoulder at the end of the trip is put down at the desk.
 - A slave on its shoulder when it reaches the slaver, borrower or jail is let go of at once (`SlaveCarry.Free`) and sold, lent or handed in
   with the rest: the game cages or hands over no body on a shoulder. One the dealer or jail did not take is put down.
-- A slave missing a leg (a stump or a crushed leg, `MedicalState.MissingLeg`) still on its shoulder at the end of the trip is put into its own
+- A slave missing a leg (a stump or a crushed leg, `Cripples.Legless`) still on its shoulder at the end of the trip is put into its own
   pen's cage with the game's Put in cage order (108, `SlaveCarry.HomeCageOf`), not put down.
 - The caravan guards carry the downed slaves the overseer can't ([Caravan guards](#caravan-guards)): it picks a fallen slave up first.
 - A carried slave's duty is not restarted while it rides; one running away is not carried.

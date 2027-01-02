@@ -89,7 +89,7 @@ public sealed record PenSight(Desk Desk, Pen Pen, Fixture Cage, CharacterId Insi
         bool irons = cold is not null && LockSystem.WornShackles(cold) is not null;
         bool hungry = cold is { Medical: { } medical } && OverseerBoard.Hungry(pen.Ration, medical.Hunger, Food.Carries(cold));
         bool crippled = cold?.Medical is { } body && Cripples.Crippled(body);
-        bool carried = crippled && Cripples.Carries(desk.Mission, cold?.Medical is { MissingLeg: true }) && CarriedCage(world, desk) == pen.Cage;
+        bool carried = crippled && Cripples.Carries(desk.Mission, Cripples.Legless(cold?.Medical)) && CarriedCage(world, desk) == pen.Cage;
         bool hours = pen.Working(world.GameHours) && Workplaces.Has(world, pen), goes = desk.Goes(pen);
         bool working = Cripples.LetsOut(hours, goes, crippled, carried);
         bool heldBack = crippled && !working && (hours || goes);

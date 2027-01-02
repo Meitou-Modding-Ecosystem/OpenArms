@@ -42,7 +42,13 @@ public sealed class Cripples
     /// into its cage.
     /// </summary>
     public static bool Legless(World world, CharacterId who) =>
-        world.Characters.TryResolveNext(who, out int slot) && world.Characters.Cold(slot)?.Medical is { MissingLeg: true };
+        world.Characters.TryResolveNext(who, out int slot) && Legless(world.Characters.Cold(slot)?.Medical);
+
+    /// <summary>
+    /// Whether a body is missing a leg: a leg part cut off or crushed. Read from the parts, as the engine's <c>MedicalState.MissingLeg</c> does,
+    /// since that member is newer than the mod's floor.
+    /// </summary>
+    public static bool Legless(MedicalState? medical) => medical is not null && medical.Parts.Any(p => p.IsLeg && p.Limb is LimbState.Stump or LimbState.Crushed);
 
     /// <summary>
     /// Whether a pen's slave is let out: a slave who can walk in its work hours or with the caravan; one who can't only as the trip's carried one.

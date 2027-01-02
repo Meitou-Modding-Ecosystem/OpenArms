@@ -128,7 +128,7 @@ public static class Loans
     /// <summary>
     /// Whether a slave may be lent: one missing a leg never is.
     /// </summary>
-    public static bool Lendable(CharacterCold slave) => slave.Medical is not { MissingLeg: true };
+    public static bool Lendable(CharacterCold slave) => !Cripples.Legless(slave.Medical);
 
     /// <summary>
     /// The pens and slots of <paramref name="lender"/>'s caravan slaves ticked to rent out (<see cref="Lends"/>) out of their cages within

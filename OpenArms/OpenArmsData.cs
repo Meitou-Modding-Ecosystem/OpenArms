@@ -23,7 +23,8 @@ public static class OpenArmsData
         file.Records.AddRange(PrisonerDialogue.Build());
         file.NextId = file.Records.Count + 1;
 
-        foreach (var group in DialogueAttach.Targets(db).GroupBy(t => t.RecordId)) file.Records.Add(Change(group.ToList()));
+        var targets = DialogueAttach.Targets(db);
+        foreach (var group in targets.GroupBy(t => t.RecordId)) file.Records.Add(Change(group.ToList()));
         file.Records.AddRange(RecruitPrisoners.Changes(db));
         var gear = SlaveGear.Build(db);
         var captivity = Captivity.CaptivityRecords.Build(db);
@@ -35,15 +36,29 @@ public static class OpenArmsData
         file.Records.AddRange(SlaverLines.Build(db));
         file.Records.AddRange(Overseeing.LoanLines.Build(db));
         file.Records.AddRange(captivity);
+        file.Records.AddRange(Warden.LeaderRecords.Build(db, Attached(targets)));
+        file.Records.AddRange(Warden.Heralds.Build(db));
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }
+
+    /// <summary>
+    /// The characters whose own package list gets the prisoner conversation.
+    /// </summary>
+    static HashSet<string> Attached(List<DialogueAttach.Target> targets) =>
+        [.. targets.Where(t => t.List == DialogueAttach.CharacterList).Select(t => t.RecordId)];
 
     /// <summary>
     /// The buildings and armour the file adds, what its research can unlock.
     /// </summary>
     static HashSet<string> Unlockable(FcsFile file) =>
         [.. file.Records.Where(r => !r.IsModified && r.RecordType is FcsRecordType.Building or FcsRecordType.Armour).Select(r => r.StringId)];
+
+    /// <summary>
+    /// How many named raid leaders the file makes (docs/open-arms.md "Raid leaders").
+    /// </summary>
+    public static int LeaderCount(FcsFile file) =>
+        Warden.RaidLeaders.All.Count(l => file.Records.Any(r => r.StringId == l.Raid));
 
     /// <summary>
     /// How many characters and squads the file changes.

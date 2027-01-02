@@ -1,6 +1,7 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Carrying;
@@ -193,8 +194,18 @@ public static class SlaveCarry
     /// <summary>
     /// Orders the overseer to walk to the slave and pick it up, as the player's Pick Up does; false when the order cannot run.
     /// </summary>
-    public static bool Lift(World world, CharacterId overseer, CharacterId slave) =>
-        world.GiveOrder(overseer, TaskType.LiftPersonPlayerOrder, slave).CanRun;
+    public static bool Lift(World world, CharacterId overseer, CharacterId slave) => LiftOrder(world, overseer, slave).CanRun;
+
+    /// <summary>
+    /// <see cref="Lift"/>'s order and the game's answer to it, for the log.
+    /// </summary>
+    public static OrderCheck LiftOrder(World world, CharacterId carrier, CharacterId slave) =>
+        world.GiveOrder(carrier, TaskType.LiftPersonPlayerOrder, slave);
+
+    /// <summary>
+    /// Why an order can't run, as the log says it: its verdict and the game's reason.
+    /// </summary>
+    public static string Why(OrderCheck check) => check.Why is { Length: > 0 } why ? $"{check.Verdict}: {why}" : check.Verdict.ToString();
 
     /// <summary>
     /// Sets the slave down beside the overseer, <see cref="MoveGap"/> towards where it stood where the ground there is walkable, else at the
@@ -212,6 +223,35 @@ public static class SlaveCarry
         TaskStart.Stand(world.Characters, slave);
         next[slave].Position = new Vector3(at.X, world.Walkability.GroundHeight(at.X, at.Z, from.Y), at.Z);
         next[slave].Velocity = Vector3.Zero;
+    }
+
+    /// <summary>
+    /// Lets the one carrying <paramref name="slave"/> let go of it where it stands, at once (MeitouClient <c>CarrySystem.LetGo</c>): a body on a
+    /// shoulder can't be caged or handed over, and the game's put-down takes a while. False when nobody carries it.
+    /// </summary>
+    public static bool Free(World world, CharacterCold slave)
+    {
+        if (slave.CarriedBy.IsNone || !world.Characters.TryResolveNext(slave.CarriedBy, out int carrier)) return false;
+
+        return world.SystemOf<CarrySystem>()?.LetGo(world, carrier) == true;
+    }
+
+    /// <summary>
+    /// Has <paramref name="carrier"/> put the slave it carries home into the slave's own cage at the desk (<see cref="HomeCageOf"/>), as the
+    /// player's Put in cage does: false when there is none or the order can't run.
+    /// </summary>
+    public static bool Cage(World world, Desk desk, CharacterId carrier, CharacterId slave) =>
+        HomeCageOf(world, desk, slave) is { } cage && world.GiveOrder(carrier, TaskType.PutInCage, site: cage).CanRun;
+
+    /// <summary>
+    /// The cage a slave carried home goes into: its own pen's at the desk when it is missing a leg; null when it has all its legs (it is put
+    /// down) or has no pen at the desk.
+    /// </summary>
+    public static string? HomeCageOf(World world, Desk desk, CharacterId slave)
+    {
+        if (!Cripples.Legless(world, slave) || !world.Characters.TryResolveNext(slave, out int slot)) return null;
+
+        return world.Characters.Cold(slot) is { } cold ? desk.Pens.FirstOrDefault(p => p.Slave == cold.LastingId.Value)?.Cage : null;
     }
 
     /// <summary>

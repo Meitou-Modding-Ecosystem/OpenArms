@@ -49,6 +49,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.Log($"slave gear: {OpenArmsData.GearCount(file)} leg irons, cages and poles");
         context.Log($"slavers: {OpenArmsData.SlaverMenuCount(file)} slave trading choices offer the player's slaves too");
         context.Log($"loans: {OpenArmsData.LoanMenuCount(file)} trading, hiring and bounty choices offer the caravan's slaves on loan");
+        context.Log($"raid leaders: {OpenArmsData.LeaderCount(file)} of {Warden.RaidLeaders.All.Length} made");
         if (!OpenArmsData.HasDesk(file)) context.Log("no look for the overseer desk: the game has no table to copy, so the desk is not offered");
         if (!OpenArmsData.HasStation(file)) context.Log("no Shackle Station: the game has no Weapon Smith to copy, so irons are made only at the smiths");
     }
@@ -90,13 +91,15 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         CaptiveSystem? captives = null;
         OverseerSystem? overseers = null;
         Warden.WardenSystem? warden = null;
+        var rivalry = Warden.RivalryLink.Of(context.HasDependency(Warden.RivalryLink.Id) ? context.Dependency<object>(Warden.RivalryLink.Id) : null);
         context.AddSystem("open arms captives", _ => captives = new CaptiveSystem(Ledger = new CaptiveLedger(), () => overseers?.Overseers ?? [],
             Strength, () => Settings.StrengthCheck, () => warden),
             SystemAnchor.End);
         context.AddSystem("open arms warden", build =>
         {
             var population = build.Data;
-            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population);
+            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population, context.Id, context.Log,
+                rivalry);
         }, SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
         bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));
@@ -114,6 +117,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         Overseers(context, View, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
         IReadOnlySet<string> Reserved() => overseers?.Reserved ?? new HashSet<string>();
         CageGuard.Register(context, () => overseers?.Kept ?? new Dictionary<string, CharacterId>());
+        Warden.ReckoningClock.Register(context, (campaign, town) =>
+            warden?.Book.Standings.Values.Any(s => s.Reckoning is { } r && r.CampaignId == campaign && r.Town == town) ?? false);
         FiefdomFilter(context, () => overseers?.Run ?? new HashSet<string>());
         var captivity = Captivity(context, View, Reserved);
         var capture = Capture(context, View, () => Settings.Capture, Reserved);

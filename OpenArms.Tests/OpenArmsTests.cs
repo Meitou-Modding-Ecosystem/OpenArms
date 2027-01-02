@@ -5,6 +5,8 @@ using Meitou.Data.Gameplay.Combat;
 using Meitou.Data.Gameplay.Dialogue;
 using Meitou.Simulation.Combat;
 
+using OpenArms.Warden;
+
 namespace OpenArms.Tests;
 
 /// <summary>
@@ -130,7 +132,7 @@ public sealed class OpenArmsTests
 
         Assert.Equal(FcsRecordType.DialoguePackage, package.Type);
         var roots = package.GetReferences("dialogs");
-        Assert.Equal(Lines.Offers.Count + 7 + 2 * Lines.CaravanOpening.Count, roots.Count);
+        Assert.Equal(Lines.Offers.Count + 7 + 2 * Lines.CaravanOpening.Count + RaidLeaders.Men.Length, roots.Count);
         Assert.All(roots, r => Assert.Equal(PrisonerDialogue.TalkToMe, r.Values.Value0));
         Assert.All(roots, r => Assert.Equal(Voice, Conditions(db, r.TargetStringId)[0]));
         Assert.All(roots, r => Assert.Contains(Conditions(db, r.TargetStringId),
@@ -202,7 +204,7 @@ public sealed class OpenArmsTests
         var joins = parents.Keys.Select(id => db.Find(id)!).Where(l => l.GetReferences("effects")
             .Any(e => db.Find(e.TargetStringId)!.GetInt("action name") == PrisonerDialogue.JoinSquadWithEdit)).ToList();
 
-        Assert.Equal(Lines.Offers.Count + 1, joins.Count);
+        Assert.Equal(Lines.Offers.Count + 1 + RaidLeaders.Men.Length, joins.Count);
         Assert.All(joins, welcome => Assert.Contains((CaptiveChecks.Recruitable, 1), Conditions(db, parents[parents[welcome.StringId].StringId].StringId)));
     }
 
@@ -265,7 +267,7 @@ public sealed class OpenArmsTests
         {
             var node = roots.Single(r => r.StringId == root.StringId);
             bool captive = Conditions(db, root.StringId).Contains((CaptiveChecks.Captive, 1));
-            if (captive) Assert.InRange(root.GetInt("score bonus"), PrisonerDialogue.CaptiveBonus, PrisonerDialogue.CaptiveBonus + 2);
+            if (captive) Assert.InRange(root.GetInt("score bonus"), PrisonerDialogue.CaptiveBonus, PrisonerDialogue.CaptiveBonus + 3);
             else Assert.Equal(PrisonerDialogue.OthersBonus, root.GetInt("score bonus"));
             if (captive) Assert.True(node.ListScore > shared.ListScore, root.Name);
             else Assert.True(node.ListScore < shared.ListScore, root.Name);

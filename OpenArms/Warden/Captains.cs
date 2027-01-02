@@ -2,13 +2,16 @@ using GutenStructure.Localisation;
 using Meitou.Data;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Bodies;
+using Meitou.Simulation.Bodies;
+using OpenArms.Strength;
 
 namespace OpenArms.Warden;
 
 /// <summary>
 /// The hunt captains (docs/open-arms.md "Hunt captains"): the first reckoning of every faction with no named leader of its own at tier 0. Each
-/// faction with a town assault gets three unique copies of the leader of that assault's first squad, a Hunt Captain with his Tracker and his
-/// Enforcer, worth 300 points each, with six to ten of the squad's first fighters at 100. They come on stage as Moe's band does: a runner cries
+/// faction with squads to send gets three unique copies of its strongest character (<see cref="Source"/>), a Hunt Captain with his Tracker and
+/// his Enforcer, worth 300 points each, with six to ten of its weakest at 100. They come on stage as Moe's band does: a runner cries
 /// them at the gate, they say at their stand-off spot that they will find out who has been locking up their people, then attack.
 /// </summary>
 public static class Captains
@@ -84,6 +87,18 @@ public static class Captains
     }
 
     /// <summary>
+    /// One log line per faction's captains: "hunt captains, {faction}: captains {elite} from {squad}, recruits {recruit}", each name with its
+    /// record id (a name the game makes up as it spawns, such as <c>/GENNAME/</c>, shows as such).
+    /// </summary>
+    public static IEnumerable<string> Picks(GameDatabase db) => Made.Select(c =>
+        $"hunt captains, {Label(db, c.Faction)}: captains {Label(db, c.From)} from {Label(db, c.FromBand)}, recruits {Label(db, c.Recruits![0].Character)}");
+
+    /// <summary>
+    /// A record's name and id.
+    /// </summary>
+    static string Label(GameDatabase db, string id) => $"{db.Find(id)?.Name ?? "?"} ({id})";
+
+    /// <summary>
     /// Forgets the captains (for tests).
     /// </summary>
     public static void Clear() => Made = [];
@@ -115,30 +130,83 @@ public static class Captains
     };
 
     /// <summary>
-    /// What a faction's captains are made from: the first squad of its first town assault, that squad's leader (else its first fighter) for the
-    /// captains and its first fighter for the recruits; null when it has no such squad or no character in it.
+    /// What a faction's captains are made from: the characters of its town assaults' squads (else of any of its campaigns' squads, else of the
+    /// squad templates and characters that name the faction), the strongest for the captains, in that character's squad, and the weakest for the
+    /// recruits (<see cref="Rank"/>). Named characters (unique ones) are passed over while any other is left. Null with no character at all.
+    /// Taking only the first assault's first squad gave the United Cities elites for recruits, the Hives drones for captains over Praetorian
+    /// recruits, and the Hungry Bandits, whose raid is no town assault, nobody.
     /// </summary>
     public static CaptainSource? Source(GameDatabase db, GameRecord faction)
+    {
+        var found = Assaults(db, faction, true).ToList();
+        if (found.Count == 0) found = [.. Assaults(db, faction, false)];
+        if (found.Count == 0) found = [.. OwnSquads(db, faction)];
+        var plain = found.Where(f => db.Find(f.Character) is not { } c || !c.GetBool("unique")).ToList();
+        if (plain.Count > 0) found = plain;
+        if (found.Count == 0) return null;
+
+        var ranked = found.Select((f, i) => (f.Squad, f.Character, Rank: Rank(db, f.Character), f.Leads, Order: i)).ToList();
+        var elite = ranked.OrderByDescending(f => f.Rank).ThenByDescending(f => f.Leads).ThenBy(f => f.Order).First();
+        var recruit = ranked.OrderBy(f => f.Rank).ThenBy(f => f.Leads).ThenBy(f => f.Order).First();
+        return new CaptainSource(elite.Squad, elite.Character, recruit.Character);
+    }
+
+    /// <summary>
+    /// The characters of the squads <paramref name="faction"/>'s campaigns send, with their squad and whether they lead it: its town assaults'
+    /// only when <paramref name="assaults"/>, else every campaign's. On a tie in <see cref="Rank"/> a squad's leader makes the captains and a
+    /// member the recruits.
+    /// </summary>
+    static IEnumerable<(string Squad, string Character, bool Leads)> Assaults(GameDatabase db, GameRecord faction, bool assaults)
     {
         foreach (var link in faction.GetReferences("campaigns"))
         {
             if (db.Find(link.TargetStringId) is not { Type: FcsRecordType.FactionCampaign } record) continue;
 
             var campaign = CampaignData.From(db, record, false);
-            if (campaign.Key != CampaignKey.AssaultTown) continue;
+            if (assaults && campaign.Key != CampaignKey.AssaultTown) continue;
 
             foreach (var squad in campaign.SquadsToUse)
             {
                 if (squad.V0 <= 0 || db.Find(squad.Id) is not { Type: FcsRecordType.SquadTemplate } template) continue;
 
-                string? recruit = Characters(db, template, "squad").FirstOrDefault();
-                string? elite = Characters(db, template, "leader").FirstOrDefault() ?? recruit;
-                if (recruit is not null && elite is not null) return new CaptainSource(template.StringId, elite, recruit);
+                foreach (var c in Members(db, template)) yield return (template.StringId, c.Character, c.Leads);
             }
-            return null;
         }
-        return null;
     }
+
+    /// <summary>
+    /// The characters of the squad templates whose <c>faction</c> is <paramref name="faction"/>, as <see cref="Assaults"/> gives them.
+    /// </summary>
+    static IEnumerable<(string Squad, string Character, bool Leads)> OwnSquads(GameDatabase db, GameRecord faction)
+    {
+        foreach (var template in db.OfType(FcsRecordType.SquadTemplate).OrderBy(t => t.StringId, StringComparer.Ordinal))
+        {
+            if (!template.GetReferences("faction").Any(r => r.TargetStringId == faction.StringId)) continue;
+
+            foreach (var c in Members(db, template)) yield return (template.StringId, c.Character, c.Leads);
+        }
+    }
+
+    /// <summary>
+    /// How strong a CHARACTER record is as made: the mean of the stats a fighter is priced by (<see cref="CharacterScore.Priced"/>), read as the
+    /// engine's <c>BodyFactory</c> reads them, from the STATS record it names, else from its stat groups. 0 for a record that is not there.
+    /// </summary>
+    public static double Rank(GameDatabase db, string character)
+    {
+        if (db.Find(character) is not { } record) return 0;
+
+        var values = record.GetReferences("stats").Select(r => db.Find(r.TargetStringId)).FirstOrDefault(r => r is not null) is { } stats
+            ? StatsData.Read(stats)
+            : CharacterStats.FromGroups(record.GetInt("combat stats"), record.GetInt("unarmed stats"), record.GetInt("stealth stats"),
+                record.GetInt("ranged stats"), record.GetInt("strength"));
+        return CharacterScore.Priced.Average(stat => values[(int)stat]);
+    }
+
+    /// <summary>
+    /// A squad template's CHARACTER records, its leaders first.
+    /// </summary>
+    static IEnumerable<(string Character, bool Leads)> Members(GameDatabase db, GameRecord template) =>
+        Characters(db, template, "leader").Select(c => (c, true)).Concat(Characters(db, template, "squad").Select(c => (c, false)));
 
     /// <summary>
     /// The CHARACTER records a squad template's <paramref name="list"/> names, in order.
@@ -170,7 +238,7 @@ public static class Captains
 /// <summary>
 /// What a faction's captains are made from (<see cref="Captains.Source"/>).
 /// </summary>
-/// <param name="Squad">The SQUAD_TEMPLATE their band is copied from.</param>
+/// <param name="Squad">The SQUAD_TEMPLATE their band is copied from: the captains' own squad.</param>
 /// <param name="Elite">The CHARACTER the three captains are copies of.</param>
 /// <param name="Recruit">The CHARACTER their recruits are.</param>
 public sealed record CaptainSource(string Squad, string Elite, string Recruit);

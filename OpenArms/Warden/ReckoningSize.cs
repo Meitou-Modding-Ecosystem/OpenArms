@@ -15,7 +15,7 @@ public static class ReckoningSize
     /// <summary>
     /// The share of the outpost's defenders the band comes up to (the owner's number).
     /// </summary>
-    public const double Share = 0.65;
+    public const double Share = 0.6;
 
     /// <summary>
     /// The recruit count of each entry of a scaled band (<see cref="RaidLeader.ScaledBand"/>), which the spawn's member cap cuts down: more than

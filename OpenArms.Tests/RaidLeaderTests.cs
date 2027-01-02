@@ -218,13 +218,13 @@ public sealed class RaidLeaderTests
     }
 
     [Fact]
-    public void Their_band_is_Moe_at_the_head_Larry_Curly_and_six_recruits()
+    public void Their_band_is_Moe_at_the_head_Larry_Curly_and_six_to_ten_recruits()
     {
         var band = WithLeaders(Game()).Find(Moe.Band)!;
 
         Assert.Equal([Moe.Character], Links(band, "leader"));
         var members = band.GetReferences("squad").Select(r => (r.TargetStringId, r.Values.Value0, r.Values.Value1)).ToList();
-        Assert.Equal([(Moe.FellowId(0), 1, 1), (Moe.FellowId(1), 1, 1), (RaidLeaders.DustBandit, 6, 6)], members);
+        Assert.Equal([(Moe.FellowId(0), 1, 1), (Moe.FellowId(1), 1, 1), (RaidLeaders.DustBandit, 6, 10)], members);
     }
 
     [Fact]

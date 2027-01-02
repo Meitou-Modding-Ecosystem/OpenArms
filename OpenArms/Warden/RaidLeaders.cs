@@ -388,7 +388,7 @@ public static class RaidLeaders
         Tier = 0,
         Fellows = [new("larry", ModText.Mark("Larry")), new("curly", ModText.Mark("Curly"))],
         Combat = 38,
-        Recruits = [new(DustBandit, 6, 6)],
+        Recruits = [new(DustBandit, 6, 10)],
         Home = DustKingTower,
         Voices = [ServantLines.Moe, ServantLines.Larry, ServantLines.Curly],
         Chatter = ServantLines.Chatter,

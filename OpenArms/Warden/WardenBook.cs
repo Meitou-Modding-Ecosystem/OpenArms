@@ -26,6 +26,12 @@ public sealed class WardenStanding
     /// The game hour before which no reckoning starts (after a lost one); minus infinity for none.
     /// </summary>
     public double RestUntil { get; set; } = double.NegativeInfinity;
+
+    /// <summary>
+    /// Whether the faction's named raid leader (<see cref="RaidLeaders"/>) has come for this standing, or can't any more: once his raid is asked
+    /// for, at the last reckoning or to a save that finished the faction before he existed.
+    /// </summary>
+    public bool LeaderMet { get; set; }
 }
 
 /// <summary>
@@ -73,6 +79,16 @@ public sealed class WardenBook
     public IReadOnlyDictionary<(int Holder, int Faction), WardenStanding> Standings => _standings;
 
     /// <summary>
+    /// The raids on their way on stage (<see cref="RaidStage"/>).
+    /// </summary>
+    public List<Staging> Stages { get; } = [];
+
+    /// <summary>
+    /// The staging of <paramref name="holder"/>'s standing with <paramref name="faction"/>, or null.
+    /// </summary>
+    public Staging? StagingOf(int holder, int faction) => Stages.FirstOrDefault(s => s.Holder == holder && s.Faction == faction);
+
+    /// <summary>
     /// The standing of <paramref name="holder"/> with <paramref name="faction"/>, or null when it has none yet.
     /// </summary>
     public WardenStanding? Find(int holder, int faction) => _standings.GetValueOrDefault((holder, faction));
@@ -118,6 +134,20 @@ public sealed class WardenBook
         [.. _standings.Where(s => s.Value.Reckoning is { } r && now - r.Asked >= WardenRules.RaidWaitHours).Select(s => s.Key)];
 
     /// <summary>
+    /// The standings at the top tier whose faction's raid leader has not come yet.
+    /// </summary>
+    public List<(int Holder, int Faction)> AwaitingLeader() =>
+        [.. _standings.Where(s => s.Value.Tier >= WardenRules.TopTier && !s.Value.LeaderMet).Select(s => s.Key)];
+
+    /// <summary>
+    /// Notes that the faction's raid leader came for a standing, or can't any more.
+    /// </summary>
+    public void MeetLeader(int holder, int faction)
+    {
+        if (Find(holder, faction) is { } s) s.LeaderMet = true;
+    }
+
+    /// <summary>
     /// Opens the next tier of a standing with no raid (its faction has none to send).
     /// </summary>
     public void Open(int holder, int faction)
@@ -161,9 +191,10 @@ public sealed class WardenBook
     #region Saving
 
     /// <summary>
-    /// The save layout.
+    /// The save layout: 3 adds <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones are still read, with no stagings and
+    /// their leaders not met.
     /// </summary>
-    const int SaveVersion = 1;
+    const int SaveVersion = 3;
 
     /// <summary>
     /// Writes the book.
@@ -180,6 +211,7 @@ public sealed class WardenBook
             w.Write(s.Experience);
             w.Write(s.Tier);
             w.Write(s.RestUntil);
+            w.Write(s.LeaderMet);
             w.Write(s.Reckoning is not null);
             if (s.Reckoning is not { } r) continue;
 
@@ -187,6 +219,46 @@ public sealed class WardenBook
             w.Write(r.Town);
             w.Write(r.Asked);
         }
+
+        w.Write(Stages.Count);
+        foreach (var s in Stages) WriteStaging(w, s);
+    }
+
+    /// <summary>
+    /// One staging, without its speech chains and order times, which a load starts again.
+    /// </summary>
+    static void WriteStaging(BinaryWriter w, Staging s)
+    {
+        w.Write(s.Holder);
+        w.Write(s.Faction);
+        w.Write(s.Town);
+        w.Write(s.Leader);
+        foreach (var at in (System.Numerics.Vector2[])[s.Stand, s.Gate, s.Far])
+        {
+            w.Write(at.X);
+            w.Write(at.Y);
+        }
+        w.Write((byte)s.Phase);
+        w.Write(s.Runner);
+        w.Write(s.Band);
+        w.Write(s.Since);
+        w.Write(s.RunnerLeft);
+    }
+
+    /// <summary>
+    /// One staging <see cref="WriteStaging"/> wrote.
+    /// </summary>
+    static Staging ReadStaging(BinaryReader r)
+    {
+        int holder = r.ReadInt32(), faction = r.ReadInt32(), town = r.ReadInt32();
+        string leader = r.ReadString();
+        var spots = new System.Numerics.Vector2[3];
+        for (int i = 0; i < spots.Length; i++) spots[i] = new(r.ReadSingle(), r.ReadSingle());
+        return new Staging
+        {
+            Holder = holder, Faction = faction, Town = town, Leader = leader, Stand = spots[0], Gate = spots[1], Far = spots[2],
+            Phase = (StagePhase)r.ReadByte(), Runner = r.ReadInt32(), Band = r.ReadInt32(), Since = r.ReadDouble(), RunnerLeft = r.ReadDouble(),
+        };
     }
 
     /// <summary>
@@ -196,18 +268,25 @@ public sealed class WardenBook
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _standings.Clear();
-        if (r.ReadInt32() != SaveVersion) return;
+        Stages.Clear();
+        int version = r.ReadInt32();
+        if (version is < 1 or > SaveVersion) return;
 
         int count = r.ReadInt32();
-        for (int i = 0; i < count; i++) _standings[(r.ReadInt32(), r.ReadInt32())] = ReadStanding(r);
+        for (int i = 0; i < count; i++) _standings[(r.ReadInt32(), r.ReadInt32())] = ReadStanding(r, version);
+        if (version < 3) return;
+
+        int stages = r.ReadInt32();
+        for (int i = 0; i < stages; i++) Stages.Add(ReadStaging(r));
     }
 
     /// <summary>
     /// One standing.
     /// </summary>
-    static WardenStanding ReadStanding(BinaryReader r)
+    static WardenStanding ReadStanding(BinaryReader r, int version)
     {
         var s = new WardenStanding { Experience = r.ReadDouble(), Tier = r.ReadInt32(), RestUntil = r.ReadDouble() };
+        if (version >= 2) s.LeaderMet = r.ReadBoolean();
         if (r.ReadBoolean()) s.Reckoning = new Reckoning(r.ReadString(), r.ReadInt32(), r.ReadDouble());
         return s;
     }

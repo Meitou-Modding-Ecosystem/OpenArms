@@ -1,0 +1,428 @@
+using System.Numerics;
+using GutenStructure.Localisation;
+using Meitou.Data.Gameplay;
+using Meitou.Data.Gameplay.Ai;
+using Meitou.Simulation;
+using Meitou.Simulation.Combat;
+using Meitou.Simulation.Dialogue;
+using Meitou.Simulation.Factions;
+using Meitou.Simulation.Population;
+
+namespace OpenArms.Warden;
+
+/// <summary>
+/// Where a staged raid stands (<see cref="Staging.Phase"/>).
+/// </summary>
+public enum StagePhase : byte
+{
+    /// <summary>
+    /// The runner is on his way to the gate.
+    /// </summary>
+    Runner,
+
+    /// <summary>
+    /// The runner has cried the raid; the band walks to its stand-off spot.
+    /// </summary>
+    Approach,
+
+    /// <summary>
+    /// The band talks at its spot.
+    /// </summary>
+    Talk,
+}
+
+/// <summary>
+/// A raid leader's raid on its way on stage (<see cref="RaidStage"/>), kept with the warden book.
+/// </summary>
+public sealed class Staging
+{
+    /// <summary>
+    /// The standing it reckons: its holder and faction, and the outpost it comes to by number.
+    /// </summary>
+    public required int Holder { get; init; }
+
+    /// <inheritdoc cref="Holder"/>
+    public required int Faction { get; init; }
+
+    /// <inheritdoc cref="Holder"/>
+    public required int Town { get; init; }
+
+    /// <summary>
+    /// The leader's <see cref="RaidLeader.Key"/>.
+    /// </summary>
+    public required string Leader { get; init; }
+
+    /// <summary>
+    /// The stand-off spot, the gate the runner cries at (the outpost's edge on the way to the spot) and the far spot the band starts from.
+    /// </summary>
+    public required Vector2 Stand { get; init; }
+
+    /// <inheritdoc cref="Stand"/>
+    public required Vector2 Gate { get; init; }
+
+    /// <inheritdoc cref="Stand"/>
+    public required Vector2 Far { get; init; }
+
+    /// <summary>
+    /// Where it stands.
+    /// </summary>
+    public StagePhase Phase { get; set; }
+
+    /// <summary>
+    /// The runner's platoon and the band's; -1 for none.
+    /// </summary>
+    public int Runner { get; set; } = -1;
+
+    /// <inheritdoc cref="Runner"/>
+    public int Band { get; set; } = -1;
+
+    /// <summary>
+    /// The game hour the phase began, and the one the runner left the gate (infinity while he has not).
+    /// </summary>
+    public double Since { get; set; }
+
+    /// <inheritdoc cref="Since"/>
+    public double RunnerLeft { get; set; } = double.PositiveInfinity;
+
+    /// <summary>
+    /// The speech chains on show (<see cref="DialogueSystem.StartChain"/>): not saved, as chains are not, so a load moves the talk on.
+    /// </summary>
+    public int HeraldChain { get; set; }
+
+    /// <inheritdoc cref="HeraldChain"/>
+    public int TalkChain { get; set; }
+
+    /// <summary>
+    /// The game hour orders were last given; not saved.
+    /// </summary>
+    public double Ordered { get; set; } = double.NegativeInfinity;
+}
+
+/// <summary>
+/// Puts a raid leader's raid on stage (docs/open-arms.md "Raid leaders"): a runner of the <see cref="Heralds"/> runs to the outpost's gate and cries
+/// that the raid is coming, then runs off and is gone; the leader's band walks to its stand-off spot (<see cref="StandOff"/>), out of the turrets'
+/// reach, and talks there (<see cref="Arrival.Talk"/>); then the raid is asked for and the band, led by the leader, attacks. An outpost nobody is at
+/// gets the raid straight away: nothing of the stage loads there.
+/// </summary>
+/// <param name="mod">The mod's id, in whose name the runner and the band are held.</param>
+/// <param name="population">The population's data.</param>
+public sealed class RaidStage(string mod, Func<PopulationData?> population)
+{
+    /// <summary>
+    /// Game seconds the runner's and the band's platoons get to load before the raid comes without its stage.
+    /// </summary>
+    public const double LoadSeconds = 240;
+
+    /// <summary>
+    /// Game seconds the runner takes to reach the gate, the band its spot, and the talk, before the stage moves on anyway.
+    /// </summary>
+    public const double WalkSeconds = 300, TalkSeconds = 240;
+
+    /// <summary>
+    /// Game seconds the runner runs off for before he is gone, and between orders to a walking platoon.
+    /// </summary>
+    public const double LeaveSeconds = 90, OrderSeconds = 8;
+
+    /// <summary>
+    /// How near the runner comes to the gate and the leader to his spot before they stop, how far past the spot the runner starts and the band
+    /// starts, and how far apart the band's men stand, in world units.
+    /// </summary>
+    public const float Near = 150, RunnerStart = 400, BandStart = 1500, Spread = 60;
+
+    /// <summary>
+    /// The pause after each line of a stage's speech, in game seconds.
+    /// </summary>
+    const float Pause = 0.8f;
+
+    /// <summary>
+    /// Sets a raid on stage for <paramref name="holder"/>'s standing with <paramref name="faction"/> at outpost <paramref name="town"/>: finds the
+    /// spot and sends the runner. Null when it can't be staged (no runner, no outpost, no home for the band or no spot): the raid comes at once.
+    /// </summary>
+    public Staging? Begin(World world, RaidLeader leader, int holder, int faction, int town)
+    {
+        if (leader.Arrival is null || population() is not { } data || Population(world) is not { } system) return null;
+        if (world.Buildings.FindTown(town) is not { } outpost || Home(data, leader) is not { } home) return null;
+        int runners = data.FactionIndex(Heralds.Faction);
+        if (runners < 0) return null;
+
+        var centre = Flat(outpost.Position);
+        var stand = StandOff.Find(centre, outpost.Radius, Turrets(world, town), Flat(home.Position), p => world.Walkability.IsWalkable(p.X, p.Y));
+        if (stand is not { } spot) return null;
+
+        var way = Vector2.Normalize(spot - centre);
+        int runner = system.SpawnPlatoon(world, runners, Heralds.Squad, home.Index, spot + way * RunnerStart, 0, 200);
+        if (runner < 0) return null;
+
+        PopulationSystem.HoldPlatoon(world, runner, mod, true);
+        var staging = new Staging
+        {
+            Holder = holder, Faction = faction, Town = town, Leader = leader.Key, Stand = spot, Gate = centre + way * outpost.Radius,
+            Far = spot + way * BandStart, Runner = runner, Since = world.GameHours,
+        };
+        Pin(world, data, staging);
+        return staging;
+    }
+
+    /// <summary>
+    /// Moves a staging on; true once its raid is due (<see cref="Launch"/>).
+    /// </summary>
+    public bool Step(World world, Staging s)
+    {
+        if (population() is not { } data || Population(world) is not { } system || Leader(s) is not { Arrival: { } arrival } leader) return true;
+
+        Pin(world, data, s);
+        Dismiss(world, system, s);
+        return s.Phase switch
+        {
+            StagePhase.Runner => Run(world, system, data, leader, arrival, s),
+            StagePhase.Approach => Approach(world, leader, arrival, s),
+            _ => Talked(world, s),
+        };
+    }
+
+    /// <summary>
+    /// Ends a staging: lets its band go (the raid takes it over) and sends off a runner still about.
+    /// </summary>
+    public void Launch(World world, Staging s)
+    {
+        if (s.Band >= 0) PopulationSystem.HoldPlatoon(world, s.Band, mod, false);
+        if (s.Runner >= 0) Population(world)?.DespawnPlatoon(world, s.Runner);
+        s.Runner = -1;
+    }
+
+    #region Phases
+
+    /// <summary>
+    /// The runner's phase: walks him to the gate, where he cries the raid and the band sets out. One that never loads (nobody at the outpost) or
+    /// never arrives lets the raid come at once.
+    /// </summary>
+    bool Run(World world, PopulationSystem system, PopulationData data, RaidLeader leader, Arrival arrival, Staging s)
+    {
+        var runner = Members(world, s.Runner).FirstOrDefault();
+        double seconds = Seconds(world, s.Since);
+        if (runner.IsNone) return seconds > LoadSeconds;
+
+        if (Distance(world, runner, s.Gate) > Near && seconds <= LoadSeconds + WalkSeconds)
+        {
+            Order(world, s, [runner], s.Gate, spread: 0);
+            return false;
+        }
+
+        s.HeraldChain = Dialogue(world)?.StartChain(world, [.. arrival.Herald.Select(line => Turn(runner, line, large: true))], Chained) ?? 0;
+        s.RunnerLeft = world.GameHours;
+        s.Band = system.SpawnPlatoon(world, s.Faction, leader.Band, Home(data, leader)?.Index ?? -1, s.Far, 0, 300);
+        if (s.Band < 0) return true;
+
+        PopulationSystem.HoldPlatoon(world, s.Band, mod, true);
+        Next(world, s, StagePhase.Approach);
+        return false;
+    }
+
+    /// <summary>
+    /// The band's walk to its spot; the talk starts once its leader is there. A band that never loads or never arrives attacks at once.
+    /// </summary>
+    bool Approach(World world, RaidLeader leader, Arrival arrival, Staging s)
+    {
+        var men = Members(world, s.Band);
+        double seconds = Seconds(world, s.Since);
+        if (men.Count == 0) return seconds > LoadSeconds;
+
+        var head = Speaker(world, men, leader, 0);
+        if (head.IsNone || seconds > LoadSeconds + WalkSeconds) return true;
+        if (Distance(world, head, s.Stand) > Near)
+        {
+            Order(world, s, men, s.Stand, Spread);
+            return false;
+        }
+
+        s.TalkChain = Dialogue(world)?.StartChain(world, Talk(world, men, leader, arrival), Chained) ?? 0;
+        Next(world, s, StagePhase.Talk);
+        return s.TalkChain == 0;
+    }
+
+    /// <summary>
+    /// The talk's end: its chain is done (or was lost to a load) or it ran out of time.
+    /// </summary>
+    bool Talked(World world, Staging s) =>
+        Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds;
+
+    /// <summary>
+    /// Sends the runner off once he has cried the raid, and takes him out of the world once he has run long enough.
+    /// </summary>
+    void Dismiss(World world, PopulationSystem system, Staging s)
+    {
+        if (s.Runner < 0 || !double.IsFinite(s.RunnerLeft)) return;
+
+        var runner = Members(world, s.Runner).FirstOrDefault();
+        bool crying = Dialogue(world)?.ChainStatus(s.HeraldChain).State == SpeechChainState.Running;
+        if (!runner.IsNone && crying) return;
+
+        if (!runner.IsNone && Seconds(world, s.RunnerLeft) <= LeaveSeconds)
+        {
+            Order(world, s, [runner], s.Far, spread: 0);
+            return;
+        }
+
+        system.DespawnPlatoon(world, s.Runner);
+        s.Runner = -1;
+    }
+
+    /// <summary>
+    /// Moves a staging to <paramref name="phase"/>.
+    /// </summary>
+    static void Next(World world, Staging s, StagePhase phase)
+    {
+        s.Phase = phase;
+        s.Since = world.GameHours;
+        s.Ordered = double.NegativeInfinity;
+    }
+
+    #endregion
+
+    #region Speech
+
+    /// <summary>
+    /// The chains' way with a speaker who can't speak: his turn is skipped after a short wait.
+    /// </summary>
+    static readonly SpeechChainOptions Chained = new() { OnDropout = SpeechChainDropout.Skip, WaitSeconds = 3 };
+
+    /// <summary>
+    /// The band's talk: each turn said by its speaker, facing the one who spoke last; a turn whose speaker is not with the band is left out.
+    /// </summary>
+    static List<SpeechTurn> Talk(World world, List<CharacterId> men, RaidLeader leader, Arrival arrival)
+    {
+        var turns = new List<SpeechTurn>();
+        var last = CharacterId.None;
+        foreach (var turn in arrival.Talk)
+        {
+            var speaker = Speaker(world, men, leader, turn.Speaker);
+            if (speaker.IsNone) continue;
+
+            turns.Add(Turn(speaker, turn.Text, large: false, facing: last == speaker ? CharacterId.None : last));
+            last = speaker;
+        }
+        return turns;
+    }
+
+    /// <summary>
+    /// One line of a stage's speech: shown as the game's interrupting lines are, so it carries to the outpost, and written to the dialogue log.
+    /// </summary>
+    static SpeechTurn Turn(CharacterId speaker, string text, bool large, CharacterId? facing = null) =>
+        new(speaker, ModText.Get(text))
+        {
+            Options = new SpeechOptions { Large = large, Interrupting = true, Logged = true, Facing = facing ?? CharacterId.None },
+            PauseAfter = Pause,
+        };
+
+    /// <summary>
+    /// The member of <paramref name="men"/> who is speaker <paramref name="index"/> of the talk (0 the leader, then his fellows); none when he is not
+    /// with the band.
+    /// </summary>
+    static CharacterId Speaker(World world, List<CharacterId> men, RaidLeader leader, int index)
+    {
+        string record = index == 0 ? leader.Character : index <= leader.Fellows.Length ? leader.FellowId(index - 1) : "";
+        foreach (var man in men)
+            if (world.Characters.TryResolveNext(man, out int slot) && world.Characters.Cold(slot)?.RecordId == record) return man;
+
+        return CharacterId.None;
+    }
+
+    #endregion
+
+    #region World
+
+    /// <summary>
+    /// Keeps the runners' faction at peace with the holder and the player, whatever happened to him: no turret or guard takes him for a raider.
+    /// </summary>
+    static void Pin(World world, PopulationData data, Staging s)
+    {
+        int runners = data.FactionIndex(Heralds.Faction);
+        if (runners < 0) return;
+
+        foreach (int side in (int[])[s.Holder, world.Player.Faction])
+        {
+            if (side < 0 || side == runners) continue;
+
+            data.Relations.SetWar(runners, side, false);
+            data.Relations.Set(runners, side, 0);
+        }
+    }
+
+    /// <summary>
+    /// Orders <paramref name="men"/> to walk to <paramref name="to"/>, spread round it, once every few seconds.
+    /// </summary>
+    static void Order(World world, Staging s, IReadOnlyList<CharacterId> men, Vector2 to, float spread)
+    {
+        if (Seconds(world, s.Ordered) < OrderSeconds) return;
+
+        s.Ordered = world.GameHours;
+        for (int i = 0; i < men.Count; i++)
+        {
+            float a = i * 2.4f;
+            var at = i == 0 ? to : to + new Vector2(MathF.Cos(a), MathF.Sin(a)) * spread * (1 + i / 6);
+            world.GiveOrder(men[i], TaskType.MoveCusOrdered, point: new Vector3(at.X, world.Walkability.GroundHeight(at.X, at.Y), at.Y));
+        }
+    }
+
+    /// <summary>
+    /// The living members of a loaded platoon, its leader first; none while it is not loaded.
+    /// </summary>
+    static List<CharacterId> Members(World world, int platoon)
+    {
+        if (platoon < 0 || world.Platoons.Find(platoon) is not { State: PlatoonState.Loaded, SquadId: >= 0 } p) return [];
+        if (world.Squads.Find(p.SquadId) is not { } squad) return [];
+
+        return [.. squad.Members.Where(world.Characters.IsAlive).OrderBy(m => m == squad.Leader ? 0 : 1)];
+    }
+
+    /// <summary>
+    /// The turrets of outpost <paramref name="town"/> with their ranges.
+    /// </summary>
+    static List<(Vector2 At, float Range)> Turrets(World world, int town)
+    {
+        var turrets = new List<(Vector2, float)>();
+        if (world.SystemOf<CombatSystem>() is not { } combat) return turrets;
+
+        foreach (var site in world.Buildings.All)
+            if (site.Town == town && site.Complete && combat.TurretPanelOf(world, site.Id) is { } panel) turrets.Add((Flat(site.Position), panel.Range));
+
+        return turrets;
+    }
+
+    /// <summary>
+    /// The leader's home town, or null when the game has none such.
+    /// </summary>
+    static TownSite? Home(PopulationData data, RaidLeader leader) =>
+        leader.Home is { } home ? data.Sites.FirstOrDefault(s => s.Record.Id == home) : null;
+
+    /// <summary>
+    /// The leader a staging was made for.
+    /// </summary>
+    static RaidLeader? Leader(Staging s) => RaidLeaders.All.FirstOrDefault(l => l.Key == s.Leader);
+
+    /// <summary>
+    /// How far a character stands from a point on the ground; infinity when it is not in the world.
+    /// </summary>
+    static float Distance(World world, CharacterId who, Vector2 at) =>
+        world.Characters.TryResolveNext(who, out int slot) ? Vector2.Distance(Flat(world.Characters.Next[slot].Position), at) : float.PositiveInfinity;
+
+    /// <summary>
+    /// Game seconds since game hour <paramref name="hours"/>.
+    /// </summary>
+    static double Seconds(World world, double hours) => (world.GameHours - hours) * World.SecondsPerGameHour;
+
+    /// <summary>
+    /// A point on the ground.
+    /// </summary>
+    static Vector2 Flat(Vector3 at) => new(at.X, at.Z);
+
+    /// <summary>
+    /// The population and dialogue systems of <paramref name="world"/>.
+    /// </summary>
+    static PopulationSystem? Population(World world) => world.SystemOf<PopulationSystem>();
+
+    /// <inheritdoc cref="Population"/>
+    static DialogueSystem? Dialogue(World world) => world.SystemOf<DialogueSystem>();
+
+    #endregion
+}

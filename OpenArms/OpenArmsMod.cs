@@ -49,6 +49,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.Log($"slave gear: {OpenArmsData.GearCount(file)} leg irons, cages and poles");
         context.Log($"slavers: {OpenArmsData.SlaverMenuCount(file)} slave trading choices offer the player's slaves too");
         context.Log($"loans: {OpenArmsData.LoanMenuCount(file)} trading, hiring and bounty choices offer the caravan's slaves on loan");
+        context.Log($"raid leaders: {OpenArmsData.LeaderCount(file)} of {Warden.RaidLeaders.All.Length} made");
         if (!OpenArmsData.HasDesk(file)) context.Log("no look for the overseer desk: the game has no table to copy, so the desk is not offered");
         if (!OpenArmsData.HasStation(file)) context.Log("no Shackle Station: the game has no Weapon Smith to copy, so irons are made only at the smiths");
     }
@@ -96,7 +97,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms warden", build =>
         {
             var population = build.Data;
-            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population);
+            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population, context.Id);
         }, SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
         bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));

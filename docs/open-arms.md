@@ -262,6 +262,23 @@ upper cap. Each reckoning writes its sum to the mod's log, e.g. `reckoning size,
 band as made 12, brings 45`. A reckoning the game gathers itself (an unstaged leader's or a faction's own raid) is not scaled; its log line
 gives its `num forces` and the raid size setting.
 
+### Return hunts
+
+Only with Rivalry Core (`rivalry.core` 0.6.6 to 0.6.x, optional, called by reflection in `Warden/RivalryLink.cs`). A leader with a `Returning`
+notice (Moe) comes back after a standing beat his reckoning (`WardenStanding.Beaten`), as long as one of his named men can come: alive, not
+imprisoned and in no squad in the world (the game makes a unique again only then, so one still walking home or recruited waits, and a dead or
+held one is left out of the band). `ReturnHunts`, once a game hour:
+
+1. The quarry is the holder's standing character the raiders' faction holds the largest Rivalry Core grudge against (none: no hunt).
+2. The hunt is proposed in Rivalry Core's queue for the one hostile party (source `open.arms.return`, key `<leader>@<holder>`, the grudge, the
+   faction's travel hours). Once it holds the slot it keeps it (a 6 h claim, renewed hourly) until it ends.
+3. After the travel hours (48 at most) the band spawns 2,200 to 3,400 units round the quarry, homed at the leader's home and held, and the
+   holder hears the notice. Its men run to the quarry and, within 150, attack it (its squad holds the quarry as an enemy).
+4. It ends when its men are all down, the quarry is down or gone, or after 24 h: the band goes back to the game and the slot is released, which
+   starts Rivalry Core's rest between hostile parties. Then it is proposed again, for as long as a named man can come.
+
+Those figures are Rivalry Core's own hit squad ones. A hunt is saved without its platoon, which a load finds again by its named men.
+
 ## Enslaving and gear
 
 - **Enslaving:** a prisoner in locked irons in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave`, each

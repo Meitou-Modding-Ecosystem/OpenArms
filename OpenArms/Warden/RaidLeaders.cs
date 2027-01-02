@@ -95,6 +95,12 @@ public sealed record RaidLeader(
     public Voice[] Voices { get; init; } = [];
 
     /// <summary>
+    /// What the holder hears when those of his men who got away come back for one of its characters (<see cref="ReturnHunts"/>); {1} is that
+    /// character. Null: they never come back.
+    /// </summary>
+    public string? Returning { get; init; }
+
+    /// <summary>
     /// What his faction's prisoners say now and then in the cages of a holder who beat his raid; {1} is nothing.
     /// </summary>
     public string[] Chatter { get; init; } = [];
@@ -154,7 +160,7 @@ public sealed record RaidLeader(
     [
         Name, BandName, Coming, .. Fellows.Select(f => f.Name), .. Announce.SelectMany(l => l), .. Crowd,
         .. Retexts.Values.SelectMany(d => d.Values).SelectMany(t => t), .. Arrival?.Lines() ?? [],
-        .. Voices.SelectMany(v => v.Lines()), .. Chatter,
+        .. Voices.SelectMany(v => v.Lines()), .. Chatter, .. (Returning is null ? [] : (string[])[Returning]),
     ];
 }
 
@@ -386,6 +392,7 @@ public static class RaidLeaders
         Home = DustKingTower,
         Voices = [ServantLines.Moe, ServantLines.Larry, ServantLines.Curly],
         Chatter = ServantLines.Chatter,
+        Returning = ModText.Mark("The Dust Prince's servants are back from Dust King Tower, and they're looking for {1}."),
         Arrival = new(
             [
                 ModText.Mark("Hear me in there! The servants of the Dust Prince are right behind me!"),

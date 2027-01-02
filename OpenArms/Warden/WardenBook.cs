@@ -89,6 +89,11 @@ public sealed class WardenBook
     public List<Staging> Stages { get; } = [];
 
     /// <summary>
+    /// The return hunts out (<see cref="ReturnHunts"/>).
+    /// </summary>
+    public List<Hunt> Hunts { get; } = [];
+
+    /// <summary>
     /// The staging of <paramref name="holder"/>'s standing with <paramref name="faction"/>, or null.
     /// </summary>
     public Staging? StagingOf(int holder, int faction) => Stages.FirstOrDefault(s => s.Holder == holder && s.Faction == faction);
@@ -196,10 +201,10 @@ public sealed class WardenBook
     #region Saving
 
     /// <summary>
-    /// The save layout: 4 adds <see cref="WardenStanding.Beaten"/>, 3 <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones
+    /// The save layout: 5 adds <see cref="Hunts"/>, 4 adds <see cref="WardenStanding.Beaten"/>, 3 <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones
     /// are still read, with no leaders beaten, no stagings and their leaders not met.
     /// </summary>
-    const int SaveVersion = 4;
+    const int SaveVersion = 5;
 
     /// <summary>
     /// Writes the book.
@@ -228,6 +233,8 @@ public sealed class WardenBook
         w.Write(Stages.Count);
         foreach (var s in Stages) WriteStaging(w, s);
         WriteBeaten(w);
+        w.Write(Hunts.Count);
+        foreach (var h in Hunts) WriteHunt(w, h);
     }
 
     /// <summary>
@@ -263,6 +270,28 @@ public sealed class WardenBook
             }
         }
     }
+
+    /// <summary>
+    /// One return hunt, without its platoon, which is found again by its men.
+    /// </summary>
+    static void WriteHunt(BinaryWriter w, Hunt h)
+    {
+        w.Write(h.Holder);
+        w.Write(h.Faction);
+        w.Write(h.Leader);
+        w.Write(h.Quarry);
+        w.Write((byte)h.Phase);
+        w.Write(h.Due);
+    }
+
+    /// <summary>
+    /// One return hunt <see cref="WriteHunt"/> wrote.
+    /// </summary>
+    static Hunt ReadHunt(BinaryReader r) => new()
+    {
+        Holder = r.ReadInt32(), Faction = r.ReadInt32(), Leader = r.ReadString(), Quarry = r.ReadString(), Phase = (HuntPhase)r.ReadByte(),
+        Due = r.ReadDouble(),
+    };
 
     /// <summary>
     /// One staging, without its speech chains and order times, which a load starts again.
@@ -309,6 +338,7 @@ public sealed class WardenBook
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _standings.Clear();
         Stages.Clear();
+        Hunts.Clear();
         int version = r.ReadInt32();
         if (version is < 1 or > SaveVersion) return;
 
@@ -319,6 +349,10 @@ public sealed class WardenBook
         int stages = r.ReadInt32();
         for (int i = 0; i < stages; i++) Stages.Add(ReadStaging(r));
         if (version >= 4) ReadBeaten(r);
+        if (version < 5) return;
+
+        int hunts = r.ReadInt32();
+        for (int i = 0; i < hunts; i++) Hunts.Add(ReadHunt(r));
     }
 
     /// <summary>

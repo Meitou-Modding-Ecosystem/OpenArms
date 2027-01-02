@@ -158,7 +158,7 @@ public sealed class Jails
         && Vector3.Distance(world.Characters.Next[slot].Position, from) <= HandReach;
 
     /// <summary>
-    /// Hands one prisoner in: the game cages it (MeitouClient <c>FixtureRegistry.Imprison</c>, which sentences a prisoner with the cage owner's
+    /// Hands one prisoner in: let go of when carried (<see cref="SlaveCarry.Free"/>), the game cages it (MeitouClient <c>FixtureRegistry.Imprison</c>, which sentences a prisoner with the cage owner's
     /// bounty), it is nobody's slave any more, its irons come off into the overseer's pack (left on, unlocked, when the pack is full), the bounty is
     /// claimed as the game claims one put in that faction's cage (<c>ArrestSystem.Claim</c>), and one with no bounty serves
     /// <see cref="PrisonHours"/>. Answers the bounty paid, or -1 when the cage took nobody.
@@ -171,6 +171,7 @@ public sealed class Jails
         float prisonTime = pop?.Bodies.Constants.PrisonTime ?? 1;
         double points = Strength.CharacterScore.Value(c);
         int faction = c.Faction;
+        SlaveCarry.Free(world, c);
         if (!world.Fixtures.Imprison(world, prisoner, cage, prisonTime, table.IdOf(overseer))) return -1;
 
         if (table.Cold(overseer) is { } handler) Warden.WardenNotes.Add(world, handler.Faction, faction, points);

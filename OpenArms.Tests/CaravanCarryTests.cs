@@ -110,6 +110,27 @@ public sealed class CaravanCarryTests
     }
 
     [Fact]
+    public void Who_follows_or_bodyguards_the_overseer_guards_its_caravan()
+    {
+        using var world = World();
+        var boss = Spawn(world, "Boss", Host, player: true);
+        var follower = Spawn(world, "Follower", Host, player: true);
+        var bodyguard = Spawn(world, "Bodyguard", Host, player: true);
+        var stranger = Spawn(world, "Stranger", Stranger, player: false);
+        var slave = Spawn(world, "Slave", Host, player: true);
+        var idle = Spawn(world, "Idle", Host, player: true);
+        Cold(world, follower).FollowOrder = boss;
+        Cold(world, bodyguard).Jobs.Add(PermaJob.OfCharacter(TaskType.Bodyguard, boss));
+        Cold(world, stranger).FollowOrder = boss;
+        Cold(world, slave).FollowOrder = boss;
+        Cold(world, slave).SlaveState = 1;
+        Cold(world, boss).FollowOrder = boss;
+
+        Assert.Equal([follower, bodyguard], GuardJob.Followers(world, boss));
+        Assert.Empty(GuardJob.Followers(world, idle));
+    }
+
+    [Fact]
     public void A_guard_with_no_downed_slave_to_take_carries_nobody()
     {
         using var world = World();

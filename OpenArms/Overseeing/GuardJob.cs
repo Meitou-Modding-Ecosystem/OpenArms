@@ -72,6 +72,29 @@ public sealed class GuardJob(Func<IReadOnlyDictionary<string, CharacterId>> lead
     }
 
     /// <summary>
+    /// Who walks with an overseer of its faction as its guard without the job: a Bodyguard or Staying close job on it, or a Follow order to it.
+    /// Free, awake and not a slave.
+    /// </summary>
+    public static IEnumerable<CharacterId> Followers(World world, CharacterId overseer)
+    {
+        var table = world.Characters;
+        if (!table.TryResolveNext(overseer, out int at) || table.Cold(at) is not { } lead) return [];
+
+        return Enumerable.Range(0, table.HighWater)
+            .Where(slot => table.Next[slot].Alive && table.Cold(slot) is { } c && c.Faction == lead.Faction && c.SlaveState == 0 && !c.IsImprisoned)
+            .Where(slot => Follows(table.Cold(slot)!, overseer))
+            .Select(table.IdOf)
+            .Where(id => id != overseer)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Whether the character follows <paramref name="overseer"/> by a job or an order.
+    /// </summary>
+    public static bool Follows(CharacterCold cold, CharacterId overseer) =>
+        cold.FollowOrder == overseer || cold.Jobs.Any(j => PermaJobs.Follows(j.Type) && j.Character == overseer);
+
+    /// <summary>
     /// The offer on the desk's menu.
     /// </summary>
     public static ModJobOffer Offer() => new(Type, [DeskRecords.Desk], ModText.Mark("Work as: Caravan guard"), ModJobTakers.People);

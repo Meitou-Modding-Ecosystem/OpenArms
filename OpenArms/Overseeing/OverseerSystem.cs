@@ -317,7 +317,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _errands = Missions.Errands(world, Board);
         Missions.Cripples.Kept(world, sights);
         _caravan.Step(world, Board, sights);
-        Carriers.Step(world, Board, Missions.Out, trip => Guards.GuardsOf(trip.Overseer).Union(GuardJob.At(world, trip.Site)));
+        Carriers.Step(world, Board, Missions.Out, trip => Guards.GuardsOf(trip.Overseer).Union(GuardJob.At(world, trip.Site)).Union(GuardJob.Followers(world, trip.Overseer)));
         foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);
 
         Job.Step(world);

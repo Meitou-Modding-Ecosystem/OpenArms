@@ -2,7 +2,7 @@
   {
     "version": "0.4.147",
     "lines": [
-      "Caravan guards: a fix for guards not picking up fallen slaves the overseer can't carry."
+      "Anyone who follows or bodyguards the overseer on a caravan now picks up fallen slaves the overseer can't carry, as the caravan guards do."
     ]
   },
   {

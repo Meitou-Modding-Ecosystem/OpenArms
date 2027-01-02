@@ -63,7 +63,6 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     public void SlowWorld(World world)
     {
         Credit(world);
-        Escapes(world);
         Stage(world);
         _voices.Step(world, book);
         _hunts.Step(world, book);
@@ -97,25 +96,6 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
         foreach (var (holder, faction, points) in notes)
             book.Earn(holder, faction, WardenRules.Credit(points, strength.Of(world, holder).BestFiveTypical));
-    }
-
-    /// <summary>
-    /// Stirs each standing whose lost reckoning waits for a stir when one of its faction's people is running from its holder as an escaping slave
-    /// (<see cref="WardenBook.Escaped"/>).
-    /// </summary>
-    void Escapes(World world)
-    {
-        var waiting = book.AwaitingStir().ToHashSet();
-        if (waiting.Count == 0) return;
-
-        var table = world.Characters;
-        for (int s = 0; s < table.HighWater; s++)
-        {
-            if (!table.Next[s].Alive || table.Cold(s) is not { SlaveState: CaptiveSystem.EscapingState } c) continue;
-
-            var key = (CaptiveSystem.HolderOf(world, c), c.Faction);
-            if (waiting.Contains(key)) book.Escaped(key.Item1, key.Item2);
-        }
     }
 
     #endregion

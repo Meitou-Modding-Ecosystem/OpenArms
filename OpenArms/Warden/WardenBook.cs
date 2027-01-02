@@ -28,18 +28,6 @@ public sealed class WardenStanding
     public double RestUntil { get; set; } = double.NegativeInfinity;
 
     /// <summary>
-    /// The last reckoning was lost (warden book save 6): the next comes once <see cref="RestUntil"/> is past and the standing is
-    /// <see cref="Stirred"/>, whatever its experience.
-    /// </summary>
-    public bool Retry { get; set; }
-
-    /// <summary>
-    /// Since the lost reckoning its holder earned experience with the faction (a prisoner sold or handed in) or one of the faction's people ran
-    /// from its holder as an escaping slave.
-    /// </summary>
-    public bool Stirred { get; set; }
-
-    /// <summary>
     /// Whether the faction's named raid leader (<see cref="RaidLeaders"/>) has come for this standing, or can't any more: once his raid is asked
     /// for, at the last reckoning or to a save that finished the faction before he existed.
     /// </summary>
@@ -135,30 +123,7 @@ public sealed class WardenBook
 
         if (!_standings.TryGetValue((holder, faction), out var standing)) _standings[(holder, faction)] = standing = new WardenStanding();
         standing.Experience += experience;
-        Stir(standing);
     }
-
-    /// <summary>
-    /// Notes that one of <paramref name="faction"/>'s people ran from <paramref name="holder"/> as an escaping slave: a lost reckoning may come
-    /// again (<see cref="WardenStanding.Stirred"/>).
-    /// </summary>
-    public void Escaped(int holder, int faction)
-    {
-        if (Find(holder, faction) is { } standing) Stir(standing);
-    }
-
-    /// <summary>
-    /// Stirs a standing that lost its last reckoning.
-    /// </summary>
-    static void Stir(WardenStanding standing)
-    {
-        if (standing.Retry) standing.Stirred = true;
-    }
-
-    /// <summary>
-    /// The standings whose lost reckoning waits for a stir (<see cref="WardenStanding.Stirred"/>).
-    /// </summary>
-    public IEnumerable<(int Holder, int Faction)> AwaitingStir() => _standings.Where(s => s.Value is { Retry: true, Stirred: false }).Select(s => s.Key);
 
     /// <summary>
     /// The standings ready for a reckoning at <paramref name="now"/>: enough experience for the next tier, none under way, not resting.
@@ -170,8 +135,7 @@ public sealed class WardenBook
     /// Whether a standing is ready for a reckoning at <paramref name="now"/>.
     /// </summary>
     static bool Ready(WardenSettings settings, WardenStanding s, double now) =>
-        settings.On && s.Reckoning is null && now >= s.RestUntil && WardenRules.Next(settings, s.Tier) is { } next
-        && (s.Retry ? s.Stirred : s.Experience >= next);
+        settings.On && s.Reckoning is null && now >= s.RestUntil && WardenRules.Next(settings, s.Tier) is { } next && s.Experience >= next;
 
     /// <summary>
     /// The reckonings asked for before <paramref name="now"/> minus <see cref="WardenRules.RaidWaitHours"/> that never ended.
@@ -223,8 +187,6 @@ public sealed class WardenBook
         if (found.Value is not { } standing) return ReckoningResult.None;
 
         standing.Reckoning = null;
-        standing.Stirred = false;
-        standing.Retry = !held;
         if (held)
         {
             standing.Tier = Math.Min(WardenRules.TopTier, standing.Tier + 1);
@@ -239,10 +201,10 @@ public sealed class WardenBook
     #region Saving
 
     /// <summary>
-    /// The save layout: 6 adds <see cref="WardenStanding.Retry"/> and <see cref="WardenStanding.Stirred"/>, 5 adds <see cref="Hunts"/>, 4 adds <see cref="WardenStanding.Beaten"/>, 3 <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones
+    /// The save layout: 7 drops the two retry flags 6 added (a lost reckoning waits for the tier's experience again), 5 adds <see cref="Hunts"/>, 4 adds <see cref="WardenStanding.Beaten"/>, 3 <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones
     /// are still read, with no leaders beaten, no stagings and their leaders not met.
     /// </summary>
-    const int SaveVersion = 6;
+    const int SaveVersion = 7;
 
     /// <summary>
     /// Writes the book.
@@ -260,8 +222,6 @@ public sealed class WardenBook
             w.Write(s.Tier);
             w.Write(s.RestUntil);
             w.Write(s.LeaderMet);
-            w.Write(s.Retry);
-            w.Write(s.Stirred);
             w.Write(s.Reckoning is not null);
             if (s.Reckoning is not { } r) continue;
 
@@ -402,11 +362,7 @@ public sealed class WardenBook
     {
         var s = new WardenStanding { Experience = r.ReadDouble(), Tier = r.ReadInt32(), RestUntil = r.ReadDouble() };
         if (version >= 2) s.LeaderMet = r.ReadBoolean();
-        if (version >= 6)
-        {
-            s.Retry = r.ReadBoolean();
-            s.Stirred = r.ReadBoolean();
-        }
+        if (version == 6) r.ReadBytes(2);
         if (r.ReadBoolean()) s.Reckoning = new Reckoning(r.ReadString(), r.ReadInt32(), r.ReadDouble());
         return s;
     }

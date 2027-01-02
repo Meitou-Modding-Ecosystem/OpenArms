@@ -106,16 +106,34 @@ public sealed class CaptainTests
     }
 
     [Fact]
-    public void A_faction_whose_raid_is_no_town_assault_takes_its_campaigns_squads_then_its_own()
+    public void Only_the_hungry_bandits_send_captains_without_a_town_assault()
     {
-        var hungry = SourceIn(Faction("1-base", "Hungry", "2-base"), Campaign("2-base", 3, "4-base"), SquadOf("4-base", null, "10-base", "11-base"),
-            Man("10-base", "Starving bandit", 5), Man("11-base", "Hungry chief", 30));
-        Assert.Equal(new CaptainSource("4-base", "11-base", "10-base"), hungry);
+        FcsRecord[] Game(string faction) =>
+        [
+            Faction(faction, "Hungry", "2-base"), Campaign("2-base", 3, "4-base"), SquadOf("4-base", null, "10-base", "11-base"),
+            Man("10-base", "Starving bandit", 5), Man("11-base", "Hungry chief", 30),
+        ];
 
-        var squad = SquadOf("4-base", "10-base", "11-base");
-        squad.References["faction"] = [new FcsReference("1-base", 0, 0, 0)];
-        var own = SourceIn(Faction("1-base", "Loners"), squad, Man("10-base", "Chief", 30), Man("11-base", "Wanderer", 10));
-        Assert.Equal(new CaptainSource("4-base", "10-base", "11-base"), own);
+        Assert.Null(SourceIn(Game("1-base")));
+        var file = new FcsFile();
+        file.Records.AddRange(Game("1305-gamedata.base"));
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+        Assert.Equal(new CaptainSource("4-base", "11-base", "10-base"), Captains.Source(db, db.Find("1305-gamedata.base")!));
+    }
+
+    [Fact]
+    public void Another_factions_character_in_the_squads_is_passed_over()
+    {
+        var pacifier = Man("12-base", "Pacifier", 1);
+        pacifier.References["faction"] = [new FcsReference("9-base", 0, 0, 0)];
+        var own = Man("13-base", "Thug", 10);
+        own.References["faction"] = [new FcsReference("1-base", 0, 0, 0)];
+
+        var source = SourceIn(Faction("1-base", "Thugs", "2-base"), Campaign("2-base", 0, "4-base"), SquadOf("4-base", "10-base", "12-base", "13-base"),
+            Man("10-base", "Boss", 40), pacifier, own);
+
+        Assert.Equal(new CaptainSource("4-base", "10-base", "13-base"), source);
     }
 
     [Fact]

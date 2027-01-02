@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.161",
+    "lines": [
+      "A reckoning's captains and recruits now always come from the faction's own people, and factions that never raid, such as guild branches, realtors and slaves, no longer send one."
+    ]
+  },
+  {
     "version": "0.4.160",
     "lines": [
       "A faction's first reckoning now sends its strongest fighters as the three captains and its weakest as their recruits, so no faction brings elites as its rank and file. The Hungry Bandits send one too.",

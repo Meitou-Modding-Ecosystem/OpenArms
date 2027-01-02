@@ -52,6 +52,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
         foreach (var (holder, faction) in book.Stale(world.GameHours)) Reckon(world, holder, faction);
         foreach (var (holder, faction) in book.Due(rules, world.GameHours)) Reckon(world, holder, faction);
+        foreach (var (holder, faction) in book.AwaitingLeader()) CatchUp(world, holder, faction);
     }
 
     public void Write(Stream stream) => book.Write(stream);
@@ -84,7 +85,8 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     void Reckon(World world, int holder, int faction)
     {
-        if (Raid(world, faction) is not { } campaign || Population(world) is not { } system)
+        var leader = LastReckoning(holder, faction) ? Leader(world, faction) : null;
+        if ((leader?.Raid ?? Raid(world, faction)) is not { } campaign || Population(world) is not { } system)
         {
             Open(world, holder, faction);
             return;
@@ -99,8 +101,14 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
         bool again = book.Find(holder, faction)?.Reckoning is not null;
         book.Ask(holder, faction, new Reckoning(campaign, town, world.GameHours));
-        if (!again) Tell(world, holder, ModText.Format(ComingNotice, FactionName(faction)));
+        if (leader is not null) book.MeetLeader(holder, faction);
+        if (!again) Tell(world, holder, ModText.Format(leader?.Coming ?? ComingNotice, FactionName(faction)));
     }
+
+    /// <summary>
+    /// Whether the next reckoning of a standing is its last, the one a named leader leads.
+    /// </summary>
+    bool LastReckoning(int holder, int faction) => book.TierOf(holder, faction) == WardenRules.TopTier - 1;
 
     /// <summary>
     /// Opens a standing's next tier with no raid, and says so.
@@ -127,6 +135,48 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
         else Tell(world, holder, ModText.Format(LostNotice, name, Ui.CaptivePanel.Whole(settings().LossPercent)));
     }
 
+    #endregion
+
+    #region Leaders
+
+    /// <summary>
+    /// Sends a faction's named leader once to a standing that reached the top tier before he existed, as soon as its holder has the faction's
+    /// people in its cages or on its poles again; a leader who is dead or held can't come any more. His raid opens and costs nothing.
+    /// </summary>
+    void CatchUp(World world, int holder, int faction)
+    {
+        if (LeaderOf(world, faction) is not { } leader || Population(world) is not { } system || system.CampaignOf(leader.Raid) is null) return;
+        if (!world.Uniques.IsAlive(leader.Character))
+        {
+            book.MeetLeader(holder, faction);
+            return;
+        }
+
+        if (HoldingTown(world, holder, faction) is not { } town) return;
+        if (!system.RequestCampaign(world, faction, leader.Raid, CampaignTown.OfPlayer(town))) return;
+
+        book.MeetLeader(holder, faction);
+        Tell(world, holder, ModText.Format(leader.Coming, FactionName(faction)));
+    }
+
+    /// <summary>
+    /// The named leader who can lead a faction's raid now: one whose raid is in the game and who is free and alive; null for none.
+    /// </summary>
+    RaidLeader? Leader(World world, int faction) =>
+        LeaderOf(world, faction) is { } leader && Population(world)?.CampaignOf(leader.Raid) is not null && world.Uniques.IsAlive(leader.Character)
+            ? leader
+            : null;
+
+    /// <summary>
+    /// A faction's named leader, alive or not; null for none.
+    /// </summary>
+    RaidLeader? LeaderOf(World world, int faction) =>
+        population() is { } data && faction >= 0 && faction < data.Factions.Count ? RaidLeaders.Of(data.Factions[faction].Id) : null;
+
+    #endregion
+
+    #region Raids
+
     /// <summary>
     /// The raid a faction sends: the first town assault in its campaign list, or null when it has none.
     /// </summary>
@@ -149,7 +199,13 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// The outpost a reckoning targets: the one of <paramref name="holder"/> holding most captives of <paramref name="faction"/> in cages and on
     /// poles, else <paramref name="holder"/>'s first outpost; null when it has none.
     /// </summary>
-    public static int? TargetTown(World world, int holder, int faction)
+    public static int? TargetTown(World world, int holder, int faction) =>
+        HoldingTown(world, holder, faction) ?? world.Buildings.Towns.FirstOrDefault(t => t.Owner == holder)?.Number;
+
+    /// <summary>
+    /// The outpost of <paramref name="holder"/> holding most captives of <paramref name="faction"/> in cages and on poles; null when it holds none.
+    /// </summary>
+    public static int? HoldingTown(World world, int holder, int faction)
     {
         var counts = new SortedDictionary<int, int>();
         var table = world.Characters;
@@ -161,9 +217,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
             counts[town] = counts.GetValueOrDefault(town) + 1;
         }
 
-        if (counts.Count > 0) return counts.MaxBy(t => t.Value).Key;
-
-        return world.Buildings.Towns.FirstOrDefault(t => t.Owner == holder)?.Number;
+        return counts.Count > 0 ? counts.MaxBy(t => t.Value).Key : null;
     }
 
     /// <summary>

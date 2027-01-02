@@ -90,7 +90,7 @@ public static class Captains
     /// One log line per faction's captains: "hunt captains, {faction}: captains {elite} from {squad}, recruits {recruit}", each name with its
     /// record id (a name the game makes up as it spawns, such as <c>/GENNAME/</c>, shows as such).
     /// </summary>
-    public static IEnumerable<string> Picks(GameDatabase db) => Made.Select(c =>
+    public static IEnumerable<string> Picks(GameDatabase db, IEnumerable<RaidLeader> made) => made.Select(c =>
         $"hunt captains, {Label(db, c.Faction)}: captains {Label(db, c.From)} from {Label(db, c.FromBand)}, recruits {Label(db, c.Recruits![0].Character)}");
 
     /// <summary>

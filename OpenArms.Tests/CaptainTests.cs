@@ -66,7 +66,7 @@ public sealed class CaptainTests
         Assert.True(Captains.Are(captains));
         Assert.False(Captains.Are(RaidLeaders.DustKingsServants));
         Assert.Equal(["hunt captains, Hungry Bandits (9-base): captains Hungry boss (22-base) from Hungry bandit raiders (21-base), recruits Hungry bandit (23-base)"],
-            Captains.Picks(Game()));
+            Captains.Picks(Game(), made));
     }
 
     static FcsRecord Man(string id, string name, int combat, bool unique = false)

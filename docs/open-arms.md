@@ -633,6 +633,8 @@ too ([Picking up slaves](#picking-up-slaves)).
 - It carries the slave on with the caravan and puts it down once the slave can walk and is 5 m from where it was lifted: with the game's Put
   Down when it regards the slave as friendly, else it lets go, since the game's Put Down knocks out a body its carrier does not regard as friendly.
   A slave still on its shoulder at the end of the trip is put down at the desk.
+- A slave on its shoulder when it reaches the slaver, borrower or jail is let go of at once (`SlaveCarry.Free`) and sold, lent or handed in
+  with the rest: the game cages or hands over no body on a shoulder. One the dealer or jail did not take is put down.
 - A carried slave's duty is not restarted while it rides; one running away is not carried.
 
 ### Slaves who can't walk

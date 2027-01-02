@@ -1,6 +1,8 @@
 using System.Numerics;
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay;
+using Meitou.Simulation.Bodies;
+using Meitou.Simulation.Carrying;
 using Meitou.Simulation;
 using Meitou.Simulation.Items;
 using Meitou.Simulation.Locks;
@@ -113,6 +115,25 @@ public sealed class JailTests
         Assert.DoesNotContain(irons, bandit.Inventory.Items);
         Assert.Contains(irons, world.Characters.Cold(slot)!.Inventory!.Items);
         Assert.Equal(("main", false), (irons.Section, irons.Lock!.Locked));
+    }
+
+    [Fact]
+    public void A_prisoner_on_the_overseers_shoulder_is_let_go_of_and_caged()
+    {
+        using var world = new World(new WorldSettings { Seed = 7, PublishSnapshots = false }, new OpenGroundWalkability((_, _) => 0));
+        world.AddSystem(new CarrySystem(GameConstants.Default, BodyOptions.Default));
+        world.Player.Faction = 2;
+        var taban = new CharacterCold { Name = "Taban", Faction = 2, IsPlayer = true };
+        var overseer = world.Characters.Spawn(new CharacterHot { Health = 100 }, taban, 0);
+        var samurai = new CharacterCold { Name = "Samurai Police", Faction = 0, SlaveState = 1, SlaveOwner = 2, CarriedBy = overseer };
+        var prisoner = world.Characters.Spawn(new CharacterHot { Health = 100 }, samurai, 0);
+        taban.Carrying = prisoner;
+        var cage = new Fixture { Id = "cell", Building = "police", Kind = FixtureKind.Cage, Owner = 0, Position = new Vector3(10, 0, 10) };
+        world.Characters.TryResolveNext(overseer, out int slot);
+
+        Assert.Equal(0, Jails.Jail(world, null, slot, prisoner, cage));
+        Assert.True(samurai.IsImprisoned);
+        Assert.Equal((CharacterId.None, CharacterId.None), (samurai.CarriedBy, taban.Carrying));
     }
 
     [Fact]

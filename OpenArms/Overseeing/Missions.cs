@@ -942,7 +942,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
-        Deal(world, board, desk, overseer, them);
+        Deal(world, board, desk, overseer, trip, them);
     }
 
     /// <summary>
@@ -1130,12 +1130,14 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         place is not null && (place != announced || since >= AnnounceHours);
 
     /// <summary>
-    /// Sells or lends the caravan's slaves to the dealer it reached, then heads home; rests when the dealer took nobody.
+    /// Sells or lends the caravan's slaves to the dealer it reached, the one on the overseer's shoulder too, then heads home; rests when the dealer
+    /// took nobody. One the dealer did not take is put down.
     /// </summary>
-    void Deal(World world, OverseerBoard board, Desk desk, CharacterId overseer, CharacterId them)
+    void Deal(World world, OverseerBoard board, Desk desk, CharacterId overseer, Trip trip, CharacterId them)
     {
         long dealt = desk.Mission == Mission.Market ? SlaveSale.SellTo(world, them, FactionOf(world, desk))
             : Loans.LendTo(world, board, them, population()?.Relations, FactionOf(world, desk));
+        PutDown(world, overseer, trip);
         string dealer = world.Characters.NameOf(them);
         if (RestsAfter(dealt))
         {
@@ -1434,15 +1436,16 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
-    /// Hands the caravan's prisoners in at the jail (<see cref="Jails.HandOver"/>), then heads home; rests when the jail took nobody.
+    /// Hands the caravan's prisoners in at the jail (<see cref="Jails.HandOver"/>), the one on the overseer's shoulder too, then heads home; rests
+    /// when the jail took nobody. One the jail did not take is put down.
     /// </summary>
     void HandIn(World world, Desk desk, CharacterId overseer, Trip trip, Fixture cage, List<PenSight> sights)
     {
         if (population() is not { } pop || !world.Characters.TryResolveNext(overseer, out int slot)) return;
 
-        PutDown(world, overseer, trip);
         var prisoners = sights.Where(s => desk.Goes(s.Pen) && s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone).Select(s => s.Out).ToList();
         var (jailed, paid) = Jails.HandOver(world, pop, pop.Relations, slot, cage, prisoners);
+        PutDown(world, overseer, trip);
         string place = trip.Place ?? "town";
         if (RestsAfter(jailed))
         {

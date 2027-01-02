@@ -215,6 +215,17 @@ public static class SlaveCarry
     }
 
     /// <summary>
+    /// Lets the one carrying <paramref name="slave"/> let go of it where it stands, at once (MeitouClient <c>CarrySystem.LetGo</c>): a body on a
+    /// shoulder can't be caged or handed over, and the game's put-down takes a while. False when nobody carries it.
+    /// </summary>
+    public static bool Free(World world, CharacterCold slave)
+    {
+        if (slave.CarriedBy.IsNone || !world.Characters.TryResolveNext(slave.CarriedBy, out int carrier)) return false;
+
+        return world.SystemOf<CarrySystem>()?.LetGo(world, carrier) == true;
+    }
+
+    /// <summary>
     /// Puts the carried slave down: with the game's put-down when the overseer regards it as friendly, else let go of where it stands, since the
     /// game's put-down knocks out a body its carrier does not regard as friendly.
     /// </summary>

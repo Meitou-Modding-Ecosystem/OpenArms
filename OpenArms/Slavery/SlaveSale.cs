@@ -119,7 +119,7 @@ public static class SlaveSale
     }
 
     /// <summary>
-    /// Hands one slave to the slaver: its slave, obeying its squad, out of the player's cage if it was in one; answers its price.
+    /// Hands one slave to the slaver, let go of when carried (<see cref="Overseeing.SlaveCarry.Free"/>): its slave, obeying its squad, out of the player's cage if it was in one; answers its price.
     /// </summary>
     static long Hand(World world, int slot, CharacterCold buyer, int seller)
     {
@@ -127,6 +127,7 @@ public static class SlaveSale
 
         long price = PriceOf(c);
         Warden.WardenNotes.Add(world, seller, c);
+        Overseeing.SlaveCarry.Free(world, c);
         FixtureRegistry.Enslave(world, c, buyer.Faction, buyer.SquadId);
         if (buyer.SquadId < 0) Unmaster(c);
         if (c.IsImprisoned) world.Fixtures.Release(world, world.Characters.IdOf(slot), seller);

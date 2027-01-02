@@ -81,6 +81,7 @@ public static class PrisonerDialogue
             (c.Armed, 0), (c.Captive, 0)));
         roots.AddRange(CaravanRoots(b, c));
         RebootLines(b, panel);
+        roots.AddRange(ManRoots(b, c, join));
 
         package.References["dialogs"] = [.. roots.Select(r => new FcsReference(r, TalkToMe, 0, 0))];
         return b.Records;
@@ -148,7 +149,15 @@ public static class PrisonerDialogue
     /// One category's offer: the opening, then the player's offer (resting six hours) or leaving; the offer gets an acceptance, which the player
     /// answers with the recruit line, a refusal, or a strength refusal (docs/open-arms.md "Strength"). Their conditions leave one answer.
     /// </summary>
-    static string OfferRoot(Builder b, Conditions c, Category category, OfferLines lines, string join)
+    static string OfferRoot(Builder b, Conditions c, Category category, OfferLines lines, string join) =>
+        OfferRoot(b, c, category, lines, join, $"Open Arms: offer, {category}", CaptiveBonus, (c.Category, (int)category));
+
+    /// <summary>
+    /// An offer as <see cref="OfferRoot(Builder, Conditions, Category, OfferLines, string)"/> makes it, under <paramref name="name"/>, scoring
+    /// <paramref name="bonus"/>, with <paramref name="more"/> conditions on top of the captive's; its strength refusal is <paramref name="category"/>'s.
+    /// </summary>
+    static string OfferRoot(Builder b, Conditions c, Category category, OfferLines lines, string join, string name, int bonus,
+        params (string Condition, int Value)[] more)
     {
         var welcome = b.Line(Player, lines.Welcome);
         b.Records.First(r => r.StringId == welcome).References["effects"] = [new FcsReference(join, 0, 0, 0)];
@@ -159,8 +168,26 @@ public static class PrisonerDialogue
         b.Records.First(r => r.StringId == offer).Ints["repetition limit"] = SixHours;
 
         var opening = b.Line(Me, lines.Opening, offer, TalkLine(b, c), EnslaveLine(b, c), b.Line(Player, Lines.Leave));
-        var conditions = new[] { (c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), (c.Category, (int)category) };
-        return b.Root($"Open Arms: offer, {category}", opening, CaptiveBonus, c.Voice, conditions);
+        (string, int)[] conditions = [(c.Imprisoned, 1), (c.Captive, 1), (c.Secured, 1), (c.Armed, 0), .. more];
+        return b.Root(name, opening, bonus, c.Voice, conditions);
+    }
+
+    /// <summary>
+    /// Each named raid man's own offer (<see cref="Warden.RaidLeaders.Men"/>): his caged lines open it, the player offers and welcomes in the bandits'
+    /// words, and he accepts or refuses in his own. Tested on 5241 and outscoring every category's offer; made after every other record, so the
+    /// records before keep their ids.
+    /// </summary>
+    static IEnumerable<string> ManRoots(Builder b, Conditions c, string join)
+    {
+        var man = b.Condition(PrisonerChecks.RaidManIs);
+        var bandit = Lines.Offers[Category.Bandit];
+        foreach (var (raid, number) in Warden.RaidLeaders.Men.Select((m, i) => (m, i + 1)))
+        {
+            var voice = raid.Voice;
+            var lines = new OfferLines(voice.Caged, bandit.Offer, voice.Accept, bandit.Welcome, voice.Refuse);
+            yield return OfferRoot(b, c, Category.Bandit, lines, join, $"Open Arms: offer, {raid.Leader.Key} {number}", CaptiveBonus + 3,
+                (man, number));
+        }
     }
 
     /// <summary>

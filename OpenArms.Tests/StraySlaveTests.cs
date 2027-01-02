@@ -33,12 +33,16 @@ public sealed class StraySlaveTests
         var board = Board(world);
         var pen = board.AllPens.Single();
         pen.Slave = world.LastingIds.GetOrGive(Spawn(world, "Free bandit", Stranger, new Vector3(5000, 0, 0))).Value;
+        pen.Caravan = CaravanKind.Follow;
+        pen.Away = true;
         var stray = Slave(world, new Vector3(20, 0, 0));
         var lines = new List<string>();
 
         StraySlaves.Step(world, new GameDatabase(), board, lines.Add);
 
         Assert.Equal(world.LastingIds.GetOrGive(stray).Value, pen.Slave);
+        Assert.Equal(CaravanKind.Home, pen.Caravan);
+        Assert.False(pen.Away);
         Assert.Contains(lines, l => l.StartsWith("stray: Stray had no cage", StringComparison.Ordinal));
     }
 

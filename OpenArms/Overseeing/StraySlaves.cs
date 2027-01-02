@@ -24,9 +24,20 @@ public static class StraySlaves
         {
             if (Home(world, board, at) is not { } home) continue;
 
-            home.Pen.Slave = lasting;
+            TakeIn(home.Pen, lasting);
             log?.Invoke($"stray: {world.Characters.NameOf(stray)} had no cage to go home to; the desk by {PenSight.SiteName(world, data, home.Desk.Site)} takes it into its cage {home.Pen.Cage}");
         }
+    }
+
+    /// <summary>
+    /// Makes the pen the stray's home: the stray stays at home (no caravan), so it is brought into its cage rather than taken on the trip its last
+    /// slave was set for, a sale or a jail among them.
+    /// </summary>
+    public static void TakeIn(Pen pen, ulong stray)
+    {
+        pen.Slave = stray;
+        pen.Caravan = CaravanKind.Home;
+        pen.Away = false;
     }
 
     /// <summary>
@@ -66,7 +77,8 @@ public static class StraySlaves
             .OrderBy(d => Vector3.Distance(d.Site!.Position, at));
         foreach (var (desk, _) in desks)
         {
-            if (desk.Pens.FirstOrDefault(p => Takes(world, p)) is { } pen) return (desk, pen);
+            var open = desk.Pens.Where(p => Takes(world, p)).ToList();
+            if ((open.FirstOrDefault(p => !p.Follows) ?? open.FirstOrDefault()) is { } pen) return (desk, pen);
         }
 
         return null;

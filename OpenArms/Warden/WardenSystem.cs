@@ -200,7 +200,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     void Beat(int holder, int faction, string campaign)
     {
-        if (RaidLeaders.All.FirstOrDefault(l => l.Raid == campaign) is { } leader) book.Find(holder, faction)?.Beaten.Add(leader.Key);
+        if (RaidLeaders.Every.FirstOrDefault(l => l.Raid == campaign) is { } leader) book.Find(holder, faction)?.Beaten.Add(leader.Key);
     }
 
     /// <summary>

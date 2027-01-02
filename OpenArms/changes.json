@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.157",
+    "lines": [
+      "Every faction now sends its own war band for its first reckoning. A runner warns you, three of their best talk about who has been caging their people, and then they attack."
+    ]
+  },
+  {
     "version": "0.4.156",
     "lines": [
       "A reckoning now lasts until four hours after the fighting starts, and twelve hours at most, before it gives up."

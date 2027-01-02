@@ -24,7 +24,7 @@ public static class LeaderRecords
     public static List<FcsRecord> Build(GameDatabase db, IReadOnlySet<string> attached)
     {
         var records = new List<FcsRecord>();
-        foreach (var leader in RaidLeaders.All)
+        foreach (var leader in RaidLeaders.All.Concat(GenericLeaders.Find(db)))
             if (Usable(db, leader)) records.AddRange(Build(db, leader, attached.Contains(leader.From)));
 
         return records;
@@ -67,7 +67,7 @@ public static class LeaderRecords
     static FcsRecord Character(GameDatabase db, RaidLeader leader, string id, string name, bool prisonerLines, bool ownPackage)
     {
         var record = RecordCopy.Of(db.Find(leader.From)!, id, name);
-        record.Bools["unique"] = true;
+        record.Bools["unique"] = leader.Unique;
         if (leader.Combat is { } combat) record.Ints["combat stats"] = combat;
 
         var packages = record.References.GetValueOrDefault(DialogueAttach.CharacterList) ?? [];

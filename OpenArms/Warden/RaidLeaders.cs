@@ -63,6 +63,12 @@ public sealed record RaidLeader(
     public int Tier { get; init; } = WardenRules.TopTier - 1;
 
     /// <summary>
+    /// Whether he and his fellows are unique characters, made once and never again: a named leader is, a generic one is made for every
+    /// reckoning.
+    /// </summary>
+    public bool Unique { get; init; } = true;
+
+    /// <summary>
     /// The named men of his band beside him, copies of <see cref="From"/> under their own names, one each in his band.
     /// </summary>
     public Fellow[] Fellows { get; init; } = [];
@@ -436,16 +442,26 @@ public static class RaidLeaders
     /// <summary>
     /// The leader of the last reckoning of the faction with record id <paramref name="faction"/>, or null.
     /// </summary>
-    public static RaidLeader? Of(string? faction) => faction is null ? null : All.FirstOrDefault(l => l.Faction == faction && l.Last);
+    public static RaidLeader? Of(string? faction) => faction is null ? null : Every.FirstOrDefault(l => l.Faction == faction && l.Last);
+
+    /// <summary>
+    /// Every leader: the named ones, then the generic ones of the running load order (<see cref="GenericLeaders.Made"/>).
+    /// </summary>
+    public static IEnumerable<RaidLeader> Every => [.. All, .. GenericLeaders.Made];
+
+    /// <summary>
+    /// The leader with key <paramref name="key"/>, or null.
+    /// </summary>
+    public static RaidLeader? ByKey(string? key) => Every.FirstOrDefault(l => l.Key == key);
 
     /// <summary>
     /// The leader of the reckoning at <paramref name="tier"/> of the faction with record id <paramref name="faction"/>, or null.
     /// </summary>
     public static RaidLeader? Of(string? faction, int tier) =>
-        faction is null ? null : All.FirstOrDefault(l => l.Faction == faction && l.Tier == tier);
+        faction is null ? null : Every.FirstOrDefault(l => l.Faction == faction && l.Tier == tier);
 
     /// <summary>
     /// Every text the leaders say.
     /// </summary>
-    public static IEnumerable<string> Lines() => All.SelectMany(l => l.Lines());
+    public static IEnumerable<string> Lines() => [.. All.SelectMany(l => l.Lines()), .. GenericLeaders.Lines()];
 }

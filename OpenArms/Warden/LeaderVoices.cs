@@ -226,7 +226,7 @@ public sealed class LeaderVoices(Func<PopulationData?> population)
         {
             foreach (var key in standing.Beaten)
             {
-                if (RaidLeaders.All.FirstOrDefault(l => l.Key == key) is not { Chatter.Length: > 0 } leader) continue;
+                if (RaidLeaders.ByKey(key) is not { Chatter.Length: > 0 } leader) continue;
                 if (!Speaks(Key(key, holder, hour), ChatterChance)) continue;
 
                 var held = Prisoners(world, holder, faction);

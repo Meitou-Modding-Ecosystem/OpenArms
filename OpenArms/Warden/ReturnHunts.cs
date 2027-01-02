@@ -149,7 +149,7 @@ public sealed class ReturnHunts(string mod, Func<PopulationData?> population, Ri
         foreach (var hunt in book.Hunts) rivalry.Renew(world, hunt.Key, hunt.Faction);
         foreach (var (key, standing) in book.Standings)
             foreach (string leaderKey in standing.Beaten)
-                if (RaidLeaders.All.FirstOrDefault(l => l.Key == leaderKey) is { } leader) Offer(world, book, key.Holder, key.Faction, leader);
+                if (RaidLeaders.ByKey(leaderKey) is { } leader) Offer(world, book, key.Holder, key.Faction, leader);
     }
 
     /// <summary>
@@ -314,7 +314,7 @@ public sealed class ReturnHunts(string mod, Func<PopulationData?> population, Ri
     /// <summary>
     /// The leader a hunt was sent for.
     /// </summary>
-    static RaidLeader? Leader(Hunt hunt) => RaidLeaders.All.FirstOrDefault(l => l.Key == hunt.Leader);
+    static RaidLeader? Leader(Hunt hunt) => RaidLeaders.ByKey(hunt.Leader);
 
     /// <summary>
     /// How far a character stands from a point on the ground; infinity when it is not in the world.

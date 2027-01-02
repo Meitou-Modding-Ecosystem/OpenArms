@@ -263,6 +263,15 @@ upper cap. Each reckoning writes its sum to the mod's log, e.g. `reckoning size,
 band as made 12, brings 42`. A reckoning the game gathers itself (an unstaged leader's or a faction's own raid) is not scaled; its log line
 gives its `num forces` and the raid size setting.
 
+### Generic reckonings
+
+Every faction with a town assault and no named leader for the first tier (`GenericLeaders`) gets a first reckoning of its own, made in the
+data phase from the load order: a War Captain with a Tracker and an Enforcer, copied from the first squad of the faction's first town assault
+(its leader), with six to ten of that squad's first fighter, staged like Moe's (runner, stand-off spot, talk about who has been imprisoning their
+people, then the attack) and priced and scaled the same way. They are not unique: every such reckoning brings them anew. Their home is the
+faction's town nearest the outpost. Each faction's records sit in a block of 100 from 1,000,000 picked by an FNV-1a hash of its record id, so
+its ids do not depend on what else is loaded; of two factions whose blocks meet, the first by record id keeps it and the other has none.
+
 ### Reckoning points
 
 A reckoning's men are priced on the War Orchestration Point Buy (SquadArena `results/point-refit`, the formula in "Strength") in the gear they

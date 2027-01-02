@@ -58,7 +58,7 @@ public static class OpenArmsData
     /// How many named raid leaders the file makes (docs/open-arms.md "Raid leaders").
     /// </summary>
     public static int LeaderCount(FcsFile file) =>
-        Warden.RaidLeaders.All.Count(l => file.Records.Any(r => r.StringId == l.Raid));
+        Warden.RaidLeaders.Every.Count(l => file.Records.Any(r => r.StringId == l.Raid));
 
     /// <summary>
     /// How many characters and squads the file changes.

@@ -106,7 +106,8 @@ public sealed class Staging
 /// </summary>
 /// <param name="mod">The mod's id, in whose name the runner and the band are held.</param>
 /// <param name="population">The population's data.</param>
-public sealed class RaidStage(string mod, Func<PopulationData?> population)
+/// <param name="log">Where the band's size sum goes (<see cref="ReckoningSize"/>).</param>
+public sealed class RaidStage(string mod, Func<PopulationData?> population, Action<string>? log = null)
 {
     /// <summary>
     /// Game seconds the runner's and the band's platoons get to load before the raid comes without its stage.
@@ -210,12 +211,29 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
 
         s.HeraldChain = Dialogue(world)?.StartChain(world, [.. arrival.Herald.Select(line => Turn(runner, line, large: true))], Chained) ?? 0;
         s.RunnerLeft = world.GameHours;
-        s.Band = system.SpawnPlatoon(world, s.Faction, leader.Band, Home(data, leader)?.Index ?? -1, s.Far, 0, 300);
+        var (template, cap) = BandFor(world, system, data, leader, s);
+        s.Band = system.SpawnPlatoon(world, s.Faction, template, Home(data, leader)?.Index ?? -1, s.Far, 0, 300, 0, cap);
         if (s.Band < 0) return true;
 
         PopulationSystem.HoldPlatoon(world, s.Band, mod, true);
         Next(world, s, StagePhase.Approach);
         return false;
+    }
+
+    /// <summary>
+    /// The band to spawn and its member cap (0: none): the band as made, or its scaled band capped at <see cref="ReckoningSize.Men"/> where the
+    /// outpost's defenders call for more. Logs the sum.
+    /// </summary>
+    (string Template, int Cap) BandFor(World world, PopulationSystem system, PopulationData data, RaidLeader leader, Staging s)
+    {
+        float squadSize = system.Settings.SquadSizeMultiplier;
+        int asMade = ReckoningSize.AsMade(leader, squadSize);
+        if (world.Buildings.FindTown(s.Town) is not { } outpost) return (leader.Band, 0);
+
+        int defenders = ReckoningSize.Defenders(world, data, s.Holder, s.Faction, Flat(outpost.Position), outpost.Radius);
+        int men = ReckoningSize.Men(defenders, squadSize, asMade);
+        log?.Invoke(ReckoningSize.Sum(leader.Key, outpost.Name, defenders, squadSize, asMade, men));
+        return men > asMade && leader.Recruits is not null ? (leader.ScaledBand, men) : (leader.Band, 0);
     }
 
     /// <summary>
@@ -241,10 +259,22 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
     }
 
     /// <summary>
-    /// The talk's end: its chain is done (or was lost to a load) or it ran out of time.
+    /// The talk's end: its chain is done (or was lost to a load) or it ran out of time. Until then the band is held at its spot: a held band's own
+    /// AI walks it home, so once any man has strayed from the spot the whole band is ordered back to it.
     /// </summary>
-    bool Talked(World world, Staging s) =>
-        Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds;
+    bool Talked(World world, Staging s)
+    {
+        if (Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds) return true;
+
+        var men = Members(world, s.Band);
+        if (Strayed(men.Select(m => Distance(world, m, s.Stand)))) Order(world, s, men, s.Stand, Spread);
+        return false;
+    }
+
+    /// <summary>
+    /// Whether any man, at <paramref name="distances"/> from the spot, is further from it than the band's spread leaves room for.
+    /// </summary>
+    public static bool Strayed(IEnumerable<float> distances) => distances.Any(d => d > Near + 2 * Spread);
 
     /// <summary>
     /// Sends the runner off once he has cried the raid, and takes him out of the world once he has run long enough.

@@ -19,19 +19,26 @@ namespace OpenArms.Warden;
 /// <param name="strength">Each played faction's strength, for the credit's farming guard.</param>
 /// <param name="population">The population's data: faction names and campaign lists.</param>
 /// <param name="mod">The mod's id, in whose name staged raids hold their runners and bands (<see cref="RaidStage"/>).</param>
+/// <param name="log">The mod's log: each reckoning's size sum.</param>
+/// <param name="rivalry">Rivalry Core, for return hunts; null without it.</param>
 public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings, FactionStrength strength, Func<PopulationData?> population,
-    string mod = "open.arms")
+    string mod = "open.arms", Action<string>? log = null, RivalryLink? rivalry = null)
     : IRaidObserver, IModSaveData
 {
     /// <summary>
     /// What puts named leaders' raids on stage.
     /// </summary>
-    readonly RaidStage _stage = new(mod, population);
+    readonly RaidStage _stage = new(mod, population, log);
 
     /// <summary>
     /// The named raid men's own words.
     /// </summary>
     readonly LeaderVoices _voices = new(population);
+
+    /// <summary>
+    /// What sends beaten leaders' men back for their holders.
+    /// </summary>
+    readonly ReturnHunts _hunts = new(mod, population, rivalry, Tell);
 
     #region Ticking
 
@@ -58,9 +65,11 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
         Credit(world);
         Stage(world);
         _voices.Step(world, book);
+        _hunts.Step(world, book);
         if (world.GameHours - _lastCheck < CheckHours) return;
 
         _lastCheck = world.GameHours;
+        _hunts.Hourly(world, book);
         var rules = settings();
         if (!rules.On) return;
 
@@ -116,6 +125,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
             Open(world, holder, faction);
             return;
         }
+        else LogGathered(system, campaign, town);
 
         bool again = book.Find(holder, faction)?.Reckoning is not null;
         book.Ask(holder, faction, new Reckoning(campaign, town, world.GameHours));
@@ -141,6 +151,18 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
             if (!system.RequestCampaign(world, staging.Faction, campaign, CampaignTown.OfPlayer(staging.Town))) Open(world, staging.Holder, staging.Faction);
         }
+    }
+
+    /// <summary>
+    /// Logs the size of a reckoning the game gathers itself: its campaign's <c>num forces</c> times the raid size setting. It is not scaled to the
+    /// outpost; only a staged band is (<see cref="ReckoningSize"/>).
+    /// </summary>
+    void LogGathered(PopulationSystem system, string campaign, int town)
+    {
+        if (log is null || system.CampaignOf(campaign) is not { } c) return;
+
+        float raidSize = system.Settings.RaidSizeMult;
+        log(FormattableString.Invariant($"reckoning size, {c.Name} at outpost {town}: num forces {c.NumForces} x raid size {raidSize}, gathered by the game, not scaled"));
     }
 
     /// <summary>
@@ -196,6 +218,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
         if (HoldingTown(world, holder, faction) is not { } town) return;
         if (!system.RequestCampaign(world, faction, leader.Raid, CampaignTown.OfPlayer(town))) return;
+        LogGathered(system, leader.Raid, town);
 
         book.MeetLeader(holder, faction);
         Tell(world, holder, ModText.Format(leader.Coming, FactionName(faction)));

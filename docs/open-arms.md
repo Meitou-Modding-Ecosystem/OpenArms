@@ -212,7 +212,7 @@ fellows from 5, his lines from 10. Saves hold these ids, so they never change. A
   size setting, as any raid's do.
 - The raid is won or lost as any reckoning: the tier opens when the raid is beaten, whatever becomes of the leader.
 - **Dust Bandits, tier 0 (floor 80):** Moe (6100), Larry (6105) and Curly (6106), the Dust Prince's servants. They are unique copies of the Dust
-  bandit with combat stats 38, about 300 points each (three plain Dust Bandits). Their band (6101) is the three and six Dust bandits, and their raid
+  bandit with combat stats 38, about 300 points each (three plain Dust Bandits). Their band (6101) is the three and six to ten Dust Bandits, and their raid
   (6103) gathers 8.
 - **Dust Bandits, tier 3 (floor 20):** the Dust Prince (6000), the Dust King's son. He is a copy of the Dust King with his own words for nine of
   his father's dialogues. His band is the Dust King's raiding party with him at its head, filled up with Dust Bandit squads to 30. A standing that
@@ -240,8 +240,10 @@ A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book)
 1. A runner (the Runners faction, 6990 to 6992: a shackled copy of the game's Slave) spawns past the stand-off spot and runs to the gate. The
    mod keeps his faction at relation 0 and at peace with the holder and the player, so nobody shoots him. At the gate he cries the raid (large
    interrupting bubbles, written to the dialogue log), runs off and is taken out of the world after 90 game seconds.
-2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name. It walks to the spot.
-3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). Then the hold is released and the
+2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name, sized as in
+   "Reckoning size" below. It walks to the spot.
+3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). A man who strays more than
+   27 m from the spot sends the band back to it. Then the hold is released and the
    raid is asked for. The campaign takes the band over, led by the leader.
 
 The stand-off spot (`StandOff`) is the first walkable point along the way from the outpost toward the home town, or along a turn of it, that
@@ -249,6 +251,33 @@ lies 20 m past the outpost's edge and past every turret's reach. A turret's reac
 largest height bonus. An outpost nobody is at gets the raid at once: if the runner or the band doesn't load within 240 game seconds, or
 the spot can't be found, the raid comes without its stage. Each step also moves on after a time limit. Speech chains are not saved, so a
 load during the talk sends the band in.
+
+### Reckoning size
+
+A staged band (`ReckoningSize`) brings at least 60% of the outpost's defenders times the squad size setting, rounded up, and never fewer than
+the band as made. Defenders are the living characters inside the outpost's radius who are not down or imprisoned and are either played or of
+a faction allied to the holder and hostile to the raiders. A bigger band spawns from the leader's scaled band (`RaidLeader.ScaledBand`, id 9
+in his block: his band with 1,000 of each recruit, in no raid's squads) with the spawn's member cap at that size, fellows first. There is no
+upper cap. Each reckoning writes its sum to the mod's log, e.g. `reckoning size, moe at Jetsom: 46 defenders x 0.6 x squad size 1.5 = 42,
+band as made 12, brings 42`. A reckoning the game gathers itself (an unstaged leader's or a faction's own raid) is not scaled; its log line
+gives its `num forces` and the raid size setting.
+
+### Return hunts
+
+Only with Rivalry Core (`rivalry.core` 0.6.6 to 0.6.x, optional, called by reflection in `Warden/RivalryLink.cs`). A leader with a `Returning`
+notice (Moe) comes back after a standing beat his reckoning (`WardenStanding.Beaten`), as long as one of his named men can come: alive, not
+imprisoned and in no squad in the world (the game makes a unique again only then, so one still walking home or recruited waits, and a dead or
+held one is left out of the band). `ReturnHunts`, once a game hour:
+
+1. The quarry is the holder's standing character the raiders' faction holds the largest Rivalry Core grudge against (none: no hunt).
+2. The hunt is proposed in Rivalry Core's queue for the one hostile party (source `open.arms.return`, key `<leader>@<holder>`, the grudge, the
+   faction's travel hours). Once it holds the slot it keeps it (a 6 h claim, renewed hourly) until it ends.
+3. After the travel hours (48 at most) the band spawns 2,200 to 3,400 units round the quarry, homed at the leader's home and held, and the
+   holder hears the notice. Its men run to the quarry and, within 150, attack it (its squad holds the quarry as an enemy).
+4. It ends when its men are all down, the quarry is down or gone, or after 24 h: the band goes back to the game and the slot is released, which
+   starts Rivalry Core's rest between hostile parties. Then it is proposed again, for as long as a named man can come.
+
+Those figures are Rivalry Core's own hit squad ones. A hunt is saved without its platoon, which a load finds again by its named men.
 
 ## Enslaving and gear
 

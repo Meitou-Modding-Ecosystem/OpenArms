@@ -49,6 +49,7 @@ public static class LeaderRecords
         for (int i = 0; i < leader.Fellows.Length; i++)
             records.Add(Character(db, leader, leader.FellowId(i), leader.Fellows[i].Name, prisonerLines, ownPackage: false));
         records.Add(Band(db, leader));
+        if (leader.Recruits is not null) records.Add(ScaledBand(db, leader));
         if (dialogues is not null) records.Add(Package(db, leader, dialogues));
         records.Add(Raid(db, leader));
         if (leader.Announce.Length > 0) records.Add(Announcement(leader, ids, lines));
@@ -89,6 +90,19 @@ public static class LeaderRecords
             ? [.. recruits.Select(m => new FcsReference(m.Character, m.Min, m.Max, 0))]
             : record.References.GetValueOrDefault("squad") ?? [];
         record.References["squad"] = [.. leader.Fellows.Select((_, i) => new FcsReference(leader.FellowId(i), 1, 1, 0)), .. members];
+        return record;
+    }
+
+    /// <summary>
+    /// His band made to grow: his band with each recruit entry at <see cref="ReckoningSize.Recruits"/>, which the spawn's member cap cuts down.
+    /// </summary>
+    static FcsRecord ScaledBand(GameDatabase db, RaidLeader leader)
+    {
+        var record = Band(db, leader);
+        record.StringId = leader.ScaledBand;
+        int fellows = leader.Fellows.Length;
+        record.References["squad"] =
+            [.. record.References["squad"].Select((m, i) => i < fellows ? m : m with { Value0 = ReckoningSize.Recruits, Value1 = ReckoningSize.Recruits })];
         return record;
     }
 

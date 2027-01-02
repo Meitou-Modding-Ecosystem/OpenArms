@@ -52,4 +52,12 @@ public sealed class StandOffTests
         Assert.True(StandOff.Clear(spot.Value, Vector2.Zero, 1250, EastTurret));
         Assert.Null(StandOff.Find(Vector2.Zero, 1250, EastTurret, new Vector2(10000, 0), _ => false));
     }
+
+    [Fact]
+    public void A_band_at_its_spot_is_left_to_talk_and_one_man_wandering_off_sends_it_back()
+    {
+        Assert.False(RaidStage.Strayed([0, RaidStage.Spread, 2 * RaidStage.Spread, RaidStage.Near + 2 * RaidStage.Spread]));
+        Assert.True(RaidStage.Strayed([0, RaidStage.Spread, RaidStage.Near + 2 * RaidStage.Spread + 1]));
+        Assert.False(RaidStage.Strayed([]));
+    }
 }

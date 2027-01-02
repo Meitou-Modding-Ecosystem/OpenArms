@@ -33,6 +33,16 @@ public sealed class Caravan
     public IReadOnlyDictionary<string, CharacterId> Leaders => _leaders;
 
     /// <summary>
+    /// The slaves out with each desk's caravan, by site id, replaced whole.
+    /// </summary>
+    volatile IReadOnlyDictionary<string, IReadOnlyList<CharacterId>> _slaves = new Dictionary<string, IReadOnlyList<CharacterId>>();
+
+    /// <summary>
+    /// The slaves out with each desk's caravan while it is out (let out, away with it and not on loan), by site id: its guards protect them.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<CharacterId>> Slaves => _slaves;
+
+    /// <summary>
     /// The site each overseer was told to work with its caravan, kept while it walks there or works it.
     /// </summary>
     readonly Dictionary<CharacterId, string> _assigned = [];
@@ -64,6 +74,7 @@ public sealed class Caravan
     public void Step(World world, OverseerBoard board, IReadOnlyList<PenSight> sights)
     {
         var leaders = new Dictionary<string, CharacterId>();
+        var slaves = new Dictionary<string, IReadOnlyList<CharacterId>>();
         foreach (var desk in board.Desks.Values)
         {
             var overseer = OverseerOf(world, desk.Site);
@@ -74,10 +85,14 @@ public sealed class Caravan
                 sight.Pen.Away = !sight.Pen.OnLoan && OverseerBoard.StaysAway(desk.Goes(sight.Pen), sight.Pen.Away, slaveOut, home);
             }
 
-            if (!overseer.IsNone && desk.Pens.Any(p => p.Away)) leaders[desk.Site] = overseer;
+            if (overseer.IsNone || !desk.Pens.Any(p => p.Away)) continue;
+
+            leaders[desk.Site] = overseer;
+            slaves[desk.Site] = [.. sights.Where(s => s.Desk == desk && s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone).Select(s => s.Out)];
         }
 
         _leaders = leaders;
+        _slaves = slaves;
         _nodes = Work(world, leaders);
         if (world.Tick % FeedEveryTicks == 0) Feed(world, sights, leaders);
     }

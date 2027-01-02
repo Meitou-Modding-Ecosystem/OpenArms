@@ -259,7 +259,8 @@ A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book)
 2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name, sized as in
    "Reckoning size" below. It walks to the spot.
 3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). A man who strays more than
-   27 m from the spot sends the band back to it. Then the hold is released and the
+   27 m from the spot sends the band back to it. Once any man of the band is in a fight, on the way or during the talk, the raid starts at
+   once. Then the hold is released and the
    raid is asked for. The campaign takes the band over, led by the leader.
 
 The stand-off spot (`StandOff`) is the first walkable point along the way from the outpost toward the home town, or along a turn of it, that

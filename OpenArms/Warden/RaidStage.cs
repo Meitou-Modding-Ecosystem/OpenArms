@@ -274,6 +274,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
         if (men.Count == 0) return seconds > LoadSeconds;
 
         Price(world, leader, s, men);
+        if (Fighting(world, men)) return true;
         var head = Speaker(world, men, leader, 0);
         if (head.IsNone || seconds > LoadSeconds + WalkSeconds) return true;
         if (Distance(world, head, s.Stand) > Near)
@@ -296,9 +297,22 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
         if (Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds) return true;
 
         var men = Members(world, s.Band);
+        if (Fighting(world, men)) return true;
         if (Strayed(men.Select(m => Distance(world, m, s.Stand)))) Order(world, s, men, s.Stand, Spread);
         return false;
     }
+
+    /// <summary>
+    /// Whether any man of the band is in a fight: then the raid starts at once, as ordering a fighting band back to its spot kept it fighting
+    /// outside until the raid timed out.
+    /// </summary>
+    static bool Fighting(World world, List<CharacterId> men) => AnyFighting(men.Select(m =>
+        world.Characters.TryResolveNext(m, out int slot) && world.Characters.Cold(slot) is { InCombat: true }));
+
+    /// <summary>
+    /// Whether any of the men, by whether each is in a fight, is in one.
+    /// </summary>
+    public static bool AnyFighting(IEnumerable<bool> inCombat) => inCombat.Any(f => f);
 
     /// <summary>
     /// Whether any man, at <paramref name="distances"/> from the spot, is further from it than the band's spread leaves room for.

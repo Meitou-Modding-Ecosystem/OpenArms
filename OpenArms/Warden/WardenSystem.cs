@@ -200,7 +200,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     void Beat(int holder, int faction, string campaign)
     {
-        if (RaidLeaders.All.FirstOrDefault(l => l.Raid == campaign) is { } leader) book.Find(holder, faction)?.Beaten.Add(leader.Key);
+        if (RaidLeaders.Every.FirstOrDefault(l => l.Raid == campaign) is { } leader) book.Find(holder, faction)?.Beaten.Add(leader.Key);
     }
 
     /// <summary>
@@ -230,9 +230,14 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     RaidLeader? Leader(World world, int faction, int tier) =>
         FactionId(faction) is { } id && RaidLeaders.Of(id, tier) is { } leader && Population(world)?.CampaignOf(leader.Raid) is not null
-        && world.Uniques.IsAlive(leader.Character) && Free(world, leader)
+        && world.Uniques.IsAlive(leader.Character) && Free(world, leader) && (leader.Home is not null || HasTown(faction))
             ? leader
             : null;
+
+    /// <summary>
+    /// Whether a faction holds a town its homeless band (the hunt captains) can come from and go back to.
+    /// </summary>
+    bool HasTown(int faction) => population() is { } data && data.Sites.Any(s => data.FactionOfSite(s.Index) == faction);
 
     /// <summary>
     /// Whether a leader is free: not held in a cage, on a pole or as a slave, and not in a played faction.

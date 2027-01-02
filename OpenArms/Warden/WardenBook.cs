@@ -201,10 +201,10 @@ public sealed class WardenBook
     #region Saving
 
     /// <summary>
-    /// The save layout: 5 adds <see cref="Hunts"/>, 4 adds <see cref="WardenStanding.Beaten"/>, 3 <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones
+    /// The save layout: 7 drops the two retry flags 6 added (a lost reckoning waits for the tier's experience again), 5 adds <see cref="Hunts"/>, 4 adds <see cref="WardenStanding.Beaten"/>, 3 <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones
     /// are still read, with no leaders beaten, no stagings and their leaders not met.
     /// </summary>
-    const int SaveVersion = 5;
+    const int SaveVersion = 7;
 
     /// <summary>
     /// Writes the book.
@@ -362,6 +362,7 @@ public sealed class WardenBook
     {
         var s = new WardenStanding { Experience = r.ReadDouble(), Tier = r.ReadInt32(), RestUntil = r.ReadDouble() };
         if (version >= 2) s.LeaderMet = r.ReadBoolean();
+        if (version == 6) r.ReadBytes(2);
         if (r.ReadBoolean()) s.Reckoning = new Reckoning(r.ReadString(), r.ReadInt32(), r.ReadDouble());
         return s;
     }

@@ -195,8 +195,41 @@ A captive's resistance falls no lower than a floor until the faction holding it 
   their people you hold". A faction with no assault to send opens the tier at once; a holder with no outpost waits. A raid not ended within 5
   game days is asked for again.
 - **Outcome** (`IRaidObserver`, matched by faction, campaign and outpost): defeated, retreated or with no assault package, the tier opens; any
-  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience, and the next reckoning waits 48
-  game hours.
+  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience.
+- **After a loss**: the raid's "Warden experience lost to a raid" share comes off, the standing rests 48 game hours, and the next reckoning comes
+  once its experience is back over the tier's. Escaping slaves give no experience. Warden book save 7 drops the retry flags save 6 kept.
+- The RST tooltip adds the chance while the check is on (`CaptivePanel.ResistanceTips`).
+- Desk tiles and the Prisoners window show it too (`DeskViews.Fighters`, `CaptiveStrength`, built with the desks' views every 15 ticks): a
+  captive's points, and its refusal chance against its holder while the check is on and it has resistance; the desk's faction's fighters
+  (champion, best five, whole faction) only while one of its cages holds a captive.
+- A captive refusing for strength says so in its category's voice (`Lines.TooStrong`, condition 5239); 5213 is false then, and the plain refusal
+  needs both false.
+
+## Warden experience
+
+A captive's resistance falls no lower than a floor until the faction holding it has earned warden experience with the captive's faction
+(`Warden/`). Standings are kept per played faction (each clan's own in multiplayer) and per prisoner faction, saved with the game
+(`WardenBook`).
+
+- **Earning:** each prisoner or slave sold to a slaver (`SlaveSale`, the overseer's market errand included) or handed in at a jail
+  (`Jails.Jail`, the law errand) credits its strength points (`CharacterScore`, read as it is handed over, its own faction) to the seller's
+  standing with its faction (`WardenNotes`). A prisoner weaker than the seller's typical fighter (best five's) gives its points times its share of
+  that fighter (`WardenRules.Credit`), so selling weak prisoners in bulk opens little. A played faction's own people give nothing.
+- **Tiers:** the floor is the setting "Warden floor" (default 80) at tier 0 and falls by a quarter of it each tier, to 0 at tier 4
+  (`WardenRules.Floor`). Tier 1 needs "Warden experience for the first tier" (default 1,000 points); tiers 2, 3 and 4 need 3, 7 and 15 times it.
+- **Floor:** the captive look sets each captive's floor from its holder's tier with its faction (`CaptiveSystem`, `CaptiveRecord.ResistanceFloor`,
+  not saved); nothing lowers resistance below it, and a captive below a floor (an older save) rises to it at its next change.
+- **Reckoning:** once a standing has the next tier's experience, its faction is asked (once a game hour, `WardenSystem`) for the first town
+  assault in its FACTION `campaigns` list against the holder's outpost holding most of its people in cages and on poles, else the holder's first
+  outpost (MeitouClient `PopulationSystem.RequestCampaign`, so the game's own gates apply). The holder hears "{faction} have heard how many of
+  their people you hold". A faction with no assault to send opens the tier at once; a holder with no outpost waits. A raid not ended within 5
+  game days is asked for again.
+- **Outcome** (`IRaidObserver`, matched by faction, campaign and outpost): defeated, retreated or with no assault package, the tier opens; any
+  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience.
+- **After a loss** (`WardenStanding.Retry`, warden book save 6): the next reckoning comes once 48 game hours have passed and the standing is
+  stirred (`Stirred`): its holder earned experience with the faction again (a prisoner sold or handed in) or one of the faction's people ran from
+  it as an escaping slave (slave state 2, seen by `WardenSystem` each slow step). It comes whatever the experience, below the tier's included. A
+  save from before keeps the old rule for a loss it already had: 48 hours and the tier's experience.
 - The RST tooltip adds the floor, the tier and either the experience toward the next tier or the reckoning under way
   (`CaptivePanel.WardenTips`). A "Warden floor" of 0 turns it all off.
 
@@ -218,6 +251,23 @@ fellows from 5, his lines from 10. Saves hold these ids, so they never change. A
   his father's dialogues. His band is the Dust King's raiding party with him at its head, filled up with Dust Bandit squads to 30. A standing that
   was already at tier 4 when he first loaded gets one raid from him as soon as its holder has Dust Bandits in its cages or on its poles again
   (`WardenStanding.LeaderMet`). His raid opens nothing and costs nothing.
+
+### Hunt captains
+
+Every faction with no named leader at tier 0 gets hunt captains for its first reckoning (floor 80), made in the late data pass (`Captains`):
+a Hunt Captain with his Tracker and Enforcer, unique copies of the strongest character of its town assaults' squads, and six to ten of the
+weakest as recruits, in the strongest's squad. Strength (`Captains.Rank`) is the mean of the priced fighting stats as the character record
+makes them (its STATS record, else its stat groups); on a tie a squad's leader makes the captains and a member the recruits, and named
+(unique) characters are passed over while any other is left. A faction with no town assault (the Hungry Bandits' raid) takes its other
+campaigns' squads, and one with no campaign squads the squad templates that name it. The late pass logs each faction's picks
+(`hunt captains, <faction>: captains <character> from <squad>, recruits <character>`). They are a leader as any
+other (`RaidLeader`, key `captains@<faction id>`): their band, scaled band and raid, priced at 300 and 100 points ("Reckoning points"), sized
+to the outpost ("Reckoning size") and on stage with the runner and a talk of their own ("Staged arrival"). Their band has no fixed home: it
+comes from and is homed at the faction's town nearest the outpost, and a faction with no town sends its own assault instead. While the Hunt
+Captain is dead or held, the faction's own assault comes.
+
+Each faction's block of 10 ids (character 0, band 1, raid 3, fellows 5 and 6, scaled band 9) starts at 100,000 plus 10 times the FNV-1a hash
+of its record id modulo 90,000, the next free slot on a clash, so it does not move when other mods come or go.
 
 ### Raid men's own lines
 
@@ -242,8 +292,9 @@ A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book)
    interrupting bubbles, written to the dialogue log), runs off and is taken out of the world after 90 game seconds.
 2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name, sized as in
    "Reckoning size" below. It walks to the spot.
-3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). A man who strays more than
-   27 m from the spot sends the band back to it. Once any man of the band is in a fight, on the way or during the talk, the raid starts at
+3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). Each man has his own place
+   round the spot (`RaidStage.Place`); one who strays more than 12 m from it sends the band back to theirs, every 8 s at most. The runner's
+   orders keep a clock of their own, so they never take the band's turn. Once any man of the band is in a fight, on the way or during the talk, the raid starts at
    once. Then the hold is released and the
    raid is asked for. The campaign takes the band over, led by the leader.
 
@@ -557,6 +608,15 @@ one character returns several slaves in turn. A runaway has the row once it is d
 walk past makes a caged runaway obey again. The row is greyed while someone else is in the cage, and absent for a runaway on its feet, a
 slave on loan, one in a cage, one no cage owns, or one now of another faction than its cage's. The server takes the command only for the sender's own slave (`return-to-cage`). The view
 carries each slave's home as `OpenArmsView.Homes`, refreshed with the desk windows.
+
+## Stray slaves
+
+A slave of the player's out of every cage, not carried and owned by no pen is a stray (`Overseeing/StraySlaves.cs`, every 60 ticks). The
+nearest desk whose base reaches it takes it into its first pen with an empty cage whose own slave is gone (none, dead, or no longer the
+player's slave) and not on loan, one that stays home first. The pen is set to stay home (its caravan behaviour, a jail or sale trip's included, is for the
+slave that is gone), and from then on its overseer looks after it as a let out slave, and Put Back in Cage shows that cage. The game's
+log says `stray: <slave> had no cage to go home to; the desk by <desk> takes it into its cage <cage>`. A stray no desk reaches, or with no such
+pen, is left as it is.
 
 ## Panel order
 

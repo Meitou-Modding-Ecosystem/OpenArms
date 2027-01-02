@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.4.160",
+    "lines": [
+      "A faction's first reckoning now sends its strongest fighters as the three captains and its weakest as their recruits, so no faction brings elites as its rank and file. The Hungry Bandits send one too.",
+      "A reckoning's band waiting outside your walls now keeps to its spot while it talks instead of wandering off toward home."
+    ]
+  },
+  {
+    "version": "0.4.159",
+    "lines": [
+      "A slave of yours standing loose in your base with no cage of its own is now taken in by the nearest overseer desk with an empty cage, set to stay home, and its overseer brings it home."
+    ]
+  },
+  {
+    "version": "0.4.158",
+    "lines": [
+      "After you lose a reckoning, it comes again as before: the loss costs a quarter of your standing with that faction, and once two days have passed it comes when your standing is back over the tier. Escaping slaves no longer bring it back."
+    ]
+  },
+  {
+    "version": "0.4.157",
+    "lines": [
+      "Every faction without a named leader of its own now sends its first reckoning as three elite captains, a Hunt Captain, a Tracker and an Enforcer, with six to ten recruits, more for a bigger outpost. A runner cries them at your gate and they talk outside your turrets' reach about finding out who locked their people up, then attack."
+    ]
+  },
+  {
     "version": "0.4.156",
     "lines": [
       "A reckoning now lasts until four hours after the fighting starts, and twelve hours at most, before it gives up."

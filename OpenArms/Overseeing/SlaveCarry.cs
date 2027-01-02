@@ -226,6 +226,24 @@ public static class SlaveCarry
     }
 
     /// <summary>
+    /// Has <paramref name="carrier"/> put the slave it carries home into the slave's own cage at the desk (<see cref="HomeCageOf"/>), as the
+    /// player's Put in cage does: false when there is none or the order can't run.
+    /// </summary>
+    public static bool Cage(World world, Desk desk, CharacterId carrier, CharacterId slave) =>
+        HomeCageOf(world, desk, slave) is { } cage && world.GiveOrder(carrier, TaskType.PutInCage, site: cage).CanRun;
+
+    /// <summary>
+    /// The cage a slave carried home goes into: its own pen's at the desk when it is missing a leg; null when it has all its legs (it is put
+    /// down) or has no pen at the desk.
+    /// </summary>
+    public static string? HomeCageOf(World world, Desk desk, CharacterId slave)
+    {
+        if (!Cripples.Legless(world, slave) || !world.Characters.TryResolveNext(slave, out int slot)) return null;
+
+        return world.Characters.Cold(slot) is { } cold ? desk.Pens.FirstOrDefault(p => p.Slave == cold.LastingId.Value)?.Cage : null;
+    }
+
+    /// <summary>
     /// Puts the carried slave down: with the game's put-down when the overseer regards it as friendly, else let go of where it stands, since the
     /// game's put-down knocks out a body its carrier does not regard as friendly.
     /// </summary>

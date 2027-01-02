@@ -1,9 +1,18 @@
 [
   {
-    "version": "0.4.145",
+    "version": "0.4.146",
     "lines": [
       "Warden raids get leaders of their own. Your first Dust Bandit reckoning is led by Moe, Larry and Curly, the Dust Prince's servants, with six recruits. A runner cries their coming at your gate, and they stop out of turret range to argue before they attack.",
       "The last Dust Bandit reckoning is led by the Dust Prince, the Dust King's son. A save that already holds the Dust Bandits' top warden tier gets one visit from him."
+    ]
+  },
+  {
+    "version": "0.4.145",
+    "lines": [
+      "Caravans: the overseer now walks at the pace of its slowest slave instead of stopping and starting.",
+      "Caravan guards now fight off anyone who attacks the overseer, themselves or a caravan slave.",
+      "Caravan guards carry fallen slaves when the overseer already has its hands full.",
+      "A slave missing a leg is never rented out. It is still taken to market or to the jail, and carried home into its cell."
     ]
   },
   {

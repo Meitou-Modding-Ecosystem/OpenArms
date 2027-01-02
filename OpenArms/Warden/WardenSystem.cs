@@ -20,8 +20,9 @@ namespace OpenArms.Warden;
 /// <param name="population">The population's data: faction names and campaign lists.</param>
 /// <param name="mod">The mod's id, in whose name staged raids hold their runners and bands (<see cref="RaidStage"/>).</param>
 /// <param name="log">The mod's log: each reckoning's size sum.</param>
+/// <param name="rivalry">Rivalry Core, for return hunts; null without it.</param>
 public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings, FactionStrength strength, Func<PopulationData?> population,
-    string mod = "open.arms", Action<string>? log = null)
+    string mod = "open.arms", Action<string>? log = null, RivalryLink? rivalry = null)
     : IRaidObserver, IModSaveData
 {
     /// <summary>
@@ -33,6 +34,11 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// The named raid men's own words.
     /// </summary>
     readonly LeaderVoices _voices = new(population);
+
+    /// <summary>
+    /// What sends beaten leaders' men back for their holders.
+    /// </summary>
+    readonly ReturnHunts _hunts = new(mod, population, rivalry, Tell);
 
     #region Ticking
 
@@ -59,9 +65,11 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
         Credit(world);
         Stage(world);
         _voices.Step(world, book);
+        _hunts.Step(world, book);
         if (world.GameHours - _lastCheck < CheckHours) return;
 
         _lastCheck = world.GameHours;
+        _hunts.Hourly(world, book);
         var rules = settings();
         if (!rules.On) return;
 

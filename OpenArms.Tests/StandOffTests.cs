@@ -56,8 +56,19 @@ public sealed class StandOffTests
     [Fact]
     public void A_band_at_its_spot_is_left_to_talk_and_one_man_wandering_off_sends_it_back()
     {
-        Assert.False(RaidStage.Strayed([0, RaidStage.Spread, 2 * RaidStage.Spread, RaidStage.Near + 2 * RaidStage.Spread]));
-        Assert.True(RaidStage.Strayed([0, RaidStage.Spread, RaidStage.Near + 2 * RaidStage.Spread + 1]));
+        Assert.False(RaidStage.Strayed([0, RaidStage.Spread, 2 * RaidStage.Spread]));
+        Assert.True(RaidStage.Strayed([0, 2 * RaidStage.Spread + 1]));
         Assert.False(RaidStage.Strayed([]));
+    }
+
+    [Fact]
+    public void Each_man_has_his_own_place_round_the_spot_and_the_leader_stands_on_it()
+    {
+        var spot = new Vector2(500, -300);
+        var places = Enumerable.Range(0, 17).Select(i => RaidStage.Place(spot, i)).ToList();
+
+        Assert.Equal(spot, places[0]);
+        Assert.Equal(places.Count, places.Distinct().Count());
+        Assert.All(places, p => Assert.InRange(Vector2.Distance(p, spot), 0, RaidStage.Spread * 4));
     }
 }

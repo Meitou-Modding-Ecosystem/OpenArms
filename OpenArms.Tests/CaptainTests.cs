@@ -65,6 +65,75 @@ public sealed class CaptainTests
         Assert.Equal([(Bandit, 6, 10)], captains.Recruits!.Select(r => (r.Character, r.Min, r.Max)));
         Assert.True(Captains.Are(captains));
         Assert.False(Captains.Are(RaidLeaders.DustKingsServants));
+        Assert.Equal(["hunt captains, Hungry Bandits (9-base): captains Hungry boss (22-base) from Hungry bandit raiders (21-base), recruits Hungry bandit (23-base)"],
+            Captains.Picks(Game()));
+    }
+
+    static FcsRecord Man(string id, string name, int combat, bool unique = false)
+    {
+        var c = Rec(id, FcsRecordType.Character, name);
+        c.Ints["combat stats"] = combat;
+        if (unique) c.Bools["unique"] = true;
+        return c;
+    }
+
+    static FcsRecord SquadOf(string id, string? leader, params string[] members)
+    {
+        var squad = Rec(id, FcsRecordType.SquadTemplate, id);
+        if (leader is not null) squad.References["leader"] = [new FcsReference(leader, 1, 100, 0)];
+        squad.References["squad"] = [.. members.Select(m => new FcsReference(m, 4, 6, 0))];
+        return squad;
+    }
+
+    static CaptainSource? SourceIn(params FcsRecord[] records)
+    {
+        var file = new FcsFile();
+        file.Records.AddRange(records);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+        return Captains.Source(db, db.Find("1-base")!);
+    }
+
+    [Fact]
+    public void The_captains_are_the_strongest_of_every_assault_squad_and_the_recruits_the_weakest()
+    {
+        var source = SourceIn(
+            Faction("1-base", "Cityfolk", "2-base", "3-base"), Campaign("2-base", 0, "4-base"), Campaign("3-base", 0, "5-base"),
+            SquadOf("4-base", "10-base", "10-base"), SquadOf("5-base", "12-base", "11-base", "13-base"),
+            Man("10-base", "Elite hunter", 40), Man("11-base", "Samurai", 55), Man("12-base", "Lord", 90, unique: true), Man("13-base", "Guard", 20));
+
+        Assert.Equal(new CaptainSource("5-base", "11-base", "13-base"), source);
+    }
+
+    [Fact]
+    public void A_faction_whose_raid_is_no_town_assault_takes_its_campaigns_squads_then_its_own()
+    {
+        var hungry = SourceIn(Faction("1-base", "Hungry", "2-base"), Campaign("2-base", 3, "4-base"), SquadOf("4-base", null, "10-base", "11-base"),
+            Man("10-base", "Starving bandit", 5), Man("11-base", "Hungry chief", 30));
+        Assert.Equal(new CaptainSource("4-base", "11-base", "10-base"), hungry);
+
+        var squad = SquadOf("4-base", "10-base", "11-base");
+        squad.References["faction"] = [new FcsReference("1-base", 0, 0, 0)];
+        var own = SourceIn(Faction("1-base", "Loners"), squad, Man("10-base", "Chief", 30), Man("11-base", "Wanderer", 10));
+        Assert.Equal(new CaptainSource("4-base", "10-base", "11-base"), own);
+    }
+
+    [Fact]
+    public void A_stats_record_ranks_a_character_over_its_combat_stats()
+    {
+        var file = new FcsFile();
+        var strong = Man("10-base", "Drone", 0);
+        strong.References["stats"] = [new FcsReference("20-base", 0, 100, 0)];
+        var stats = Rec("20-base", FcsRecordType.Stats, "Drone stats");
+        foreach (string field in new[] { "strength", "attack", "defence", "toughness2", "dexterity", "katana", "sabres", "blunt", "heavy weapons", "hackers", "poles", "dodge" })
+            stats.Floats[field] = 80;
+        file.Records.AddRange([strong, stats, Man("11-base", "Soldier", 30), Man("12-base", "Farmer", 5)]);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+
+        Assert.True(Captains.Rank(db, "10-base") > Captains.Rank(db, "11-base"));
+        Assert.True(Captains.Rank(db, "11-base") > Captains.Rank(db, "12-base"));
+        Assert.Equal(0, Captains.Rank(db, "99-base"));
     }
 
     [Fact]

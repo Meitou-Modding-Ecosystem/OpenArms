@@ -254,9 +254,13 @@ fellows from 5, his lines from 10. Saves hold these ids, so they never change. A
 
 ### Hunt captains
 
-Every faction with a town assault and no named leader at tier 0 gets hunt captains for its first reckoning (floor 80), made in the late data
-pass (`Captains`): a Hunt Captain with his Tracker and Enforcer, unique copies of the leader of the first squad in its first town assault's
-`squads to use` (else of that squad's first character), and six to ten of that squad's first character as recruits. They are a leader as any
+Every faction with no named leader at tier 0 gets hunt captains for its first reckoning (floor 80), made in the late data pass (`Captains`):
+a Hunt Captain with his Tracker and Enforcer, unique copies of the strongest character of its town assaults' squads, and six to ten of the
+weakest as recruits, in the strongest's squad. Strength (`Captains.Rank`) is the mean of the priced fighting stats as the character record
+makes them (its STATS record, else its stat groups); on a tie a squad's leader makes the captains and a member the recruits, and named
+(unique) characters are passed over while any other is left. A faction with no town assault (the Hungry Bandits' raid) takes its other
+campaigns' squads, and one with no campaign squads the squad templates that name it. The late pass logs each faction's picks
+(`hunt captains, <faction>: captains <character> from <squad>, recruits <character>`). They are a leader as any
 other (`RaidLeader`, key `captains@<faction id>`): their band, scaled band and raid, priced at 300 and 100 points ("Reckoning points"), sized
 to the outpost ("Reckoning size") and on stage with the runner and a talk of their own ("Staged arrival"). Their band has no fixed home: it
 comes from and is homed at the faction's town nearest the outpost, and a faction with no town sends its own assault instead. While the Hunt
@@ -288,8 +292,9 @@ A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book)
    interrupting bubbles, written to the dialogue log), runs off and is taken out of the world after 90 game seconds.
 2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name, sized as in
    "Reckoning size" below. It walks to the spot.
-3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). A man who strays more than
-   27 m from the spot sends the band back to it. Once any man of the band is in a fight, on the way or during the talk, the raid starts at
+3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). Each man has his own place
+   round the spot (`RaidStage.Place`); one who strays more than 12 m from it sends the band back to theirs, every 8 s at most. The runner's
+   orders keep a clock of their own, so they never take the band's turn. Once any man of the band is in a fight, on the way or during the talk, the raid starts at
    once. Then the hold is released and the
    raid is asked for. The campaign takes the band over, led by the leader.
 

@@ -142,11 +142,12 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
     public Staging? Begin(World world, RaidLeader leader, int holder, int faction, int town)
     {
         if (leader.Arrival is null || population() is not { } data || Population(world) is not { } system) return null;
-        if (world.Buildings.FindTown(town) is not { } outpost || Home(data, leader) is not { } home) return null;
+        if (world.Buildings.FindTown(town) is not { } outpost) return null;
+        var centre = Flat(outpost.Position);
+        if (Home(data, leader, faction, centre) is not { } home) return null;
         int runners = data.FactionIndex(Heralds.Faction);
         if (runners < 0) return null;
 
-        var centre = Flat(outpost.Position);
         var stand = StandOff.Find(centre, outpost.Radius, Turrets(world, town), Flat(home.Position), p => world.Walkability.IsWalkable(p.X, p.Y));
         if (stand is not { } spot) return null;
 
@@ -212,7 +213,8 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
         s.HeraldChain = Dialogue(world)?.StartChain(world, [.. arrival.Herald.Select(line => Turn(runner, line, large: true))], Chained) ?? 0;
         s.RunnerLeft = world.GameHours;
         var (template, cap) = BandFor(world, system, data, leader, s);
-        s.Band = system.SpawnPlatoon(world, s.Faction, template, Home(data, leader)?.Index ?? -1, s.Far, 0, 300, 0, cap);
+        var centre = world.Buildings.FindTown(s.Town) is { } outpost ? Flat(outpost.Position) : s.Stand;
+        s.Band = system.SpawnPlatoon(world, s.Faction, template, Home(data, leader, s.Faction, centre)?.Index ?? -1, s.Far, 0, 300, 0, cap);
         if (s.Band < 0) return true;
 
         PopulationSystem.HoldPlatoon(world, s.Band, mod, true);
@@ -461,15 +463,19 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
     }
 
     /// <summary>
-    /// The leader's home town, or null when the game has none such.
+    /// The town the leader's band comes from and is homed at: his <see cref="RaidLeader.Home"/>, or for one with none (the hunt captains) the town
+    /// of <paramref name="faction"/> nearest <paramref name="near"/>; null when the game has none such.
     /// </summary>
-    static TownSite? Home(PopulationData data, RaidLeader leader) =>
-        leader.Home is { } home ? data.Sites.FirstOrDefault(s => s.Record.Id == home) : null;
+    public static TownSite? Home(PopulationData data, RaidLeader leader, int faction, Vector2 near) =>
+        leader.Home is { } home
+            ? data.Sites.FirstOrDefault(s => s.Record.Id == home)
+            : data.Sites.Where(s => data.FactionOfSite(s.Index) == faction)
+                .OrderBy(s => Vector2.DistanceSquared(Flat(s.Position), near)).ThenBy(s => s.Index).FirstOrDefault();
 
     /// <summary>
     /// The leader a staging was made for.
     /// </summary>
-    static RaidLeader? Leader(Staging s) => RaidLeaders.All.FirstOrDefault(l => l.Key == s.Leader);
+    static RaidLeader? Leader(Staging s) => RaidLeaders.Find(s.Leader);
 
     /// <summary>
     /// How far a character stands from a point on the ground; infinity when it is not in the world.

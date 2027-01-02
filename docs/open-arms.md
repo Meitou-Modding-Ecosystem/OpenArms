@@ -195,8 +195,11 @@ A captive's resistance falls no lower than a floor until the faction holding it 
   their people you hold". A faction with no assault to send opens the tier at once; a holder with no outpost waits. A raid not ended within 5
   game days is asked for again.
 - **Outcome** (`IRaidObserver`, matched by faction, campaign and outpost): defeated, retreated or with no assault package, the tier opens; any
-  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience, and the next reckoning waits 48
-  game hours.
+  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience.
+- **After a loss** (`WardenStanding.Retry`, warden book save 6): the next reckoning comes once 48 game hours have passed and the standing is
+  stirred (`Stirred`): its holder earned experience with the faction again (a prisoner sold or handed in) or one of the faction's people ran from
+  it as an escaping slave (slave state 2, seen by `WardenSystem` each slow step). It comes whatever the experience, below the tier's included. A
+  save from before keeps the old rule for a loss it already had: 48 hours and the tier's experience.
 - The RST tooltip adds the floor, the tier and either the experience toward the next tier or the reckoning under way
   (`CaptivePanel.WardenTips`). A "Warden floor" of 0 turns it all off.
 
@@ -218,6 +221,19 @@ fellows from 5, his lines from 10. Saves hold these ids, so they never change. A
   his father's dialogues. His band is the Dust King's raiding party with him at its head, filled up with Dust Bandit squads to 30. A standing that
   was already at tier 4 when he first loaded gets one raid from him as soon as its holder has Dust Bandits in its cages or on its poles again
   (`WardenStanding.LeaderMet`). His raid opens nothing and costs nothing.
+
+### Hunt captains
+
+Every faction with a town assault and no named leader at tier 0 gets hunt captains for its first reckoning (floor 80), made in the late data
+pass (`Captains`): a Hunt Captain with his Tracker and Enforcer, unique copies of the leader of the first squad in its first town assault's
+`squads to use` (else of that squad's first character), and six to ten of that squad's first character as recruits. They are a leader as any
+other (`RaidLeader`, key `captains@<faction id>`): their band, scaled band and raid, priced at 300 and 100 points ("Reckoning points"), sized
+to the outpost ("Reckoning size") and on stage with the runner and a talk of their own ("Staged arrival"). Their band has no fixed home: it
+comes from and is homed at the faction's town nearest the outpost, and a faction with no town sends its own assault instead. While the Hunt
+Captain is dead or held, the faction's own assault comes.
+
+Each faction's block of 10 ids (character 0, band 1, raid 3, fellows 5 and 6, scaled band 9) starts at 100,000 plus 10 times the FNV-1a hash
+of its record id modulo 90,000, the next free slot on a clash, so it does not move when other mods come or go.
 
 ### Raid men's own lines
 

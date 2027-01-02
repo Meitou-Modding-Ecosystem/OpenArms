@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.157",
+    "lines": [
+      "Every faction without a named leader of its own now sends its first reckoning as three elite captains, a Hunt Captain, a Tracker and an Enforcer, with six to ten recruits, more for a bigger outpost. A runner cries them at your gate and they talk outside your turrets' reach about finding out who locked their people up, then attack.",
+      "After you lose a reckoning, it comes again once two days have passed and you have sold or handed in another of that faction's people, or one of them has run from you as an escaping slave."
+    ]
+  },
+  {
     "version": "0.4.156",
     "lines": [
       "A reckoning now lasts until four hours after the fighting starts, and twelve hours at most, before it gives up."

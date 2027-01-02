@@ -111,7 +111,7 @@ public sealed class WardenTests
     }
 
     [Fact]
-    public void A_lost_reckoning_costs_a_share_of_the_experience_and_rests_before_the_next()
+    public void A_lost_reckoning_costs_a_share_of_the_experience_and_comes_again_after_two_days_once_more_is_earned()
     {
         var book = new WardenBook();
         book.Earn(Holder, Bandits, 2000);
@@ -121,8 +121,64 @@ public sealed class WardenTests
 
         var standing = book.Find(Holder, Bandits)!;
         Assert.Equal((1500.0, 0), (standing.Experience, standing.Tier));
+        Assert.Empty(book.Due(Default, 20 + WardenRules.LossRestHours));
+
+        book.Earn(Holder, Bandits, 1);
         Assert.Empty(book.Due(Default, 20 + WardenRules.LossRestHours - 1));
         Assert.Single(book.Due(Default, 20 + WardenRules.LossRestHours));
+    }
+
+    [Fact]
+    public void A_lost_reckoning_comes_again_below_the_tier_once_more_is_earned_or_a_slave_escapes()
+    {
+        var book = new WardenBook();
+        book.Earn(Holder, Bandits, 1000);
+        book.Ask(Holder, Bandits, new Reckoning("raid", 3, 10));
+        book.Ended(Default, Bandits, "raid", 3, false, 20);
+        double later = 20 + WardenRules.LossRestHours;
+
+        Assert.Equal(750.0, book.Find(Holder, Bandits)!.Experience);
+        Assert.Equal([(Holder, Bandits)], book.AwaitingStir());
+        book.Escaped(Holder, Bandits + 1);
+        Assert.Empty(book.Due(Default, later));
+
+        book.Escaped(Holder, Bandits);
+        Assert.Single(book.Due(Default, later));
+        Assert.Empty(book.AwaitingStir());
+    }
+
+    [Fact]
+    public void A_held_reckoning_clears_the_retry_and_an_escape_before_a_loss_stirs_nothing()
+    {
+        var book = new WardenBook();
+        book.Earn(Holder, Bandits, 1000);
+        book.Escaped(Holder, Bandits);
+        book.Ask(Holder, Bandits, new Reckoning("raid", 3, 10));
+        book.Ended(Default, Bandits, "raid", 3, false, 20);
+        Assert.False(book.Find(Holder, Bandits)!.Stirred);
+
+        book.Earn(Holder, Bandits, 1);
+        book.Ask(Holder, Bandits, new Reckoning("raid", 3, 100));
+        Assert.Equal(ReckoningResult.Held, book.Ended(Default, Bandits, "raid", 3, true, 110));
+        Assert.Equal((false, false), (book.Find(Holder, Bandits)!.Retry, book.Find(Holder, Bandits)!.Stirred));
+    }
+
+    [Fact]
+    public void The_retry_and_its_stir_are_saved()
+    {
+        var book = new WardenBook();
+        book.Earn(Holder, Bandits, 1000);
+        book.Ask(Holder, Bandits, new Reckoning("raid", 3, 10));
+        book.Ended(Default, Bandits, "raid", 3, false, 20);
+        book.Escaped(Holder, Bandits);
+
+        using var stream = new MemoryStream();
+        book.Write(stream);
+        stream.Position = 0;
+        var read = new WardenBook();
+        read.Read(stream);
+
+        Assert.Equal((true, true), (read.Find(Holder, Bandits)!.Retry, read.Find(Holder, Bandits)!.Stirred));
     }
 
     [Fact]

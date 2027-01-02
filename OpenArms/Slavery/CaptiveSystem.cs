@@ -38,7 +38,7 @@ public sealed class CaptiveSystem(CaptiveLedger ledger, Func<IReadOnlyCollection
     /// <summary>
     /// The game's slave states: 1 slave, 2 escaping.
     /// </summary>
-    const byte SlaveStateValue = 1, EscapingState = 2;
+    internal const byte SlaveStateValue = 1, EscapingState = 2;
 
     /// <summary>
     /// Hunger levels (0 to 3) below which a captive counts as malnourished and as starving.

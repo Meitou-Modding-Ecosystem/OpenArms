@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.145",
+    "lines": [
+      "Caravans: the overseer now walks at the pace of its slowest slave instead of stopping and starting.",
+      "Caravan guards now fight off anyone who attacks the overseer, themselves or a caravan slave.",
+      "Caravan guards carry fallen slaves when the overseer already has its hands full.",
+      "A slave missing a leg is never rented out. It is still taken to market or to the jail, and carried home into its cell."
+    ]
+  },
+  {
     "version": "0.4.144",
     "lines": [
       "Caravans: a slave the overseer carries to a slaver, a borrower or a jail is now sold, lent or handed in with the others, not carried back home."

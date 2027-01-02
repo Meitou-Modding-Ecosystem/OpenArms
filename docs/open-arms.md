@@ -591,6 +591,11 @@ lists every mod's job offers in its Work tab, so a Fiefdom resident can hold one
   waits, with one more than 30 m behind it walks back to it, and it walks on once the farthest is within 8 m. A slave it could not gather in a
   quarter of a game hour (stuck where no walk leads out, or out of the overseer's reach) is fetched ([Carrying a slave](#carrying-a-slave)),
   unless it is running away: that one is left behind for the rest of the trip.
+- **Pace** (`CaravanPace`, as Close Ranks paces a leader): while it leads, the overseer walks no faster than the slowest caravan slave on foot
+  (its top speed, or another mod's speed cap on it when lower), and slower while a slave falls behind: at that slave's full pace within 5 m,
+  falling to three quarters of it at 15 m, so the slave catches up without the overseer stopping. It holds whatever walk, run or group speed
+  the overseer is set to, through the engine's speed caps (key `open.arms.caravan-pace`), and is lifted as soon as the overseer waits, walks
+  back, fetches a slave, works a node or the trip ends. Slaves who are down, carried, lent or left behind don't count. Not saved.
 - **Fighting back** (`Missions.DefenceFor`): the game's move order makes a character ignore attackers, so an overseer attacked under melee
   (`CharacterFacts.UnderMeleeAttack`) or in a fight while it walks, works a node or lifts a slave for the trip drops that order (and any slave it
   carries) and fights back as the game's AI does. The trip gives it no order while it fights, and sends it on at once when the fight is over.
@@ -635,6 +640,9 @@ too ([Picking up slaves](#picking-up-slaves)).
   A slave still on its shoulder at the end of the trip is put down at the desk.
 - A slave on its shoulder when it reaches the slaver, borrower or jail is let go of at once (`SlaveCarry.Free`) and sold, lent or handed in
   with the rest: the game cages or hands over no body on a shoulder. One the dealer or jail did not take is put down.
+- A slave missing a leg (a stump or a crushed leg, `MedicalState.MissingLeg`) still on its shoulder at the end of the trip is put into its own
+  pen's cage with the game's Put in cage order (108, `SlaveCarry.HomeCageOf`), not put down.
+- The caravan guards carry the downed slaves the overseer can't ([Caravan guards](#caravan-guards)): it picks a fallen slave up first.
 - A carried slave's duty is not restarted while it rides; one running away is not carried.
 
 ### Slaves who can't walk
@@ -644,6 +652,8 @@ too ([Picking up slaves](#picking-up-slaves)).
 - **Work:** it is not let out in its work hours, nor with a mining caravan: it stays in its cage ("Can't walk, kept in the cage" on the tile).
 - **Selling, renting and handing in:** of the caravan pens' slaves who can't walk, one goes (one already out with the caravan, else the first in the desk's
   order, `PenSight.CarriedCage`) and the overseer carries it as above; the others stay in their cages and don't count toward setting out.
+- **Missing a leg:** a slave missing a leg is never rented out (`Loans.Lendable`, `Cripples.Carries`): a rental trip leaves it in its cage, and one
+  that loses a leg on the road is carried home into its cage. It is still carried to a sale or a jail.
 - **Loans:** a rental trip sets out for a loan over whose slave can't walk only while its overseer can carry (`SlaveCarry.CanCarry`), and
   fetches one such slave per trip (`Cripples.Fetchable`); one who can walk is fetched first.
 - **On the road:** before lifting a caravan slave who can't walk and needs first aid, the overseer bandages it with the game's First Aid order
@@ -682,7 +692,18 @@ first aid order. The trip log says "stands still for first aid" and "is done wit
 
 `Overseeing/GuardJob.cs`: Work as: Caravan guard on the desk's menu gives a player character job 5229 there, any number per desk. While the desk's
 caravan is out, a guard follows the desk's overseer among the slaves (`CharacterTask.Follow`); with the caravan home the job doesn't run and the
-guard does whatever else it would. With Fiefdom loaded, the desk's menu offer is replaced by 3 guard places per desk in Fiefdom's Work tab
+guard does whatever else it would.
+
+- **Defence** (`GuardJob.Foe`): like the game's Bodyguard (45), a guard fights whoever attacks the overseer, itself or a caravan slave, in that
+  order, with the engine's own bodyguard fight (`FollowDefence`): the attacker the Bodyguard plan would take on. The fight ends on its target and
+  the guard follows the overseer again. A guard carrying a slave doesn't fight.
+- **Carrying** (`GuardCarry`): a caravan slave knocked out or crawling is the overseer's to pick up first. A guard takes one only while the
+  overseer already fetches or carries another slave, or can't carry: the nearest guard who can carry walks to it with the game's Pick Up order
+  (225), tries for 6 game minutes, carries it on behind the overseer and puts it down once it can walk and is 5 m from where it was lifted. At a
+  sale or jail the slave is let go of and sold or handed in as above, and one lent is put down by its borrower. When the trip ends a slave still
+  on a guard's shoulder is put into its cage if it is missing a leg, else put down. Not saved: after a load the overseer and the guards look again.
+
+With Fiefdom loaded, the desk's menu offer is replaced by 3 guard places per desk in Fiefdom's Work tab
 (`FiefdomApi.RegisterJobKind`, by reflection), so Fiefdom's residents can fill them. Fiefdom is an optional dependency, `>=0.5.6` with no upper
 bound: Meitou refuses Open Arms outright while an installed optional dependency is outside its range, and the reflection falls back to the
 desk's menu if Fiefdom's API changes.

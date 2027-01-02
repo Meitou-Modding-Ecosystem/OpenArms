@@ -32,9 +32,17 @@ public sealed class Cripples
 
     /// <summary>
     /// Whether a trip on <paramref name="mission"/> carries one slave who can't walk: selling, renting and handing in do; mining is work, which
-    /// leaves it caged.
+    /// leaves it caged. A slave missing a leg is never rented out, so a rental trip leaves it caged.
     /// </summary>
-    public static bool Carries(Mission mission) => mission is Mission.Market or Mission.Rent or Mission.LawEnforcement;
+    public static bool Carries(Mission mission, bool missingLeg = false) =>
+        mission is Mission.Market or Mission.LawEnforcement || mission == Mission.Rent && !missingLeg;
+
+    /// <summary>
+    /// Whether a character in the world is missing a leg (a stump or a crushed leg): it is never rented out, and a caravan carries it home
+    /// into its cage.
+    /// </summary>
+    public static bool Legless(World world, CharacterId who) =>
+        world.Characters.TryResolveNext(who, out int slot) && world.Characters.Cold(slot)?.Medical is { MissingLeg: true };
 
     /// <summary>
     /// Whether a pen's slave is let out: a slave who can walk in its work hours or with the caravan; one who can't only as the trip's carried one.

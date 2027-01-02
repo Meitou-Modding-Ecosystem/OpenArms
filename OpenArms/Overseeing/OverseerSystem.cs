@@ -105,12 +105,22 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     /// <summary>
     /// The caravan guard job.
     /// </summary>
-    GuardJob Guards => _guards ??= new GuardJob(() => _caravan.Leaders);
+    GuardJob Guards => _guards ??= new GuardJob(() => _caravan.Leaders, () => _caravan.Slaves);
 
     /// <summary>
     /// The overseers' missions.
     /// </summary>
     Missions? _missions;
+
+    /// <summary>
+    /// Holds each leading overseer to its slowest slave's pace.
+    /// </summary>
+    readonly CaravanPace _pace = new();
+
+    /// <summary>
+    /// The caravan guards' carries of downed slaves.
+    /// </summary>
+    readonly GuardCarry _guardCarry = new();
 
     /// <summary>
     /// The overseers' missions, made on first use.
@@ -119,6 +129,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
     {
         Log = log,
         KenZzz = Kenzzz,
+        GuardTakes = _guardCarry.Takes,
         CaravanStamina = caravanStamina ?? (() => Missions.DefaultCaravanStamina),
     };
 
@@ -297,9 +308,11 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         Remember(world, Board);
         Loans.Collect(world, Board);
         Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
+        _pace.Apply(world, Missions.Pacing);
         _errands = Missions.Errands(world, Board);
         Missions.Cripples.Kept(world, sights);
         _caravan.Step(world, Board, sights);
+        _guardCarry.Step(world, Board, Missions.Out, Guards.GuardsOf);
         foreach (var who in _duty.Step(world, sights, _caravan.Leaders, _caravan.Nodes)) Worked(world, who, hours);
 
         Job.Step(world);

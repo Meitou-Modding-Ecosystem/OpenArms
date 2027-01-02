@@ -108,6 +108,15 @@ public enum Pace : byte
 }
 
 /// <summary>
+/// A trip stepped on the last step: its desk, its overseer and the slaves out with it, not lent.
+/// </summary>
+/// <param name="Site">The desk's site id.</param>
+/// <param name="Overseer">The overseer.</param>
+/// <param name="Slaves">The slaves out with it.</param>
+/// <param name="Trip">The trip.</param>
+public sealed record TripOut(string Site, CharacterId Overseer, IReadOnlyList<CharacterId> Slaves, Trip Trip);
+
+/// <summary>
 /// One desk's trip: its leg, what it walks to and when it set out on the leg.
 /// </summary>
 /// <param name="Leg">The leg.</param>
@@ -495,6 +504,8 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     /// </summary>
     public void Step(World world, OverseerBoard board, IReadOnlyList<PenSight> sights, Func<Desk, bool> caravanOut)
     {
+        _pacing.Clear();
+        _out.Clear();
         foreach (var desk in board.Desks.Values)
         {
             var overseer = Caravan.OverseerOf(world, desk.Site);
@@ -576,6 +587,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         var trip = _trips.GetValueOrDefault(desk.Site) ?? Start(world, desk);
+        _out.Add(new TripOut(desk.Site, overseer, Away(sights), trip));
         if (Defends(world, overseer, trip)) return;
         if (Sleeps(world, desk, overseer, trip)) return;
         if (Tends(world, overseer, trip)) return;
@@ -1240,7 +1252,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             return;
         }
 
-        PutDown(world, overseer, trip);
+        if (!Cages(world, desk, overseer, trip)) PutDown(world, overseer, trip);
         EndTrip(desk);
         Note(world, overseer, "is back by its desk: trip over");
     }
@@ -1320,8 +1332,46 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         }
 
         if (was != Pace.Lead) trip.SentAt = double.NegativeInfinity;
+        _pacing.Add((overseer, Walkers(sights, trip.LeftBehind)));
         return false;
     }
+
+    /// <summary>
+    /// The overseers leading their caravans on this step, with the slaves out with each, for <see cref="CaravanPace"/>.
+    /// </summary>
+    readonly List<(CharacterId Overseer, IReadOnlyList<CharacterId> Slaves)> _pacing = [];
+
+    /// <summary>
+    /// The overseers leading their caravans on the last step (not waiting, walking back, carrying or at work), with the slaves out with each.
+    /// </summary>
+    public IReadOnlyList<(CharacterId Overseer, IReadOnlyList<CharacterId> Slaves)> Pacing => _pacing;
+
+    /// <summary>
+    /// The trips stepped on the last step, with their overseers and the slaves out with each.
+    /// </summary>
+    readonly List<TripOut> _out = [];
+
+    /// <summary>
+    /// The trips stepped on the last step, with their overseers and the slaves out with each (not lent), for <see cref="GuardCarry"/>.
+    /// </summary>
+    public IReadOnlyList<TripOut> Out => _out;
+
+    /// <summary>
+    /// Whether a caravan guard has taken a downed slave to carry (<see cref="GuardCarry"/>), so its overseer leaves the slave to it.
+    /// </summary>
+    public Func<CharacterId, bool> GuardTakes { get; set; } = _ => false;
+
+    /// <summary>
+    /// The slaves out with a caravan, not lent.
+    /// </summary>
+    static List<CharacterId> Away(List<PenSight> sights) =>
+        sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone).Select(s => s.Out).ToList();
+
+    /// <summary>
+    /// The slaves out with a caravan that count toward keeping it together: not lent and not left behind.
+    /// </summary>
+    static List<CharacterId> Walkers(List<PenSight> sights, HashSet<CharacterId> left) =>
+        sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone && !left.Contains(s.Out)).Select(s => s.Out).ToList();
 
     /// <summary>
     /// The slave of the caravan farthest from the overseer, and where it stands; null with none out with it. Slaves left behind on this trip
@@ -1703,7 +1753,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     {
         if (!world.Characters.TryResolveNext(overseer, out int lead)) return false;
 
-        trip.Carry ??= DownedSlave(world, lead, sights, trip.LeftBehind) is { } down ? new Carry(down, world.GameHours) : null;
+        trip.Carry ??= DownedSlave(world, lead, sights, trip.LeftBehind, GuardTakes) is { } down ? new Carry(down, world.GameHours) : null;
         if (trip.Carry is not { } carry) return false;
         if (carry.LiftedAt is null && Cripples.Crippled(world, carry.Slave)) Cripples.Say(world, overseer, carry.Slave);
         if (Lent(sights, carry.Slave))
@@ -1723,9 +1773,10 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
     }
 
     /// <summary>
-    /// A caravan slave out with the overseer that is knocked out or crawling and nobody carries, while the overseer can carry; none otherwise.
+    /// A caravan slave out with the overseer that is knocked out or crawling and nobody carries or goes to carry, while the overseer can carry;
+    /// none otherwise.
     /// </summary>
-    static CharacterId? DownedSlave(World world, int lead, List<PenSight> sights, HashSet<CharacterId> left)
+    static CharacterId? DownedSlave(World world, int lead, List<PenSight> sights, HashSet<CharacterId> left, Func<CharacterId, bool> guarded)
     {
         if (!SlaveCarry.CanCarry(world, lead)) return null;
 
@@ -1733,7 +1784,7 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
         foreach (var sight in sights.Where(s => s.Pen.Away && !s.Pen.OnLoan && !s.Out.IsNone && !left.Contains(s.Out)))
         {
             if (!table.TryResolveNext(sight.Out, out int slot) || !table.Next[slot].Alive) continue;
-            if (SlaveCarry.Downed(world, slot) && table.Cold(slot)?.CarriedBy.IsNone == true) return sight.Out;
+            if (SlaveCarry.Downed(world, slot) && table.Cold(slot)?.CarriedBy.IsNone == true && !guarded(sight.Out)) return sight.Out;
         }
 
         return null;
@@ -1834,6 +1885,19 @@ public sealed class Missions(GameDatabase data, Func<PopulationData?> population
             SlaveCarry.PutDown(world, lead, slave);
 
         trip.Carry = null;
+    }
+
+    /// <summary>
+    /// Puts the slave the overseer carries home into its own cage when it is missing a leg (<see cref="SlaveCarry.Cage"/>): true when it was
+    /// ordered to.
+    /// </summary>
+    static bool Cages(World world, Desk desk, CharacterId overseer, Trip trip)
+    {
+        if (trip.Carry is not { } carry || !world.Characters.TryResolveNext(overseer, out int lead)) return false;
+        if (!SlaveCarry.Holds(world, lead, carry.Slave) || !SlaveCarry.Cage(world, desk, overseer, carry.Slave)) return false;
+
+        trip.Carry = null;
+        return true;
     }
 
     /// <summary>

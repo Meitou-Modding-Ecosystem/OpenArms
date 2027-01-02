@@ -150,7 +150,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
         if (stand is not { } spot) return null;
 
         var way = Vector2.Normalize(spot - centre);
-        int runner = system.SpawnPlatoon(world, runners, Heralds.Squad, home.Index, spot + way * RunnerStart, 0, 200, SpawnOptions.Default);
+        int runner = system.SpawnPlatoon(world, runners, Heralds.Squad, home.Index, spot + way * RunnerStart, 0, 200);
         if (runner < 0) return null;
 
         PopulationSystem.HoldPlatoon(world, runner, mod, true);
@@ -210,7 +210,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
 
         s.HeraldChain = Dialogue(world)?.StartChain(world, [.. arrival.Herald.Select(line => Turn(runner, line, large: true))], Chained) ?? 0;
         s.RunnerLeft = world.GameHours;
-        s.Band = system.SpawnPlatoon(world, s.Faction, leader.Band, Home(data, leader)?.Index ?? -1, s.Far, 0, 300, SpawnOptions.Default);
+        s.Band = system.SpawnPlatoon(world, s.Faction, leader.Band, Home(data, leader)?.Index ?? -1, s.Far, 0, 300);
         if (s.Band < 0) return true;
 
         PopulationSystem.HoldPlatoon(world, s.Band, mod, true);

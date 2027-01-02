@@ -409,4 +409,12 @@ public sealed class RaidLeaderTests
     }
 
     #endregion
+
+    [Fact]
+    public void A_band_with_any_man_fighting_attacks_at_once()
+    {
+        Assert.True(RaidStage.AnyFighting([false, true, false]));
+        Assert.False(RaidStage.AnyFighting([false, false]));
+        Assert.False(RaidStage.AnyFighting([]));
+    }
 }

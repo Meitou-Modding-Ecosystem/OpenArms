@@ -272,6 +272,14 @@ worth his part: 300 points for the leader and his fellows, 100 for everyone else
 than his part at stats 10 stays at 10. Each price is logged: `reckoning points, moe's band: Moe (Greenlander, Sabre level 5, Light armour
 quality 30) at stats 31.5 = 300 points`.
 
+### Reckoning time
+
+The game ends a town assault that has neither won nor lost 4 game hours after it reached the town (`AssaultTimedOut`). A reckoning instead
+runs until 4 hours after its first fight (any raider of the campaign in combat), and 12 hours after it reached the town at most, so a band that
+never fights times out at 12. One Harmony prefix on the engine's assault step (`PopulationSystem.UpdateAssault`, the same since Meitou 0.28.0)
+hands it hours that time out only then (`ReckoningClock`); other raids keep the game's rule. The first fight's hour is not saved: after a load
+the next fight seen starts the 4 hours again, still within the 12.
+
 ### Return hunts
 
 Only with Rivalry Core (`rivalry.core` 0.6.6 to 0.6.x, optional, called by reflection in `Warden/RivalryLink.cs`). A leader with a `Returning`

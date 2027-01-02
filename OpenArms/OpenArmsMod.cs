@@ -117,6 +117,8 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         Overseers(context, View, () => overseers, built => overseers = built, id => rebellion?.Unrest(id), id => rebellion?.Quell(id) ?? false);
         IReadOnlySet<string> Reserved() => overseers?.Reserved ?? new HashSet<string>();
         CageGuard.Register(context, () => overseers?.Kept ?? new Dictionary<string, CharacterId>());
+        Warden.ReckoningClock.Register(context, (campaign, town) =>
+            warden?.Book.Standings.Values.Any(s => s.Reckoning is { } r && r.CampaignId == campaign && r.Town == town) ?? false);
         FiefdomFilter(context, () => overseers?.Run ?? new HashSet<string>());
         var captivity = Captivity(context, View, Reserved);
         var capture = Capture(context, View, () => Settings.Capture, Reserved);

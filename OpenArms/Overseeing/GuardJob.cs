@@ -131,13 +131,11 @@ public sealed class GuardJob(Func<IReadOnlyDictionary<string, CharacterId>> lead
 
     /// <summary>
     /// Whom the guard fights (<see cref="Charges"/>): the first attacker the game's Bodyguard plan would take on for the overseer, itself or a slave
-    /// of the caravan (<see cref="FollowDefence.Foe"/>), in that order; none with nobody threatened, or while the guard carries a fallen slave
-    /// (<see cref="GuardCarry"/>): it keeps the slave on its shoulder and the other guards fight.
+    /// of the caravan (<see cref="FollowDefence.Foe"/>), in that order; none with nobody threatened. A guard carrying a fallen slave
+    /// (<see cref="GuardCarry"/>) fights too, as the game's carrier does: a caravan with its guards held back could all end up knocked out.
     /// </summary>
     CharacterId Foe(World world, int slot, int k, CharacterId leader)
     {
-        if (world.Characters.Cold(slot)?.Carrying.IsNone == false) return CharacterId.None;
-
         foreach (var charge in Charges(world, slot, k, leader))
             if (FollowDefence.Foe(world, slot, TaskType.Bodyguard, charge) is { IsNone: false } foe) return foe;
 

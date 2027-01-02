@@ -696,7 +696,7 @@ guard does whatever else it would.
 
 - **Defence** (`GuardJob.Foe`): like the game's Bodyguard (45), a guard fights whoever attacks the overseer, itself or a caravan slave, in that
   order, with the engine's own bodyguard fight (`FollowDefence`): the attacker the Bodyguard plan would take on. The fight ends on its target and
-  the guard follows the overseer again. A guard carrying a slave doesn't fight.
+  the guard follows the overseer again. A guard carrying a slave fights too; once the fight is over the downed slave is picked up again.
 - **Carrying** (`GuardCarry`): a caravan slave knocked out or crawling is the overseer's to pick up first. A guard takes one only while the
   overseer already fetches or carries another slave, or can't carry: the nearest guard who can carry walks to it with the game's Pick Up order
   (225), tries for 6 game minutes, carries it on behind the overseer and puts it down once it can walk and is 5 m from where it was lifted. At a

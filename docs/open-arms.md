@@ -262,6 +262,15 @@ upper cap. Each reckoning writes its sum to the mod's log, e.g. `reckoning size,
 band as made 12, brings 42`. A reckoning the game gathers itself (an unstaged leader's or a faction's own raid) is not scaled; its log line
 gives its `num forces` and the raid size setting.
 
+### Reckoning points
+
+A reckoning's men are priced on the War Orchestration Point Buy (SquadArena `results/point-refit`, the formula in "Strength") in the gear they
+spawn with: the class and maker level of the weapon in hand (none: a Catun No.3 katana), the heaviest armour worn above cloth and the mean level
+of its pieces, and the race. When the band loads, each man's body stats, strength and melee weapon skills are set to the level at which he is
+worth his part: 300 points for the leader and his fellows, 100 for everyone else. The formula prices stats 10 to 70 only, so a man worth more
+than his part at stats 10 stays at 10. Each price is logged: `reckoning points, moe's band: Moe (Greenlander, Sabre level 5, Light armour
+quality 30) at stats 31.5 = 300 points`.
+
 ### Return hunts
 
 Only with Rivalry Core (`rivalry.core` 0.6.6 to 0.6.x, optional, called by reflection in `Warden/RivalryLink.cs`). A leader with a `Returning`

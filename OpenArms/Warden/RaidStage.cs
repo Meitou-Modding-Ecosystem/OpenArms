@@ -237,6 +237,32 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
     }
 
     /// <summary>
+    /// The bands already priced, by platoon: pricing again gives the same stats, so after a load a band is priced once more.
+    /// </summary>
+    readonly HashSet<int> _priced = [];
+
+    /// <summary>
+    /// Prices the band once it has loaded (<see cref="ReckoningPoints"/>): each man's stats set so his gear makes him worth his part, and each
+    /// logged.
+    /// </summary>
+    void Price(World world, RaidLeader leader, Staging s, List<CharacterId> men)
+    {
+        if (!_priced.Add(s.Band) || population() is not { } data) return;
+
+        string[] elites = [leader.Character, .. leader.Fellows.Select((_, i) => leader.FellowId(i))];
+        foreach (var man in men)
+        {
+            if (!world.Characters.TryResolveNext(man, out int slot) || world.Characters.Cold(slot) is not { } c) continue;
+
+            double points = ReckoningPoints.For(elites.Contains(c.RecordId));
+            var kit = Strength.GearScore.KitOf(c, data.Combat, 0);
+            double stats = Strength.GearScore.StatsFor(kit, points);
+            Strength.GearScore.Set(c, stats);
+            log?.Invoke(ReckoningPoints.Line(leader.Key, world.Characters.NameOf(man), kit, stats, Strength.GearScore.Worth(kit, stats)));
+        }
+    }
+
+    /// <summary>
     /// The band's walk to its spot; the talk starts once its leader is there. A band that never loads or never arrives attacks at once.
     /// </summary>
     bool Approach(World world, RaidLeader leader, Arrival arrival, Staging s)
@@ -245,6 +271,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
         double seconds = Seconds(world, s.Since);
         if (men.Count == 0) return seconds > LoadSeconds;
 
+        Price(world, leader, s, men);
         var head = Speaker(world, men, leader, 0);
         if (head.IsNone || seconds > LoadSeconds + WalkSeconds) return true;
         if (Distance(world, head, s.Stand) > Near)

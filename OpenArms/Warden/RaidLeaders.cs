@@ -4,13 +4,13 @@ namespace OpenArms.Warden;
 
 /// <summary>
 /// A named raid leader (docs/open-arms.md "Raid leaders"): a unique character of a faction's own, made in the late data pass from one of its
-/// records, who leads the last warden reckoning with that faction at the head of his own band, and comes once to a save that finished the faction
-/// before he existed (<see cref="WardenSystem"/>).
+/// records, who leads one warden reckoning with that faction (<see cref="Tier"/>) at the head of his own band, with his named fellows. The leader of
+/// the last reckoning also comes once to a save that finished the faction before he existed (<see cref="WardenSystem"/>).
 /// </summary>
 /// <param name="Key">A short name for logs and tests.</param>
 /// <param name="Faction">The FACTION whose raids he leads.</param>
-/// <param name="Block">The first number of his block of record ids: his character, then his band, his package, his raid and his announcement, and
-/// his lines from <see cref="LineStart"/> on.</param>
+/// <param name="Block">The first number of his block of record ids: his character, then his band, his package, his raid and his announcement, his
+/// fellows from 5 and his lines from <see cref="LineStart"/> on.</param>
 /// <param name="Name">His name.</param>
 /// <param name="BandName">His band's name.</param>
 /// <param name="From">The CHARACTER he is copied from: his training, gear and bounty.</param>
@@ -47,6 +47,53 @@ public sealed record RaidLeader(
     public const int LineStart = 10;
 
     /// <summary>
+    /// The first id of his fellows in <see cref="Block"/>; there is room for <see cref="LineStart"/> minus this many.
+    /// </summary>
+    public const int FellowStart = 5;
+
+    /// <summary>
+    /// The warden tier whose reckoning he leads: the faction's raid on a standing at this tier is his. The last (the default) also sends him once to
+    /// a save that finished the faction before he existed.
+    /// </summary>
+    public int Tier { get; init; } = WardenRules.TopTier - 1;
+
+    /// <summary>
+    /// The named men of his band beside him, copies of <see cref="From"/> under their own names, one each in his band.
+    /// </summary>
+    public Fellow[] Fellows { get; init; } = [];
+
+    /// <summary>
+    /// The <c>combat stats</c> he and his fellows have in place of <see cref="From"/>'s; null keeps them.
+    /// </summary>
+    public int? Combat { get; init; }
+
+    /// <summary>
+    /// The rest of his band, in place of <see cref="FromBand"/>'s members; null keeps them.
+    /// </summary>
+    public BandMember[]? Recruits { get; init; }
+
+    /// <summary>
+    /// How his raid comes on stage (<see cref="RaidStage"/>): a runner crying it at the gate, then his band's talk out of the turrets' reach; null
+    /// sends the raid straight in.
+    /// </summary>
+    public Arrival? Arrival { get; init; }
+
+    /// <summary>
+    /// The TOWN his band comes from and goes back to: its staged arrival (<see cref="Arrival"/>) is homed there and comes from its side.
+    /// </summary>
+    public string? Home { get; init; }
+
+    /// <summary>
+    /// The record id of fellow <paramref name="index"/>.
+    /// </summary>
+    public string FellowId(int index) => Id(FellowStart + index);
+
+    /// <summary>
+    /// Whether he leads the last reckoning.
+    /// </summary>
+    public bool Last => Tier == WardenRules.TopTier - 1;
+
+    /// <summary>
     /// The ids of his block (docs/open-arms.md "Raid leaders"); saves hold the character, band and raid, so these never change.
     /// </summary>
     public string Character => Id(0);
@@ -72,8 +119,41 @@ public sealed record RaidLeader(
     /// Every text he says.
     /// </summary>
     public IEnumerable<string> Lines() =>
-        [.. Announce.SelectMany(l => l), .. Crowd, .. Retexts.Values.SelectMany(d => d.Values).SelectMany(t => t)];
+    [
+        Name, BandName, Coming, .. Fellows.Select(f => f.Name), .. Announce.SelectMany(l => l), .. Crowd,
+        .. Retexts.Values.SelectMany(d => d.Values).SelectMany(t => t), .. Arrival?.Lines() ?? [],
+    ];
 }
+
+/// <summary>
+/// A named man of a raid leader's band (<see cref="RaidLeader.Fellows"/>).
+/// </summary>
+/// <param name="Key">A short name for logs and tests.</param>
+/// <param name="Name">His name.</param>
+public sealed record Fellow(string Key, string Name);
+
+/// <summary>
+/// One kind of a band's unnamed members: <paramref name="Character"/>, between <paramref name="Min"/> and <paramref name="Max"/> of them.
+/// </summary>
+public sealed record BandMember(string Character, int Min, int Max);
+
+/// <summary>
+/// How a leader's raid comes on stage (<see cref="RaidStage"/>).
+/// </summary>
+/// <param name="Herald">What the runner cries at the gate, line after line.</param>
+/// <param name="Talk">What the band says out of the turrets' reach before it attacks, turn after turn.</param>
+public sealed record Arrival(string[] Herald, StageTurn[] Talk)
+{
+    /// <summary>
+    /// Every text said.
+    /// </summary>
+    public IEnumerable<string> Lines() => [.. Herald, .. Talk.Select(t => t.Text)];
+}
+
+/// <summary>
+/// One turn of a band's talk: <paramref name="Speaker"/> (0 the leader, then his fellows from 1) says <paramref name="Text"/>.
+/// </summary>
+public sealed record StageTurn(int Speaker, string Text);
 
 /// <summary>
 /// The named raid leaders (docs/open-arms.md "Raid leaders"). Each has a block of 100 record ids from <see cref="FirstBlock"/>.
@@ -89,7 +169,12 @@ public static class RaidLeaders
     /// The Dust Bandits, the Dust King, his raiding party, his package, the Dust Bandit squad and the game's standard assault.
     /// </summary>
     public const string DustBandits = "200-gamedata.base", DustKing = "2849-gamedata.base", DustKingRaiders = "2486-gamedata.base",
-        DustKingPackage = "45185-Dialogue.mod", DustBanditSquad = "1302-gamedata.base";
+        DustKingPackage = "45185-Dialogue.mod", DustBanditSquad = "1302-gamedata.base", DustKingTower = "44853-rebirth.mod";
+
+    /// <summary>
+    /// The plain Dust Bandit and his package: the recruits of the first reckoning, and what Moe, Larry and Curly are made from.
+    /// </summary>
+    public const string DustBandit = "510-gamedata.base", DustBanditPackage = "3185-gamedata.base";
 
     /// <summary>
     /// The FACTION_CAMPAIGN every leader's raid inherits its AI from: the game's <c>BASE- standard assault AI</c>.
@@ -190,14 +275,71 @@ public static class RaidLeaders
         ]);
 
     /// <summary>
-    /// Every leader, in block order.
+    /// Moe, with Larry and Curly: the Dust Prince's servants, who lead the first Dust Bandit reckoning with six new recruits, sent to bring back the
+    /// tower's lost men. Each is as strong as three plain Dust Bandits.
     /// </summary>
-    public static readonly RaidLeader[] All = [DustPrince];
+    public static readonly RaidLeader DustKingsServants = new(
+        "moe",
+        DustBandits,
+        FirstBlock + 100,
+        ModText.Mark("Moe"),
+        ModText.Mark("The Dust Prince's Servants"),
+        DustBandit,
+        DustKingRaiders,
+        DustBanditPackage,
+        8,
+        [],
+        ModText.Mark("Word of how many {1} you hold has reached Dust King Tower. The Dust Prince has sent his servants."),
+        [],
+        [],
+        new Dictionary<string, IReadOnlyDictionary<string, string[]>>(),
+        [])
+    {
+        Tier = 0,
+        Fellows = [new("larry", ModText.Mark("Larry")), new("curly", ModText.Mark("Curly"))],
+        Combat = 38,
+        Recruits = [new(DustBandit, 6, 6)],
+        Home = DustKingTower,
+        Arrival = new(
+            [
+                ModText.Mark("Hear me in there! The servants of the Dust Prince are right behind me!"),
+                ModText.Mark("They want what's in your cages. I was told to cry it at your gate so you'd know who came for you."),
+                ModText.Mark("Pay attention and watch the road! I'm not staying to see what they do!"),
+            ],
+            [
+                new(0, ModText.Mark("Alright, this is the place. Big walls, lots of cages. Just like the Prince said.")),
+                new(1, ModText.Mark("The Prince said left at the big rock, Moe. We went right at the big rock.")),
+                new(2, ModText.Mark("I went left! I always go left! Nyuk nyuk nyuk!")),
+                new(0, ModText.Mark("You went in a circle, you knucklehead. I watched you do it twice.")),
+                new(1, ModText.Mark("That slave knew the way. We should've followed him.")),
+                new(2, ModText.Mark("He gave me a map! I think I ate it.")),
+                new(0, ModText.Mark("Why I oughta...")),
+                new(1, ModText.Mark("Ow! What'd you hit me for? He ate it!")),
+                new(0, ModText.Mark("You were standing closer.")),
+                new(2, ModText.Mark("Hey Moe, what if our boys ain't even in there?")),
+                new(1, ModText.Mark("Then I walked all this way for nothing. My feet are killing me.")),
+                new(0, ModText.Mark("Recruits or no recruits, somebody in there has food, coin and a good pair of legs. We take it all back to the tower, and whoever can't run, we take them too.")),
+                new(1, ModText.Mark("And if they fight back?")),
+                new(0, ModText.Mark("Then we give 'em a terrific headache. Spread out!")),
+                new(2, ModText.Mark("Nyuk nyuk nyuk! Headaches for everybody!")),
+            ]),
+    };
 
     /// <summary>
-    /// The leader of the faction with record id <paramref name="faction"/>, or null.
+    /// Every leader, in block order.
     /// </summary>
-    public static RaidLeader? Of(string? faction) => faction is null ? null : All.FirstOrDefault(l => l.Faction == faction);
+    public static readonly RaidLeader[] All = [DustPrince, DustKingsServants];
+
+    /// <summary>
+    /// The leader of the last reckoning of the faction with record id <paramref name="faction"/>, or null.
+    /// </summary>
+    public static RaidLeader? Of(string? faction) => faction is null ? null : All.FirstOrDefault(l => l.Faction == faction && l.Last);
+
+    /// <summary>
+    /// The leader of the reckoning at <paramref name="tier"/> of the faction with record id <paramref name="faction"/>, or null.
+    /// </summary>
+    public static RaidLeader? Of(string? faction, int tier) =>
+        faction is null ? null : All.FirstOrDefault(l => l.Faction == faction && l.Tier == tier);
 
     /// <summary>
     /// Every text the leaders say.

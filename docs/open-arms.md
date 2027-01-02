@@ -200,6 +200,42 @@ A captive's resistance falls no lower than a floor until the faction holding it 
 - The RST tooltip adds the floor, the tier and either the experience toward the next tier or the reckoning under way
   (`CaptivePanel.WardenTips`). A "Warden floor" of 0 turns it all off.
 
+### Raid leaders
+
+Some reckonings are led by named characters of the faction's own (`RaidLeaders`, records made in the late data pass by `LeaderRecords`). Each
+leader has a block of 100 record ids from 6000 (`-OpenArms.mod`): his character, band, package, raid and announcement at 0 to 4, his named
+fellows from 5, his lines from 10. Saves hold these ids, so they never change. A leader whose source records are missing is left out.
+
+- A leader leads the reckoning of one tier (`RaidLeader.Tier`) while he is alive and free: not caged, held or in a played faction. Otherwise the
+  faction's own assault comes. His raid (a FACTION_CAMPAIGN on the game's standard assault AI, never rolled by the faction) has him as its
+  `special leader` and his band first in `squads to use`. Its headcount scales with the raid size setting and his band's recruits with the squad
+  size setting, as any raid's do.
+- The raid is won or lost as any reckoning: the tier opens when the raid is beaten, whatever becomes of the leader.
+- **Dust Bandits, tier 0 (floor 80):** Moe (6100), Larry (6105) and Curly (6106), the Dust Prince's servants. They are unique copies of the Dust
+  bandit with combat stats 38, about 300 points each (three plain Dust Bandits). Their band (6101) is the three and six Dust bandits, and their raid
+  (6103) gathers 8.
+- **Dust Bandits, tier 3 (floor 20):** the Dust Prince (6000), the Dust King's son. He is a copy of the Dust King with his own words for nine of
+  his father's dialogues. His band is the Dust King's raiding party with him at its head, filled up with Dust Bandit squads to 30. A standing that
+  was already at tier 4 when he first loaded gets one raid from him as soon as its holder has Dust Bandits in its cages or on its poles again
+  (`WardenStanding.LeaderMet`). His raid opens nothing and costs nothing.
+
+### Staged arrival
+
+A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book):
+
+1. A runner (the Runners faction, 6990 to 6992: a shackled copy of the game's Slave) spawns past the stand-off spot and runs to the gate. The
+   mod keeps his faction at relation 0 and at peace with the holder and the player, so nobody shoots him. At the gate he cries the raid (large
+   interrupting bubbles, written to the dialogue log), runs off and is taken out of the world after 90 game seconds.
+2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name. It walks to the spot.
+3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). Then the hold is released and the
+   raid is asked for. The campaign takes the band over, led by the leader.
+
+The stand-off spot (`StandOff`) is the first walkable point along the way from the outpost toward the home town, or along a turn of it, that
+lies 20 m past the outpost's edge and past every turret's reach. A turret's reach is its range times the square root of 1.5, the game's
+largest height bonus. An outpost nobody is at gets the raid at once: if the runner or the band doesn't load within 240 game seconds, or
+the spot can't be found, the raid comes without its stage. Each step also moves on after a time limit. Speech chains are not saved, so a
+load during the talk sends the band in.
+
 ## Enslaving and gear
 
 - **Enslaving:** a prisoner in locked irons in a cage or on a pole the player's faction owns (5216) gets the player line `Lines.Enslave`, each

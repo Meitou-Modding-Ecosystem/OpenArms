@@ -45,14 +45,13 @@ public static class LeaderRecords
         var ids = new Ids(leader);
         var lines = new List<FcsRecord>();
         var dialogues = Dialogues(db, leader, ids, lines);
-        var records = new List<FcsRecord>
-        {
-            Character(db, leader, prisonerLines, dialogues is not null),
-            Band(db, leader),
-        };
+        var records = new List<FcsRecord> { Character(db, leader, leader.Character, leader.Name, prisonerLines, dialogues is not null) };
+        for (int i = 0; i < leader.Fellows.Length; i++)
+            records.Add(Character(db, leader, leader.FellowId(i), leader.Fellows[i].Name, prisonerLines, ownPackage: false));
+        records.Add(Band(db, leader));
         if (dialogues is not null) records.Add(Package(db, leader, dialogues));
         records.Add(Raid(db, leader));
-        records.Add(Announcement(leader, ids, lines));
+        if (leader.Announce.Length > 0) records.Add(Announcement(leader, ids, lines));
         records.AddRange(lines);
         foreach (var record in records) record.Id = int.Parse(record.StringId[..record.StringId.IndexOf('-')]);
         return records;
@@ -61,12 +60,14 @@ public static class LeaderRecords
     #region Character and band
 
     /// <summary>
-    /// The leader: his source's copy under his own id and name, speaking his own package in place of the source's.
+    /// The leader or one of his fellows: his source's copy under id <paramref name="id"/> and name <paramref name="name"/>, with the leader's
+    /// <see cref="RaidLeader.Combat"/>; the leader speaks his own package in place of the source's.
     /// </summary>
-    static FcsRecord Character(GameDatabase db, RaidLeader leader, bool prisonerLines, bool ownPackage)
+    static FcsRecord Character(GameDatabase db, RaidLeader leader, string id, string name, bool prisonerLines, bool ownPackage)
     {
-        var record = RecordCopy.Of(db.Find(leader.From)!, leader.Character, leader.Name);
+        var record = RecordCopy.Of(db.Find(leader.From)!, id, name);
         record.Bools["unique"] = true;
+        if (leader.Combat is { } combat) record.Ints["combat stats"] = combat;
 
         var packages = record.References.GetValueOrDefault(DialogueAttach.CharacterList) ?? [];
         packages = [.. packages.Select(p => p.TargetStringId == leader.FromPackage && ownPackage ? p with { TargetStringId = leader.Package } : p)];
@@ -76,13 +77,18 @@ public static class LeaderRecords
     }
 
     /// <summary>
-    /// His band: the source's raiding party with him as its leader.
+    /// His band: the source's raiding party with him as its leader, one of each fellow, and his recruits in place of its members when he has any.
     /// </summary>
     static FcsRecord Band(GameDatabase db, RaidLeader leader)
     {
         var record = RecordCopy.Of(db.Find(leader.FromBand)!, leader.Band, leader.BandName);
         var old = record.References.GetValueOrDefault("leader") is { Count: > 0 } l ? l[0] : new FcsReference(leader.From, 1, 100, 0);
         record.References["leader"] = [old with { TargetStringId = leader.Character }];
+
+        var members = leader.Recruits is { } recruits
+            ? [.. recruits.Select(m => new FcsReference(m.Character, m.Min, m.Max, 0))]
+            : record.References.GetValueOrDefault("squad") ?? [];
+        record.References["squad"] = [.. leader.Fellows.Select((_, i) => new FcsReference(leader.FellowId(i), 1, 1, 0)), .. members];
         return record;
     }
 
@@ -119,7 +125,7 @@ public static class LeaderRecords
             new FcsReference(leader.Band, 100, 0, 0),
             .. leader.Squads.Where(s => db.Find(s) is { Type: FcsRecordType.SquadTemplate }).Select(s => new FcsReference(s, 100, 0, 0)),
         ];
-        record.References["dialog announcement"] = [new FcsReference(leader.Announcement, 0, 0, 0)];
+        if (leader.Announce.Length > 0) record.References["dialog announcement"] = [new FcsReference(leader.Announcement, 0, 0, 0)];
         return record;
     }
 
@@ -170,11 +176,11 @@ public static class LeaderRecords
 
     /// <summary>
     /// His own dialogues, as the source dialogue's id and his copy's: each retexted dialogue copied with every line it reaches, the copies added to
-    /// <paramref name="records"/>. Null when the source has no package; a dialogue with a line the leader has no words for is left out.
+    /// <paramref name="records"/>. Null when he says nothing of his own or the source has no package; a dialogue with a line the leader has no words for is left out.
     /// </summary>
     static Dictionary<string, string>? Dialogues(GameDatabase db, RaidLeader leader, Ids ids, List<FcsRecord> records)
     {
-        if (db.Find(leader.FromPackage) is not { Type: FcsRecordType.DialoguePackage }) return null;
+        if (leader.Retexts.Count == 0 || db.Find(leader.FromPackage) is not { Type: FcsRecordType.DialoguePackage }) return null;
 
         var own = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (dialogue, texts) in leader.Retexts)

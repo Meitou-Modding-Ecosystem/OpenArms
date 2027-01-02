@@ -37,6 +37,7 @@ public static class OpenArmsData
         file.Records.AddRange(Overseeing.LoanLines.Build(db));
         file.Records.AddRange(captivity);
         file.Records.AddRange(Warden.LeaderRecords.Build(db, Attached(targets)));
+        file.Records.AddRange(Warden.Heralds.Build(db));
         file.NextId = Math.Max(file.NextId, file.Records.Max(r => r.Id) + 1);
         return file;
     }

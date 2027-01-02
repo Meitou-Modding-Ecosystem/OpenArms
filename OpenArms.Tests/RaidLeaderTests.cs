@@ -18,6 +18,11 @@ public sealed class RaidLeaderTests
     static readonly RaidLeader Prince = RaidLeaders.DustPrince;
 
     /// <summary>
+    /// Moe, who leads the first reckoning with Larry and Curly.
+    /// </summary>
+    static readonly RaidLeader Moe = RaidLeaders.DustKingsServants;
+
+    /// <summary>
     /// A record.
     /// </summary>
     static FcsRecord Rec(string id, FcsRecordType type, string name) => new() { StringId = id, Flags = 0x10, Name = name, RecordType = type };
@@ -69,9 +74,14 @@ public sealed class RaidLeaderTests
             new FcsReference("45497-Dialogue.mod", 9, 0, 0),
         ];
 
+        var bandit = Rec(RaidLeaders.DustBandit, FcsRecordType.Character, "Dust bandit");
+        bandit.Ints["combat stats"] = 15;
+        bandit.References["dialogue package"] = [new FcsReference(RaidLeaders.DustBanditPackage, 0, 0, 0)];
+
         var file = new FcsFile();
         file.Records.AddRange([
-            Rec(RaidLeaders.DustBandits, FcsRecordType.Faction, "Dust Bandits"), king, raiders, package,
+            Rec(RaidLeaders.DustBandits, FcsRecordType.Faction, "Dust Bandits"), king, raiders, package, bandit,
+            Rec(RaidLeaders.DustBanditPackage, FcsRecordType.DialoguePackage, "Dust bandit boss"),
             Rec(RaidLeaders.StandardAssault, FcsRecordType.FactionCampaign, "BASE- standard assault AI"),
             Rec(RaidLeaders.DustBanditSquad, FcsRecordType.SquadTemplate, "Dust Bandit squad"),
             Dialogue("13467-Escapes.mod", "steal from bandit normal", "1-base"), Line("1-base", "Thief!"),
@@ -88,12 +98,12 @@ public sealed class RaidLeaderTests
     }
 
     /// <summary>
-    /// The game with the leaders' records applied; the Dust King given the prisoner conversation when <paramref name="attached"/>.
+    /// The game with the leaders' records applied; the Dust King and the Dust bandit given the prisoner conversation when <paramref name="attached"/>.
     /// </summary>
     static GameDatabase WithLeaders(GameDatabase db, bool attached = true)
     {
         var file = new FcsFile();
-        file.Records.AddRange(LeaderRecords.Build(db, attached ? new HashSet<string> { RaidLeaders.DustKing } : []));
+        file.Records.AddRange(LeaderRecords.Build(db, attached ? new HashSet<string> { RaidLeaders.DustKing, RaidLeaders.DustBandit } : []));
         db.Apply(file, PrisonerDialogue.FileName);
         return db;
     }
@@ -194,6 +204,97 @@ public sealed class RaidLeaderTests
     }
 
     [Fact]
+    public void Moe_Larry_and_Curly_are_unique_Dust_Bandits_three_times_as_strong()
+    {
+        var db = WithLeaders(Game());
+
+        string[] ids = [Moe.Character, Moe.FellowId(0), Moe.FellowId(1)];
+        Assert.Equal(["6100-OpenArms.mod", "6105-OpenArms.mod", "6106-OpenArms.mod"], ids);
+        var men = ids.Select(id => db.Find(id)!).ToList();
+        Assert.Equal(["Moe", "Larry", "Curly"], men.Select(m => m.Name));
+        Assert.All(men, m => Assert.Equal((true, 38), (m.GetBool("unique"), m.GetInt("combat stats"))));
+        Assert.All(men, m => Assert.Equal([RaidLeaders.DustBanditPackage, PrisonerDialogue.Package], Links(m, "dialogue package")));
+        Assert.Null(db.Find(Moe.Package));
+    }
+
+    [Fact]
+    public void Their_band_is_Moe_at_the_head_Larry_Curly_and_six_recruits()
+    {
+        var band = WithLeaders(Game()).Find(Moe.Band)!;
+
+        Assert.Equal([Moe.Character], Links(band, "leader"));
+        var members = band.GetReferences("squad").Select(r => (r.TargetStringId, r.Values.Value0, r.Values.Value1)).ToList();
+        Assert.Equal([(Moe.FellowId(0), 1, 1), (Moe.FellowId(1), 1, 1), (RaidLeaders.DustBandit, 6, 6)], members);
+    }
+
+    [Fact]
+    public void Their_raid_is_led_by_Moe_gathers_eight_and_has_no_speech_of_its_own()
+    {
+        var db = WithLeaders(Game());
+        var raid = db.Find(Moe.Raid)!;
+
+        Assert.Equal([Moe.Character], Links(raid, "special leader"));
+        Assert.Equal([Moe.Band], Links(raid, "squads to use"));
+        Assert.Equal(8, raid.GetInt("num forces"));
+        Assert.Empty(Links(raid, "dialog announcement"));
+        Assert.Null(db.Find(Moe.Announcement));
+    }
+
+    [Fact]
+    public void Moe_leads_the_first_reckoning_and_the_Prince_the_last()
+    {
+        Assert.Same(Moe, RaidLeaders.Of(RaidLeaders.DustBandits, 0));
+        Assert.Same(Prince, RaidLeaders.Of(RaidLeaders.DustBandits, WardenRules.TopTier - 1));
+        Assert.Same(Prince, RaidLeaders.Of(RaidLeaders.DustBandits));
+        Assert.Null(RaidLeaders.Of(RaidLeaders.DustBandits, 1));
+        Assert.False(Moe.Last);
+    }
+
+    [Fact]
+    public void Every_speaker_of_the_talk_is_in_the_band_and_each_has_his_say()
+    {
+        var talk = Moe.Arrival!.Talk;
+
+        Assert.All(talk, t => Assert.InRange(t.Speaker, 0, Moe.Fellows.Length));
+        Assert.Equal([0, 1, 2], talk.Select(t => t.Speaker).Distinct().Order());
+        Assert.NotEmpty(Moe.Arrival.Herald);
+    }
+
+    [Fact]
+    public void The_runners_are_a_faction_of_their_own_with_a_shackled_runner_of_no_words()
+    {
+        var file = new FcsFile();
+        var drifters = Rec(Heralds.FromFaction, FcsRecordType.Faction, "Drifters");
+        drifters.Ints["default relation"] = -10;
+        drifters.References["relations"] = [new FcsReference("1233-gamedata.base", 100, 0, 0)];
+        var slave = Rec(Heralds.FromRunner, FcsRecordType.Character, "Slave");
+        slave.References["clothing"] = [new FcsReference("SHACKLES", 1, 100, 0)];
+        slave.References["dialogue package"] = [new FcsReference("5259-gamedata.base", 0, 0, 0)];
+        var solo = Rec(Heralds.FromSquad, FcsRecordType.SquadTemplate, "Drifter solo");
+        solo.References["leader"] = [new FcsReference("2205-gamedata.base", 1, 0, 0)];
+        solo.References["dialog leader"] = [new FcsReference("5069-gamedata.base", 0, 0, 0)];
+        file.Records.AddRange([drifters, slave, solo]);
+        var db = new GameDatabase();
+        db.Apply(file, "base.mod");
+
+        var made = new FcsFile();
+        made.Records.AddRange(Heralds.Build(db));
+        db.Apply(made, PrisonerDialogue.FileName);
+
+        var faction = db.Find(Heralds.Faction)!;
+        Assert.Equal(("Runners", 0), (faction.Name, faction.GetInt("default relation")));
+        Assert.Empty(Links(faction, "relations"));
+        var runner = db.Find(Heralds.Runner)!;
+        Assert.Equal(["SHACKLES"], Links(runner, "clothing"));
+        Assert.Empty(Links(runner, "dialogue package"));
+        var squad = db.Find(Heralds.Squad)!;
+        Assert.Equal([Heralds.Runner], Links(squad, "leader"));
+        Assert.Equal([Heralds.Faction], Links(squad, "faction"));
+        Assert.Empty(Links(squad, "dialog leader"));
+        Assert.Empty(Heralds.Build(new GameDatabase()));
+    }
+
+    [Fact]
     public void A_leader_whose_source_records_are_gone_is_left_out()
     {
         var db = new GameDatabase();
@@ -211,7 +312,8 @@ public sealed class RaidLeaderTests
             Assert.Equal(0, (leader.Block - RaidLeaders.FirstBlock) % 100);
             int lines = leader.Announce.Length + 1 + leader.Retexts.Sum(d => d.Value.Count + 1);
             Assert.True(RaidLeader.LineStart + lines <= 100, leader.Key);
-            Assert.Same(leader, RaidLeaders.Of(leader.Faction));
+            Assert.Same(leader, RaidLeaders.Of(leader.Faction, leader.Tier));
+            Assert.True(RaidLeader.FellowStart + leader.Fellows.Length <= RaidLeader.LineStart, leader.Key);
         }
     }
 
@@ -222,6 +324,31 @@ public sealed class RaidLeaderTests
     #endregion
 
     #region Book
+
+    [Fact]
+    public void A_staging_survives_a_save_without_its_speech()
+    {
+        var book = new WardenBook();
+        book.Earn(2, 5, 2000);
+        book.Stages.Add(new Staging
+        {
+            Holder = 2, Faction = 5, Town = 3, Leader = Moe.Key, Stand = new(10, 20), Gate = new(1, 2), Far = new(30, 40),
+            Phase = StagePhase.Approach, Runner = 7, Band = 8, Since = 12.5, RunnerLeft = 12.25, TalkChain = 4,
+        });
+
+        using var stream = new MemoryStream();
+        book.Write(stream);
+        stream.Position = 0;
+        var loaded = new WardenBook();
+        loaded.Read(stream);
+
+        var s = Assert.Single(loaded.Stages);
+        Assert.Same(s, loaded.StagingOf(2, 5));
+        Assert.Equal((2, 5, 3, "moe", StagePhase.Approach, 7, 8, 12.5, 12.25), (s.Holder, s.Faction, s.Town, s.Leader, s.Phase, s.Runner, s.Band, s.Since, s.RunnerLeft));
+        Assert.Equal((new System.Numerics.Vector2(10, 20), new System.Numerics.Vector2(1, 2), new System.Numerics.Vector2(30, 40)), (s.Stand, s.Gate, s.Far));
+        Assert.Equal(0, s.TalkChain);
+        Assert.Equal(2000, loaded.Find(2, 5)!.Experience);
+    }
 
     [Fact]
     public void A_top_tier_standing_awaits_its_leader_until_he_comes_and_a_save_keeps_that()

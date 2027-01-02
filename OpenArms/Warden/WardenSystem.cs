@@ -18,9 +18,16 @@ namespace OpenArms.Warden;
 /// <param name="settings">The warden settings.</param>
 /// <param name="strength">Each played faction's strength, for the credit's farming guard.</param>
 /// <param name="population">The population's data: faction names and campaign lists.</param>
-public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings, FactionStrength strength, Func<PopulationData?> population)
+/// <param name="mod">The mod's id, in whose name staged raids hold their runners and bands (<see cref="RaidStage"/>).</param>
+public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings, FactionStrength strength, Func<PopulationData?> population,
+    string mod = "open.arms")
     : IRaidObserver, IModSaveData
 {
+    /// <summary>
+    /// What puts named leaders' raids on stage.
+    /// </summary>
+    readonly RaidStage _stage = new(mod, population);
+
     #region Ticking
 
     /// <summary>
@@ -44,6 +51,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     public void SlowWorld(World world)
     {
         Credit(world);
+        Stage(world);
         if (world.GameHours - _lastCheck < CheckHours) return;
 
         _lastCheck = world.GameHours;
@@ -85,7 +93,9 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     void Reckon(World world, int holder, int faction)
     {
-        var leader = LastReckoning(holder, faction) ? Leader(world, faction) : null;
+        if (book.StagingOf(holder, faction) is not null) return;
+
+        var leader = Leader(world, faction, book.TierOf(holder, faction));
         if ((leader?.Raid ?? Raid(world, faction)) is not { } campaign || Population(world) is not { } system)
         {
             Open(world, holder, faction);
@@ -93,7 +103,9 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
         }
 
         if (TargetTown(world, holder, faction) is not { } town) return;
-        if (!system.RequestCampaign(world, faction, campaign, CampaignTown.OfPlayer(town)))
+        var staging = leader is null ? null : _stage.Begin(world, leader, holder, faction, town);
+        if (staging is not null) book.Stages.Add(staging);
+        else if (!system.RequestCampaign(world, faction, campaign, CampaignTown.OfPlayer(town)))
         {
             Open(world, holder, faction);
             return;
@@ -101,14 +113,29 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
         bool again = book.Find(holder, faction)?.Reckoning is not null;
         book.Ask(holder, faction, new Reckoning(campaign, town, world.GameHours));
-        if (leader is not null) book.MeetLeader(holder, faction);
+        if (leader is { Last: true }) book.MeetLeader(holder, faction);
         if (!again) Tell(world, holder, ModText.Format(leader?.Coming ?? ComingNotice, FactionName(faction)));
     }
 
     /// <summary>
-    /// Whether the next reckoning of a standing is its last, the one a named leader leads.
+    /// Moves the staged raids on, and sends each in once its stage is over; one its faction can't send any more opens its tier.
     /// </summary>
-    bool LastReckoning(int holder, int faction) => book.TierOf(holder, faction) == WardenRules.TopTier - 1;
+    void Stage(World world)
+    {
+        if (book.Stages.Count == 0) return;
+
+        foreach (var staging in book.Stages.ToList())
+        {
+            if (!_stage.Step(world, staging)) continue;
+
+            _stage.Launch(world, staging);
+            book.Stages.Remove(staging);
+            var campaign = book.Find(staging.Holder, staging.Faction)?.Reckoning?.CampaignId;
+            if (campaign is null || Population(world) is not { } system) continue;
+
+            if (!system.RequestCampaign(world, staging.Faction, campaign, CampaignTown.OfPlayer(staging.Town))) Open(world, staging.Holder, staging.Faction);
+        }
+    }
 
     /// <summary>
     /// Opens a standing's next tier with no raid, and says so.
@@ -160,18 +187,36 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     }
 
     /// <summary>
-    /// The named leader who can lead a faction's raid now: one whose raid is in the game and who is free and alive; null for none.
+    /// The named leader who can lead a faction's reckoning at <paramref name="tier"/> now: one whose raid is in the game and who is free and alive;
+    /// null for none.
     /// </summary>
-    RaidLeader? Leader(World world, int faction) =>
-        LeaderOf(world, faction) is { } leader && Population(world)?.CampaignOf(leader.Raid) is not null && world.Uniques.IsAlive(leader.Character)
+    RaidLeader? Leader(World world, int faction, int tier) =>
+        FactionId(faction) is { } id && RaidLeaders.Of(id, tier) is { } leader && Population(world)?.CampaignOf(leader.Raid) is not null
+        && world.Uniques.IsAlive(leader.Character) && Free(world, leader)
             ? leader
             : null;
 
     /// <summary>
-    /// A faction's named leader, alive or not; null for none.
+    /// Whether a leader is free: not held in a cage, on a pole or as a slave, and not in a played faction.
     /// </summary>
-    RaidLeader? LeaderOf(World world, int faction) =>
-        population() is { } data && faction >= 0 && faction < data.Factions.Count ? RaidLeaders.Of(data.Factions[faction].Id) : null;
+    static bool Free(World world, RaidLeader leader)
+    {
+        if (world.Uniques.Find(leader.Character) is not { } unique) return true;
+        if (unique.State == Meitou.Simulation.Factions.UniqueState.Imprisoned || unique.Player) return false;
+
+        return !world.Characters.TryResolveNext(unique.Handle, out int slot) || world.Characters.Cold(slot) is not { IsPlayer: true };
+    }
+
+    /// <summary>
+    /// A faction's leader of its last reckoning, alive or not; null for none.
+    /// </summary>
+    RaidLeader? LeaderOf(World world, int faction) => RaidLeaders.Of(FactionId(faction));
+
+    /// <summary>
+    /// A faction's record id; null for an unknown one.
+    /// </summary>
+    string? FactionId(int faction) =>
+        population() is { } data && faction >= 0 && faction < data.Factions.Count ? data.Factions[faction].Id : null;
 
     #endregion
 

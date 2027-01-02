@@ -79,6 +79,16 @@ public sealed class WardenBook
     public IReadOnlyDictionary<(int Holder, int Faction), WardenStanding> Standings => _standings;
 
     /// <summary>
+    /// The raids on their way on stage (<see cref="RaidStage"/>).
+    /// </summary>
+    public List<Staging> Stages { get; } = [];
+
+    /// <summary>
+    /// The staging of <paramref name="holder"/>'s standing with <paramref name="faction"/>, or null.
+    /// </summary>
+    public Staging? StagingOf(int holder, int faction) => Stages.FirstOrDefault(s => s.Holder == holder && s.Faction == faction);
+
+    /// <summary>
     /// The standing of <paramref name="holder"/> with <paramref name="faction"/>, or null when it has none yet.
     /// </summary>
     public WardenStanding? Find(int holder, int faction) => _standings.GetValueOrDefault((holder, faction));
@@ -181,9 +191,10 @@ public sealed class WardenBook
     #region Saving
 
     /// <summary>
-    /// The save layout: 2 adds <see cref="WardenStanding.LeaderMet"/>; 1 is still read, its leaders not met.
+    /// The save layout: 3 adds <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones are still read, with no stagings and
+    /// their leaders not met.
     /// </summary>
-    const int SaveVersion = 2;
+    const int SaveVersion = 3;
 
     /// <summary>
     /// Writes the book.
@@ -208,6 +219,46 @@ public sealed class WardenBook
             w.Write(r.Town);
             w.Write(r.Asked);
         }
+
+        w.Write(Stages.Count);
+        foreach (var s in Stages) WriteStaging(w, s);
+    }
+
+    /// <summary>
+    /// One staging, without its speech chains and order times, which a load starts again.
+    /// </summary>
+    static void WriteStaging(BinaryWriter w, Staging s)
+    {
+        w.Write(s.Holder);
+        w.Write(s.Faction);
+        w.Write(s.Town);
+        w.Write(s.Leader);
+        foreach (var at in (System.Numerics.Vector2[])[s.Stand, s.Gate, s.Far])
+        {
+            w.Write(at.X);
+            w.Write(at.Y);
+        }
+        w.Write((byte)s.Phase);
+        w.Write(s.Runner);
+        w.Write(s.Band);
+        w.Write(s.Since);
+        w.Write(s.RunnerLeft);
+    }
+
+    /// <summary>
+    /// One staging <see cref="WriteStaging"/> wrote.
+    /// </summary>
+    static Staging ReadStaging(BinaryReader r)
+    {
+        int holder = r.ReadInt32(), faction = r.ReadInt32(), town = r.ReadInt32();
+        string leader = r.ReadString();
+        var spots = new System.Numerics.Vector2[3];
+        for (int i = 0; i < spots.Length; i++) spots[i] = new(r.ReadSingle(), r.ReadSingle());
+        return new Staging
+        {
+            Holder = holder, Faction = faction, Town = town, Leader = leader, Stand = spots[0], Gate = spots[1], Far = spots[2],
+            Phase = (StagePhase)r.ReadByte(), Runner = r.ReadInt32(), Band = r.ReadInt32(), Since = r.ReadDouble(), RunnerLeft = r.ReadDouble(),
+        };
     }
 
     /// <summary>
@@ -217,11 +268,16 @@ public sealed class WardenBook
     {
         using var r = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
         _standings.Clear();
+        Stages.Clear();
         int version = r.ReadInt32();
         if (version is < 1 or > SaveVersion) return;
 
         int count = r.ReadInt32();
         for (int i = 0; i < count; i++) _standings[(r.ReadInt32(), r.ReadInt32())] = ReadStanding(r, version);
+        if (version < 3) return;
+
+        int stages = r.ReadInt32();
+        for (int i = 0; i < stages; i++) Stages.Add(ReadStaging(r));
     }
 
     /// <summary>

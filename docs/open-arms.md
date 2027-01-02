@@ -196,6 +196,36 @@ A captive's resistance falls no lower than a floor until the faction holding it 
   game days is asked for again.
 - **Outcome** (`IRaidObserver`, matched by faction, campaign and outpost): defeated, retreated or with no assault package, the tier opens; any
   victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience.
+- **After a loss**: the raid's "Warden experience lost to a raid" share comes off, the standing rests 48 game hours, and the next reckoning comes
+  once its experience is back over the tier's. Escaping slaves give no experience. Warden book save 7 drops the retry flags save 6 kept.
+- The RST tooltip adds the chance while the check is on (`CaptivePanel.ResistanceTips`).
+- Desk tiles and the Prisoners window show it too (`DeskViews.Fighters`, `CaptiveStrength`, built with the desks' views every 15 ticks): a
+  captive's points, and its refusal chance against its holder while the check is on and it has resistance; the desk's faction's fighters
+  (champion, best five, whole faction) only while one of its cages holds a captive.
+- A captive refusing for strength says so in its category's voice (`Lines.TooStrong`, condition 5239); 5213 is false then, and the plain refusal
+  needs both false.
+
+## Warden experience
+
+A captive's resistance falls no lower than a floor until the faction holding it has earned warden experience with the captive's faction
+(`Warden/`). Standings are kept per played faction (each clan's own in multiplayer) and per prisoner faction, saved with the game
+(`WardenBook`).
+
+- **Earning:** each prisoner or slave sold to a slaver (`SlaveSale`, the overseer's market errand included) or handed in at a jail
+  (`Jails.Jail`, the law errand) credits its strength points (`CharacterScore`, read as it is handed over, its own faction) to the seller's
+  standing with its faction (`WardenNotes`). A prisoner weaker than the seller's typical fighter (best five's) gives its points times its share of
+  that fighter (`WardenRules.Credit`), so selling weak prisoners in bulk opens little. A played faction's own people give nothing.
+- **Tiers:** the floor is the setting "Warden floor" (default 80) at tier 0 and falls by a quarter of it each tier, to 0 at tier 4
+  (`WardenRules.Floor`). Tier 1 needs "Warden experience for the first tier" (default 1,000 points); tiers 2, 3 and 4 need 3, 7 and 15 times it.
+- **Floor:** the captive look sets each captive's floor from its holder's tier with its faction (`CaptiveSystem`, `CaptiveRecord.ResistanceFloor`,
+  not saved); nothing lowers resistance below it, and a captive below a floor (an older save) rises to it at its next change.
+- **Reckoning:** once a standing has the next tier's experience, its faction is asked (once a game hour, `WardenSystem`) for the first town
+  assault in its FACTION `campaigns` list against the holder's outpost holding most of its people in cages and on poles, else the holder's first
+  outpost (MeitouClient `PopulationSystem.RequestCampaign`, so the game's own gates apply). The holder hears "{faction} have heard how many of
+  their people you hold". A faction with no assault to send opens the tier at once; a holder with no outpost waits. A raid not ended within 5
+  game days is asked for again.
+- **Outcome** (`IRaidObserver`, matched by faction, campaign and outpost): defeated, retreated or with no assault package, the tier opens; any
+  victory of the raiders costs "Warden experience lost to a raid" (default 25 %) of the standing's experience.
 - **After a loss** (`WardenStanding.Retry`, warden book save 6): the next reckoning comes once 48 game hours have passed and the standing is
   stirred (`Stirred`): its holder earned experience with the faction again (a prisoner sold or handed in) or one of the faction's people ran from
   it as an escaping slave (slave state 2, seen by `WardenSystem` each slow step). It comes whatever the experience, below the tier's included. A

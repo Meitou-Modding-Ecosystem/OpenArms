@@ -1,6 +1,7 @@
 using System.Numerics;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
+using Meitou.Simulation.Player;
 using Meitou.Simulation.Ai;
 using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Carrying;
@@ -193,8 +194,18 @@ public static class SlaveCarry
     /// <summary>
     /// Orders the overseer to walk to the slave and pick it up, as the player's Pick Up does; false when the order cannot run.
     /// </summary>
-    public static bool Lift(World world, CharacterId overseer, CharacterId slave) =>
-        world.GiveOrder(overseer, TaskType.LiftPersonPlayerOrder, slave).CanRun;
+    public static bool Lift(World world, CharacterId overseer, CharacterId slave) => LiftOrder(world, overseer, slave).CanRun;
+
+    /// <summary>
+    /// <see cref="Lift"/>'s order and the game's answer to it, for the log.
+    /// </summary>
+    public static OrderCheck LiftOrder(World world, CharacterId carrier, CharacterId slave) =>
+        world.GiveOrder(carrier, TaskType.LiftPersonPlayerOrder, slave);
+
+    /// <summary>
+    /// Why an order can't run, as the log says it: its verdict and the game's reason.
+    /// </summary>
+    public static string Why(OrderCheck check) => check.Why is { Length: > 0 } why ? $"{check.Verdict}: {why}" : check.Verdict.ToString();
 
     /// <summary>
     /// Sets the slave down beside the overseer, <see cref="MoveGap"/> towards where it stood where the ground there is walkable, else at the

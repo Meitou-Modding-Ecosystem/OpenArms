@@ -49,6 +49,16 @@ public sealed class GuardCarry
         /// Where the guard stood when it had the slave on its shoulder; null before.
         /// </summary>
         public Vector3? LiftedAt { get; set; }
+
+        /// <summary>
+        /// The game hour the guard last set out, or moved the slave beside itself.
+        /// </summary>
+        public double Tried { get; set; } = since;
+
+        /// <summary>
+        /// Whether the guard moved the slave beside itself, as the overseer does with one it can't reach.
+        /// </summary>
+        public bool Moved { get; set; }
     }
 
     /// <summary>
@@ -112,7 +122,7 @@ public sealed class GuardCarry
     /// <summary>
     /// Steps a guard's carry: false once it is over.
     /// </summary>
-    static bool Carry(World world, OverseerBoard board, TripOut? trip, CharacterId guard, Lift lift)
+    bool Carry(World world, OverseerBoard board, TripOut? trip, CharacterId guard, Lift lift)
     {
         var table = world.Characters;
         if (!table.TryResolveNext(guard, out int g) || !table.Next[g].Alive) return false;
@@ -122,7 +132,36 @@ public sealed class GuardCarry
         if (SlaveCarry.Holds(world, g, lift.Slave)) return Carried(world, g, slave, lift);
         if (lift.LiftedAt is not null) return false;
 
-        return SlaveCarry.Lifting(world, g) || world.GameHours - lift.Since <= SlaveCarry.FetchHours;
+        return Fetch(world, guard, g, slave, lift);
+    }
+
+    /// <summary>
+    /// Keeps the guard at the pick up as the overseer does (<see cref="SlaveCarry.StepFor"/>): gives the order again whenever the guard's own
+    /// follow took it over, moves the slave beside the guard once it has tried for <see cref="SlaveCarry.FetchHours"/>, and gives up after as long
+    /// again, or when the slave is too far to move. False: the carry is over.
+    /// </summary>
+    bool Fetch(World world, CharacterId guard, int g, int slave, Lift lift)
+    {
+        if (SlaveCarry.Lifting(world, g)) return true;
+
+        var next = world.Characters.Next;
+        float distance = Vector3.Distance(next[g].Position, next[slave].Position);
+        var step = SlaveCarry.StepFor(world.GameHours - lift.Tried, distance, lift.Moved);
+        if (step == CarryStep.Lift)
+        {
+            var order = SlaveCarry.LiftOrder(world, guard, lift.Slave);
+            if (order.CanRun) return true;
+
+            Note(world, guard, $"can't pick up {world.Characters.NameOf(lift.Slave)} ({SlaveCarry.Why(order)})");
+            step = SlaveCarry.StepFor(double.PositiveInfinity, distance, lift.Moved);
+        }
+
+        if (step != CarryStep.Move) return false;
+
+        SlaveCarry.Move(world, g, slave);
+        (lift.Tried, lift.Moved) = (world.GameHours, true);
+        Note(world, guard, $"moves {world.Characters.NameOf(lift.Slave)} beside itself");
+        return true;
     }
 
     /// <summary>
@@ -183,9 +222,10 @@ public sealed class GuardCarry
                 return;
             }
 
-            if (!SlaveCarry.Lift(world, guard, down))
+            var order = SlaveCarry.LiftOrder(world, guard, down);
+            if (!order.CanRun)
             {
-                Unmet(world, down, $"the pick up order to {table.NameOf(guard)} can't run");
+                Unmet(world, down, $"the pick up order to {table.NameOf(guard)} can't run ({SlaveCarry.Why(order)})");
                 continue;
             }
 

@@ -1,3 +1,4 @@
+using Meitou.Simulation.Player;
 using System.Numerics;
 using System.Reflection;
 using Meitou.Data.Gameplay;
@@ -128,6 +129,13 @@ public sealed class CaravanCarryTests
 
         Assert.Equal([follower, bodyguard], GuardJob.Followers(world, boss));
         Assert.Empty(GuardJob.Followers(world, idle));
+    }
+
+    [Fact]
+    public void The_log_says_why_a_pick_up_order_cant_run()
+    {
+        Assert.Equal("Blocked: I can't carry anyone with this arm.", SlaveCarry.Why(OrderCheck.Blocked("I can't carry anyone with this arm.")));
+        Assert.Equal("Gone", SlaveCarry.Why(OrderCheck.Gone));
     }
 
     [Fact]

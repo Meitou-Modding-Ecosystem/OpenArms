@@ -10,7 +10,7 @@ namespace OpenArms.Warden;
 /// <param name="Key">A short name for logs and tests.</param>
 /// <param name="Faction">The FACTION whose raids he leads.</param>
 /// <param name="Block">The first number of his block of record ids: his character, then his band, his package, his raid and his announcement, his
-/// fellows from 5 and his lines from <see cref="LineStart"/> on.</param>
+/// fellows from 5, his growing band at 9 (<see cref="GrownOffset"/>) and his lines from <see cref="LineStart"/> on.</param>
 /// <param name="Name">His name.</param>
 /// <param name="BandName">His band's name.</param>
 /// <param name="From">The CHARACTER he is copied from: his training, gear and bounty.</param>
@@ -73,6 +73,12 @@ public sealed record RaidLeader(
     public BandMember[]? Recruits { get; init; }
 
     /// <summary>
+    /// The share of the target outpost's fighters his band matches (<see cref="BandSize"/>): it grows past its <see cref="Recruits"/> with more of
+    /// their first kind, up to <see cref="BandSize.Most"/> men; null keeps the band as it is.
+    /// </summary>
+    public double? BandShare { get; init; }
+
+    /// <summary>
     /// How his raid comes on stage (<see cref="RaidStage"/>): a runner crying it at the gate, then his band's talk out of the turrets' reach; null
     /// sends the raid straight in.
     /// </summary>
@@ -109,6 +115,17 @@ public sealed record RaidLeader(
 
     /// <inheritdoc cref="Character"/>
     public string Announcement => Id(4);
+
+    /// <summary>
+    /// His growing band (<see cref="BandShare"/>): his band with room for more of his first recruits, spawned only by the staged arrival, capped to
+    /// the outpost's size (<see cref="BandSize"/>). It comes after <see cref="Band"/>, so a raid that makes his band itself makes that one.
+    /// </summary>
+    public string GrownBand => Id(GrownOffset);
+
+    /// <summary>
+    /// The place of <see cref="GrownBand"/> in his block, the last before his lines; his fellows end before it.
+    /// </summary>
+    public const int GrownOffset = LineStart - 1;
 
     /// <summary>
     /// The record id <paramref name="offset"/> into his block.
@@ -299,6 +316,7 @@ public static class RaidLeaders
         Fellows = [new("larry", ModText.Mark("Larry")), new("curly", ModText.Mark("Curly"))],
         Combat = 38,
         Recruits = [new(DustBandit, 6, 6)],
+        BandShare = 0.65,
         Home = DustKingTower,
         Arrival = new(
             [

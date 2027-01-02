@@ -176,8 +176,21 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
         {
             StagePhase.Runner => Run(world, system, data, leader, arrival, s),
             StagePhase.Approach => Approach(world, leader, arrival, s),
-            _ => Talked(world, s),
+            _ => Talked(world, leader, s),
         };
+    }
+
+    /// <summary>
+    /// Spawns <paramref name="leader"/>'s band for <paramref name="faction"/>'s raid on <paramref name="holder"/>'s outpost <paramref name="town"/>
+    /// within <paramref name="radius"/> of <paramref name="at"/>, homed at his home town, as big as the outpost's fighters call for
+    /// (<see cref="BandSize"/>); the platoon, or -1.
+    /// </summary>
+    public static int SpawnBand(World world, PopulationSystem system, PopulationData data, RaidLeader leader, int holder, int faction, int town,
+        Vector2 at, float radius)
+    {
+        int fighters = leader.BandShare is null ? 0 : BandSize.Fighters(world, town, holder, faction, data.Relations);
+        int men = BandSize.Of(leader, fighters, system.Settings.SquadSizeMultiplier);
+        return system.SpawnPlatoon(world, faction, men > 0 ? leader.GrownBand : leader.Band, Home(data, leader)?.Index ?? -1, at, 0, radius, 0, men);
     }
 
     /// <summary>
@@ -210,7 +223,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
 
         s.HeraldChain = Dialogue(world)?.StartChain(world, [.. arrival.Herald.Select(line => Turn(runner, line, large: true))], Chained) ?? 0;
         s.RunnerLeft = world.GameHours;
-        s.Band = system.SpawnPlatoon(world, s.Faction, leader.Band, Home(data, leader)?.Index ?? -1, s.Far, 0, 300);
+        s.Band = SpawnBand(world, system, data, leader, s.Holder, s.Faction, s.Town, s.Far, 300);
         if (s.Band < 0) return true;
 
         PopulationSystem.HoldPlatoon(world, s.Band, mod, true);
@@ -241,10 +254,18 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
     }
 
     /// <summary>
-    /// The talk's end: its chain is done (or was lost to a load) or it ran out of time.
+    /// The talk's end: its chain is done (or was lost to a load) or it ran out of time. Till then the band keeps to its spot: left alone, it would
+    /// walk home while it talks.
     /// </summary>
-    bool Talked(World world, Staging s) =>
-        Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds;
+    bool Talked(World world, RaidLeader leader, Staging s)
+    {
+        if (Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds) return true;
+
+        var men = Members(world, s.Band);
+        var head = Speaker(world, men, leader, 0);
+        if (!head.IsNone && Distance(world, head, s.Stand) > Near / 2) Order(world, s, men, s.Stand, Spread);
+        return false;
+    }
 
     /// <summary>
     /// Sends the runner off once he has cried the raid, and takes him out of the world once he has run long enough.

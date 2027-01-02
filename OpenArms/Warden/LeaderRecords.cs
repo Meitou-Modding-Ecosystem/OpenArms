@@ -49,6 +49,7 @@ public static class LeaderRecords
         for (int i = 0; i < leader.Fellows.Length; i++)
             records.Add(Character(db, leader, leader.FellowId(i), leader.Fellows[i].Name, prisonerLines, ownPackage: false));
         records.Add(Band(db, leader));
+        if (Grown(db, leader) is { } grown) records.Add(grown);
         if (dialogues is not null) records.Add(Package(db, leader, dialogues));
         records.Add(Raid(db, leader));
         if (leader.Announce.Length > 0) records.Add(Announcement(leader, ids, lines));
@@ -89,6 +90,23 @@ public static class LeaderRecords
             ? [.. recruits.Select(m => new FcsReference(m.Character, m.Min, m.Max, 0))]
             : record.References.GetValueOrDefault("squad") ?? [];
         record.References["squad"] = [.. leader.Fellows.Select((_, i) => new FcsReference(leader.FellowId(i), 1, 1, 0)), .. members];
+        return record;
+    }
+
+    /// <summary>
+    /// His growing band (<see cref="RaidLeader.GrownBand"/>): his band with room up to <see cref="BandSize.Most"/> men in more of his first
+    /// recruits (one entry: a list holds a record once); its spawn caps it to the outpost's size, leader and fellows first, so the rest come only
+    /// as needed. Null for a band that doesn't grow.
+    /// </summary>
+    static FcsRecord? Grown(GameDatabase db, RaidLeader leader)
+    {
+        int room = BandSize.Room(leader);
+        if (leader.BandShare is null || leader.Recruits is not [{ } first, ..] || room <= 0) return null;
+
+        var record = Band(db, leader);
+        record.StringId = leader.GrownBand;
+        record.Name = leader.BandName + " (grown)";
+        record.References["squad"] = [.. record.References["squad"].Select(r => r.TargetStringId == first.Character ? r with { Value0 = first.Min + room, Value1 = 0 } : r)];
         return record;
     }
 

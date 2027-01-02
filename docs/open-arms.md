@@ -213,7 +213,7 @@ fellows from 5, his lines from 10. Saves hold these ids, so they never change. A
 - The raid is won or lost as any reckoning: the tier opens when the raid is beaten, whatever becomes of the leader.
 - **Dust Bandits, tier 0 (floor 80):** Moe (6100), Larry (6105) and Curly (6106), the Dust Prince's servants. They are unique copies of the Dust
   bandit with combat stats 38, about 300 points each (three plain Dust Bandits). Their band (6101) is the three and six Dust bandits, and their raid
-  (6103) gathers 8.
+  (6103) gathers 8. On stage their band grows with the outpost (`RaidLeader.BandShare`, 65 %): see "Band size" below.
 - **Dust Bandits, tier 3 (floor 20):** the Dust Prince (6000), the Dust King's son. He is a copy of the Dust King with his own words for nine of
   his father's dialogues. His band is the Dust King's raiding party with him at its head, filled up with Dust Bandit squads to 30. A standing that
   was already at tier 4 when he first loaded gets one raid from him as soon as its holder has Dust Bandits in its cages or on its poles again
@@ -229,6 +229,15 @@ A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book)
 2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name. It walks to the spot.
 3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). Then the hold is released and the
    raid is asked for. The campaign takes the band over, led by the leader.
+
+At the spot the band keeps to it while it talks: a leader more than 7.5 m from it is ordered back, with his men round him, every 8 game seconds.
+
+**Band size** (`BandSize`): a leader with a `BandShare` brings that share of the outpost's fighters, rounded up, counted as the runner cries the
+raid: the living, standing characters within the outpost's edge who are of a played faction, or of a faction hostile to the raiders and not to
+the holder (guards, allies, a lord's people), and are neither down, carried, caged, held nor a slave. The band never has fewer than its own men
+(the leader, his fellows and his recruits under the squad size setting) nor more than 60. It spawns from his growing band (block offset 9, 6109
+for Moe), his band with room for more of his first recruits, capped to that size (MeitouClient `SpawnPlatoon`'s `maxMembers`); a raid that comes
+without its stage makes his plain band, as the game does. Moe's band against 46 fighters is 30 men; against 10, its own 9.
 
 The stand-off spot (`StandOff`) is the first walkable point along the way from the outpost toward the home town, or along a turn of it, that
 lies 20 m past the outpost's edge and past every turret's reach. A turret's reach is its range times the square root of 1.5, the game's

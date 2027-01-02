@@ -32,6 +32,11 @@ public sealed class WardenStanding
     /// for, at the last reckoning or to a save that finished the faction before he existed.
     /// </summary>
     public bool LeaderMet { get; set; }
+
+    /// <summary>
+    /// The keys of the named raid leaders (<see cref="RaidLeader.Key"/>) whose reckoning this standing held: their faction's prisoners talk about it.
+    /// </summary>
+    public SortedSet<string> Beaten { get; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>
@@ -191,10 +196,10 @@ public sealed class WardenBook
     #region Saving
 
     /// <summary>
-    /// The save layout: 3 adds <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones are still read, with no stagings and
-    /// their leaders not met.
+    /// The save layout: 4 adds <see cref="WardenStanding.Beaten"/>, 3 <see cref="Stages"/>, 2 <see cref="WardenStanding.LeaderMet"/>; older ones
+    /// are still read, with no leaders beaten, no stagings and their leaders not met.
     /// </summary>
-    const int SaveVersion = 3;
+    const int SaveVersion = 4;
 
     /// <summary>
     /// Writes the book.
@@ -222,6 +227,41 @@ public sealed class WardenBook
 
         w.Write(Stages.Count);
         foreach (var s in Stages) WriteStaging(w, s);
+        WriteBeaten(w);
+    }
+
+    /// <summary>
+    /// Each standing's beaten leaders, by holder and faction.
+    /// </summary>
+    void WriteBeaten(BinaryWriter w)
+    {
+        var beaten = _standings.Where(s => s.Value.Beaten.Count > 0).ToList();
+        w.Write(beaten.Count);
+        foreach (var ((holder, faction), s) in beaten)
+        {
+            w.Write(holder);
+            w.Write(faction);
+            w.Write(s.Beaten.Count);
+            foreach (var key in s.Beaten) w.Write(key);
+        }
+    }
+
+    /// <summary>
+    /// The beaten leaders <see cref="WriteBeaten"/> wrote; one of a standing the book lacks is dropped.
+    /// </summary>
+    void ReadBeaten(BinaryReader r)
+    {
+        int count = r.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            var standing = Find(r.ReadInt32(), r.ReadInt32());
+            int keys = r.ReadInt32();
+            for (int k = 0; k < keys; k++)
+            {
+                string key = r.ReadString();
+                standing?.Beaten.Add(key);
+            }
+        }
     }
 
     /// <summary>
@@ -278,6 +318,7 @@ public sealed class WardenBook
 
         int stages = r.ReadInt32();
         for (int i = 0; i < stages; i++) Stages.Add(ReadStaging(r));
+        if (version >= 4) ReadBeaten(r);
     }
 
     /// <summary>

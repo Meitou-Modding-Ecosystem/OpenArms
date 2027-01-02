@@ -84,6 +84,27 @@ public sealed record RaidLeader(
     public string? Home { get; init; }
 
     /// <summary>
+    /// What each of his men says in his own words once the raid is over (<see cref="LeaderVoices"/>): his own first, then his fellows'; none for a
+    /// leader with no lines of his own yet.
+    /// </summary>
+    public Voice[] Voices { get; init; } = [];
+
+    /// <summary>
+    /// What his faction's prisoners say now and then in the cages of a holder who beat his raid; {1} is nothing.
+    /// </summary>
+    public string[] Chatter { get; init; } = [];
+
+    /// <summary>
+    /// The name of man <paramref name="index"/> of his band: 0 himself, then his fellows.
+    /// </summary>
+    public string NameOf(int index) => index == 0 ? Name : Fellows[index - 1].Name;
+
+    /// <summary>
+    /// The record id of man <paramref name="index"/> of his band: 0 himself, then his fellows.
+    /// </summary>
+    public string ManId(int index) => index == 0 ? Character : FellowId(index - 1);
+
+    /// <summary>
     /// The record id of fellow <paramref name="index"/>.
     /// </summary>
     public string FellowId(int index) => Id(FellowStart + index);
@@ -122,6 +143,7 @@ public sealed record RaidLeader(
     [
         Name, BandName, Coming, .. Fellows.Select(f => f.Name), .. Announce.SelectMany(l => l), .. Crowd,
         .. Retexts.Values.SelectMany(d => d.Values).SelectMany(t => t), .. Arrival?.Lines() ?? [],
+        .. Voices.SelectMany(v => v.Lines()), .. Chatter,
     ];
 }
 
@@ -131,6 +153,57 @@ public sealed record RaidLeader(
 /// <param name="Key">A short name for logs and tests.</param>
 /// <param name="Name">His name.</param>
 public sealed record Fellow(string Key, string Name);
+
+/// <summary>
+/// One named man's own words (<see cref="RaidLeader.Voices"/>), six or so a state. {1} in a reaction is the man reacted to.
+/// </summary>
+/// <param name="Caged">Held in a cage or on a pole: now and then, and to open a talk.</param>
+/// <param name="Accept">Taking a place that was offered.</param>
+/// <param name="Refuse">Turning one down.</param>
+/// <param name="Slave">Working as a slave of the player's.</param>
+/// <param name="Squad">In a player's squad, now and then.</param>
+/// <param name="OtherCaged">On hearing that another man of his band is caged.</param>
+/// <param name="OtherDead">On hearing that one is dead.</param>
+/// <param name="OtherJoined">On hearing that one joined a player's squad.</param>
+/// <param name="Combat">Fighting in a player's squad.</param>
+/// <param name="Brethren">Fighting his own old faction in a player's squad.</param>
+public sealed record Voice(
+    string[] Caged,
+    string[] Accept,
+    string[] Refuse,
+    string[] Slave,
+    string[] Squad,
+    string[] OtherCaged,
+    string[] OtherDead,
+    string[] OtherJoined,
+    string[] Combat,
+    string[] Brethren)
+{
+    /// <summary>
+    /// Every text he says.
+    /// </summary>
+    public IEnumerable<string> Lines() =>
+        [.. Caged, .. Accept, .. Refuse, .. Slave, .. Squad, .. OtherCaged, .. OtherDead, .. OtherJoined, .. Combat, .. Brethren];
+}
+
+/// <summary>
+/// One named man of a raid leader's band with lines of his own (<see cref="RaidLeaders.Men"/>).
+/// </summary>
+/// <param name="Leader">His leader.</param>
+/// <param name="Index">His place in the band: 0 the leader, then the fellows.</param>
+/// <param name="Voice">His words.</param>
+public sealed record RaidMan(RaidLeader Leader, int Index, Voice Voice)
+{
+    /// <summary>
+    /// His CHARACTER record id.
+    /// </summary>
+    public string Id => Leader.ManId(Index);
+
+    /// <summary>
+    /// His name.
+    /// </summary>
+    public string Name => Leader.NameOf(Index);
+}
 
 /// <summary>
 /// One kind of a band's unnamed members: <paramref name="Character"/>, between <paramref name="Min"/> and <paramref name="Max"/> of them.
@@ -300,6 +373,8 @@ public static class RaidLeaders
         Combat = 38,
         Recruits = [new(DustBandit, 6, 6)],
         Home = DustKingTower,
+        Voices = [ServantLines.Moe, ServantLines.Larry, ServantLines.Curly],
+        Chatter = ServantLines.Chatter,
         Arrival = new(
             [
                 ModText.Mark("Hear me in there! The servants of the Dust Prince are right behind me!"),
@@ -329,6 +404,16 @@ public static class RaidLeaders
     /// Every leader, in block order.
     /// </summary>
     public static readonly RaidLeader[] All = [DustPrince, DustKingsServants];
+
+    /// <summary>
+    /// Every named man with lines of his own, in block order: the condition's numbers (<see cref="PrisonerChecks.RaidManIs"/>) count from 1 here.
+    /// </summary>
+    public static readonly RaidMan[] Men = [.. All.SelectMany(l => l.Voices.Select((v, i) => new RaidMan(l, i, v)))];
+
+    /// <summary>
+    /// The number of the named man with record id <paramref name="record"/> (1 the first of <see cref="Men"/>), or 0 for anyone else.
+    /// </summary>
+    public static int ManNumber(string? record) => record is null ? 0 : Array.FindIndex(Men, m => m.Id == record) + 1;
 
     /// <summary>
     /// The leader of the last reckoning of the faction with record id <paramref name="faction"/>, or null.

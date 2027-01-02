@@ -1,8 +1,16 @@
 [
   {
-    "version": "0.4.147",
+    "version": "0.4.148",
     "lines": [
       "Anyone who follows or bodyguards the overseer on a caravan now picks up fallen slaves the overseer can't carry, as the caravan guards do."
+    ]
+  },
+  {
+    "version": "0.4.147",
+    "lines": [
+      "Moe, Larry and Curly speak for themselves: in a cage, as slaves, when you recruit them, in your squad and when one of the others is caged, killed or recruited.",
+      "Once they join you they bark in a fight, and they love a scrap with the Dust Bandits.",
+      "After you beat their raid, your Dust Bandit prisoners now and then talk about how you beat up Moe and the others."
     ]
   },
   {

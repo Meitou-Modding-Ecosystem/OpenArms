@@ -66,7 +66,7 @@ public sealed class CaptainTests
         Assert.True(Captains.Are(captains));
         Assert.False(Captains.Are(RaidLeaders.DustKingsServants));
         Assert.Equal(["hunt captains, Hungry Bandits (9-base): captains Hungry boss (22-base) from Hungry bandit raiders (21-base), recruits Hungry bandit (23-base)"],
-            Captains.Picks(Game()));
+            Captains.Picks(Game(), made));
     }
 
     static FcsRecord Man(string id, string name, int combat, bool unique = false)
@@ -120,6 +120,15 @@ public sealed class CaptainTests
         var db = new GameDatabase();
         db.Apply(file, "base.mod");
         Assert.Equal(new CaptainSource("4-base", "11-base", "10-base"), Captains.Source(db, db.Find("1305-gamedata.base")!));
+
+        var squad = SquadOf("4-base", "10-base", "11-base");
+        squad.References["faction"] = [new FcsReference("1305-gamedata.base", 0, 0, 0)];
+        file = new FcsFile();
+        file.Records.AddRange([Faction("1305-gamedata.base", "Hungry"), squad, Man("10-base", "Chief", 30), Man("11-base", "Bandit", 10)]);
+        db = new GameDatabase();
+        db.Apply(file, "base.mod");
+        Assert.Equal(new CaptainSource("4-base", "10-base", "11-base"), Captains.Source(db, db.Find("1305-gamedata.base")!));
+        Assert.Null(SourceIn(Faction("1-base", "Loners"), squad, Man("10-base", "Chief", 30)));
     }
 
     [Fact]

@@ -259,7 +259,7 @@ a Hunt Captain with his Tracker and Enforcer, unique copies of the strongest cha
 weakest as recruits, in the strongest's squad. Strength (`Captains.Rank`) is the mean of the priced fighting stats as the character record
 makes them (its STATS record, else its stat groups); on a tie a squad's leader makes the captains and a member the recruits, and characters
 of another faction and named (unique) ones are passed over while any other is left. A faction with no town assault sends none, but for those
-in `Captains.RaidsWithoutAssault` (the Hungry Bandits), which take all their campaigns' squads. The late pass logs each faction's picks
+in `Captains.RaidsWithoutAssault` (the Hungry Bandits), which take all their campaigns' squads, else the squad templates that name them. The late pass logs each faction's picks
 (`hunt captains, <faction>: captains <character> from <squad>, recruits <character>`). They are a leader as any
 other (`RaidLeader`, key `captains@<faction id>`): their band, scaled band and raid, priced at 300 and 100 points ("Reckoning points"), sized
 to the outpost ("Reckoning size") and on stage with the runner and a talk of their own ("Staged arrival"). Their band has no fixed home: it

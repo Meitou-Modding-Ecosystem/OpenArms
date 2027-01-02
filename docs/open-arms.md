@@ -604,6 +604,14 @@ walk past makes a caged runaway obey again. The row is greyed while someone else
 slave on loan, one in a cage, one no cage owns, or one now of another faction than its cage's. The server takes the command only for the sender's own slave (`return-to-cage`). The view
 carries each slave's home as `OpenArmsView.Homes`, refreshed with the desk windows.
 
+## Stray slaves
+
+A slave of the player's out of every cage, not carried and owned by no pen is a stray (`Overseeing/StraySlaves.cs`, every 60 ticks). The
+nearest desk whose base reaches it takes it into its first pen with an empty cage whose own slave is gone (none, dead, or no longer the
+player's slave) and not on loan; from then on its overseer looks after it as a let out slave, and Put Back in Cage shows that cage. The game's
+log says `stray: <slave> had no cage to go home to; the desk by <desk> takes it into its cage <cage>`. A stray no desk reaches, or with no such
+pen, is left as it is.
+
 ## Panel order
 
 On a Meitou with `UiBuildingAction.Priority` (set by reflection, `Ui/PanelOrder.cs`), Manage overseer desk and a travel pole's buttons show

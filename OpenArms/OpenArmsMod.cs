@@ -97,7 +97,7 @@ public sealed class OpenArmsMod : IMod, IModDataPhase
         context.AddSystem("open arms warden", build =>
         {
             var population = build.Data;
-            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population, context.Id);
+            return warden = new Warden.WardenSystem(new Warden.WardenBook(), () => Settings.Warden, Strength, () => population, context.Id, context.Log);
         }, SystemAnchor.End);
         context.AddDebugCommand("Open Arms: captives", _ => Captives(context, captives));
         bool explained = VolatilityTooltip.Register(context, id => View().Readings.GetValueOrDefault(id));

@@ -228,6 +228,19 @@ public sealed class RaidLeaderTests
     }
 
     [Fact]
+    public void Their_scaled_band_is_their_band_with_recruits_for_any_outpost_and_in_no_raid()
+    {
+        var db = WithLeaders(Game());
+        var scaled = db.Find(Moe.ScaledBand)!;
+
+        Assert.Equal([Moe.Character], Links(scaled, "leader"));
+        var members = scaled.GetReferences("squad").Select(r => (r.TargetStringId, r.Values.Value0, r.Values.Value1)).ToList();
+        Assert.Equal([(Moe.FellowId(0), 1, 1), (Moe.FellowId(1), 1, 1), (RaidLeaders.DustBandit, ReckoningSize.Recruits, ReckoningSize.Recruits)], members);
+        Assert.DoesNotContain(Moe.ScaledBand, Links(db.Find(Moe.Raid)!, "squads to use"));
+        Assert.Null(db.Find(Prince.ScaledBand));
+    }
+
+    [Fact]
     public void Their_raid_is_led_by_Moe_gathers_eight_and_has_no_speech_of_its_own()
     {
         var db = WithLeaders(Game());
@@ -313,7 +326,7 @@ public sealed class RaidLeaderTests
             int lines = leader.Announce.Length + 1 + leader.Retexts.Sum(d => d.Value.Count + 1);
             Assert.True(RaidLeader.LineStart + lines <= 100, leader.Key);
             Assert.Same(leader, RaidLeaders.Of(leader.Faction, leader.Tier));
-            Assert.True(RaidLeader.FellowStart + leader.Fellows.Length <= RaidLeader.LineStart, leader.Key);
+            Assert.True(RaidLeader.FellowStart + leader.Fellows.Length <= RaidLeader.ScaledBandAt, leader.Key);
         }
     }
 

@@ -47,9 +47,14 @@ public sealed record RaidLeader(
     public const int LineStart = 10;
 
     /// <summary>
-    /// The first id of his fellows in <see cref="Block"/>; there is room for <see cref="LineStart"/> minus this many.
+    /// The first id of his fellows in <see cref="Block"/>; there is room for them up to <see cref="ScaledBandAt"/>.
     /// </summary>
     public const int FellowStart = 5;
+
+    /// <summary>
+    /// The id in <see cref="Block"/> of his scaled band (<see cref="ScaledBand"/>), after the room for his fellows.
+    /// </summary>
+    public const int ScaledBandAt = 9;
 
     /// <summary>
     /// The warden tier whose reckoning he leads: the faction's raid on a standing at this tier is his. The last (the default) also sends him once to
@@ -130,6 +135,12 @@ public sealed record RaidLeader(
 
     /// <inheritdoc cref="Character"/>
     public string Announcement => Id(4);
+
+    /// <summary>
+    /// His band made to grow (<see cref="ReckoningSize"/>): as <see cref="Band"/>, with as many recruits as anyone could need, always spawned with
+    /// a member cap; made only for a leader with <see cref="Recruits"/>, and in no raid's squads, so nothing spawns it uncapped.
+    /// </summary>
+    public string ScaledBand => Id(ScaledBandAt);
 
     /// <summary>
     /// The record id <paramref name="offset"/> into his block.

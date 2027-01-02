@@ -93,13 +93,22 @@ public sealed class ServantLineTests
         [.. db.Find(id)!.GetReferences("conditions").Select(c => (db.Find(c.TargetStringId)!.GetInt("condition name"), c.Values.Value0))];
 
     /// <summary>
-    /// A node and every line below it.
+    /// A node and every line below it, each once.
     /// </summary>
-    static IEnumerable<GameRecord> Tree(GameDatabase db, GameRecord node)
+    static List<GameRecord> Tree(GameDatabase db, GameRecord node)
     {
-        yield return node;
-        foreach (var child in node.GetReferences("lines").Select(l => db.Find(l.TargetStringId)!))
-            foreach (var below in Tree(db, child)) yield return below;
+        // Walked once per node: the robot's panel lines lead back to themselves.
+        var seen = new HashSet<string>(StringComparer.Ordinal) { node.StringId };
+        var found = new List<GameRecord>();
+        var queue = new Queue<GameRecord>([node]);
+        while (queue.TryDequeue(out var at))
+        {
+            found.Add(at);
+            foreach (var line in at.GetReferences("lines"))
+                if (seen.Add(line.TargetStringId)) queue.Enqueue(db.Find(line.TargetStringId)!);
+        }
+
+        return found;
     }
 
     [Fact]

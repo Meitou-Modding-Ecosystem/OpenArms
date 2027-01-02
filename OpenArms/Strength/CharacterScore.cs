@@ -36,6 +36,17 @@ public static class CharacterScore
     ];
 
     /// <summary>
+    /// The class a weapon of <paramref name="skill"/> prices as; a skill that is no melee weapon's prices as the katana baseline.
+    /// </summary>
+    public static WeaponClass ClassOf(StatsEnumerated skill)
+    {
+        foreach (var (s, cls) in Weapons)
+            if (s == skill) return cls;
+
+        return WeaponClass.Katana;
+    }
+
+    /// <summary>
     /// The measured races by record id (SquadArena results/point-refit, refit/gen.py).
     /// </summary>
     static readonly Dictionary<string, FighterRace> RaceIds = new(StringComparer.Ordinal)
@@ -49,6 +60,11 @@ public static class CharacterScore
         ["18960-gamedata.base"] = FighterRace.HiveWorker,
         ["42027-rebirth.mod"] = FighterRace.Fogman,
     };
+
+    /// <summary>
+    /// Every stat a price reads: the body stats, strength and the melee weapon skills.
+    /// </summary>
+    public static IEnumerable<StatsEnumerated> Priced => [.. Body, StatsEnumerated.Strength, .. Weapons.Select(w => w.Skill)];
 
     /// <summary>
     /// A character's points, or 0 without stats.

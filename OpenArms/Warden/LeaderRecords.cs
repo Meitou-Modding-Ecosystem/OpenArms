@@ -24,7 +24,7 @@ public static class LeaderRecords
     public static List<FcsRecord> Build(GameDatabase db, IReadOnlySet<string> attached)
     {
         var records = new List<FcsRecord>();
-        foreach (var leader in RaidLeaders.All)
+        foreach (var leader in RaidLeaders.All.Concat(Captains.Make(db)))
             if (Usable(db, leader)) records.AddRange(Build(db, leader, attached.Contains(leader.From)));
 
         return records;

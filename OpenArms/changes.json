@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.155",
+    "lines": [
+      "Every faction without a named leader of its own now sends its first reckoning as three elite captains, a Hunt Captain, a Tracker and an Enforcer, with six to ten recruits, more for a bigger outpost. A runner cries them at your gate and they talk outside your turrets' reach about finding out who locked their people up, then attack.",
+      "After you lose a reckoning, it comes again once two days have passed and you have sold or handed in another of that faction's people, or one of them has run from you as an escaping slave."
+    ]
+  },
+  {
     "version": "0.4.154",
     "lines": [
       "Anyone who follows or bodyguards the overseer on a caravan now picks up fallen slaves the overseer can't carry, as the caravan guards do. A guard who can't reach one keeps trying and then moves it beside itself, as the overseer does."

@@ -63,6 +63,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     public void SlowWorld(World world)
     {
         Credit(world);
+        Escapes(world);
         Stage(world);
         _voices.Step(world, book);
         _hunts.Step(world, book);
@@ -96,6 +97,25 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
 
         foreach (var (holder, faction, points) in notes)
             book.Earn(holder, faction, WardenRules.Credit(points, strength.Of(world, holder).BestFiveTypical));
+    }
+
+    /// <summary>
+    /// Stirs each standing whose lost reckoning waits for a stir when one of its faction's people is running from its holder as an escaping slave
+    /// (<see cref="WardenBook.Escaped"/>).
+    /// </summary>
+    void Escapes(World world)
+    {
+        var waiting = book.AwaitingStir().ToHashSet();
+        if (waiting.Count == 0) return;
+
+        var table = world.Characters;
+        for (int s = 0; s < table.HighWater; s++)
+        {
+            if (!table.Next[s].Alive || table.Cold(s) is not { SlaveState: CaptiveSystem.EscapingState } c) continue;
+
+            var key = (CaptiveSystem.HolderOf(world, c), c.Faction);
+            if (waiting.Contains(key)) book.Escaped(key.Item1, key.Item2);
+        }
     }
 
     #endregion
@@ -200,7 +220,7 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     void Beat(int holder, int faction, string campaign)
     {
-        if (RaidLeaders.All.FirstOrDefault(l => l.Raid == campaign) is { } leader) book.Find(holder, faction)?.Beaten.Add(leader.Key);
+        if (RaidLeaders.Every.FirstOrDefault(l => l.Raid == campaign) is { } leader) book.Find(holder, faction)?.Beaten.Add(leader.Key);
     }
 
     /// <summary>
@@ -230,9 +250,14 @@ public sealed class WardenSystem(WardenBook book, Func<WardenSettings> settings,
     /// </summary>
     RaidLeader? Leader(World world, int faction, int tier) =>
         FactionId(faction) is { } id && RaidLeaders.Of(id, tier) is { } leader && Population(world)?.CampaignOf(leader.Raid) is not null
-        && world.Uniques.IsAlive(leader.Character) && Free(world, leader)
+        && world.Uniques.IsAlive(leader.Character) && Free(world, leader) && (leader.Home is not null || HasTown(faction))
             ? leader
             : null;
+
+    /// <summary>
+    /// Whether a faction holds a town its homeless band (the hunt captains) can come from and go back to.
+    /// </summary>
+    bool HasTown(int faction) => population() is { } data && data.Sites.Any(s => data.FactionOfSite(s.Index) == faction);
 
     /// <summary>
     /// Whether a leader is free: not held in a cage, on a pole or as a slave, and not in a played faction.

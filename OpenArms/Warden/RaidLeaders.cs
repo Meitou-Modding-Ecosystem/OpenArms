@@ -424,6 +424,16 @@ public static class RaidLeaders
     public static readonly RaidLeader[] All = [DustPrince, DustKingsServants];
 
     /// <summary>
+    /// Every leader of the game: the named ones, then the hunt captains the data pass made (<see cref="Captains.Made"/>).
+    /// </summary>
+    public static IEnumerable<RaidLeader> Every => All.Concat(Captains.Made);
+
+    /// <summary>
+    /// The leader with <see cref="RaidLeader.Key"/> <paramref name="key"/>, or null.
+    /// </summary>
+    public static RaidLeader? Find(string? key) => key is null ? null : Every.FirstOrDefault(l => l.Key == key);
+
+    /// <summary>
     /// Every named man with lines of his own, in block order: the condition's numbers (<see cref="PrisonerChecks.RaidManIs"/>) count from 1 here.
     /// </summary>
     public static readonly RaidMan[] Men = [.. All.SelectMany(l => l.Voices.Select((v, i) => new RaidMan(l, i, v)))];
@@ -442,10 +452,10 @@ public static class RaidLeaders
     /// The leader of the reckoning at <paramref name="tier"/> of the faction with record id <paramref name="faction"/>, or null.
     /// </summary>
     public static RaidLeader? Of(string? faction, int tier) =>
-        faction is null ? null : All.FirstOrDefault(l => l.Faction == faction && l.Tier == tier);
+        faction is null ? null : Every.FirstOrDefault(l => l.Faction == faction && l.Tier == tier);
 
     /// <summary>
     /// Every text the leaders say.
     /// </summary>
-    public static IEnumerable<string> Lines() => All.SelectMany(l => l.Lines());
+    public static IEnumerable<string> Lines() => [.. All.SelectMany(l => l.Lines()), .. Captains.Lines()];
 }

@@ -93,9 +93,15 @@ public sealed class Staging
     public int TalkChain { get; set; }
 
     /// <summary>
-    /// The game hour orders were last given; not saved.
+    /// The game hour the band was last given orders; not saved.
     /// </summary>
     public double Ordered { get; set; } = double.NegativeInfinity;
+
+    /// <summary>
+    /// The game hour the runner was last given orders; not saved. Apart from the band's: sharing one, the runner's orders as he fled took every
+    /// turn, and the band went unordered while it talked.
+    /// </summary>
+    public double RunnerOrdered { get; set; } = double.NegativeInfinity;
 }
 
 /// <summary>
@@ -142,11 +148,12 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
     public Staging? Begin(World world, RaidLeader leader, int holder, int faction, int town)
     {
         if (leader.Arrival is null || population() is not { } data || Population(world) is not { } system) return null;
-        if (world.Buildings.FindTown(town) is not { } outpost || Home(data, leader) is not { } home) return null;
+        if (world.Buildings.FindTown(town) is not { } outpost) return null;
+        var centre = Flat(outpost.Position);
+        if (Home(data, leader, faction, centre) is not { } home) return null;
         int runners = data.FactionIndex(Heralds.Faction);
         if (runners < 0) return null;
 
-        var centre = Flat(outpost.Position);
         var stand = StandOff.Find(centre, outpost.Radius, Turrets(world, town), Flat(home.Position), p => world.Walkability.IsWalkable(p.X, p.Y));
         if (stand is not { } spot) return null;
 
@@ -205,14 +212,15 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
 
         if (Distance(world, runner, s.Gate) > Near && seconds <= LoadSeconds + WalkSeconds)
         {
-            Order(world, s, [runner], s.Gate, spread: 0);
+            OrderRunner(world, s, runner, s.Gate);
             return false;
         }
 
         s.HeraldChain = Dialogue(world)?.StartChain(world, [.. arrival.Herald.Select(line => Turn(runner, line, large: true))], Chained) ?? 0;
         s.RunnerLeft = world.GameHours;
         var (template, cap) = BandFor(world, system, data, leader, s);
-        s.Band = system.SpawnPlatoon(world, s.Faction, template, Home(data, leader)?.Index ?? -1, s.Far, 0, 300, 0, cap);
+        var centre = world.Buildings.FindTown(s.Town) is { } outpost ? Flat(outpost.Position) : s.Stand;
+        s.Band = system.SpawnPlatoon(world, s.Faction, template, Home(data, leader, s.Faction, centre)?.Index ?? -1, s.Far, 0, 300, 0, cap);
         if (s.Band < 0) return true;
 
         PopulationSystem.HoldPlatoon(world, s.Band, mod, true);
@@ -277,7 +285,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
         if (head.IsNone || seconds > LoadSeconds + WalkSeconds) return true;
         if (Distance(world, head, s.Stand) > Near)
         {
-            Order(world, s, men, s.Stand, Spread);
+            OrderBand(world, s, men);
             return false;
         }
 
@@ -296,7 +304,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
 
         var men = Members(world, s.Band);
         if (Fighting(world, men)) return true;
-        if (Strayed(men.Select(m => Distance(world, m, s.Stand)))) Order(world, s, men, s.Stand, Spread);
+        if (Strayed(men.Select((m, i) => Distance(world, m, Place(s.Stand, i))))) OrderBand(world, s, men);
         return false;
     }
 
@@ -313,9 +321,10 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
     public static bool AnyFighting(IEnumerable<bool> inCombat) => inCombat.Any(f => f);
 
     /// <summary>
-    /// Whether any man, at <paramref name="distances"/> from the spot, is further from it than the band's spread leaves room for.
+    /// Whether any man, at <paramref name="distances"/> from his own place round the spot (<see cref="Place"/>), has walked off it: further than
+    /// twice <see cref="Spread"/>. Measured from the spot itself with room for the whole spread, a man walked a long way home before he was called back.
     /// </summary>
-    public static bool Strayed(IEnumerable<float> distances) => distances.Any(d => d > Near + 2 * Spread);
+    public static bool Strayed(IEnumerable<float> distances) => distances.Any(d => d > 2 * Spread);
 
     /// <summary>
     /// Sends the runner off once he has cried the raid, and takes him out of the world once he has run long enough.
@@ -330,7 +339,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
 
         if (!runner.IsNone && Seconds(world, s.RunnerLeft) <= LeaveSeconds)
         {
-            Order(world, s, [runner], s.Far, spread: 0);
+            OrderRunner(world, s, runner, s.Far);
             return;
         }
 
@@ -346,6 +355,7 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
         s.Phase = phase;
         s.Since = world.GameHours;
         s.Ordered = double.NegativeInfinity;
+        s.RunnerOrdered = double.NegativeInfinity;
     }
 
     #endregion
@@ -420,20 +430,43 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
     }
 
     /// <summary>
-    /// Orders <paramref name="men"/> to walk to <paramref name="to"/>, spread round it, once every few seconds.
+    /// Orders the band's men to their places round its spot (<see cref="Place"/>), once every few seconds.
     /// </summary>
-    static void Order(World world, Staging s, IReadOnlyList<CharacterId> men, Vector2 to, float spread)
+    static void OrderBand(World world, Staging s, IReadOnlyList<CharacterId> men)
     {
         if (Seconds(world, s.Ordered) < OrderSeconds) return;
 
         s.Ordered = world.GameHours;
-        for (int i = 0; i < men.Count; i++)
-        {
-            float a = i * 2.4f;
-            var at = i == 0 ? to : to + new Vector2(MathF.Cos(a), MathF.Sin(a)) * spread * (1 + i / 6);
-            world.GiveOrder(men[i], TaskType.MoveCusOrdered, point: new Vector3(at.X, world.Walkability.GroundHeight(at.X, at.Y), at.Y));
-        }
+        for (int i = 0; i < men.Count; i++) Walk(world, men[i], Place(s.Stand, i));
     }
+
+    /// <summary>
+    /// Orders the runner to <paramref name="to"/>, once every few seconds.
+    /// </summary>
+    static void OrderRunner(World world, Staging s, CharacterId runner, Vector2 to)
+    {
+        if (Seconds(world, s.RunnerOrdered) < OrderSeconds) return;
+
+        s.RunnerOrdered = world.GameHours;
+        Walk(world, runner, to);
+    }
+
+    /// <summary>
+    /// The place of the band's <paramref name="index"/>th man round its spot <paramref name="spot"/>: the leader on it, the rest spread round it.
+    /// </summary>
+    public static Vector2 Place(Vector2 spot, int index)
+    {
+        if (index == 0) return spot;
+
+        float a = index * 2.4f;
+        return spot + new Vector2(MathF.Cos(a), MathF.Sin(a)) * Spread * (1 + index / 6);
+    }
+
+    /// <summary>
+    /// Orders a character to walk to a point on the ground.
+    /// </summary>
+    static void Walk(World world, CharacterId man, Vector2 at) =>
+        world.GiveOrder(man, TaskType.MoveCusOrdered, point: new Vector3(at.X, world.Walkability.GroundHeight(at.X, at.Y), at.Y));
 
     /// <summary>
     /// The living members of a loaded platoon, its leader first; none while it is not loaded.
@@ -461,15 +494,19 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population, Acti
     }
 
     /// <summary>
-    /// The leader's home town, or null when the game has none such.
+    /// The town the leader's band comes from and is homed at: his <see cref="RaidLeader.Home"/>, or for one with none (the hunt captains) the town
+    /// of <paramref name="faction"/> nearest <paramref name="near"/>; null when the game has none such.
     /// </summary>
-    static TownSite? Home(PopulationData data, RaidLeader leader) =>
-        leader.Home is { } home ? data.Sites.FirstOrDefault(s => s.Record.Id == home) : null;
+    public static TownSite? Home(PopulationData data, RaidLeader leader, int faction, Vector2 near) =>
+        leader.Home is { } home
+            ? data.Sites.FirstOrDefault(s => s.Record.Id == home)
+            : data.Sites.Where(s => data.FactionOfSite(s.Index) == faction)
+                .OrderBy(s => Vector2.DistanceSquared(Flat(s.Position), near)).ThenBy(s => s.Index).FirstOrDefault();
 
     /// <summary>
     /// The leader a staging was made for.
     /// </summary>
-    static RaidLeader? Leader(Staging s) => RaidLeaders.All.FirstOrDefault(l => l.Key == s.Leader);
+    static RaidLeader? Leader(Staging s) => RaidLeaders.Find(s.Leader);
 
     /// <summary>
     /// How far a character stands from a point on the ground; infinity when it is not in the world.

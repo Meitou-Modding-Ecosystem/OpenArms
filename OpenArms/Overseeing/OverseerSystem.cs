@@ -311,6 +311,7 @@ public sealed class OverseerSystem(GameDatabase data, Func<CaptiveLedger> ledger
         _run = Board.Run();
         var sights = Board.Desks.Values.SelectMany(d => PenSight.Of(world, d)).ToList();
         Remember(world, Board);
+        if (world.Tick % StraySlaves.EveryTicks == 0) StraySlaves.Step(world, data, Board, log);
         Loans.Collect(world, Board);
         Missions.Step(world, Board, sights, desk => CaravanOut(sights, desk));
         _pace.Apply(world, Missions.Pacing);

@@ -241,10 +241,22 @@ public sealed class RaidStage(string mod, Func<PopulationData?> population)
     }
 
     /// <summary>
-    /// The talk's end: its chain is done (or was lost to a load) or it ran out of time.
+    /// The talk's end: its chain is done (or was lost to a load) or it ran out of time. Until then the band is held at its spot: a held band's own
+    /// AI walks it home, so once any man has strayed from the spot the whole band is ordered back to it.
     /// </summary>
-    bool Talked(World world, Staging s) =>
-        Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds;
+    bool Talked(World world, Staging s)
+    {
+        if (Dialogue(world)?.ChainStatus(s.TalkChain).State != SpeechChainState.Running || Seconds(world, s.Since) > TalkSeconds) return true;
+
+        var men = Members(world, s.Band);
+        if (Strayed(men.Select(m => Distance(world, m, s.Stand)))) Order(world, s, men, s.Stand, Spread);
+        return false;
+    }
+
+    /// <summary>
+    /// Whether any man, at <paramref name="distances"/> from the spot, is further from it than the band's spread leaves room for.
+    /// </summary>
+    public static bool Strayed(IEnumerable<float> distances) => distances.Any(d => d > Near + 2 * Spread);
 
     /// <summary>
     /// Sends the runner off once he has cried the raid, and takes him out of the world once he has run long enough.

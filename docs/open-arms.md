@@ -241,7 +241,8 @@ A leader with an `Arrival` comes on stage (`RaidStage`, kept in the warden book)
    mod keeps his faction at relation 0 and at peace with the holder and the player, so nobody shoots him. At the gate he cries the raid (large
    interrupting bubbles, written to the dialogue log), runs off and is taken out of the world after 90 game seconds.
 2. The band spawns 1,500 units past the stand-off spot, homed at its home town (Dust King Tower), held in the mod's name. It walks to the spot.
-3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). Then the hold is released and the
+3. At the spot the leader and his fellows talk (`Arrival.Talk`, a speech chain, each speaker facing the last). A man who strays more than
+   27 m from the spot sends the band back to it. Then the hold is released and the
    raid is asked for. The campaign takes the band over, led by the leader.
 
 The stand-off spot (`StandOff`) is the first walkable point along the way from the outpost toward the home town, or along a turn of it, that

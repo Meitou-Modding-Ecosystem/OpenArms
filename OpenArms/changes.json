@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.4.162",
+    "lines": [
+      "The Hungry Bandits now send a first reckoning of their own."
+    ]
+  },
+  {
     "version": "0.4.161",
     "lines": [
       "A reckoning's captains and recruits now always come from the faction's own people, and factions that never raid, such as guild branches, realtors and slaves, no longer send one."

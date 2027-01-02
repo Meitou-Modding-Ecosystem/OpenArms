@@ -130,8 +130,8 @@ public static class Captains
     };
 
     /// <summary>
-    /// The factions whose raid on the player is no town assault but which send a reckoning all the same, from all their campaigns' squads: the
-    /// Hungry Bandits. Every other faction with no town assault (guild branches, realtors, slaves, traders) sends none: taking any campaign's
+    /// The factions whose raid on the player is no town assault but which send a reckoning all the same, from all their campaigns' squads, else
+    /// from the squad templates that name them (the Hungry Bandits have no campaign squads at all): the Hungry Bandits. Every other faction with no town assault (guild branches, realtors, slaves, traders) sends none: taking any campaign's
     /// squads gave 83 of them receptionists, bartenders and slaves for captains.
     /// </summary>
     public static readonly IReadOnlySet<string> RaidsWithoutAssault = new HashSet<string>(StringComparer.Ordinal) { "1305-gamedata.base" };
@@ -146,7 +146,9 @@ public static class Captains
     /// </summary>
     public static CaptainSource? Source(GameDatabase db, GameRecord faction)
     {
-        var found = Assaults(db, faction, !RaidsWithoutAssault.Contains(faction.StringId)).ToList();
+        bool exception = RaidsWithoutAssault.Contains(faction.StringId);
+        var found = Assaults(db, faction, !exception).ToList();
+        if (found.Count == 0 && exception) found = [.. OwnSquads(db, faction)];
         found = Prefer(found, f => db.Find(f.Character) is not { } c || Of(c, faction));
         found = Prefer(found, f => db.Find(f.Character) is not { } c || !c.GetBool("unique"));
         if (found.Count == 0) return null;
@@ -177,6 +179,19 @@ public static class Captains
 
                 foreach (var c in Members(db, template)) yield return (template.StringId, c.Character, c.Leads);
             }
+        }
+    }
+
+    /// <summary>
+    /// The characters of the squad templates whose <c>faction</c> is <paramref name="faction"/>, as <see cref="Assaults"/> gives them.
+    /// </summary>
+    static IEnumerable<(string Squad, string Character, bool Leads)> OwnSquads(GameDatabase db, GameRecord faction)
+    {
+        foreach (var template in db.OfType(FcsRecordType.SquadTemplate).OrderBy(t => t.StringId, StringComparer.Ordinal))
+        {
+            if (!template.GetReferences("faction").Any(r => r.TargetStringId == faction.StringId)) continue;
+
+            foreach (var c in Members(db, template)) yield return (template.StringId, c.Character, c.Leads);
         }
     }
 

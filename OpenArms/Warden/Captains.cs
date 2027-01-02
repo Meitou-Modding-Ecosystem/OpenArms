@@ -130,19 +130,25 @@ public static class Captains
     };
 
     /// <summary>
-    /// What a faction's captains are made from: the characters of its town assaults' squads (else of any of its campaigns' squads, else of the
-    /// squad templates and characters that name the faction), the strongest for the captains, in that character's squad, and the weakest for the
-    /// recruits (<see cref="Rank"/>). Named characters (unique ones) are passed over while any other is left. Null with no character at all.
-    /// Taking only the first assault's first squad gave the United Cities elites for recruits, the Hives drones for captains over Praetorian
-    /// recruits, and the Hungry Bandits, whose raid is no town assault, nobody.
+    /// The factions whose raid on the player is no town assault but which send a reckoning all the same, from all their campaigns' squads: the
+    /// Hungry Bandits. Every other faction with no town assault (guild branches, realtors, slaves, traders) sends none: taking any campaign's
+    /// squads gave 83 of them receptionists, bartenders and slaves for captains.
+    /// </summary>
+    public static readonly IReadOnlySet<string> RaidsWithoutAssault = new HashSet<string>(StringComparer.Ordinal) { "1305-gamedata.base" };
+
+    /// <summary>
+    /// What a faction's captains are made from: the characters of its town assaults' squads (those in <see cref="RaidsWithoutAssault"/>: of all
+    /// its campaigns' squads), the strongest for the captains, in that character's squad, and the weakest for the recruits (<see cref="Rank"/>).
+    /// Characters of another faction (a mod's squad lent to many factions' campaigns) and named (unique) ones are passed over while any other is
+    /// left. Null with no character at all. Taking only the first assault's first squad gave the United Cities elites for recruits and the Hives
+    /// drones for captains over Praetorian recruits; taking every squad's weakest without the faction check gave eleven factions the same
+    /// Pacifier for recruits.
     /// </summary>
     public static CaptainSource? Source(GameDatabase db, GameRecord faction)
     {
-        var found = Assaults(db, faction, true).ToList();
-        if (found.Count == 0) found = [.. Assaults(db, faction, false)];
-        if (found.Count == 0) found = [.. OwnSquads(db, faction)];
-        var plain = found.Where(f => db.Find(f.Character) is not { } c || !c.GetBool("unique")).ToList();
-        if (plain.Count > 0) found = plain;
+        var found = Assaults(db, faction, !RaidsWithoutAssault.Contains(faction.StringId)).ToList();
+        found = Prefer(found, f => db.Find(f.Character) is not { } c || Of(c, faction));
+        found = Prefer(found, f => db.Find(f.Character) is not { } c || !c.GetBool("unique"));
         if (found.Count == 0) return null;
 
         var ranked = found.Select((f, i) => (f.Squad, f.Character, Rank: Rank(db, f.Character), f.Leads, Order: i)).ToList();
@@ -175,17 +181,15 @@ public static class Captains
     }
 
     /// <summary>
-    /// The characters of the squad templates whose <c>faction</c> is <paramref name="faction"/>, as <see cref="Assaults"/> gives them.
+    /// The items that pass <paramref name="test"/>, or all of them when none does.
     /// </summary>
-    static IEnumerable<(string Squad, string Character, bool Leads)> OwnSquads(GameDatabase db, GameRecord faction)
-    {
-        foreach (var template in db.OfType(FcsRecordType.SquadTemplate).OrderBy(t => t.StringId, StringComparer.Ordinal))
-        {
-            if (!template.GetReferences("faction").Any(r => r.TargetStringId == faction.StringId)) continue;
+    static List<T> Prefer<T>(List<T> items, Func<T, bool> test) => items.Where(test).ToList() is { Count: > 0 } kept ? kept : items;
 
-            foreach (var c in Members(db, template)) yield return (template.StringId, c.Character, c.Leads);
-        }
-    }
+    /// <summary>
+    /// Whether a CHARACTER record is <paramref name="faction"/>'s: it names that faction, or none.
+    /// </summary>
+    static bool Of(GameRecord character, GameRecord faction) =>
+        character.GetReferences("faction").ToList() is not { Count: > 0 } named || named.Any(r => r.TargetStringId == faction.StringId);
 
     /// <summary>
     /// How strong a CHARACTER record is as made: the mean of the stats a fighter is priced by (<see cref="CharacterScore.Priced"/>), read as the
